@@ -2,8 +2,6 @@
 
 ## Unreleased
 
-## 0.0.14 (unreleased)
-
 ### Before you upgrade
 
 - **`concierge`** needs Concierge 0.3.0 or newer. If your set names a `version` of its own, take it out or name a newer commit.
