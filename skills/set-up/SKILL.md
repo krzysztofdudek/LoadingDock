@@ -37,6 +37,8 @@ Two rounds, each one message with at most two questions, and with what you would
      - other agent programs, such as Codex and Copilot, when they use or pay for one
      - a private network between their computers and phone (Tailscale)
 
+The agent programs can also be set: work without asking, model, effort, conversation length, memory. Ask only when the person says what they want of them, or a computer is to work with nobody at it.
+
 "I left out", said after a plan, never takes the place of asking. A question that they pass over is named at the end, with what you left out for it.
 
 ## 3. Open the way to each computer
@@ -70,7 +72,7 @@ The first time it asks which computer you are on, and prints the line to type. T
 
 Read `Plugins/<name>/Agent.md` of each plugin that you chose. It lies beside `programs/`, and says what the person needs before, such as an account.
 
-Type `loading-dock plan`, and tell them in plain words what comes on which computer. The first time ask one yes for the whole. Later a yes is needed only at a line with `*`: something goes, costs money or opens to other computers. `up` refuses to do that before a `plan` has shown it.
+Type `loading-dock plan`, and tell them in plain words what comes on which computer. The first time ask one yes for the whole. Later a yes is needed only at a line with `*`: something goes, costs money, opens to other computers or lets an agent work without asking. `up` refuses to do that before a `plan` has shown it.
 
 What somebody wrote there before is never overwritten. The plugin waits in front of it. Show the person the file. Take it into the repository, or move it away once they agree.
 

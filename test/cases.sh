@@ -627,3 +627,87 @@ a_service_that_dies_at_once_is_broken() { # case
   dock up Desk
   has "works    lamp, tape-names"
 }
+
+# What a person wrote into the settings of an agent program, hooks of their own included.
+own_settings() {
+  put "$BED/desk/.claude/settings.json" <<'END'
+{
+    "theme": "dark",
+    "permissions": { "allow": ["Bash(ls:*)"] },
+    "hooks": {
+        "SessionStart": [ { "hooks": [ { "type": "command", "command": "echo \"mine\"" } ] } ]
+    }
+}
+END
+}
+
+agent_settings() {
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "claude-code": { "ask": false, "model": "fable", "context": 200000, "memory": false }, "codex": { "ask": false }, "copilot": { "skill_room": 40000 } }'
+}
+
+fields_are_set_beside_those_of_the_person_and_off_puts_back() { # case
+  fleet
+  own_settings
+  cp "$BED/desk/.claude/settings.json" "$BED/before"
+  echo 'alias ll="ls -l"' > "$BED/desk/.profile"
+  agent_settings
+  dock plan Desk
+  has "* means    Claude Code on this computer will run commands and change files without asking first"
+  dock up Desk
+  said=$(cat "$BED/desk/.claude/settings.json")
+  has '"theme": "dark",'
+  has '"allow": ["Bash(ls:*)"], "defaultMode": "bypassPermissions"'
+  has '"command": "echo \"mine\""'
+  has '"autoCompactWindow": 200000'
+  has '"autoMemoryEnabled": false'
+  said=$(cat "$BED/desk/.codex/fake.json")
+  has '"approval_policy": "never"'
+  is "$(head -n 1 "$BED/desk/.profile")" "export SKILL_CHAR_BUDGET=40000" "the first line of .profile"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  same "$(cat "$BED/before")" "$(cat "$BED/desk/.claude/settings.json")" "the settings of the person are not as before"
+  is "$(cat "$BED/desk/.profile")" 'alias ll="ls -l"' ".profile"
+  is "$(tr -d ' \n' < "$BED/desk/.codex/fake.json")" "{}" "the config of codex"
+  gone "$BED/desk/.copilot/settings.json"
+}
+
+a_field_of_the_person_waits_and_a_changed_one_is_not_put_back() { # case
+  fleet
+  echo '{ "model": "opus" }' | put "$BED/desk/.claude/settings.json"
+  agent_settings
+  dock up Desk
+  has "waits    claude-code: On Desk the field model in ~/.claude/settings.json is set already"
+  is "$(cat "$BED/desk/.claude/settings.json")" '{ "model": "opus" }' "the file that waits"
+  echo '{}' > "$BED/desk/.claude/settings.json"
+  dock up Desk
+  swap "$BED/desk/.claude/settings.json" '"fable"' '"haiku"'
+  dock check Desk
+  has "somebody has changed the field model"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "left model in ~/.claude/settings.json"
+  is "$(tr -d ' \n' < "$BED/desk/.claude/settings.json")" '{"model":"haiku"}' "what is left"
+}
+
+broken_settings_are_said_and_not_touched() { # case
+  fleet
+  echo '{ "theme": ' | put "$BED/desk/.claude/settings.json"
+  agent_settings
+  dock up Desk
+  has "~/.claude/settings.json cannot be read"
+  is "$(cat "$BED/desk/.claude/settings.json")" '{ "theme": ' "the broken file"
+}
+
+codex_trusts_the_hooks_of_what_it_was_given_and_again_after_a_change() { # case
+  fleet
+  dock up Desk
+  has "lamp: trusted the hooks of lamp in codex"
+  dock up Desk
+  hasnt "trusted the hooks"
+  echo two > "$BED/hook"
+  dock up Desk
+  has "trusted the hooks of lamp in codex"
+}
