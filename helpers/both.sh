@@ -843,7 +843,9 @@ _put_back() {
   if [ -n "$_now" ] && _was_set; then
     if [ -n "$_raw$_before" ]; then
       _put "$1" "$2" "$3" "$_before" || return 0
-      did "put $3 in $(_short "$2") back"
+      if [ -n "$_before" ]; then did "put $3 in $(_short "$2") back to what it was before"
+      else did "took $3 out of $(_short "$2")"
+      fi
     fi
   elif [ -n "$_raw" ] && [ "$_now" != "$(_plain "$_before")" ]; then
     did "left $3 in $(_short "$2"), because somebody has changed it"

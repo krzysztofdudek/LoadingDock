@@ -15,6 +15,8 @@
 
 - When Tailscale did not let your user open a port, `check` told you to type `loading-dock up` again, which could not help. Now it gives you the line with `sudo` that does.
 - `agent-desktops` went to Codex and Copilot too, where it does not work yet. Now only Claude Code gets it.
+- A setting that Loading Dock had taken over went without your yes when its plugin no longer named it. Now `loading-dock plan` shows it with a `*`.
+- `loading-dock up` said that it had put a setting back when it had removed it.
 
 ## 0.0.7 (2026-12-28)
 

@@ -380,8 +380,13 @@ plan_one() {
   [ ! -f "$_at/crosses" ] || _crosses=" (one of your own plugins, which crosses to this client's computer)"
   _state=$(state "$1")
   : > "$WORK/seen"
-  # For "unseen" only the lines with * count, and no look changes those.
-  [ "$_state" = same ] || [ "$verb" = up ] || look_through "$1"
+  # For "unseen" only the lines with * count, and a look changes those only where something was taken over.
+  _looked=
+  if [ "$_state" != same ] && { [ "$verb" != up ] || [ -f "$OWN/data/$1/taken" ]; }; then
+    _looked=yes
+    look_through "$1"
+    would_go "$1"
+  fi
   case $_state in
     same)
       if [ -z "$_crosses" ]; then echo "$1" >> "$WORK/same"; else echo "  stays    $1$_crosses"; fi ;;
@@ -419,7 +424,7 @@ plan_one() {
         about "$OWN/data/$1" $_word | cmp -s - "$WORK/after" || sed "s/^/* $_word    /" "$WORK/after"
       done ;;
   esac
-  [ "$_state" = same ] || [ "$verb" = up ] || show_seen "$1"
+  [ -z "$_looked" ] || { show_seen "$1"; show_taken_goes "$1"; }
 }
 
 show_plan() {

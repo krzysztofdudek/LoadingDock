@@ -2372,6 +2372,23 @@ a_command_finds_another_one_of_ours_where_nobody_looks_for_them() { # case
   is "$(env -i HOME="$BED/attic" PATH=/usr/bin:/bin "$BED/attic/.oma/bin/tape")" wound "the command that calls the other"
 }
 
+a_field_that_was_taken_over_goes_only_after_a_yes() { # case
+  tapes
+  echo 'up() { fields .config/tape.json sound.level 4 name "\"reel\""; }' > Plugins/tape-names/linux.sh
+  echo '{ "sound": { "level": 4 }, "name": "reel" }' | put "$BED/attic/.config/tape.json"
+  dock up Attic
+  has "works    tape-names"
+  echo 'up() { fields .config/tape.json name "\"reel\""; }' > Plugins/tape-names/linux.sh
+  typed up Attic
+  has "no plan has shown what stands above with *"
+  is "$(grep -c level "$BED/attic/.config/tape.json")" 1 "the field without a yes"
+  dock up Attic
+  has "took sound.level out of ~/.config/tape.json"
+  is "$(grep -c level "$BED/attic/.config/tape.json")" 0 "the field after it"
+  dock plan Attic
+  hasnt "* goes"
+}
+
 a_command_that_does_the_same_elsewhere_is_named_for_the_old_tool() { # case
   tapes
   echo 'up() { launcher reel sh /opt/reel.sh; launcher tape "$HOME/tape.sh"; launcher awl sh /opt/awl.sh; }' > Plugins/tape-names/linux.sh

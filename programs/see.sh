@@ -274,8 +274,15 @@ would_go() {
   done
 }
 
+# What stood here before Loading Dock and goes, though its plugin stays: it needs the yes of the person.
+show_taken_goes() {
+  [ -f "$OWN/data/$1/taken" ] || return 0
+  awk -F "$_tab" -v name="$1" -v taken="$OWN/data/$1/taken" '
+    BEGIN { while ((getline line < taken) > 0) { split(line, row, "\t"); if (row[3] != "") has[row[3]] = 1 } }
+    $1 == "goes" && ($4 in has) { print "* goes     " $4 ", which stood here before Loading Dock and is no longer part of " name }' "$WORK/seen"
+}
+
 show_seen() {
-  would_go "$1"
   awk -F "$_tab" '
     function say(verdict, words) { printf "             %-8s %s\n", verdict, words }
     $1 == "differs" { sub(/^differs\t/, ""); told[others] = told[others] "                        " $0 "\n"; next }
