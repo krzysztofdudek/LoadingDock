@@ -1,4 +1,0 @@
-#!/bin/sh
-# Invented: the agent of Cursor, which knows only whether somebody is signed in.
-. "$BED/tools/count"
-[ "$1" != status ] || if [ -f "$HOME/.tools/signed-in" ]; then echo '{ "isAuthenticated": true }'; else echo '{ "isAuthenticated": false }'; fi

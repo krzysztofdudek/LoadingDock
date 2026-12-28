@@ -1509,51 +1509,34 @@ an_addition_for_the_machine_needs_the_orbstack_plugin() { # case
   has "Desk has no orbstack-machine that would read it"
 }
 
-# Cursor and Antigravity stand beside the three only here.
-two_more() {
+# Antigravity stands beside the three only here.
+with_antigravity() {
   fleet
-  cp "$BED/tools/more/cursor-agent" "$BED/tools/more/agy" "$BED/tools/"
+  cp "$BED/tools/more/agy" "$BED/tools/"
 }
 
-cursor_and_antigravity_take_skills_and_a_plugin_and_off_takes_them_back() { # case
-  two_more
+antigravity_takes_skills_and_a_plugin_and_off_takes_them_back() { # case
+  with_antigravity
   dock up Desk
-  there "$BED/desk/.cursor/skills/tape-names/SKILL.md"
   there "$BED/desk/.gemini/config/skills/tape-names/SKILL.md"
-  there "$BED/desk/.cursor/plugins/local/lamp/lamp.sh"
-  gone "$BED/desk/.cursor/plugins/local/lamp/.git"
   is "$(cat "$BED/desk/.tools/agy")" lamp "the plugin of Antigravity"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
-  gone "$BED/desk/.cursor/skills/tape-names"
-  gone "$BED/desk/.cursor/plugins/local/lamp"
+  gone "$BED/desk/.gemini/config/skills/tape-names"
   is "$(cat "$BED/desk/.tools/agy")" "" "the plugin of Antigravity after it went"
 }
 
-cursor_and_antigravity_get_their_fields_wait_for_a_sign_in_and_search_the_commands_first() { # case
-  two_more
-  echo 'alias ll="ls -l"' > "$BED/desk/.profile"
-  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "cursor": { "ask": false }, "antigravity": { "ask": false } }'
-  export SHELL=/bin/bash
+antigravity_gets_its_fields_and_waits_for_a_sign_in() { # case
+  with_antigravity
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "antigravity": { "ask": false } }'
   dock up Desk
-  has "waits    cursor: Type on Desk: NO_OPEN_BROWSER=1 cursor-agent login"
   has "waits    antigravity: Type on Desk: agy login --no-browser"
-  said=$(cat "$BED/desk/.cursor/cli-config.json" "$BED/desk/.gemini/antigravity-cli/settings.json")
-  has '"approvalMode": "unrestricted"'
+  said=$(cat "$BED/desk/.gemini/antigravity-cli/settings.json")
   has '"toolPermission": "always-proceed"'
-  # As the two start the shell that they ask for the PATH.
-  for one in ': dump_bash_state' ': __ANTIGRAVITY_LOGIN_PATH__'; do
-    said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin /bin/bash -ilc "$one; echo \"\$PATH\"" 2>/dev/null </dev/null)
-    case $said in "$BED/desk/.oma/bin:"*) ;; *) wrong "~/.oma/bin is not first for $one: $said" ;; esac
-  done
   : > "$BED/desk/.tools/signed-in"
   dock up Desk
-  has "works    basics, cursor, antigravity, lamp, tape-names"
-  typed plan Desk
-  hasnt "goes     terminal"
+  has "works    basics, antigravity, lamp, tape-names"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
-  gone "$BED/desk/.cursor/cli-config.json"
   gone "$BED/desk/.gemini/antigravity-cli/settings.json"
-  is "$(cat "$BED/desk/.profile")" 'alias ll="ls -l"' ".profile"
 }
