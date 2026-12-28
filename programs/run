@@ -74,8 +74,12 @@ can_read() {
   for _script in "$1"/*.sh; do sh -n "$_script" || return 1; done
 }
 
+# Without a program of its own: it is asked many times for each plugin. Each answer stands behind $3.
 about() {
-  sed -n "s/^$2$_tab//p" "$1/about"
+  [ -f "$1/about" ] || { sed -n p "$1/about"; return; }
+  while IFS= read -r _said_of; do
+    case $_said_of in "$2$_tab"*) printf '%s%s\n' "${3:-}" "${_said_of#*"$_tab"}" ;; esac
+  done < "$1/about"
 }
 
 # Makes sure that a plugin lies in the part and that this computer can read its scripts. Prints an answer, when it does not.
@@ -469,11 +473,11 @@ plan_one() {
       fi
       # A computer that is in the private network already has nothing to join.
       if [ "$1" != tailscale ] || ! in_network; then
-        about "$_at" opens | sed 's/^/* opens    /'
-        about "$_at" system | sed 's/^/* system   /'
+        about "$_at" opens '* opens    '
+        about "$_at" system '* system   '
       fi
-      about "$_at" costs | sed 's/^/* costs    /'
-      about "$_at" means | sed 's/^/* means    /' ;;
+      about "$_at" costs '* costs    '
+      about "$_at" means '* means    ' ;;
     other)
       echo "  changes  $1$_crosses"
       _secret=$({ about "$OWN/data/$1" secret; about "$_at" secret; } | sort -u | paste -s -d ' ' -)

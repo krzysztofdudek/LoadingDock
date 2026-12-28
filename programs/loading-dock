@@ -69,8 +69,11 @@ Take it out. Whoever could read the repository has it, so the person should also
   *) fail "Nothing was done, because nobody could look whether a password or a key stands in this repository. What grep says stands above." ;;
 esac
 
+# The first line of the card with that word, read by the shell itself.
 value() {
-  sed -n "s/^$1$tab//p" "$part/card" | head -1
+  while IFS= read -r line; do
+    case $line in "$1$tab"*) printf '%s\n' "${line#*"$tab"}"; return ;; esac
+  done < "$part/card"
 }
 
 # Puts together the part of one computer, out of its card. Prints why, when it cannot.
@@ -109,7 +112,16 @@ make_part() {
     find "$at/plugin" -name .DS_Store -exec rm {} +
   done < "$part/sources"
 
-  sed -n "s/^area$tab//p" "$part/card" > "$work/areas"
+  : > "$work/areas"
+  : > "$part/named"
+  : > "$part/off"
+  while IFS= read -r line; do
+    case $line in
+      "area$tab"*) printf '%s\n' "${line#*"$tab"}" >> "$work/areas" ;;
+      "named$tab"*) printf '%s\n' "${line#*"$tab"}" >> "$part/named" ;;
+      "off$tab"*) printf '%s\n' "${line#*"$tab"}" >> "$part/off" ;;
+    esac
+  done < "$part/card"
   while IFS= read -r area; do
     [ -f "$root/Areas/$area.json" ] || { echo "$card works for \"$area\", and there is no $root/Areas/$area.json"; return 1; }
     awk '!done && sub(/[{]/, "{ \"here\": \"works for\",") { done = 1 } { print }' "$root/Areas/$area.json" > "$part/areas/$area.json"
@@ -120,8 +132,6 @@ make_part() {
   cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$here/programs/where.awk" "$here/programs/field.awk" \
     "$here/programs/codex.awk" "$here/programs/difference.awk" "$here/programs/see.sh" \
     "$here/programs/path.sh" "$part/"
-  sed -n "s/^named$tab//p" "$part/card" > "$part/named"
-  sed -n "s/^off$tab//p" "$part/card" > "$part/off"
   # For one that stands on a computer and that no card and no set holds any more.
   cp "$work/systemic" "$part/systemic"
   rm -r "$part/given" "$part/sources"
