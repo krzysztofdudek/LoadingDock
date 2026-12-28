@@ -41,7 +41,7 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **Three answers.** A plugin works, is broken, or waits. Broken comes with what mends it, and is for the agent. Waits comes with what to do, and is for the person. A computer that was not reached is named, and never counts as working. Neither does a script that did not come to its end.
 
-**Root only where nothing else does it.** Loading Dock itself asks for no right of an administrator: it gives the person the line to type. A closed Mac laptop stays awake only by a program that runs as root, so `awake` brings one. The person types one line, what runs is a copy that only root can write, and a second job gives sleep back when the program is silent. To stay awake on battery is not offered.
+**Root only where nothing else does it.** Loading Dock itself asks for no right of an administrator: it gives the person the line to type. A closed Mac laptop stays awake only by a program that runs as root, so `awake` brings one. The person types one line, what runs from then on is a copy that only root can write, and a second job gives sleep back when the program is silent. To stay awake on battery is not offered.
 
 ## How it runs
 

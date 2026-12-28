@@ -1310,6 +1310,17 @@ a_second_claude_profile_and_its_hook_come_and_go() { # case
   dock up Desk
   is "$(tr -d ' \n' < "$BED/desk/.t3/userdata/settings.json")" '{"defaultAutoPull":true}' "what is left"
   gone "$hook"
+
+  # What the person set in the profile stays, and the profile with it.
+  swap Sets/Everyday.json '{ "plugins": {} }' '{ "plugins": { "t3-code": { "worker": 400000 } } }'
+  dock up Desk
+  swap "$BED/desk/.t3/userdata/settings.json" '"autoCompactWindow"' '"homePath": "~/other", "autoCompactWindow"'
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "left the profile claudeWorker"
+  said=$(cat "$BED/desk/.t3/userdata/settings.json")
+  has '"homePath": "~/other"'
+  has '"driver": "claudeAgent"'
 }
 
 check_says_which_link_and_which_notifications_are_missing() { # case

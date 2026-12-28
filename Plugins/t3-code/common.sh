@@ -38,7 +38,7 @@ t3_settings() {
     lay "$TOOLS/json.awk" "$PROGRAM/json.awk"
     lay "$TOOLS/field.awk" "$PROGRAM/field.awk"
     item .claude/settings.json hooks.PreToolUse \
-      '{"matcher": "mcp__t3-code__delegate_task", "hooks": [{"type": "command", "command": "sh \"$HOME/.oma/t3-code/program/route.sh\""}]}'
+      '{"matcher": "mcp__t3-code__delegate_task", "hooks": [{"type": "command", "command": "f=\"$HOME/.oma/t3-code/program/route.sh\"; [ ! -f \"$f\" ] || sh \"$f\""}]}'
   fi
   if [ -z "$worker" ]; then
     take_left
@@ -50,6 +50,11 @@ t3_settings() {
 no_stub() {
   [ -n "$(_get field "$_settings" providerInstances.claudeWorker)" ] || return 0
   [ -z "$(_get field "$_settings" providerInstances.claudeWorker.driver)" ] || return 0
+  if [ -n "$(_get field "$_settings" providerInstances.claudeWorker.config)$(_get field "$_settings" providerInstances.claudeWorker.environment)" ]; then
+    _put field "$_settings" providerInstances.claudeWorker.driver '"claudeAgent"'
+    did "left the profile claudeWorker in $(_short "$_settings"), because somebody has set more in it"
+    return 0
+  fi
   _put field "$_settings" providerInstances.claudeWorker ""
   [ "$(_plain "$(_get field "$_settings" providerInstances)")" != "{}" ] || _put field "$_settings" providerInstances ""
   did "took what was left of the profile claudeWorker out of $(_short "$_settings")"

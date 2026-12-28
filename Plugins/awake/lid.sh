@@ -139,6 +139,7 @@ off() {
   rm -f "$jobs/awake.plist" "$jobs/awake-guard.plist" "$beat" "$log" "$home/awake" "$home/before"
   rmdir "$home" "${home%/*}" 2>/dev/null || :
   echo "The program for the closed lid is gone."
+  [ "$before" != 1 ] || echo "This Mac never slept before it came, and does not now, also on battery. To let it sleep, type: sudo pmset -a disablesleep 0"
 }
 
 case ${1:-} in
