@@ -16,7 +16,7 @@ BEGIN {
   choose()
   why = beside()
   if (Best != "" && Folder[Best] != "") {
-    if (!On[Best]) why = "it is switched off"
+    if (why == "" && !On[Best]) why = "it is switched off"
     else if (why == "" && From != ENVIRON["_MARKET"] && elsewhere(ENVIRON["_MARKET"])) why = "it has the marketplace " ENVIRON["_MARKET"] " from elsewhere too"
     print Folder[Best] "\n" From "\n" why "\n" Leads[From] "\n" ((From in Known) ? "known" : "")
     exit 0

@@ -1986,6 +1986,8 @@ a_mail_room_installed_by_hand_is_taken_over_on_both_sides() { # case
   there "$BED/attic/.oma/mail-room/program/.mail-room"
   # It reads its settings only when it starts.
   swap Sets/Everyday.json '"Attic=attic"' '"Attic=attic", "Booth=booth"'
+  dock plan Desk
+  has "a new start of Mail Room, which reads its settings only then"
   dock up Desk
   is "$(wc -l < "$BED/desk/.oma/mail-room/data/installs" | tr -d ' ')" 2 "how often it was started"
   said=$(cat "$BED/desk/.oma/mail-room/config/laptop.json") && has Booth
@@ -3571,12 +3573,15 @@ a_plugin_that_was_cut_while_it_went_can_come_again() { # case
   cp Computers/Attic.json "$BED/card"
   everything_goes
   # As far as a cut behind "off" leaves it.
-  : > "$BED/attic/.oma/loading-dock/data/tape-press/gone"
+  noted=$BED/attic/.oma/loading-dock/data/tape-press
+  : > "$noted/gone"
+  for one in taken folders as-it-ran owes; do echo old > "$noted/$one"; done
   cp "$BED/card" Computers/Attic.json
   dock plan Attic
   hasnt "stays    tape-press"
   dock up Attic
   has "works    tape-press"
+  for one in taken folders as-it-ran owes; do ! grep -qsx old "$noted/$one" || wrong "$one of the old one still counts"; done
 }
 
 # There is room on attic for all that Loading Dock brings, and none for the long files of the person.
@@ -3695,6 +3700,15 @@ first" "the folders after the taking over"
   is "$(cat "$told/1.0/lamp.sh" "$told/2.0/lamp.sh" "$told/3.0/lamp.sh")" "first
 first
 second" "the folders after a newer version"
+  # Back at an old version and away from it again: its path is told of anew, and has one line.
+  swap Plugins/tape-press/linux.sh "$newer" "$first"
+  echo 2.0 > "$BED/version"
+  dock up Attic
+  swap Plugins/tape-press/linux.sh "$first" "$newer"
+  echo 3.0 > "$BED/version"
+  dock up Attic
+  is "$(cut -f 5 "$BED/attic/.oma/loading-dock/told/list" | sort | uniq -d)" "" "paths with two lines"
+  there "$told/2.0/lamp.sh"
   # They go after 7 days, unless a conversation is older than that.
   list=$BED/attic/.oma/loading-dock/told/list
   awk -F '\t' -v OFS='\t' '{ $1 -= 8 * 86400; print }' "$list" > "$BED/list" && cp "$BED/list" "$list"
@@ -3708,6 +3722,79 @@ second" "the folders after a newer version"
   gone "$told/2.0"
   there "$told/3.0/lamp.sh"
   gone "$BED/attic/.oma/loading-dock/told"
+}
+
+copilot_lets_go_of_ours_and_gets_its_own_back() { # case
+  old_press
+  rm "$BED/tools/copilot" "$BED/tools/codex"
+  mv "$BED/tools/claude" "$BED/tools/copilot"
+  echo old | tee "$BED/old-lamp/lamp.sh" > "$BED/attic/.copilot/installed-plugins/lamp-market/lamp/lamp.sh"
+  dock plan Attic
+  typed up Attic $(signs)
+  has "works    tape-press"
+  is "$(cat "$BED/attic/.tools/copilot.markets")" "lamp-market	$BED/attic/.oma/tape-press/program" "the marketplace of ours"
+  everything_goes
+  dock up Attic
+  has "gave copilot its own lamp back"
+  is "$(cat "$BED/attic/.tools/copilot.markets")" "lamp-market	$BED/old-lamp" "the marketplace that came back"
+  is "$(cat "$BED/attic/.copilot/installed-plugins/lamp-market/lamp/lamp.sh")" old "the plugin that came back"
+}
+
+one_that_is_switched_off_does_not_hide_another_of_its_marketplace() { # case
+  old_press
+  rm "$BED/tools/copilot" "$BED/tools/codex"
+  mv "$BED/tools/claude" "$BED/tools/copilot"
+  cat > "$BED/attic/.copilot/settings.json" <<END
+{ "extraKnownMarketplaces": { "lamp-market": { "source": { "source": "directory", "path": "$BED/old-lamp" } } },
+  "enabledPlugins": { "lamp@lamp-market": false, "shade@lamp-market": true } }
+END
+  dock plan Attic
+  has "its marketplace has brought shade too"
+  hasnt "it is switched off"
+}
+
+caretaker_that_somebody_renewed_by_hand_is_not_put_back() { # case
+  caretaker_by_hand
+  dock up Desk
+  has "works    basics, node, caretaker"
+  for one in second third; do
+    echo $one | tee "$BED/maker/src/caretaker.ts" > "$BED/maker/plugin/note.sh"
+    git -C "$BED/maker" -c user.name=Maker -c user.email=maker@example.org commit -q -a -m $one
+  done
+  third=$(git -C "$BED/maker" rev-parse HEAD)
+  HOME=$BED/desk sh "$BED/maker/install/up"
+  card_at() { swap Sets/Everyday.json '"version": "[0-9a-f]*"' "\"version\": \"$(git -C "$BED/maker" rev-parse "$1")\""; }
+  card_at HEAD~1
+  dock plan Desk
+  hasnt "in place of the one"
+  dock up Desk
+  has "waits    caretaker: On Desk Caretaker was installed by hand, and it is not the version"
+  has "Write that version for caretaker: $third"
+  is "$(cat "$BED/desk/.oma/caretaker/program/src/caretaker.ts")" third "the program"
+  card_at HEAD
+  dock up Desk
+  has "works    basics, node, caretaker"
+  is "$(wc -l < "$BED/desk/.oma/caretaker/data/installs" | tr -d ' ')" 2 "how often it was installed"
+  # The way back to an older version goes through the card.
+  card_at HEAD~2
+  dock plan Desk
+  has "in place of the one at $(git -C "$BED/maker" rev-parse --short=7 HEAD)"
+  dock up Desk
+  is "$(cat "$BED/desk/.oma/caretaker/program/src/caretaker.ts")" first "the older program"
+}
+
+mail_room_that_somebody_renewed_by_hand_is_not_put_back() { # case
+  fleet
+  mail_room
+  HOME=$BED/desk sh "$BED/mail/install/up" laptop
+  dock up Desk
+  echo second > "$BED/mail/src/main.ts"
+  git -C "$BED/mail" -c user.name=Maker -c user.email=maker@example.org commit -q -a -m second
+  HOME=$BED/desk sh "$BED/mail/install/up" laptop
+  dock up Desk
+  dock up Desk
+  is "$(cat "$BED/desk/.oma/mail-room/program/src/main.ts")" second "the program"
+  has "Write that version for mail-room: $(git -C "$BED/mail" rev-parse HEAD)"
 }
 
 # An invented Concierge, with an invented node and npm that bring what the real ones bring, in small.

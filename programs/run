@@ -53,6 +53,8 @@ enter() {
   _stored=$ON
   if [ -n "$LOOK" ]; then
     _stored=$part/plugins/$NAME PLUGIN=$part/plugins/$NAME/plugin ANSWER=$WORK/look.answer CACHE=$WORK/look
+    # A look changes nothing, so it passes over the notes of an install that is off.
+    [ ! -f "$ON/gone" ] || ON=$WORK/none
   fi
   . "$_stored/settings"
   case $data in
@@ -202,6 +204,7 @@ set_up() (
     fi
   fi
   mkdir -p "$_on"
+  [ ! -f "$_on/gone" ] || forget_old "$_on" || exit
   rm -f "$_on/never" "$_on/theirs" "$_on/gone"
   # From here to the end of "up" there is a list "now", and it says that this plugin is not finished.
   [ ! -f "$_on/now" ] || cat "$_on/now" >> "$_on/made" || {
@@ -305,6 +308,11 @@ remains() {
   done < "$WORK/made"
 }
 
+# What is noted of an install that is off counts for no later one. What waits in "before" does.
+forget_old() {
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" && : > "$1/made"
+}
+
 # When something of the plugin stays, so does the file "whole" stay away.
 take_off() (
   if [ -f "$OWN/data/${1:?}/never" ]; then echo "  $1: gone. It had only waited, and nothing of it was here"
@@ -323,8 +331,7 @@ take_off() (
       if [ $_ended != 0 ] || [ -s "$WORK/remains" ]; then exit; fi
       : > "$ON/gone" || exit
     fi
-    rm -f "$ON/now"
-    : > "$ON/made"
+    forget_old "$ON" || exit
     give_back /dev/null || exit
     say_farewell
   fi

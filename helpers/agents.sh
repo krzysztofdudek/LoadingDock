@@ -15,6 +15,13 @@ agent() {
     copilot.drop)    copilot plugin uninstall "$5@$4" ;;
     codex.install)   codex plugin add "$5@$4" ;;
     *.install)       "$1" plugin install "$5@$4" ;;
+    # It still counts what came from the marketplace before that was led to ours. By force it lets go of all, so not when
+    # somebody has brought another plugin out of it.
+    copilot.leave)
+      copilot plugin marketplace remove "$4" || {
+        _ours_there=$5
+        [ -n "$5" ] && [ -z "$(_where copilot "$4" "$5" | sed -n 3p | grep brought)" ] && copilot plugin marketplace remove "$4" --force
+      } ;;
     *.leave)         "$1" plugin marketplace remove "$4" ;;
     *.market)        "$1" plugin marketplace add "$3" ;;
 
@@ -44,13 +51,6 @@ agent() {
     copilot.there)  copilot plugin list --json | grep -q "\"$4\"" ;;
     copilot.where)  _where copilot "$3" "$4" ;;
     copilot.off)    copilot plugin uninstall "$5@$4"; agent copilot leave "" "$4" "$5" ;;
-    # It still counts what came from the marketplace before that was led to ours. By force it lets go of all, so not when
-    # somebody has brought another plugin out of it.
-    copilot.leave)
-      copilot plugin marketplace remove "$4" || {
-        _ours_there=$5
-        [ -n "$5" ] && [ -z "$(_where copilot "$4" "$5" | sed -n 3p | grep brought)" ] && copilot plugin marketplace remove "$4" --force
-      } ;;
 
     # Antigravity takes the folder of one plugin, not a marketplace. Nobody has seen yet how it writes down its plugins,
     # but without its folder it has none.

@@ -307,13 +307,21 @@ _back_in_agent() {
   fi
   [ "$_from" = - ] || agent "$_agent" market "$_from" </dev/null >/dev/null 2>&1 || :
   [ "$_name" = - ] || agent "$_agent" install "" "$_whose" "$_name" </dev/null >/dev/null 2>&1 || :
-  if [ "$_name" = - ]; then
+  if ! _leads_back; then :
+  elif [ "$_name" = - ]; then
     if _agent_is_theirs "$_agent" "$_mine" "$_our_name"; then did "gave $_agent the marketplace $_whose back"; return 0; fi
   elif agent "$_agent" there "$_whose" "$_name" </dev/null 2>/dev/null; then did "gave $_agent its own $_name back"; return 0
   fi
   _told "could not give $_agent its own back. It came from $_origin. $(_to_do_without "$ON/before/agents/$_agent")"
   _all=
   return 1
+}
+
+# A program that did not let go of ours would bring the plugin out of our folder.
+_leads_back() {
+  [ "$_from" = - ] && return 0
+  _leads=$(agent "$_agent" where "$_whose" "$([ "$_name" = - ] && echo "$_our_name" || echo "$_name")" 2>/dev/null | sed -n 4p)
+  [ "$_leads" = "$_from" ] || [ "$_leads" -ef "$_from" ]
 }
 
 # Whether $1 has the marketplace $2 from another folder than ours by now, with or without the plugin $3. Sets _leads to it.
@@ -575,6 +583,19 @@ own_program() {
       diff -rq "$PLACE/program/$_one" "$PROGRAM/$_one" >/dev/null 2>&1 || { echo "$_one is as in no version up to $version"; break; }
     done)"
   fi
+}
+
+# own_since <commit noted> <what it is called> <path>…: the same for one that was taken over already, which somebody may have
+# installed anew by hand since then. One that is still as it was noted may be newer than the card's.
+own_since() {
+  _noted=$1
+  shift
+  _called=$1
+  shift
+  own_at=$_noted
+  _last=$(git -C "$PROGRAM" log -1 --format=%H "$_noted" -- "$@" 2>/dev/null) || _last=
+  [ -n "$_last" ] && [ "$(_commit_with "$PLACE/program" "$PROGRAM" "$_noted" "" "$@")" = "$_last" ] ||
+    own_program "$_called" "$@"
 }
 
 # own_command <path> <mark>: whether a command is still the one that the install wrote.
@@ -976,6 +997,11 @@ _remember_told() { # program, marketplace, plugin
 
 _still_found() {
   if [ -n "$_told_at" ]; then
+    # An earlier line of this path names the same copy, and would clear it too early.
+    if [ -f "$OWN/told/list" ]; then
+      _PATH=$_told_at awk -F "$_tab" '$5 != ENVIRON["_PATH"]' "$OWN/told/list" > "$OWN/told/list.new" && mv -f "$OWN/told/list.new" "$OWN/told/list" || return 1
+      [ -s "$OWN/told/list" ] || rm -f "$OWN/told/list"
+    fi
     if [ -e "$_told_at" ]; then
       rm -rf "${_told_copy:?}"
       rmdir "$OWN/told" 2>/dev/null || :
