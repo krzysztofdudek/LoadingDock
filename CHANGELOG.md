@@ -2,10 +2,19 @@
 
 ## Unreleased
 
+### Before you upgrade
+
+- `caretaker` opens its door only to the computers that you name in the new setting `for`, such as `["Desk"]`. Without it the door closes until you write them down.
+
 ### Added
 
 - You can say yes to one single difference. `loading-dock plan` puts a sign behind each thing that is different, and `loading-dock up <computer> <signs>` lets the new one stand for exactly those. What stood there before is kept, and comes back when the plugin goes. Where it cannot come back, `plan` says so before.
 - The key of a setting may hold a dot, for whoever writes a plugin: `fields <file> 'models."x-5.6".effort' '"high"'`.
+- A Caretaker or Mail Room that you installed with its own `install/up` is taken over where it stands. It goes on running, and its settings and data stay.
+
+### Changed
+
+- Where such an install holds an earlier version than your repository names, `loading-dock plan` says that it is renewed, and that its service starts again.
 
 ### Fixed
 
