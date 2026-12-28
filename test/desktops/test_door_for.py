@@ -90,7 +90,7 @@ class DoorTests(unittest.TestCase):
                 with self.subTest(origin=origin), self.assertRaises(Refused):
                     ask("192.0.2.7", origin=origin)
 
-    def test_the_short_link_of_an_open_desktop_leads_to_it_and_every_other_says_only_that_it_is_gone(self):
+    def test_the_short_link_of_an_open_desktop_shows_it_and_every_other_says_only_that_it_is_gone(self):
         handler = type("Copy", (Handler,), {})
         module = load(handler)
         word = "0a" * 16
@@ -106,9 +106,15 @@ class DoorTests(unittest.TestCase):
 
             for tail, view in (("", 1), ("/hands", 0)):
                 asked = get(f"/s/{word}{tail}")
-                self.assertEqual(asked.sent, [302])
-                self.assertEqual(asked.headers["Location"], f"/vnc.html#autoconnect=1&view_only={view}&resize=scale"
-                                                           f"&path=websockify%3Ftoken%3D{word}&password=secret12")
+                page = asked.wfile.getvalue().decode()
+                self.assertEqual(asked.sent, [200])
+                self.assertNotIn("Location", asked.headers)  # else the address bar shows the password
+                self.assertIn(f'"/vnc.html#autoconnect=1&view_only={view}&path=websockify%3Ftoken%3D{word}'
+                              '&password=secret12&resize="', page)
+                self.assertNotIn("remote", page)  # it would change the size of the desktop under the agent
+                self.assertEqual(asked.headers["Content-Type"], "text/html; charset=utf-8")
+                self.assertEqual(asked.headers["Content-Length"], str(len(page.encode())))
+                self.assertEqual(asked.headers["Content-Security-Policy"], "frame-ancestors 'none'")
                 self.assertEqual(asked.headers["Cache-Control"], "no-store")
                 self.assertEqual(asked.headers["Referrer-Policy"], "no-referrer")
             for path in ("/s/" + "b" * 32, "/s/", "/s/../beside", "/s/%2e%2e%2fbeside", f"/s/{word}/", f"/s/{word}?x=1",
@@ -116,9 +122,9 @@ class DoorTests(unittest.TestCase):
                 with self.subTest(path=path):
                     asked = get(path)
                     self.assertEqual(asked.sent, [404])
-                    self.assertNotIn("Location", asked.headers)
                     self.assertEqual(asked.wfile.getvalue(), module.GONE)
-            self.assertEqual(get(f"/s/{word}", command="HEAD").sent, [302])
+            asked = get(f"/s/{word}", command="HEAD")
+            self.assertEqual((asked.sent, asked.wfile.getvalue()), ([200], b""))
             self.assertEqual(get("/s/x", command="HEAD").wfile.getvalue(), b"")
             refused = handler(f"/s/{word}", refused=True)
             with self.assertRaises(Refused):

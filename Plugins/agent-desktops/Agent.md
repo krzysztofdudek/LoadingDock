@@ -17,6 +17,13 @@ conversation that began before an `up` from an older version gets no new desktop
 **It is no wall.** All agents on a computer run as the same user: each can see and use every open desktop. So a sign-in
 that the person makes is given to all agents of that computer. Say so before the first one.
 
+**A sign-in through a page of questions,** such as Front Desk: ask with the kind `steps`. The link with `/hands` goes
+into `open` of a step, or into `links`, and not into the text. The text says that every agent on this computer can use
+the sign-in while the desktop is open.
+
+**On a phone held upright** the page shows a part of the desktop in full size, and a finger moves it. To type, the
+person opens the bar at the left edge and taps the keyboard there. On its side the phone shows the whole desktop.
+
 **When a desktop goes:** 30 minutes after its conversation ended, or after 2 hours without a desktop tool call, and up to
 2 hours later while the person has it open in a browser. More than three that wait go earlier, the oldest first. With it
 go its programs, its browser profile and every sign-in made there. Downloads and other files stay.
