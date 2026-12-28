@@ -15,7 +15,9 @@ t3_app_starts() {
   return 1
 }
 
-t3_elsewhere() { t3_runs || t3_app_starts; }
+# One that the person starts by hand is only seen while it runs, so "up" writes down that there was one.
+_seen=$CONFIG/started-elsewhere
+t3_elsewhere() { t3_runs || t3_app_starts || [ -f "$_seen" ]; }
 
 up() {
   installer sh https://t3.codes/install.sh t3
@@ -23,7 +25,9 @@ up() {
   if [ ! -e "$_unit_file" ]; then
     if ! t3_elsewhere; then act "T3 as a service, by t3 service install" t3_service
     elif [ -n "$LOOK" ]; then see used program "T3 that was started from elsewhere, so no service of it is added"
+    elif t3_runs; then : > "$_seen"
     fi
+  else rm -f "$_seen"
   fi
   t3_settings
 }
@@ -45,6 +49,8 @@ check() {
   elif [ ! -e "$_unit_file" ] && t3_app_starts; then
     _told "T3 is started here from elsewhere, by the T3 app of another computer, and stays so. No service of T3 is added"
     t3_look
+  elif [ ! -e "$_unit_file" ] && [ -f "$_seen" ]; then
+    waits "T3 does not run on $COMPUTER. It was started there from elsewhere, so it has no service. Start it as you did before. For a service that starts it always, type there: t3 service install"
   else broken "the service of T3 does not run" "t3 service restart, and then t3 doctor"
   fi
 }

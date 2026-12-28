@@ -1485,6 +1485,15 @@ a_t3_server_from_elsewhere_stays_alone_and_none_is_put_beside_it() { # case
   has "works    basics, t3-code"
   has "by the T3 app of another computer"
   rm -r "$BED/desk/.t3/ssh-launch"
+  # The person starts it by hand, and has not done so yet.
+  dock check Desk
+  has "waits    t3-code: T3 does not run on Desk. It was started there from elsewhere, so it has no service. Start it as you did before"
+  dock plan Desk
+  hasnt "T3 as a service"
+  swap Sets/Everyday.json 400000 300000
+  dock up Desk
+  hasnt "started T3 as a service"
+  : > "$BED/desk/.config/systemd/user/t3code.service"
   dock check Desk
   has "the service of T3 does not run"
 }
