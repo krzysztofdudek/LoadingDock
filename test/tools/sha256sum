@@ -1,0 +1,3 @@
+#!/bin/sh
+# A Mac keeps its sha256sum outside the folders that the tests leave it, and the helpers of Linux run there too.
+if [ -x /usr/bin/sha256sum ]; then /usr/bin/sha256sum "$1"; else /usr/bin/shasum -a 256 "$1"; fi

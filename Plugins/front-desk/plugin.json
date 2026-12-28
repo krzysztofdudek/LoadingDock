@@ -4,7 +4,7 @@
   "opens": "The page of Front Desk to your private network, on the computer of the desk, when its address is an https one",
   "needs": ["basics", "node"],
   "settings": {
-    "version":   { "say": "a commit of Front Desk", "is": "b518d3c" },
+    "version":   { "say": "a commit of Front Desk", "is": "b518d3ca9946bff5f5613e621bcc378a8d12a9d4" },
     "page":      { "say": "the https address of the page, with its port. It has to stay for good" },
     "desk_on":   { "say": "the computer that carries the desk" },
     "person":    { "say": "who answers" },

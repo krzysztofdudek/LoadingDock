@@ -160,7 +160,9 @@ archive() {
   [ -n "$2" ] || { broken "nobody wrote down the sum of $1" "add it to the settings of $NAME"; return 1; }
   [ "$(cat "$PROGRAM/.archive" 2>/dev/null)" != "$2" ] || return 0
   curl -fsSL "$1" -o "$CACHE/archive" </dev/null
-  if [ "$(_sum_of "$CACHE/archive")" != "$2" ]; then
+  _sum=$(_sum_of "$CACHE/archive")
+  if [ "$_sum" != "$2" ]; then
+    printf '  %s: the sum of what came is "%s", and "%s" was written down\n' "$NAME" "$_sum" "$2"
     broken "$1 is not the file it should be" "leave it, and tell the person that this address gives out something else than before"
     return 1
   fi

@@ -96,8 +96,10 @@ desk 'cat .oma/odd-words/data/heard; .local/bin/odd-words'
 $odd" ] && good "a service and a command get odd words as they are" || wrong "odd words arrive as others"
 desk_card "$more, $front"
 dock up Desk
+told=$said
 desk 'cat .oma/odd-words/data/heard'
-[ "$said" = "$odd again" ] && good "a running service takes a change" || wrong "the service kept the old words"
+[ "$said" = "$odd again" ] && good "a running service takes a change" || { said="$said
+$told"; wrong "the service kept the old words"; }
 number() { launchctl print "gui/$(id -u)/odd-words" 2>/dev/null | awk '$1 == "pid" { print $3 }'; }
 old=$(number)
 [ -n "$old" ] && kill "$old"

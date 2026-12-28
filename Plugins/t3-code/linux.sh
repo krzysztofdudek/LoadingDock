@@ -16,6 +16,6 @@ check() {
 off() {
   undo
   brought || return 0
-  ! have t3 || t3 uninstall </dev/null
+  ! have t3 || t3 uninstall --yes </dev/null
   did "deleted the program. Its projects and threads stay in ~/.t3"
 }

@@ -298,6 +298,7 @@ an_archive_with_another_sum_is_not_taken() { # case
   echo "up() { archive https://lens.example/lens.tar.gz ${sum}0; }" > Plugins/tape-names/linux.sh
   dock up Desk
   has "is not the file it should be"
+  has "and \"${sum}0\" was written down"
   is "$(cat "$BED/desk/.oma/tape-names/program/lens")" glass "the archive after a wrong one"
 }
 
