@@ -1,0 +1,10 @@
+{
+  "plugin": 1,
+  "what": "markitdown, which turns PDF, Word, Excel and slides into text for agents",
+  "needs": ["basics"],
+  "settings": {
+    "version": { "say": "a version of markitdown", "is": "0.1.10" },
+    "as_of":   { "say": "the day up to which the libraries under it are taken, so that all computers get the same", "is": "2026-12-28" },
+    "python":  { "say": "the Python it runs on", "is": "3.12" }
+  }
+}

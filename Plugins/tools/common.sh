@@ -1,0 +1,127 @@
+# The two lists are settings, so that one line of plugin.json adds a command.
+
+_wanted() { ! printf '%s\n' "$without" | grep -qxF "$1"; }
+
+_manager() {
+  for _one in $managers; do
+    if have "$_one"; then echo "$_one"; return; fi
+  done
+}
+
+_here() {
+  case $(uname -m) in arm64 | aarch64) _cpu=arm64 ;; x86_64 | amd64) _cpu=x64 ;; *) _cpu=other ;; esac
+  echo "$(uname -s | tr 'A-Z' 'a-z')-$_cpu"
+}
+
+_present() {
+  case $own in
+    *:*) "${own%:*}" -c "import ${own#*:}" >/dev/null 2>&1 </dev/null ;;
+    '') have "$cmd" ;;
+    *) have "$cmd" || have "$own" ;;
+  esac
+}
+
+_installed() {
+  case $manager in
+    apt-get) [ "$(dpkg-query -W -f '${db:Status-Status}' "$1" 2>/dev/null)" = installed ] ;;
+    dnf) rpm -q "$1" >/dev/null 2>&1 ;;
+    pacman) pacman -Q "$1" >/dev/null 2>&1 ;;
+    brew) brew list "$1" >/dev/null 2>&1 </dev/null ;;
+    *) have "$1" ;;
+  esac
+}
+
+_missing() {
+  while read -r cmd for_apt for_dnf for_pacman for_brew own; do
+    [ -n "$cmd" ] && _wanted "$cmd" || continue
+    case $manager in
+      apt-get) package=$for_apt ;;
+      dnf) package=$for_dnf ;;
+      pacman) package=$for_pacman ;;
+      brew) package=$for_brew ;;
+      *) package=$cmd ;;
+    esac
+    [ "$package" != - ] || continue
+    _present || echo "$package"
+  done <<LIST
+$packages
+LIST
+  for package in $with; do
+    _installed "$package" || echo "$package"
+  done
+}
+
+up() {
+  here=$(_here)
+  : > "$CACHE/kept"
+  while read -r cmd system sum address inside words; do
+    [ "$system" = "$here" ] && _wanted "$cmd" || continue
+    ! taken "$cmd" || continue
+    # Without it the next "up" brings these, once the person has typed the line that names it.
+    case $address in *.zip) have unzip || continue ;; esac
+    folder=$(printf '%.12s' "$sum")
+    (PROGRAM=$PROGRAM/$folder; archive "$address" "$sum")
+    echo "$folder" >> "$CACHE/kept"
+    launcher "$cmd" "$PROGRAM/$folder/$inside" $words
+  done <<LIST
+$releases
+LIST
+  for old in "$PROGRAM"/*; do
+    [ -d "$old" ] || continue
+    grep -qxF "${old##*/}" "$CACHE/kept" || { rm -rf "${old:?}"; did "deleted an archive that nothing uses"; }
+  done
+  # Ubuntu calls fd and bat otherwise, and python is often there only as python3.
+  while read -r cmd for_apt for_dnf for_pacman for_brew own; do
+    case $own in '' | *:*) continue ;; esac
+    _wanted "$cmd" || continue
+    if ! taken "$cmd" && found=$(command -v "$own"); then launcher "$cmd" "$found"; fi
+  done <<LIST
+$packages
+LIST
+}
+
+_tools() {
+  manager=$(_manager)
+  line=$(_missing | awk '!seen[$0]++' | paste -s -d ' ' -)
+  if [ -n "$line" ]; then
+    case $manager in
+      apt-get) waits "Type on $COMPUTER: sudo apt-get update && sudo apt-get install -y $line" ;;
+      dnf) waits "Type on $COMPUTER: sudo dnf install -y $line" ;;
+      pacman) waits "Type on $COMPUTER: sudo pacman -S --needed $line" ;;
+      brew) waits "Type on $COMPUTER: brew install $line" ;;
+      *) waits "$without_manager $line" ;;
+    esac
+  fi
+
+  here=$(_here)
+  while read -r cmd system sum address inside words; do
+    [ "$system" = "$here" ] && _wanted "$cmd" || continue
+    ! taken "$cmd" || continue
+    case $address in
+      *.zip)
+        if ! have unzip; then
+          case " $line " in
+            *" unzip "*) ;;
+            *) waits "$cmd on $COMPUTER needs unzip. Once that is there: loading-dock up $COMPUTER" ;;
+          esac
+          continue
+        fi ;;
+    esac
+    [ -x "$PROGRAM/$(printf '%.12s' "$sum")/$inside" ] && have "$cmd" || broken "$cmd is not there" "loading-dock up $COMPUTER"
+  done <<LIST
+$releases
+LIST
+  printf '%s\n' "$releases" | awk -v here="$here" '{ all[$1] = 1 } $2 == here { fits[$1] = 1 } END { for (name in all) if (!(name in fits)) print name }' > "$CACHE/unfit"
+  while read -r cmd; do
+    [ -n "$cmd" ] && _wanted "$cmd" && ! have "$cmd" || continue
+    waits "No release of $cmd in the list is for $COMPUTER, which is $here"
+  done < "$CACHE/unfit"
+
+  while read -r cmd for_apt for_dnf for_pacman for_brew own; do
+    case $own in '' | *:*) continue ;; esac
+    _wanted "$cmd" && ! have "$cmd" && have "$own" || continue
+    broken "$own is there, and not yet under the name $cmd" "loading-dock up $COMPUTER"
+  done <<LIST
+$packages
+LIST
+}
