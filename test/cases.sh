@@ -849,6 +849,17 @@ Co-Authored-By: Claude <claude@example.com>'
   has "(rule home)"
 }
 
+plan_says_which_loading_dock_was_here_before() { # case
+  fleet
+  dock up Attic
+  dock plan Attic
+  hasnt "now by"
+  echo 0.0.0 > "$BED/attic/.oma/loading-dock/config/version"
+  dock plan Attic
+  has "  now by   Loading Dock "
+  has ", before by 0.0.0"
+}
+
 a_repository_without_an_area_leaves_the_cards_alone() { # case
   fleet
   swap Computers/Attic.json '"works_for": \["Own work"\], ' ''
@@ -1317,6 +1328,9 @@ the_folder_comes_first_once_and_a_venv_stays_before_it() { # case
   said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin:"$BED/desk/.oma/bin" BASH_ENV="$env_sh" bash -c 'echo "$PATH"; PATH=/venv/bin:$PATH bash -c "echo \$PATH"')
   is "$said" "$BED/desk/.oma/bin:/usr/bin:/bin:$BED/desk/.oma/bin
 /venv/bin:$BED/desk/.oma/bin:/usr/bin:/bin:$BED/desk/.oma/bin" "the PATH of an agent and of its child"
+  echo 'PATH=/own/bin:$PATH' > "$BED/desk/.profile"
+  said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin BASH_ENV="$env_sh" bash -c 'bash -lc "echo \$PATH"')
+  is "${said%%:*}" "$BED/desk/.oma/bin" "the first folder of a shell that signs in"
 }
 
 codex_under_zsh_gets_what_an_interactive_zsh_has() { # case
@@ -1409,7 +1423,7 @@ check_says_which_link_and_which_notifications_are_missing() { # case
 orb_machine() {
   fleet
   export ORB_ROOT="$BED/desk/root"
-  mkdir -p "$ORB_ROOT/etc" "$ORB_ROOT/proc" "$ORB_ROOT/usr/local/lib"
+  mkdir -p "$ORB_ROOT/etc" "$ORB_ROOT/proc" "$ORB_ROOT/run" "$ORB_ROOT/usr/local/lib"
   printf 'PATH="/usr/bin"\n' > "$ORB_ROOT/etc/environment"
   : > "$ORB_ROOT/proc/mounts"
   echo '{ "plugins": { "orbstack-machine": { "folders": ["~/Booth"] } } }' > Sets/Everyday.json
@@ -1430,7 +1444,7 @@ case $1 in
 esac
 TOOL
   for one in nft unattended-upgrade unshare findmnt apt-get; do printf '#!/bin/sh\n' > "$BED/tools/$one"; done
-  chmod +x "$BED/tools"/*
+  for one in nft unattended-upgrade unshare findmnt apt-get uname systemctl; do chmod +x "$BED/tools/$one"; done
 }
 
 # What lies in the root of the machine, and its environment.

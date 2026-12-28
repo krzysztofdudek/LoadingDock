@@ -82,7 +82,9 @@ _whole_path() {
 # Each program's own way. A new agent program gets its lines here.
 _lay_ways() {
   # Once for each shell of an agent: a bash that it starts, in a venv for one, keeps the PATH that it was given.
+  # One that signs in has read the person's files anew, and they may have put a folder before it.
   cat > "$CACHE/env.sh" <<'END'
+! shopt -q login_shell 2>/dev/null || OMA_BIN_FIRST=
 case ${OMA_BIN_FIRST:-}:":$PATH:" in
   yes:*":$HOME/.oma/bin:"*) ;;
   *) export OMA_BIN_FIRST=yes PATH="$HOME/.oma/bin:$PATH" ;;

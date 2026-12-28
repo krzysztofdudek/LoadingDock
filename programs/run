@@ -1,7 +1,7 @@
 #!/bin/sh
 # run plan|up|check   does the work on the computer itself, out of the part that lies beside this file
 #
-# The part: computer (its name, area and system, and what its card says of "terminal"), order, areas/, helpers/, and for each plugin
+# The part: version (of Loading Dock), computer (its name, area and system, and what its card says of "terminal"), order, areas/, helpers/, and for each plugin
 # plugins/<name>/ with plugin/ (its folder), settings and about. One from an address has "address" instead, and is brought here.
 # What stands on this computer lies in ~/.oma/loading-dock/data/<name>/ in the same form, with the list of what was made.
 #
@@ -308,6 +308,9 @@ plan_one() {
 }
 
 show_plan() {
+  # A computer from before 0.0.3 does not say which it was.
+  [ ! -f "$OWN/config/name" ] || [ ! -d "$OWN/data" ] || cmp -s "$part/version" "$OWN/config/version" ||
+    echo "  now by   Loading Dock $(cat "$part/version"), before by $(cat "$OWN/config/version" 2>/dev/null || echo "an older one")"
   leaving | sed 's/^/* goes     /'
   look_at_areas | sed 's/^/* waits    areas: /'
   others | sed -n "s/^same$_tab//p" | while IFS= read -r card; do
@@ -394,6 +397,7 @@ look_at_areas() {
 prepare() {
   lock
   echo "$COMPUTER" > "$OWN/config/name"
+  cp "$part/version" "$OWN/config/version"
   leaving > "$WORK/leaving"
   while IFS= read -r name; do
     rm -f "$WORK/whole"

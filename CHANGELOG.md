@@ -6,6 +6,10 @@
 
 - Loading Dock now gives Copilot the whole PATH in `~/.copilot/settings.json`, as your shell has it when you type `loading-dock up`. After you add a folder to your PATH, type `up` again.
 
+### Added
+
+- `loading-dock plan` says when another version of Loading Dock set up the computer before.
+
 ### Changed
 
 - `loading-dock plan` names what makes agents find the commands in `~/.oma/bin`: the settings of Claude Code, Copilot and Codex, and the block in `~/.bashrc` or `~/.zshenv`.
@@ -13,6 +17,7 @@
 
 ### Fixed
 
+- Codex put `~/.local/bin` before `~/.oma/bin` in some of its shells.
 - Copilot did not look into `~/.oma/bin` first.
 - `check` went on saying that a command over ssh does not look into `~/.oma/bin` first when your own `.bashrc` puts another folder before it.
 - `loading-dock up` on a Mac printed a warning of `tar` for each file it sent to a Linux computer.

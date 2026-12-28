@@ -113,6 +113,7 @@ NFT
 [Unit]
 Description=Loading Dock: the private network closed on the way through the Mac
 After=nftables.service
+PartOf=nftables.service
 
 [Service]
 Type=oneshot
@@ -125,7 +126,8 @@ WantedBy=multi-user.target
 UNIT
   unit loading-dock-network.service "the private network closed"
 
-  # Not started by "on": it deletes what lies in /tmp, under work that runs.
+  # It deletes what lies in /tmp, so it may run only while the machine starts. Whatever is started later asks systemd for
+  # sysinit.target, and that for this unit again. The file in /run, which "on" makes, holds it back until the restart.
   file /etc/systemd/system/loading-dock-tmp.service "/tmp on the disk" <<'UNIT'
 # /tmp on the disk. OrbStack mounts a RAM disk there before systemd starts, so masking tmp.mount has no effect here.
 [Unit]
@@ -135,6 +137,7 @@ After=local-fs.target
 Before=systemd-tmpfiles-setup.service sysinit.target shutdown.target
 Conflicts=shutdown.target
 ConditionPathIsMountPoint=/tmp
+ConditionPathExists=!/run/loading-dock-tmp-later
 
 [Service]
 Type=oneshot
@@ -189,6 +192,8 @@ CONF
 
 look() {
   each
+  systemctl is-active -q loading-dock-network.service ||
+    [ ! -f "$top/etc/systemd/system/loading-dock-network.service" ] || echo "missing the private network closed"
   # What counts only after a restart.
   [ "$(findmnt -no FSTYPE /tmp 2>/dev/null)" != tmpfs ] || echo "restart /tmp on the disk"
   [ "$(systemctl show -p DefaultLimitNOFILESoft --value 2>/dev/null)" = 65536 ] || echo "restart more open files"
@@ -209,9 +214,10 @@ on() {
   mkdir -p "$lib"
   cp "$1" "$lib/ready.sh.new"
   mv -f "$lib/ready.sh.new" "$lib/ready.sh"
+  : > "$top/run/loading-dock-tmp-later"
   each
   systemctl daemon-reload
-  systemctl start -q loading-dock-network.service
+  systemctl restart -q loading-dock-network.service
   echo "Ready. /tmp and the limit of open files count after a restart, on the Mac: orb restart $(uname -n)"
 }
 
@@ -239,6 +245,7 @@ off() {
     esac
   done < "$lib/back"
   systemctl daemon-reload
+  rm -f "$top/run/loading-dock-tmp-later"
   rm -rf "${lib:?}"
   echo "What ready.sh made is gone. The packages stay. A restart brings back /tmp and the old limits."
 }
