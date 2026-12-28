@@ -1,7 +1,11 @@
 _bring() {
   me=$(id -un)
   join="sudo usermod -aG docker $me"
-  if have dnf; then echo "sudo dnf install -y moby-engine docker-compose docker-buildx && sudo systemctl enable --now docker && $join"
+  if have apt-get; then
+    # Debian calls the compose package otherwise than Ubuntu.
+    if apt-cache show docker-compose-v2 >/dev/null 2>&1; then compose=docker-compose-v2; else compose=docker-compose; fi
+    echo "sudo apt-get update && sudo apt-get install -y docker.io $compose docker-buildx && $join"
+  elif have dnf; then echo "sudo dnf install -y moby-engine docker-compose docker-buildx && sudo systemctl enable --now docker && $join"
   elif have pacman; then echo "sudo pacman -S --needed docker docker-compose docker-buildx && sudo systemctl enable --now docker && $join"
   else echo "install Docker with its compose and buildx from the packages of this system, then $join"
   fi

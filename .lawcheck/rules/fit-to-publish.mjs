@@ -1,5 +1,5 @@
 // Real addresses that this repository may name. Each one lets something through, so the person who owns the project decides on it.
-const KNOWN_PLACES = [
+const KNOWN_PLACES = ['docker.io', 
   'github.com', // the project itself, and the public tools that plugins bring
   'claude.ai', 'chatgpt.com', 'gh.io', 't3.codes', 'nodejs.org', // where the makers give out what plugins set up
   'tailscale.com', 'login.tailscale.com', // the private network
