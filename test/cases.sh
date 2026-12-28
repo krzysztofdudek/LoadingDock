@@ -1868,7 +1868,7 @@ the_desktops_ask_nobody_for_a_password_and_leave_nothing() { # case
   dock up
   hasnt "password"
   has "opened port 6080"
-  has "gave agent-desktops to claude"
+  for one in claude codex copilot; do has "gave agent-desktops to $one"; done
   there "$BED/desk/.config/systemd/user/agent-desktops.service"
   dock check
   has "works    basics, agent-desktops"
@@ -1901,6 +1901,25 @@ the_desktops_ask_nobody_for_a_password_and_leave_nothing() { # case
   same "" "$(find "$BED/desk/.oma/agent-desktops" 2>/dev/null)" "something of the desktops is left"
   gone "$BED/desk/.oma/agent-desktops"
   gone "$BED/desk/.config/systemd/user/agent-desktops-page.service"
+}
+
+the_desktops_go_only_to_the_programs_that_agents_names() { # case
+  desktops_machine
+  cp "$BED/tools/more/grok" "$BED/tools/"
+  dock up
+  has "gave agent-desktops to copilot"
+  hasnt "gave agent-desktops to grok"
+  echo '{ "plugins": { "agent-desktops": { "for": ["Desk"], "agents": ["claude-code", "codex"] } } }' > Sets/Everyday.json
+  dock up
+  same "agent-desktops@loading-dock-desktops" "$(cat "$BED/desk/.tools/claude")" "Claude Code lost it"
+  same "agent-desktops@loading-dock-desktops" "$(cat "$BED/desk/.tools/codex")" "Codex lost it"
+  is "$(grep -c agent-desktops "$BED/desk/.tools/copilot")" 0 "Copilot still has it"
+  # Grok Build gets nothing, also when agents names it: nobody has looked how it starts the tools.
+  echo '{ "plugins": { "agent-desktops": { "for": ["Desk"], "agents": ["grok"] } } }' > Sets/Everyday.json
+  dock up
+  is "$ended" 0 "the end of up"
+  same "" "$(cat "$BED/desk/.tools/claude" "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot")" "somebody still has it"
+  hasnt "gave agent-desktops to grok"
 }
 
 the_desktops_open_only_to_the_devices_that_are_named() { # case

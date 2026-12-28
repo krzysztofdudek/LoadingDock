@@ -363,12 +363,17 @@ class SweepTests(unittest.TestCase):
             self.assertEqual(set(space.on_display(n, kept=True)), set(pids))
 
     def test_finds_session_parent_loops_and_screen_suffixes_without_partial_matches(self):
+        for far, agent, named in ((0, "claude", "CLAUDE_CODE_SESSION_ID"), (1, "codex", "CODEX_THREAD_ID"),
+                                  (2, "copilot", "COPILOT_AGENT_SESSION_ID")):
+            with self.subTest(agent=agent):
+                self.finds_loops_of(agent, named, 2000 + os.getpid() + far * 10_000_000)
+
+    def finds_loops_of(self, agent, named, n):
         space = load_space()
-        n = 2000 + os.getpid()
-        key = f"session-{os.getpid()}"
+        key = f"session-{n}"
         disp = space.display(n)
         with tempfile.TemporaryDirectory() as tmp:
-            # Chain: claude (key) -> loop (key) -> timeout (key) -> app (key, DISPLAY=:N.0)
+            # Chain: agent (key) -> loop (key) -> timeout (key) -> app (key, DISPLAY=:N.0)
             script = Path(tmp, "chain")
             script.write_text(
                 'echo $$; name=$1; shift\n'
@@ -379,15 +384,15 @@ class SweepTests(unittest.TestCase):
                 '  read -r _\n'
                 'fi; :\n'
             )
-            for exe in ("claude", "loop", "timeout", "app", "decoy"):
+            for exe in (agent, "loop", "timeout", "app", "decoy"):
                 shutil.copy(shutil.which("bash"), Path(tmp, exe))
             chain = subprocess.Popen(
-                [Path(tmp, "claude"), script, "claude", "loop", "timeout", "app"],
+                [Path(tmp, agent), script, agent, "loop", "timeout", "app"],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
-                env={"CLAUDE_CODE_SESSION_ID": key, "TARGET_DISPLAY": f"{disp}.0"},
+                env={named: key, "TARGET_DISPLAY": f"{disp}.0"},
             )
             self.addCleanup(chain.communicate)
-            roles = {int(chain.stdout.readline()): role for role in ("claude", "loop", "timeout", "app")}
+            roles = {int(chain.stdout.readline()): role for role in (agent, "loop", "timeout", "app")}
             # Decoys with prefix/suffix traps on DISPLAY must not match.
             for env in ({"FOO_DISPLAY": disp}, {"DISPLAY": f"{disp}0"}, {"DISPLAY": f"{disp}.00"}):
                 decoy = subprocess.Popen(

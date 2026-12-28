@@ -270,6 +270,32 @@ class DesktopMcpTests(unittest.TestCase):
             server.key("ctrl+l XF86Reload Return")
             self.assertEqual(calls, [("xdotool", "key", "--", "ctrl+l", "XF86Reload", "Return")])
 
+    def test_each_program_names_its_own_conversation_also_in_a_shell_of_another(self):
+        server = load_server()
+        both = {"CLAUDE_CODE_SESSION_ID": "of-claude", "COPILOT_AGENT_SESSION_ID": "of-copilot"}
+        for agent, names, key in (("claude", both, "of-claude"), ("copilot", both, "of-copilot"), ("codex", both, ""),
+                                  ("copilot", {}, ""), ("claude", {"CLAUDE_CODE_SESSION_ID": "of-claude"}, "of-claude")):
+            with self.subTest(agent=agent, names=names), mock.patch.object(server, "agent", return_value=agent), \
+                    mock.patch.dict(os.environ, names):
+                for other in both.keys() - names.keys():
+                    os.environ.pop(other, None)
+                self.assertEqual(server.key_from_environment(), key)
+
+    def test_a_second_conversation_of_codex_never_gets_the_desktop_of_the_first(self):
+        server = load_server()
+        said = []
+        with mock.patch.object(server, "send", said.append), mock.patch.object(server.time, "sleep"):
+            for thread in ("one", "one", "two"):
+                server.call(1, {"name": "wait", "_meta": {"threadId": thread}})
+        self.assertEqual([bool(one["result"].get("isError")) for one in said], [False, False, True])
+        self.assertIn("another conversation", said[2]["result"]["content"][0]["text"])
+        self.assertEqual(server.session["key"], "one")
+
+    def test_an_agent_hears_whether_its_helpers_share_the_desktop(self):
+        for client, words in (("codex-mcp-client", "each helper gets one of its own"), ("other", "shared with your helpers")):
+            said = talk({"id": 0, "method": "initialize", "params": {"clientInfo": {"name": client}}})
+            self.assertIn(words, said[0]["result"]["instructions"])
+
     def test_a_folder_in_tmp_from_another_account_is_refused(self):
         spec = importlib.util.spec_from_file_location("desktop_mcp", SERVER)
         server = importlib.util.module_from_spec(spec)

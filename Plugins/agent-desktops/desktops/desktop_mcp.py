@@ -9,11 +9,12 @@ The session holds one connection to the daemon, and the daemon deletes the space
 30 minutes after that connection closes, even if this process is killed or runs
 in Codex's sandbox, or after 2 hours without a tool call.
 
-The space is tagged with the session's key (Claude's CLAUDE_CODE_SESSION_ID, or
-the thread id Codex sends with each tool call).
+The space is tagged with the session's key: CLAUDE_CODE_SESSION_ID of Claude Code,
+COPILOT_AGENT_SESSION_ID of Copilot, or the thread id that Codex sends with each
+tool call.
 
-Standard library only. Codex starts one of these per thread and keeps it until
-its app server restarts, so the process must stay small.
+Standard library only. Codex starts one of these per thread and per helper, and keeps
+it until the thread is archived or its app server ends, so the process must stay small.
 """
 
 import base64
@@ -41,7 +42,10 @@ of questions, such as Front Desk, ask there with the kind steps: the link with
 /hands goes into "open" of a step or into "links", not into the text, and the text
 says that every agent on this computer can use the sign-in while the desktop is open."""
 
-SCREENS = """You get a private desktop for this conversation, shared with your helpers.
+SHARED = "shared with your helpers"
+ALONE = "and each helper gets one of its own"  # Codex starts a server for each helper too
+
+SCREENS = f"""You get a private desktop for this conversation, {SHARED}.
 The desktop tools show it and control it. It starts at your first desktop tool
 call. Call screen_info first: it gives DISPLAY, and the link at which the person
 watches the desktop in a browser, and a second one that ends in /hands. Give
@@ -57,7 +61,7 @@ lock = threading.Lock()  # tools can run in parallel; they share one space
 mouse_lock = threading.Lock()  # a click during a drag would release the button
 type_lock = threading.Lock()  # two texts at once would take each other's spare keys
 notices: list[str] = []  # told to the agent once, in the next tool result
-session = {"key": os.environ.get("CLAUDE_CODE_SESSION_ID", "")}  # Codex: set from each call
+session = {"key": ""}
 
 
 class Image:
@@ -65,6 +69,21 @@ class Image:
 
     def __init__(self, data: bytes) -> None:
         self.data = data
+
+
+def agent() -> str:
+    """The name of the program that started this server."""
+    with open(f"/proc/{os.getppid()}/comm") as f:
+        return f.read().strip()
+
+
+def key_from_environment() -> str:
+    """The session as Claude Code or Copilot names it. One that was started in a shell of the
+    other has both, and the other's would give it the other's desktop. Codex names it with each call."""
+    if agent() == "codex":
+        return ""
+    claude, copilot = (os.environ.get(name, "") for name in ("CLAUDE_CODE_SESSION_ID", "COPILOT_AGENT_SESSION_ID"))
+    return claude if agent() == "claude" else copilot or claude
 
 
 def daemon(msg: dict, retry: bool = True) -> dict:
@@ -162,10 +181,8 @@ def display() -> str:
         if "display" in space:
             daemon({"op": "use"})  # still in use
         if "display" not in space:
-            with open(f"/proc/{os.getppid()}/comm") as f:
-                agent = f.read().strip()
             space.update(daemon({"op": "create", "link": "short", "key": session["key"],
-                                 "label": f"{agent.capitalize()} · {os.path.basename(folder()) or '/'}"}))
+                                 "label": f"{agent().capitalize()} · {os.path.basename(folder()) or '/'}"}))
             if old:
                 notices.append(f"Your old screen is gone. You now have a new empty screen, "
                                f"DISPLAY={space['display']}. Start your apps again on "
@@ -484,8 +501,8 @@ def launch(command: str) -> str:
 
 @tool
 def wait(seconds: float = 1.0) -> str:
-    """Wait up to 30 seconds. Use this while a page or app loads."""
-    time.sleep(min(seconds, 30))
+    """Wait up to 25 seconds. Use this while a page or app loads."""
+    time.sleep(min(seconds, 25))  # Copilot gives a call 30 seconds
     return told()
 
 
@@ -511,9 +528,12 @@ def call(rid, params: dict) -> None:
     """Runs one tool call and sends its result. Tool errors go back to the
     agent as an error result, not a protocol error."""
     key = (params.get("_meta") or {}).get("threadId")
-    if key and not session["key"]:
-        session["key"] = re.sub(r"[^A-Za-z0-9-]", "", str(key))[:64]
+    key = re.sub(r"[^A-Za-z0-9-]", "", str(key or ""))[:64]
+    session["key"] = session["key"] or key
     try:
+        # Codex starts a server for each thread. Should it ever share one, the second must not get the desktop of the first.
+        if key and key != session["key"]:
+            raise RuntimeError("No desktop: these tools already serve another conversation. Start a new one, and use them there.")
         fn = TOOLS[params["name"]][0]
         result = {"content": content(fn(**(params.get("arguments") or {})))}
     except Exception as e:
@@ -536,9 +556,10 @@ def serve() -> None:
             threading.Thread(target=call, args=(rid, params), daemon=True).start()
             continue
         if method == "initialize":
+            codex = str((params.get("clientInfo") or {}).get("name", "")).startswith("codex")
             result = {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
                       "capabilities": {"tools": {}}, "serverInfo": {"name": "desktop", "version": "1"},
-                      "instructions": SCREENS}
+                      "instructions": SCREENS.replace(SHARED, ALONE) if codex else SCREENS}
         elif method == "tools/list":
             result = {"tools": [schema for _, schema in TOOLS.values()]}
         elif method == "ping":
@@ -550,4 +571,5 @@ def serve() -> None:
 
 
 if __name__ == "__main__":
+    session["key"] = key_from_environment()
     serve()

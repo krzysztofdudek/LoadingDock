@@ -54,8 +54,8 @@ up() {
   runs agent-desktops-page || return 1
   [ -z "$port" ] || [ -n "$shut_out" ] || door "$port" "http://127.0.0.1:$port"
   act "" marketplace
-  # Codex and Copilot do not get along with it yet.
-  (AGENTS=claude; agent_plugin agent-desktops)
+  # Nobody has looked yet how the other programs start its tools.
+  (AGENTS='claude codex copilot'; agent_plugin agent-desktops)
 }
 
 check() {
