@@ -113,7 +113,8 @@ each() {
 # This machine reaches the internet through the Mac, and so would reach as the Mac does: the Mac itself, under a name of
 # OrbStack also what listens there on localhost alone, the other machines, the home network and Tailscale. All of it lies
 # in ranges that are private by a standard, or in the first one, where OrbStack has its own addresses. They are refused on
-# the way out through OrbStack, for containers too. A Tailscale inside this machine has its own interface. What it sends
+# the way out through OrbStack, for containers too. By IPv6 the Mac and the devices at home have public addresses, which
+# nothing here can tell from the internet, so all of it is refused, and IPv4 leads there. A Tailscale inside this machine has its own interface. What it sends
 # out itself bears its mark, and may go straight to the person's computers.
 table inet loading_dock
 delete table inet loading_dock
@@ -128,8 +129,12 @@ table inet loading_dock {
     udp dport 67 accept
     ip daddr 0.0.0.0/8 meta l4proto { tcp, udp } th dport 53 accept
 $(opened)
-    ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16 } reject
-    ip6 daddr { fc00::/7, fe80::/10 } reject
+    ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16 } jump refused
+    meta nfproto ipv6 jump refused
+  }
+  chain refused {
+    meta l4proto tcp reject with tcp reset
+    reject
   }
 }
 NFT
@@ -166,7 +171,8 @@ ConditionPathExists=!/run/loading-dock-tmp-later
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/umount /tmp
+# "-l", because something may hold a file there already.
+ExecStart=/usr/bin/umount -l /tmp
 ExecStart=/usr/bin/chmod 1777 /tmp
 # A restart empties a RAM disk, and a disk keeps what was there.
 ExecStart=/usr/bin/find /tmp -xdev -mindepth 1 -delete

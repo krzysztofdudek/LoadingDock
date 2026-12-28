@@ -20,8 +20,11 @@ up() {
 check() {
   orbstack || { not_orbstack; return 0; }
   extra=$(mounted)
-  [ -z "$extra" ] ||
+  if [ -d "${ORB_ROOT:-}/mnt/mac/Applications" ]; then
+    waits "$COMPUTER is no separate machine: it sees all files of the Mac, and can start programs there. On the Mac: orb config set machine.$(uname -n).isolated true, then orb restart $(uname -n), which stops all work there"
+  elif [ -n "$extra" ]; then
     waits "$COMPUTER sees more of the Mac than its folders say: $extra. On the Mac: orb config set machine.$(uname -n).mounts '<the folders, with commas>', then orb restart $(uname -n). Or add them to the setting folders"
+  fi
   opened=$(printf '%s\n' "$open" | tr '\n' ' ' | sed 's/ *$//')
   # It goes into a line for root.
   case $opened in *[!0-9.:\ ]*) broken "the setting open cannot be \"$opened\"" "write each as a port of the Mac, or as address:port"; return ;; esac

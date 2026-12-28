@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.0.4 (2026-12-28)
 
 ### Added
 
@@ -8,7 +8,7 @@
 
 ### Fixed
 
-- `orbstack-machine` left the way to your Mac open. From the machine, programs on your Mac could be reached at `host.orb.internal`, also those that listen on `localhost` alone, and so could devices in your home network. Now all of that is refused, but for what you write into the new setting `open`. Type the line with `sudo` again that `loading-dock check` gives you.
+- `orbstack-machine` left the way to your Mac open on a machine that was made without `--isolate-network`. From there, programs on your Mac could be reached at `host.orb.internal`, also those that listen on `localhost` alone, and so could devices in your home network. Now all of that is refused, but for what you write into the new setting `open`. The machine reaches the internet by IPv4 only. A machine made with the command that the plugin gives was closed towards the Mac before. Type the line with `sudo` again that `loading-dock check` gives you.
 - The PATH in `~/.copilot/settings.json` lacked folders of the system, such as `/usr/local/bin`.
 
 ## 0.0.3 (2026-12-28)
