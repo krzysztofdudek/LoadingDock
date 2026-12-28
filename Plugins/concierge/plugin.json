@@ -6,7 +6,7 @@
   "needs": ["basics", "node"],
   "settings": {
     "version": { "say": "a commit of Concierge", "is": "82b773e3db4e627e5a3cfb219d6fae17a8b27ed3" },
-    "laptop":  { "say": "the computer where you sit and sign in" },
-    "hosts":   { "say": "for that computer: the others that may use its browser, each as name=the word you type after ssh: profiles, such as Attic=attic: garden, studio", "is": [] }
+    "laptop":  { "opens": true, "say": "the computer where you sit and sign in" },
+    "hosts":   { "opens": true, "say": "for that computer: the others that may use its browser, each as name=the word you type after ssh: profiles, such as Attic=attic: garden, studio", "is": [] }
   }
 }

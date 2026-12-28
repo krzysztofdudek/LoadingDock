@@ -452,6 +452,35 @@ END
   done
 }
 
+what_a_plugin_that_stays_needs_stays_too() { # case
+  fleet
+  for one in reel shelf box; do
+    echo "{ \"plugin\": 1, \"what\": \"A $one\" }" | put Plugins/$one/plugin.json
+    echo ':' > Plugins/$one/linux.sh
+  done
+  swap Plugins/tape-names/plugin.json '"what"' '"needs": ["reel"], "what"'
+  swap Plugins/reel/plugin.json '"what"' '"needs": ["shelf"], "what"'
+  echo '[ ! -f "$HOME/jobs" ] || off() { return 1; }' >> Plugins/tape-names/linux.sh
+  on_desk '"shelf": {}, "reel": {}, "tape-names": {}, "box": {}'
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "works    shelf, reel, tape-names, box"
+  : > "$BED/desk/jobs"
+  on_desk ''
+  for time in first second; do
+    dock up Desk
+    has "broken   tape-names: it had to go"
+    has "stays    reel, shelf, needed by what is not taken off: tape-names"
+    there "$BED/desk/.oma/loading-dock/data/shelf"
+    there "$BED/desk/.oma/loading-dock/data/reel"
+    gone "$BED/desk/.oma/loading-dock/data/box"
+  done
+  rm "$BED/desk/jobs"
+  dock up Desk
+  hasnt "stays"
+  gone "$BED/desk/.oma/loading-dock/data/shelf"
+}
+
 what_the_person_set_up_before_stays_theirs() { # case
   fleet
   echo lamp@lamp-market | put "$BED/desk/.tools/claude"
@@ -574,6 +603,42 @@ up_does_nothing_that_needs_a_yes_and_that_no_plan_has_shown() { # case
   typed up Desk
   has "* goes     tape-names"
   there "$BED/desk/.claude/skills/tape-names/SKILL.md"
+}
+
+a_setting_that_opens_something_needs_a_yes_at_each_change() { # case
+  fleet
+  dock up Desk
+  # It comes new on a plugin that stands, and says nothing while it is empty.
+  swap Plugins/lamp/plugin.json '"port":' '"guests": { "say": "who may switch it", "is": [], "opens": true }, "pin": { "say": "its number", "is": "", "opens": true, "secret": true }, "port":'
+  dock plan Desk
+  hasnt "* opens"
+  swap Sets/Everyday.json '"colour"' '"guests": ["Attic: hall"], "colour"'
+  typed plan Desk
+  has '* opens    guests: before nothing, after "Attic: hall"'
+  # What was shown is no yes to another value.
+  swap Sets/Everyday.json 'hall"' 'hall, study", "Booth: hall"'
+  typed up Desk
+  has "no plan has shown"
+  has '* opens    guests: before nothing, after "Attic: hall, study", "Booth: hall"'
+  dock up Desk
+  has "works    lamp, tape-names"
+  typed up Desk
+  is "$ended" 0 "up without a change"
+  swap Sets/Everyday.json ', "Booth: hall"' ''
+  swap Sets/Everyday.json '"colour"' '"pin": "4711", "colour"'
+  typed up Desk
+  has "no plan has shown"
+  has '* opens    guests: before "Attic: hall, study", "Booth: hall", after "Attic: hall, study"'
+  has "* opens    pin is other, and is not shown"
+  hasnt 4711
+  # Also where the last up did not come to its end.
+  echo 'up() { false; }' >> Plugins/lamp/linux.sh
+  dock up Desk
+  has "broken   lamp"
+  swap Sets/Everyday.json 'hall, study"' 'hall, study, attic"'
+  typed up Desk
+  has "no plan has shown"
+  has 'after "Attic: hall, study, attic"'
 }
 
 data_lies_where_the_setting_says() { # case
@@ -1722,6 +1787,11 @@ the_desktops_open_only_to_the_devices_that_are_named() { # case
   dock up
   is "$(grep -c '192.0.2.8' "$list")" 1 "the new address"
   hasnt "would close them"
+  # Also when the port beside it cannot be.
+  swap Sets/Everyday.json '"for": \["Desk", "Phone"\]' '"for": ["Desk"], "port": "x"'
+  dock up
+  has "the setting port cannot be"
+  is "$(grep -c '192.0.2.8' "$list")" 0 "the phone may still ask"
   devices_of ''
   dock up
   has "closed port 6080"
@@ -2140,6 +2210,14 @@ caretaker_says_what_waits_for_the_person() { # case
     dock check Desk
     has "broken   caretaker: $said_by_it"
   done
+  printf '%s\n' 'Nobody can be told on this computer: set `then`.' 'The disk was last read at 09:05.' 'The service runs, but has written no line yet.' \
+    'Switched off: reading the disk.' 'Attic does not answer at https://attic.example.net:4747.' > "$BED/desk/.tools/troubles"
+  dock check Desk
+  has "waits    caretaker: On Desk: Nobody can be told"
+  has "broken   caretaker: The disk was last read at 09:05."
+  has "broken   caretaker: The service runs, but has written no line yet."
+  hasnt "Switched off"
+  hasnt "Attic does not answer"
 }
 
 caretaker_writes_the_folders_of_copies_and_further_settings() { # case
@@ -2177,6 +2255,12 @@ caretaker_refuses_a_further_setting_that_it_cannot_write() { # case
     caretaker_maker "\"more\": [\"$one=1\"]" >/dev/null 2>&1
     dock up Desk
     has "is written from the card already"
+    gone "$BED/desk/.oma/caretaker/config/settings.json"
+  done
+  for one in 'limits.cores=3|limits={}' 'limits={}|limits.cores=3' 'limits=5|limits.cores=3' 'tell.jobs=false|tell.jobs=true'; do
+    caretaker_maker "\"more\": [\"${one%|*}\", \"${one#*|}\"]" >/dev/null 2>&1
+    dock up Desk
+    has "which set the same thing. Write only one of them"
     gone "$BED/desk/.oma/caretaker/config/settings.json"
   done
 }
@@ -2362,6 +2446,23 @@ caretaker_opens_no_port_until_somebody_is_named() { # case
   has "broken   caretaker: a computer of the setting for has another address"
   dock up Desk
   said=$(cat "$BED/desk/.oma/caretaker/config/settings.json") && has '"192.0.2.8"'
+  # Whoever is no longer named finds the port closed, also when up stops at once.
+  settled=$(cat Sets/Everyday.json)
+  swap Sets/Everyday.json '"for": \["Phone"\]' '"for": ["Desk"], "more": ["x"]'
+  dock up Desk
+  has "closed port 4747"
+  has "which is not <key>=<value in JSON>"
+  same "" "$(cat "$BED/desk/.tools/doors")" "the port is open"
+  swap Sets/Everyday.json ', "more": \["x"\]' ''
+  dock up Desk
+  has "works    basics, node, caretaker"
+  has "opened port 4747"
+  said=$(cat "$BED/desk/.oma/caretaker/config/settings.json") && hasnt '"192.0.2.8"'
+  # One more closes nothing.
+  swap Sets/Everyday.json '"for": \["Desk"\]' '"for": ["Desk", "Phone"]'
+  dock up Desk
+  hasnt "closed port"
+  has "works    basics, node, caretaker"
 }
 
 caretaker_refuses_a_setting_of_another_form() { # case
@@ -3959,7 +4060,10 @@ data=$HOME/.oma/concierge/data
 case $1 in
   status)
     if grep -q elsewhere "$HOME/.oma/concierge/config/config.json" 2>/dev/null; then
-      echo 'concierge 0.1.0 waits for you: the computer with the browser is not connected. Start "concierge serve" there'; exit 3
+      if [ -f "$HOME/.tools/heard" ]; then echo 'concierge 0.1.0 waits for you: Desk was connected and is not now, since 14:20 (it may sleep)'
+      else echo 'concierge 0.1.0 waits for you: no connection to a computer with a browser is recorded here yet. On the computer with the browser, config.json names this one, "computers": { "attic": { "ssh": "<the word typed after ssh to get here>", "profiles": ["<profile>"] } }, and "concierge serve" runs there'
+      fi
+      exit 3
     elif [ -d "$data/local/profiles/garden" ]; then echo "concierge 0.1.0 works: 1 profile, garden"
     else echo 'concierge 0.1.0 waits for you: there is no profile yet'; exit 3
     fi ;;
@@ -3982,6 +4086,7 @@ esac
 END
   put "$BED/tools/npm" <<'END'
 #!/bin/sh
+[ ! -f "$HOME/.tools/no-npm" ] || exit 1
 mkdir -p node_modules/playwright-core
 : > node_modules/playwright-core/cli.js
 END
@@ -4052,7 +4157,11 @@ concierge_asks_for_the_libraries_only_where_the_person_sits() { # case
   has "waits    concierge: Type on Desk: sudo "
   has "install-deps chromium"
   dock up Attic
-  has "waits    concierge: On Attic Concierge waits for you: the computer with the browser is not connected"
+  has "waits    concierge: No computer with a browser has reached Attic yet. On the card of Desk, under concierge, hosts has to name it"
+  hasnt "computers"
+  : > "$BED/attic/.tools/heard"
+  dock check Attic
+  has "waits    concierge: On Attic Concierge waits for you: Desk was connected and is not now"
   gone "$BED/attic/.oma/concierge/program/browsers"
   is "$(tr -d ' \n' < "$BED/attic/.oma/concierge/config/config.json")" '{"browser":"elsewhere"}' "the config of the other computer"
   echo '{ "plugins": {} }' > Sets/Everyday.json
@@ -4083,6 +4192,33 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   dock up Desk
   has 'the setting hosts cannot be "Attic=attic"'
   is "$(cat "$config")" '{ "language": "pl" }' "the config after a line without profiles"
+  swap Sets/Everyday.json 'Attic=attic"' 'Attic=attic: *"'
+  dock up Desk
+  has 'the setting hosts cannot be "Attic=attic: *"'
+  swap Sets/Everyday.json '"Attic=attic: \*"' '"Attic=attic: garden", "Booth=booth: garden"'
+  dock up Desk
+  has "started concierge"
+  # Whoever is taken out has no access any more, also when the new version does not come.
+  echo second > "$BED/concierge/note"
+  git -C "$BED/concierge" add -A
+  git -C "$BED/concierge" -c user.name=Maker -c user.email=maker@example.org commit -q -m second
+  swap Sets/Everyday.json '"version": "[0-9a-f]*"' "\"version\": \"$(git -C "$BED/concierge" rev-parse HEAD)\""
+  swap Sets/Everyday.json ', "Booth=booth: garden"' ''
+  : > "$BED/desk/.tools/no-npm"
+  dock up Desk
+  has "npm did not install"
+  is "$(cat "$config")" '{ "language": "pl", "computers": {"Attic": {"ssh": "attic", "profiles": ["garden"]}} }' "the config without Booth"
+  there "$BED/desk/.tools/running/concierge"
+  # A line that cannot be read keeps nobody in either.
+  swap Sets/Everyday.json 'attic: garden"' 'attic: "'
+  dock up Desk
+  has 'the setting hosts cannot be "Attic=attic: "'
+  is "$(cat "$config")" '{ "language": "pl" }' "the config when nobody is left"
+  gone "$BED/desk/.tools/running/concierge"
+  rm "$BED/desk/.tools/no-npm"
+  swap Sets/Everyday.json ', "hosts": \[[^]]*\]' ''
+  dock up Desk
+  gone "$BED/desk/.config/systemd/user/concierge.service"
 }
 
 a_plugin_reaches_only_the_agent_programs_that_its_card_names() { # case

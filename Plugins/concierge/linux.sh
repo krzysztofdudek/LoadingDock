@@ -1,31 +1,40 @@
 up() {
+  refused=
   # One that the person installed themselves stays theirs.
   if taken concierge; then theirs; return 0; fi
   # What "off" put aside, since the config folder goes with the plugin.
   if [ -f "$DATA/config.json" ] && [ ! -f "$CONFIG/config.json" ]; then act "" config_back; fi
+  # Before all that can fail: whoever is no longer in "hosts" loses the browser at once.
+  allowed=
+  computers="field$_tab$CONFIG/config.json${_tab}computers"
+  [ "$COMPUTER" != "$laptop" ] || who_may_ask || refused=yes
+  if [ -n "$allowed" ]; then fields "$CONFIG/config.json" computers "{$allowed}" || return 1
+  elif _listed "service${_tab}concierge" || _listed "$computers"; then act "" nobody_asks
+  fi
+  [ -z "$refused" ] || return 1
   fetch https://github.com/krzysztofdudek/Concierge "$version"
   act "" dependencies || return 1
   [ "$COMPUTER" != "$laptop" ] || act "" chromium || return 1
   launcher concierge node "$PROGRAM/bin/concierge.mjs"
-  if [ "$COMPUTER" = "$laptop" ]; then on_laptop || return 1; else fields "$CONFIG/config.json" browser '"elsewhere"' || return 1; fi
+  if [ "$COMPUTER" = "$laptop" ]; then on_laptop; else fields "$CONFIG/config.json" browser '"elsewhere"' || return 1; fi
   # Last: on a computer with no agent program yet it fails, and the rest has to stand all the same.
   plugin_for_agents
 }
 
-# "serve" connects out to the others, and reads from config.json who may ask. Nobody is in it who is not in "hosts".
-on_laptop() {
-  [ -n "$hosts" ] || return 0
-  allowed=
+# Sets allowed to who may ask, for config.json. Fails at a line that cannot be, and then the others are in it all the same.
+who_may_ask() {
+  ended=0
   names='|'
   while IFS= read -r one; do
     [ -n "$one" ] || continue
-    if ! printf '%s\n' "$one" | grep -qE '^[^=]+=[^-: ][^: ]*: *[^-, ][^, ]*( *, *[^-, ][^, ]*)* *$'; then
+    if ! printf '%s\n' "$one" | LC_ALL=C grep -qE '^[^=]+=[^-: ][^: ]*: *[a-z0-9][a-z0-9-]*( *, *[a-z0-9][a-z0-9-]*)* *$'; then
       broken "the setting hosts cannot be \"$one\"" "write each as name=the word after ssh: profiles, such as Attic=attic: garden, studio"
-      return 1
+      ended=1
+      continue
     fi
     name=${one%%=*}
     rest=${one#*=}
-    case $names in *"|$name|"*) broken "the setting hosts names $name twice" "write all its profiles in one line"; return 1 ;; esac
+    case $names in *"|$name|"*) broken "the setting hosts names $name twice" "write all its profiles in one line"; ended=1; continue ;; esac
     names="$names$name|"
     profiles=
     for profile in $(printf '%s\n' "${rest#*:}" | tr ',' ' '); do profiles="$profiles${profiles:+, }$(quoted "$profile")"; done
@@ -33,7 +42,18 @@ on_laptop() {
   done <<HOSTS
 $hosts
 HOSTS
-  fields "$CONFIG/config.json" computers "{$allowed}" || return 1
+  return $ended
+}
+
+# The service goes off the list only at the end, with all that is no longer made.
+nobody_asks() {
+  ! _there "$computers" || _take "$computers"
+  _service_off concierge
+}
+
+# "serve" connects out to the others, and reads from config.json who may ask.
+on_laptop() {
+  [ -n "$allowed" ] || return 0
   # A window to sign in needs the desktop, and a browser goes on when the service ends.
   SERVICE_IN_DESKTOP=yes
   service concierge node "$PROGRAM/bin/concierge.mjs" serve
@@ -99,7 +119,13 @@ check() {
   said=$(concierge status 2>&1) || ended=$?
   case $ended in
     0) ;;
-    3) waits "On $COMPUTER Concierge ${said#concierge * }" ;;
+    3)
+      # Its own words name config.json, which is written from the card.
+      case $said in *'"computers"'*)
+        waits "No computer with a browser has reached $COMPUTER yet. On the card of $laptop, under concierge, hosts has to name it: $COMPUTER=the word after ssh: profiles. Then loading-dock up $laptop. When it stands there already, see that $laptop is awake"
+        return ;;
+      esac
+      waits "On $COMPUTER Concierge ${said#concierge * }" ;;
     *) broken "$(printf '%s\n' "$said" | head -n 1)" "concierge status on $COMPUTER says it again, with what mends it" ;;
   esac
 }

@@ -6,6 +6,6 @@
   "costs": "Where sudo asks for no password, your agent types that line. An agent with sudo there can open the way to your Mac and into your private network again",
   "settings": {
     "folders": { "say": "the folders of the Mac that this machine may see", "is": [] },
-    "open": { "say": "what this machine may reach on the Mac or beside it, each as a port of the Mac, such as 8300, or as address:port of another device at home. All else there is refused", "is": [] }
+    "open": { "opens": true, "say": "what this machine may reach on the Mac or beside it, each as a port of the Mac, such as 8300, or as address:port of another device at home. All else there is refused", "is": [] }
   }
 }

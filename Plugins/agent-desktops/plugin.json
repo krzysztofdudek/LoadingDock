@@ -6,7 +6,7 @@
   "changes_system": "With one line with sudo it installs up to about 190 packages with Google Chrome, 1 GB, adds Google's package source and lets the daily updates renew Chrome",
   "needs": ["basics"],
   "settings": {
-    "port": { "say": "the https port of the desktops in your private network, or nothing to open none", "is": "6080" },
-    "for": { "say": "the devices that may open them there, by the names that tailscale status gives them, such as Desk and Phone", "is": [] }
+    "port": { "opens": true, "say": "the https port of the desktops in your private network, or nothing to open none", "is": "6080" },
+    "for": { "opens": true, "say": "the devices that may open them there, by the names that tailscale status gives them, such as Desk and Phone", "is": [] }
   }
 }

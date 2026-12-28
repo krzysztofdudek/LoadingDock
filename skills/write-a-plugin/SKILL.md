@@ -49,14 +49,15 @@ A skill is read only when it fits the work. A rule that every agent must keep is
   "settings": {
     "version": { "say": "a commit of the tape desk", "is": "4be1c09" },
     "shelf":   { "say": "the folder with the recordings" },
-    "rooms":   { "say": "the rooms that have a tape machine", "is": [] }
+    "rooms":   { "say": "the rooms that have a tape machine", "is": [] },
+    "guests":  { "say": "the other computers that may play a tape", "is": [], "opens": true }
   }
 }
 ```
 
 `changes_system` has to stand there when the plugin, by its scripts or by a line with `sudo` that it gives the person, changes limits, the firewall, temporary files or sleep, brings a service of root, or touches the files of another user. A line that only installs ordinary packages does not count. It is one sentence that says what changes, without a period at its end. Such a plugin is set up only where the card names it itself, never by a set, and `plan` shows the sentence with a `*`. Nothing but this field tells Loading Dock, so look at each script for it before you leave it out.
 
-`is` is the default. A setting without it has to stand in a set or on a card. `"secret": true` keeps its value out of what `plan` prints. `"means": { "false": "…" }` is a sentence that `plan` shows with a `*` when the setting has that value. A name has small letters and `_`. `data` and `agents` are there for every plugin, and stand in none. A `~` in your own settings stays a `~`.
+`is` is the default. A setting without it has to stand in a set or on a card. `"secret": true` keeps its value out of what `plan` prints. `"means": { "false": "…" }` is a sentence that `plan` shows with a `*` when the setting has that value. `"opens": true` belongs to each setting that decides what is open, or to whom: a port, an address, the names of those who may get in. When its value is another one on a computer where the plugin stands, `plan` shows it with a `*`, before and after, also when it lets fewer in, and `up` does nothing until a plan has shown it. The value of a secret setting is not shown there either. The sentence of the plugin's own `opens` comes back only when its words change, so without this nobody is asked. In `up`, take access away before anything that can fail, such as `fetch`. A name has small letters and `_`. `data` and `agents` are there for every plugin, and stand in none. A `~` in your own settings stays a `~`.
 
 `"looks": true` is your word that `up` changes nothing except through the helpers. Then `plan` runs `up` so that they only look, and says what stands there already. Without it `plan` says `unknown`, and nothing is taken over. In such a script
 

@@ -10,13 +10,19 @@ unit_file=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/caretaker.service
 unit_word=UNIT
 
 up() {
+  who_may_ask
+  # Before all that can fail: whoever may no longer ask finds the port closed at once.
+  if _made | grep -q "^door$_tab"; then
+    if [ -n "$shut" ]; then act "the port closed, because nobody is named who may ask" close_door
+    elif ! _listed "door$_tab$door" || fewer; then act "the port closed first, because not everybody who could ask still may" close_door
+    fi
+  fi
   if ! works python3; then
     waits "Install Python 3 on $COMPUTER, with which Caretaker reads the disk"
     return 1
   fi
   stood=$(installed_at)
   installed=${stood:-$own}
-  who_may_ask
   settings_text > "$CACHE/settings.json" || return 1
   add_more "$CACHE/settings.json" || return 1
   # The person's yes to tidying. Nothing here writes it.
@@ -43,9 +49,8 @@ up() {
   launcher caretaker sh "$installed"
   EARLIER=yes
   agent_plugin caretaker
-  if [ -n "$shut" ]; then
-    ! _made | grep -q "^door$_tab" || act "the port closed, because nobody is named who may ask" close_door
-  elif [ -n "$door" ]; then
+  # With settings.json as the person changed it somebody may still ask who no longer may, and then the port stays closed.
+  if [ -n "$door" ] && [ -z "$shut" ] && { [ -n "$LOOK" ] || ! fewer; }; then
     answers || act "a new start of Caretaker, which opens its door" anew
     door "$door" "http://127.0.0.1:$door"
   fi
@@ -128,6 +133,13 @@ door_there() {
       fi ;;
   esac
   card door
+}
+
+# Whether an address that may ask by settings.json may not by the card.
+fewer() {
+  theirs=$(_get field "$settings" door.for 2>/dev/null) || theirs=
+  entries "$allowed" > "$CACHE/for"
+  entries "$theirs" | grep . | grep -qvxFf "$CACHE/for"
 }
 
 answers() { curl -fs -o /dev/null "http://127.0.0.1:$door/now"; }
@@ -226,6 +238,7 @@ END
 
 # The further settings, each <key>=<value in JSON>, into the file $1. A key that is written from the card already is refused.
 add_more() {
+  further=
   while IFS= read -r one; do
     [ -n "$one" ] || continue
     key=${one%%=*} value=${one#*=}
@@ -242,6 +255,12 @@ add_more() {
       case $ours. in "$key".*) taken=yes ;; esac
       [ -z "$taken" ] || { waits "The setting more of caretaker has \"$one\", and $ours is written from the card already. Take it out of more"; return 1; }
     done
+    for ours in $further; do
+      case $key. in "$ours".*) taken=yes ;; *) taken= ;; esac
+      case $ours. in "$key".*) taken=yes ;; esac
+      [ -z "$taken" ] || { waits "The setting more of caretaker has $ours and $key, which set the same thing. Write only one of them"; return 1; }
+    done
+    further="$further $key"
     _edit set "$1" "$key" "$value" "$CACHE/parents" || return 1
   done <<END
 $more
@@ -275,11 +294,14 @@ check() {
   fi
   # It says what does not work, one sentence a line.
   if said=$("$HOME/.oma/bin/caretaker" check 2>&1); then return 0; fi
-  why=$(printf '%s\n' "$said" | head -n 1)
-  case $why in
-    'Nobody can be told'* | *'has not been reached'* | *'no computer asked for it'*) waits "On $COMPUTER: $why" ;;
-    *) broken "$why" "\`caretaker check\` on $COMPUTER says more" ;;
-  esac
+  printf '%s\n' "${said:-caretaker check failed and said nothing}" | while IFS= read -r why; do
+    case $why in
+      'Nobody can be told'* | *'has not been reached'* | *'no computer asked for it'*) waits "On $COMPUTER: $why" ;;
+      # What it says behind the troubles, and also when all works.
+      '' | 'Switched off: '* | 'That is over its limit '* | 'The door answers no other computer: '* | *' does not answer at '* | 'What the host has left '* | 'Notes cannot reach '*) ;;
+      *) broken "$why" "\`caretaker check\` on $COMPUTER says more" ;;
+    esac
+  done
 }
 
 off() {
