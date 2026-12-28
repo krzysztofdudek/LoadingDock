@@ -10,7 +10,8 @@ others are refused, a browser on this computer too when it takes the network's l
 another address, `up` takes it in.
 
 **The password** is the person's alone: they type `vncpasswd ~/.oma/agent-desktops/config/vncpasswd` on that computer,
-in their own terminal. Never ask for it, type it or read its file.
+in their own terminal. Never ask for it, type it or read its file. All else is set up without it, and no desktop opens
+before it. Once it is typed, call the tool again: no `up` is needed.
 
 **It is no wall.** All agents on a computer run as the same user: each can read the password file, and see and use every
 open desktop. So a sign-in that the person makes is given to all agents of that computer. Say so before the first one.

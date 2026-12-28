@@ -315,6 +315,11 @@ class Spaces:
         self.waiting: dict[int, threading.Event] = {}  # n -> ends the wait. The oldest is first
 
     def create(self, label: str, key: str = "") -> int:
+        # No X server runs without the password, so there is nothing to get into.
+        if not os.path.isfile(PASSWORD) or os.path.getsize(PASSWORD) < 8:
+            raise RuntimeError(f"No desktop yet, because nobody has chosen its password. Ask the person to type on "
+                               f"{os.uname().nodename}, in their own terminal: vncpasswd ~/.oma/agent-desktops/config/vncpasswd "
+                               "(6 to 8 characters, and n to its last question). Then call again.")
         with self.lock:
             n = next((n for n in self.free if not taken(n)), None)
             if n is None:

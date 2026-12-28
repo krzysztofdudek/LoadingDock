@@ -1612,15 +1612,19 @@ desktops_machine() {
   mkdir -p "$BED/desk/.oma/agent-desktops/config"
 }
 
-the_desktops_wait_for_the_password_then_open_one_port_and_leave_nothing() { # case
+the_desktops_wait_only_for_the_password_and_leave_nothing() { # case
   desktops_machine
   dock up
-  has "vncpasswd ~/.oma/agent-desktops/config/vncpasswd"
-  gone "$BED/desk/.config/systemd/user/agent-desktops.service"
-  echo hidden > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
-  dock up
-  has "works    basics, agent-desktops"
+  has "waits    agent-desktops: Choose the password"
   has "opened port 6080"
+  has "gave agent-desktops to claude"
+  there "$BED/desk/.config/systemd/user/agent-desktops.service"
+  dock check
+  has "waits    agent-desktops: Choose the password"
+  hasnt "broken"
+  echo password > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
+  dock check
+  has "works    basics, agent-desktops"
   there "$BED/desk/.oma/agent-desktops/program/desktops/desktop_mcp.py"
   is "$(grep -c 'can use a sign-in' "$BED/desk/.oma/agent-desktops/program/vnc.html")" 1 "the sentence beside the password"
   is "$(grep -c '127.0.0.1:6080' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page listens here only"

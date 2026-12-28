@@ -48,6 +48,7 @@ up() {
   # Else the port may be that of another program, and would open to the private network.
   _service_runs agent-desktops-page || return 1
   [ -z "$port" ] || [ -n "$shut_out" ] || door "$port" "http://127.0.0.1:$port"
+  password
   marketplace
   agent_plugin agent-desktops
 }
@@ -55,6 +56,7 @@ up() {
 check() {
   orbstack || { not_orbstack; return 0; }
   ready || return 0
+  password
   open_desktops >/dev/null || broken "the service of the desktops does not answer" "loading-dock up $COMPUTER, and if that does not help, read why as the skill look-after says"
   curl -fs -o /dev/null "http://127.0.0.1:${port:-6080}/vnc.html" </dev/null ||
     broken "the page of the desktops does not answer" "loading-dock up $COMPUTER, and if that does not help, read why as the skill look-after says"
@@ -119,10 +121,12 @@ ready() {
     waits "$COMPUTER lacks programs for the desktops ($missing). Type on $COMPUTER: sudo sh '$PLUGIN/desktops/packages.sh'"
     return 1
   fi
-  if [ ! -s "$CONFIG/vncpasswd" ]; then
-    waits "Choose the password of the desktops. Type on $COMPUTER: vncpasswd ~/.oma/agent-desktops/config/vncpasswd (6 to 8 characters, and n to its last question)"
-    return 1
-  fi
+}
+
+# All else is set up without it. The daemon opens no desktop until it is there, and reads it at each new one.
+password() {
+  [ -s "$CONFIG/vncpasswd" ] ||
+    waits "Choose the password of the desktops, without which none opens. Type on $COMPUTER: vncpasswd ~/.oma/agent-desktops/config/vncpasswd (6 to 8 characters, and n to its last question)"
 }
 
 # One line for each open desktop. Fails when the service does not answer.

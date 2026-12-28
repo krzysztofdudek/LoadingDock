@@ -88,9 +88,12 @@ class SpaceDaemonTests(unittest.TestCase):
         self.home = Path(tmp.name)
         self.space.x_socket = lambda n: f"{tmp.name}/X{100 + n}"
         self.by_key = self.home / "by-key"
+        self.password = self.home / "vncpasswd"
+        self.password.write_bytes(bytes(8))
         mocks = mock.patch.multiple(space, DIR=tmp.name, SOCK=f"{tmp.name}/ctl.sock", BY_KEY=str(self.by_key),
                                     HOME=tmp.name, PLACE=tmp.name, SPACE_FILES=f"{tmp.name}/.oma/agent-desktops/cache/spaces",
-                                    TOKENS=f"{tmp.name}/tokens", sweep=mock.DEFAULT, in_space=mock.DEFAULT, subprocess=mock.DEFAULT,
+                                    TOKENS=f"{tmp.name}/tokens",
+                                    PASSWORD=str(self.password), sweep=mock.DEFAULT, in_space=mock.DEFAULT, subprocess=mock.DEFAULT,
                                     time=mock.DEFAULT, keep_awake=mock.DEFAULT, on_display=mock.DEFAULT)
         self.mocks = mocks.start()
         self.mocks["on_display"].return_value = {}
@@ -110,6 +113,15 @@ class SpaceDaemonTests(unittest.TestCase):
         (self.home / "link").symlink_to(self.home)
         with mock.patch.object(self.space, "DIR", str(self.home / "link")), self.assertRaises(SystemExit):
             self.space.own_dir()
+
+    def test_no_screen_opens_before_the_person_has_chosen_the_password(self):
+        spaces = self.space.Spaces()
+        self.password.unlink()
+        with self.assertRaisesRegex(RuntimeError, "type on .*vncpasswd"):
+            spaces.create("Claude", "session")
+        self.mocks["in_space"].assert_not_called()
+        self.password.write_bytes(bytes(8))
+        self.assertIn(spaces.create("Claude", "session"), spaces.live)
 
     def test_a_screen_that_fails_to_start_frees_its_number(self):
         spaces = self.space.Spaces()
