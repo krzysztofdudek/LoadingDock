@@ -11,6 +11,8 @@
 - **`agent-desktops`** gives Codex and Copilot a desktop too, as far as `agents` lets them. In Codex each helper gets one of its own. Nobody has tried it with a real Copilot yet.
 - A Stenographer that you installed by hand in its usual folder is taken over where it stands. Your meetings, voices and settings stay, and it records calls by itself only if it did before. An older release is renewed, but not while a meeting is being recorded.
 - A Stenographer that was built from a working copy, was changed, or is newer than the card asks for stays as it is. `loading-dock plan` says why.
+- **`git-guard`** stops a private key in the form of a JWK. In `words`, `=word` is the word only as it stands, and `word*` every word that begins with it. Capital and small letters now count as the same in Latin, Greek and Cyrillic writing.
+- With `ai_signature` false, **`git-guard`** also refuses a push when a commit that no remote has is signed by an AI or a `[bot]`, also after a merge or a rebase.
 
 ### Changed
 
