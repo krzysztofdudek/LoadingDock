@@ -74,6 +74,13 @@ def port(n: int) -> int:
     return 5910 + n
 
 
+def somebody_looks(n: int) -> bool:
+    """Whether a browser has screen n open. One connection is keep_awake's own."""
+    with open("/proc/net/tcp") as f:
+        ends = [line.split()[1:4] for line in f.readlines()[1:]]
+    return sum(state == "01" and int(ours.split(":")[1], 16) == port(n) for ours, _, state in ends) > 1
+
+
 def in_space(n: int, *argv: str, cwd: str | None = None, unit: str | None = None) -> None:
     """Starts argv on space n's display, inside its slice. Only the agent's apps have a `unit`."""
     # By default systemd replaces ${VAR} in argv before the program sees it. It also stops
@@ -394,9 +401,16 @@ class Spaces:
                 if f.read() == f"{display(n)}\n":  # not of a second agent with the same session
                     os.remove(path)
             wait = self.waiting[n] = threading.Event()
-            for oldest in list(self.waiting.values())[:-KEEP_MAX]:
-                oldest.set()
+            too_many = len(self.waiting) - KEEP_MAX
+            for oldest, one in list(self.waiting.items())[:-1]:
+                if too_many > 0 and not somebody_looks(oldest):
+                    one.set()
+                    too_many -= 1
         wait.wait(KEEP)
+        # The person may be signing in there. A page that somebody left open does not hold it for ever.
+        end = time.monotonic() + IDLE
+        while not wait.is_set() and somebody_looks(n) and time.monotonic() < end:
+            wait.wait(60)
         with self.lock:
             if self.waiting.get(n) is not wait:
                 return False
@@ -451,8 +465,8 @@ class Session(socketserver.StreamRequestHandler):
             idle = True
         finally:
             if n is not None:
-                # An idle session is still there, and its next call gets a new screen.
-                (SPACES.destroy if idle else SPACES.release)(n)
+                # An idle session is still there, and its next call gets a new screen, or this one while somebody looks.
+                (SPACES.destroy if idle and not somebody_looks(n) else SPACES.release)(n)
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):

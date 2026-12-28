@@ -277,6 +277,15 @@ class SpaceDaemonTests(unittest.TestCase):
             threading.Event().wait(0.01)
         self.assertEqual(spaces.waiting, {})
 
+    def test_a_browser_that_looks_holds_a_screen_and_the_quiet_watcher_does_not(self):
+        space = load_space()
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            here = server.getsockname()
+            with mock.patch.object(space, "port", return_value=here[1]), socket.create_connection(here), server.accept()[0]:
+                self.assertFalse(space.somebody_looks(1))
+                with socket.create_connection(here), server.accept()[0]:
+                    self.assertTrue(space.somebody_looks(1))
+
     def test_a_number_that_something_else_uses_is_not_given_out(self):
         self.mocks["on_display"].side_effect = lambda n, kept: {4242: "7"} if n == 2 else {}
         with socket.create_server(("127.0.0.1", 0)) as program:

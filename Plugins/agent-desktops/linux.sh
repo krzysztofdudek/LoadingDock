@@ -41,6 +41,8 @@ up() {
   local_port=${port:-6080}
   service agent-desktops "$python" "$PROGRAM/desktops/t3os-space" daemon
   service agent-desktops-page websockify --web "$PROGRAM" --file-only --token-plugin TokenFile --token-source "$CACHE/tokens" "127.0.0.1:$local_port"
+  # Else the port may be that of another program, and would open to the private network.
+  _service_runs agent-desktops-page || return 1
   [ -z "$port" ] || door "$port" "http://127.0.0.1:$port"
   marketplace
   agent_plugin agent-desktops
@@ -55,17 +57,17 @@ check() {
 }
 
 off() {
-  if [ -f "$PROGRAM/desktops/t3os-space" ]; then
-    open=$(open_desktops) || open=
-    [ -z "$open" ] || did "these desktops close, with their sign-ins: $open"
-  fi
+  # Without them nothing of this plugin ever ran here, and what runs is another t3os.
+  [ -f "$PROGRAM/desktops/t3os-space" ] || { undo; return; }
+  open=$(open_desktops) || open=
+  [ -z "$open" ] || did "these desktops close, with their sign-ins: $open"
   # The desktops outlive their service, so they are stopped on their own, after it.
   systemctl --user stop agent-desktops 2>/dev/null || :
   systemctl --user stop 't3os-space-*.slice' 2>/dev/null || :
   undo
   systemctl --user stop t3os.slice 2>/dev/null || :
   rm -rf "${ORB_ROOT:-}/tmp/agent-desktops"
-  did "the packages stay. To remove them, type on $COMPUTER: sudo apt-get remove google-chrome-stable tigervnc-standalone-server tigervnc-tools websockify openbox tint2 xdotool imagemagick"
+  did "the packages stay. To remove those that you use for nothing else, type on $COMPUTER: sudo apt-get remove google-chrome-stable tigervnc-standalone-server tigervnc-tools websockify openbox tint2 xdotool imagemagick"
 }
 
 orbstack() { case $(uname -r) in *orbstack*) ;; *) return 1 ;; esac; }
