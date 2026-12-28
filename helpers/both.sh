@@ -403,6 +403,11 @@ _field_is_ours() {
   [ -n "$_now" ] && _was_set
 }
 
+# Whether a field was set here, and its file cannot be read now.
+_field_is_unread() {
+  ! _look field "$1" "$2" 2>/dev/null && [ -f "$_record.ours" ]
+}
+
 # What "check" says of a field that does not hold what was set.
 _field_is_off() {
   if ! _look "$1" "$2" "$3"; then _unreadable "$2"

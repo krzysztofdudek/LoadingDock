@@ -1052,3 +1052,64 @@ the_own_terminal_gets_the_folder_last_unless_the_card_refuses() { # case
   dock plan Desk
   hasnt "terminal:"
 }
+
+codex_gets_its_field_back_before_its_program_goes() { # case
+  fleet
+  export SHELL=/bin/bash
+  put "$BED/web/install.sh" <<'END'
+mkdir -p ~/.local/bin; cp "$BED/codex" ~/.local/bin/codex
+END
+  mv "$BED/tools/codex" "$BED/codex"
+  put Plugins/codex/plugin.json <<'END'
+{ "plugin": 1, "what": "Codex", "agent_program": true }
+END
+  put Plugins/codex/linux.sh <<'END'
+up() { have codex || installer sh https://codex.example/install.sh; }
+off() { undo; brought || return 0; rm "$HOME/.local/bin/codex"; }
+END
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "codex": {} }'
+  dock up Desk
+  said=$(cat "$BED/desk/.codex/fake.json")
+  has "BASH_ENV"
+  swap Sets/Everyday.json ', "codex": {}' ''
+  dock up Desk
+  gone "$BED/desk/.local/bin/codex"
+  gone "$BED/desk/.codex/fake.json"
+}
+
+a_field_in_a_file_that_cannot_be_read_is_not_gone() { # case
+  fleet
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "claude-code": { "ask": false } }'
+  dock up Desk
+  echo '// mine' >> "$BED/desk/.claude/settings.json"
+  swap Sets/Everyday.json ', "claude-code": { "ask": false }' ''
+  dock up Desk
+  has "claude-code: still there: field"
+  hasnt "claude-code: gone"
+}
+
+the_folder_comes_first_once_and_a_venv_stays_before_it() { # case
+  fleet
+  export SHELL=/bin/bash
+  dock up Desk
+  env_sh=$BED/desk/.oma/loading-dock/env.sh
+  said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin:"$BED/desk/.oma/bin" BASH_ENV="$env_sh" bash -c 'echo "$PATH"; PATH=/venv/bin:$PATH bash -c "echo \$PATH"')
+  is "$said" "$BED/desk/.oma/bin:/usr/bin:/bin:$BED/desk/.oma/bin
+/venv/bin:$BED/desk/.oma/bin:/usr/bin:/bin:$BED/desk/.oma/bin" "the PATH of an agent and of its child"
+}
+
+codex_under_zsh_gets_what_an_interactive_zsh_has() { # case
+  fleet
+  put "$BED/zsh" <<'END'
+#!/bin/sh
+case $1 in
+  -lic) echo noise; echo "/opt/nvm/bin:/usr/bin:/bin:$HOME/.oma/bin" ;;
+  *) echo /usr/bin:/bin ;;
+esac
+END
+  chmod +x "$BED/zsh"
+  export SHELL=$BED/zsh
+  dock up Desk
+  said=$(cat "$BED/desk/.codex/fake.json")
+  has "\"$BED/desk/.oma/bin:/opt/nvm/bin:/usr/bin:/bin\""
+}

@@ -40,7 +40,13 @@ plan_terminal() {
 
 # Each program's own way. A new agent program gets its lines here.
 _lay_ways() {
-  echo 'export PATH="$HOME/.oma/bin:$PATH"' > "$CACHE/env.sh"
+  # Once for each shell of an agent: a bash that it starts, in a venv for one, keeps the PATH that it was given.
+  cat > "$CACHE/env.sh" <<'END'
+case ${OMA_BIN_FIRST:-}:":$PATH:" in
+  yes:*":$HOME/.oma/bin:"*) ;;
+  *) export OMA_BIN_FIRST=yes PATH="$HOME/.oma/bin:$PATH" ;;
+esac
+END
   lay "$CACHE/env.sh" .oma/loading-dock/env.sh
   _env=$(quoted "$OWN/env.sh")
   if have claude; then
@@ -54,7 +60,9 @@ END
     case ${SHELL:-} in
       # zsh reads no BASH_ENV, so Codex gets the whole PATH as a zsh that signs in has it now.
       */zsh)
-        _path=$(env -i HOME="$HOME" PATH=/usr/bin:/bin "$SHELL" -lc 'print -r -- $PATH' 2>/dev/null | tail -n 1)
+        # With -i it reads .zshrc too, where many tools add their folder. The line of Loading Dock there is taken out.
+        _path=$(env -i HOME="$HOME" PATH=/usr/bin:/bin "$SHELL" -lic 'print -r -- $PATH' 2>/dev/null </dev/null | tail -n 1)
+        _path=${_path%":$OMA/bin"}
         codex_fields shell_environment_policy.set.PATH "$(quoted "$OMA/bin:${_path:-/usr/bin:/bin}")" || : ;;
       *) codex_fields shell_environment_policy.set.BASH_ENV "$_env" || : ;;
     esac
@@ -84,6 +92,21 @@ _ask_ssh() {
     *) waits "On $COMPUTER a command over ssh does not look into ~/.oma/bin first. See what in ~/$_rc changes PATH after the first lines" ;;
   esac
 }
+
+# Codex alone takes its own field back, so that happens while the program is still there.
+forget_codex() (
+  NAME=loading-dock
+  ON=$OWN/shell
+  CACHE=$ON/cache
+  ANSWER=$WORK/answers/.shell
+  for _list in "$ON/made" "$ON/now"; do
+    [ -f "$_list" ] || continue
+    grep "^codex$_tab" "$_list" > "$WORK/forget"
+    while IFS= read -r _line; do _take "$_line"; done < "$WORK/forget"
+    grep -v "^codex$_tab" "$_list" > "$_list.new"
+    mv -f "$_list.new" "$_list"
+  done
+)
 
 shell_path() (
   NAME=loading-dock
