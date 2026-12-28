@@ -75,6 +75,7 @@ It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of 
 |---|---|
 | `agent-programs` | `claude-code`, `codex`, `copilot`. Take away with `false` what the person does not use |
 | `t3-code` | `t3-code`, and `tailscale`, by which the phone and the other computers reach it |
+| `tools` | `tools`, the commands agents look for; `documents`, which turns PDF and Office files into text; `docker`, which says whether Docker works |
 
 | Plugin | What it is |
 |---|---|

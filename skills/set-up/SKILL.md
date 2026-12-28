@@ -35,6 +35,7 @@ Two rounds, each one message with at most two questions, and with what you would
      - a common way of working (House Rules): whose work is whose, what was decided, a yes before others see a text. Advise it when a client's work is kept apart
      - T3 Code, one window for the agents on all computers
      - other agent programs, such as Codex and Copilot, when they use or pay for one
+     - the commands that agents look for, on each computer, with PDF and Office files as text and a look at Docker. Advise it
      - a private network between their computers and phone (Tailscale)
 
 "I left out", said after a plan, never takes the place of asking. A question that they pass over is named at the end, with what you left out for it.
