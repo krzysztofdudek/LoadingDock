@@ -82,6 +82,7 @@ programs/loading-dock
 | `programs/plugin.awk` | the settings of one plugin, or why they do not fit |
 | `programs/run` | does the work on each computer |
 | `programs/see.sh` | a look: what the helpers say in place of a change, and what `plan` and `takes` print of it |
+| `programs/where.awk` | where an agent program has an agent plugin, out of the files of that program |
 | `programs/difference.awk` | the short difference between two files, without a secret |
 | `programs/look` | what a conversation hears when it starts |
 | `helpers/both.sh` | what the scripts of the plugins may call |
@@ -90,15 +91,15 @@ programs/loading-dock
 
 ## Taking over
 
-A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless it stands here already as the part has it. Its `up` runs with a throwaway `$CACHE`, and each helper says one of these words:
+A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless it stands here already as the part has it. Its `up` runs with a throwaway `$CACHE`, and `fetch` brings its version into a throwaway `$PROGRAM`. Each helper says one of these words:
 
 | | |
 |---|---|
 | `same` | stands here just as it would be laid. When nothing else is to be said, the plugin has one line, `takes` |
 | `other` | stands here, and is not the same. The difference follows |
 | `new` | comes. What comes into the plugin's own folder is not named |
-| `used` | a command of somebody else that the script asked for with `taken` |
-| `unknown` | nobody can tell without changing something: services, ports, agent plugins, what an installer brings, and what would be laid out of a version that is not there yet `(not built yet)` |
+| `used` | a command of somebody else that the script asked for with `taken`, or a program that `installer` would have brought. It is never taken over |
+| `unknown` | nobody can tell without changing something: the agent plugins of Antigravity and Grok Build, whose files nobody has seen yet, and what would come out of an archive or a repository that cannot be read |
 | `goes` | was made here, and is made no longer |
 
 | Kind | The same |
@@ -108,6 +109,15 @@ A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless
 | command | in `~/.oma/bin` as a file. In another folder: our launcher, or a file that it names. Ours is laid beside it. One that does something else is no `other`, because nothing of it changes |
 | field, entry | the same value |
 | block | the same text between our marks. The same lines without the marks stay, and are named |
+| service | the same unit file, and it runs. It goes on as it runs, unless something it may have read has changed in this `up` |
+| port | it leads to the same address, and to that alone, and only the private network comes in |
+| agent plugin | the same name and marketplace, switched on, and all our files are there. The program may have further ones. `up` points the marketplace at our folder |
+
+**A program that stood there before stays the person's,** whoever installed it, also where our `installer` would put it. The same holds for apps such as T3 and Tailscale. `off` takes away only what the plugin brought, and `takes` does not name it.
+
+**Nothing of somebody else goes with a plugin.** `off` deletes `program`, `config` and `cache` in `~/.oma/<plugin>`. So whatever lies in them before the plugin first comes, and is not taken over, is `other`. An agent program lets go of a marketplace only with all its plugins, so an agent plugin is `other` when its marketplace has brought a second one.
+
+**Agent programs are not asked in a look; their files are read** (`where` in `helpers/agents.sh`), because `claude plugin list` downloads and writes settings, and `copilot plugin list` unpacks itself. A marketplace that is a folder of the computer Claude Code and Copilot read where it lies, and one from git out of a copy. Codex always has a copy. Codex and Copilot refuse a second folder for a marketplace of the same name, so there the old one goes first.
 
 `up` looks first, too. What it takes over stands on the list of what was made, and beside that in `taken`. Without `looks` a plugin takes nothing over: nobody could have shown it, so it waits at the first thing of somebody else.
 
@@ -131,10 +141,9 @@ did	skill	~/.claude/skills/tape-names	tape-names
 | `item` | `<file> <list>`, for an entry of a list in a JSON file |
 | `block` | `<file> <the whole line>`, one line for each line between our marks |
 | `line` | the same, where the lines stand without our marks. The person's file keeps them, so the old tool takes them out |
-| `service` | its name `(not built yet)` |
-| `door` | its port `(not built yet)` |
-| `agent` | `<agent program> <agent plugin>@<marketplace>` `(not built yet)` |
-| `program` | the path where its installer puts it `(not built yet)` |
+| `service` | its name |
+| `door` | its port |
+| `agent` | `<agent program> <agent plugin>@<marketplace>` |
 
 A path in the home begins with `~/`. A line that may hold a secret is not printed: then the file stands alone. A plugin with one thing that is other has no `will`, because it takes nothing.
 
@@ -142,7 +151,7 @@ A path in the home begins with `~/`. A line that may hold a secret is not printe
 
 **Two at once:** the second one is told that somebody else is at work on that computer.
 
-**A new agent program** takes four lines in `helpers/agents.sh`: where its skills lie, and how it takes, shows and gives back an agent plugin. A plugin in the public list installs it.
+**A new agent program** takes five lines in `helpers/agents.sh`: where its skills lie, how it takes, shows and gives back an agent plugin, and where its files say that it has one. A plugin in the public list installs it.
 
 ## What it leaves out
 

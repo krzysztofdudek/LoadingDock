@@ -84,13 +84,13 @@ Type `loading-dock plan`, and tell them in plain words what comes on which compu
 
 Their own terminal on each computer will find the commands of Loading Dock too, after their own: say so, and that they can refuse it.
 
-What stands there already, `plan` calls `same` or `other`. What is the same is taken over: Loading Dock looks after it, and takes it away with the plugin. Say so. What is other stays, and its whole plugin waits. Show the person the difference. Take the old content into the repository, and `plan` calls it the same. Or move it away once they agree.
+What stands there already, `plan` calls `same` or `other`. What is the same is taken over: Loading Dock looks after it, and takes it away with the plugin. Say so. What is other stays, and its whole plugin waits. Show the person the difference. Take the old content into the repository, and `plan` calls it the same. Or move it away once they agree. A program that they installed is `used`: it stays theirs, also when the plugin goes. A service that is the same goes on without a new start.
 
 **When another tool laid it,** such as a script for dotfiles, two would write the same files. Keep this order for each computer:
 
 1. `loading-dock plan <computer>`, until nothing is `other` that should come over.
 2. `loading-dock takes <computer>`: that is what the other tool has to let go. Each line has `will` or `did`, the kind, the place and the plugin.
-3. Make the other tool stop laying these **without taking them off**. Many delete what they no longer lay: read how it does that before you change it. A `line` is one that it wrote without the marks of Loading Dock, and that one it does take out.
+3. Make the other tool stop laying these **without taking them off**. Many delete what they no longer lay, or stop its service: read how it does that before you change it. A `line` is one that it wrote without the marks of Loading Dock, and that one it does take out.
 4. `loading-dock up <computer>`.
 5. One run of the other tool, then `loading-dock check <computer>`. "Somebody has changed" or "is gone" means that it still lays or deletes something.
 
