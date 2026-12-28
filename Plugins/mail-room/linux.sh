@@ -87,11 +87,19 @@ check() {
 }
 
 off() {
-  # What an agent showed would stay shared with the private network.
+  # Loading Dock deletes the program and the settings of a plugin that goes, and this one is not from here.
+  if [ -f "$PROGRAM/.mail-room" ]; then
+    echo "  mail-room: Mail Room was installed by hand on $COMPUTER. Take it off with its install/off first"
+    return 1
+  fi
+  # What an agent showed would stay shared with the private network, with nothing left that ends it.
   if [ "$COMPUTER" != "$laptop" ] && have mailroom; then
-    mailroom show --off all 2>&1 | while IFS= read -r one; do
+    ended=0
+    mailroom show --off all > "$CACHE/shown" 2>&1 || ended=1
+    while IFS= read -r one; do
       [ "$one" = "Nothing is shown." ] || did "$one"
-    done
+    done < "$CACHE/shown"
+    [ $ended = 0 ] || return 1
   fi
   undo
 }

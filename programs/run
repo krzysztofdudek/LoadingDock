@@ -268,7 +268,8 @@ leave_out() {
     [ ! -f "$_at/address" ] || { [ "$verb" = check ] && [ -d "$OWN/data/$name" ]; } || bring "$name" >/dev/null
     _said=
     [ ! -f "$_at/about" ] || _said=$(about "$_at" system)
-    if [ -z "$_said" ] || grep -qxF "$name" "$part/named"; then echo "$name"
+    # What stands here is looked after until "up" has taken it off.
+    if [ -z "$_said" ] || grep -qxF "$name" "$part/named" || { [ "$verb" = check ] && [ -d "$OWN/data/$name" ]; }; then echo "$name"
     else echo "$name$_tab$_said" >> "$WORK/out"
     fi
   done < "$part/order" > "$WORK/kept"

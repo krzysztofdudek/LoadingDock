@@ -1609,9 +1609,12 @@ the_desktops_wait_for_the_password_then_open_one_port_and_leave_nothing() { # ca
 
 desktops_name_the_line_for_the_packages_and_stay_off_other_machines() { # case
   desktops_machine
-  rm "$BED/tools/Xvnc"
-  dock up
-  has "(Xvnc). Type on Desk: sudo sh '"
+  # On a computer with the real one there is nothing to miss.
+  if [ ! -x /usr/bin/Xvnc ]; then
+    rm "$BED/tools/Xvnc"
+    dock up
+    has "(Xvnc). Type on Desk: sudo sh '"
+  fi
   sed 's/7.0.0-orbstack-1/6.0.0-generic/' "$BED/tools/uname" > "$BED/tools/uname.other"
   cp "$BED/tools/uname.other" "$BED/tools/uname"
   dock up
@@ -1802,6 +1805,20 @@ a_public_plugin_that_left_its_set_is_named_with_the_way_to_keep_it() { # case
 }
 
 # Whoever writes a line with sudo into a public plugin says here whether it changes the system.
+a_mail_room_installed_by_hand_is_not_deleted() { # case
+  fleet
+  mail_room
+  put "$BED/desk/.oma/mail-room/program/.mail-room" </dev/null
+  put "$BED/desk/.oma/mail-room/config/mine" </dev/null
+  dock up Desk
+  has "Mail Room was installed by hand"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "Take it off with its install/off first"
+  there "$BED/desk/.oma/mail-room/program/.mail-room"
+  there "$BED/desk/.oma/mail-room/config/mine"
+}
+
 each_public_plugin_with_sudo_says_whether_it_changes_the_system() { # case
   for one in "$here"/Plugins/*/; do
     grep -qw sudo "$one"*.sh || continue
