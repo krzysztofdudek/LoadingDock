@@ -2012,3 +2012,86 @@ caretaker_refuses_a_setting_of_another_form() { # case
   has 'which is not of its form'
   gone "$BED/desk/.oma/caretaker/config/settings.json"
 }
+
+# Desk carries the desk. What Front Desk is, is invented here: two scripts where its programs lie, and a node that runs them.
+desk_of_questions() { # the further settings of front-desk, each with a comma before it
+  fleet
+  mkdir -p "$BED/desk/.oma/front-desk/program/src/programs" Plugins/node
+  echo '{ "plugin": 1, "what": "Node" }' > Plugins/node/plugin.json
+  : | tee Plugins/node/linux.sh > Plugins/node/mac.sh
+  echo '#!/bin/sh
+exec sh "$@"' > "$BED/tools/node"
+  chmod +x "$BED/tools/node"
+  program=$BED/desk/.oma/front-desk/program
+  cat > "$program/src/programs/front-desk.ts" <<'END'
+case $1 in
+  status) json=$HOME/.oma/front-desk/data/desk/desk.json
+    grep -q no_page_for "$json" || { echo "The page opens for nobody: this desk has 2 areas."; exit 5; } ;;
+  setup) if [ "$2" = --desk ]; then
+      mkdir -p "$HOME/.oma/front-desk/config"; echo "$*" > "$HOME/.oma/front-desk/config/computer.json"
+    else mkdir -p "$2"; [ -f "$2/desk.json" ] || printf '{\n  "port": 4600\n}\n' > "$2/desk.json"
+    fi ;;
+esac
+END
+  echo ':' > "$program/src/programs/service.ts"
+  git -C "$program" init -q
+  git -C "$program" add -A
+  git -C "$program" -c user.name=Maker -c user.email=maker@example.org commit -q -m change
+  questions_version=$(git -C "$program" rev-parse HEAD)
+  network_of 192.0.2.7
+  echo '{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }' > Computers/Desk.json
+  asked "$1"
+}
+
+asked() {
+  echo "{ \"plugins\": { \"front-desk\": { \"version\": \"$questions_version\", \"page\": \"https://desk.example.ts.net:4600\", \"desk_on\": \"Desk\", \"person\": \"Marta Quill\"$1 } } }" > Sets/Everyday.json
+}
+
+the_page_of_questions_is_shut_to_the_named_devices() { # case
+  desk_of_questions ''
+  json=$BED/desk/.oma/front-desk/data/desk/desk.json
+  dock plan Desk
+  has "can open the page and answer in your name"
+  dock up Desk
+  has 'Under front-desk write "no_page_for"'
+  is "$(grep -c no_page_for "$json")" 0 "a list that nobody wrote"
+  asked ', "no_page_for": ["Phone"]'
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(grep -c '"no_page_for": \["192.0.2.7", "2001:db8::7"\]' "$json")" 1 "the addresses of the phone"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  network_of 192.0.2.8
+  dock check Desk
+  has "a device of the setting no_page_for has another address"
+  asked ', "no_page_for": ["Tablet"]'
+  dock up Desk
+  has "has no device Tablet, which no_page_for of front-desk names. It has: desk, phone"
+  is "$(grep -c '192.0.2.7' "$json")" 1 "the list before stays"
+  asked ', "no_page_for": []'
+  dock up Desk
+  is "$(grep -c '"no_page_for": \[\]' "$json")" 1 "the empty list"
+}
+
+an_older_front_desk_keeps_its_files_and_one_installed_by_hand_stays() { # case
+  desk_of_questions ', "no_page_for": []'
+  place=$BED/desk/.oma/front-desk
+  echo theirs | put "$BED/desk/.config/front-desk/computer.json"
+  dock up Desk
+  has "waits    front-desk: On Desk there is a Front Desk already"
+  is "$(cat "$BED/desk/.config/front-desk/computer.json")" theirs "their settings"
+  rm -r "$BED/desk/.config/front-desk"
+  echo key | put "$place/config/key"
+  echo settings | put "$place/config/computer.json"
+  echo asked | put "$place/data/questions.jsonl"
+  echo '{}' | put "$place/data/desk.json"
+  ln -s "$place/config" "$BED/desk/.config/front-desk"
+  dock up Desk
+  has "moved the files of Front Desk"
+  is "$(cat "$place/data/computer/key")" key "the key of the computer"
+  is "$(cat "$place/data/desk/questions.jsonl")" asked "the questions"
+  there "$place/data/desk/desk.json"
+  gone "$BED/desk/.config/front-desk"
+  gone "$place/config/key"
+}

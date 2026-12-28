@@ -678,6 +678,34 @@ number() {
 
 in_network() { _tailscale status >/dev/null 2>&1; }
 
+# addresses_of <plugin> <setting> <names, one on each line>
+# The addresses of those devices of the private network, one on each line. Fails with what the person has to hear.
+addresses_of() {
+  # A device that another network shares into this one may have the same name, so only names of this network count.
+  _tailscale status --json 2>/dev/null | _WANT=$3 awk -F '"' -v computer="$COMPUTER" -v plugin="$1" -v setting="$2" '
+    $2 == "DNSName" {
+      dot = index($4, ".")
+      if (domain == "") domain = substr($4, dot)
+      device = dot && substr($4, dot) == domain ? substr($4, 1, dot - 1) : ""
+      if (device != "") there = there (there == "" ? "" : ", ") device
+    }
+    $2 == "TailscaleIPs" && /\[[ \t]*$/ { inside = 1; next }
+    inside && /\]/ { inside = 0; device = "" }
+    inside && device != "" { at[device] = at[device] $2 "\n" }
+    END {
+      count = split(ENVIRON["_WANT"], wanted, "\n")
+      for (i = 1; i <= count; i++) {
+        name = tolower(wanted[i])
+        gsub(/[^a-z0-9]+/, "-", name)
+        if (name in at) out = out at[name]
+        else missing = missing (missing == "" ? "" : ", ") wanted[i]
+      }
+      if (missing == "") { printf "%s", out; exit }
+      printf "The private network of %s has no device %s, which %s of %s names. It has: %s\n", computer, missing, setting, plugin, there
+      exit 1
+    }'
+}
+
 door() {
   if ! _listed "door$_tab$1" && _door_is_open "$1"; then
     waits "On $COMPUTER port $1 is open already, and Loading Dock did not open it. Close it, or choose another one"

@@ -41,7 +41,8 @@ dock up
 while case $said in *"still at work there"*) true ;; *) false ;; esac; do sleep 3; dock up; done
 says "up after a cut works at a client" "works    basics, house-rules, tape-names"
 says "a sign-in waits for the person" "waits    claude-code: Type on Booth: claude auth login"
-says "Front Desk answers, and waits for the person's key" "waits    front-desk: Type ~/.oma/bin/front-desk trust on Attic"
+said=$(as attic '.oma/bin/front-desk status')
+says "Front Desk answers" "The desk answers."
 
 said=$(as attic 'cat .oma/odd-words/data/heard; .oma/bin/odd-words')
 odd='it'"'"'s "5%" $HOME \d'

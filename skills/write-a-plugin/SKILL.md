@@ -83,6 +83,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `launcher <name> <words…>` | makes the command `<name>` in `~/.oma/bin`, which comes first in what agents run, also over ssh with bash or zsh. The person's own terminal searches it last, unless their card says `"terminal": false` |
 | `service <name> <words…>` | keeps a program running, also after a restart. With `SERVICE_IN_DESKTOP=yes` before it, a Linux service runs with the person's desktop and sees its screen, and what it opened stays when it ends |
 | `door <port> <local address>` | opens a port with https to the private network. A service that trusts only its own computer may refuse what comes through it, so try a real call |
+| `addresses_of <plugin> <setting> <names>` | prints the addresses that devices have in the private network, named as `tailscale status` names them, one name on each line. Fails with a sentence for `waits` |
 | `agent_plugin <name>` | gives the agent plugin that lies in `$PROGRAM` to every agent program here, and lets Codex trust its hooks |
 | `skill <folder>` | gives a skill from `$PLUGIN` to every agent program here |
 | `fields <file> <key> <value>…` | sets single fields of a JSON file that others write too, as in `fields .config/tape.json sound.level 4 name "$(quoted "$name")"`. A field that somebody set differently makes it wait. `level=4` as key says that the program leaves the field out when it is 4 |

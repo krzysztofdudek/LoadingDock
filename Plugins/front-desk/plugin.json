@@ -1,13 +1,14 @@
 {
   "plugin": 1,
   "what": "One web page where your agents put their questions, and you answer when you like, on your computer or also your phone",
-  "opens": "The page of Front Desk to your private network, on the computer of the desk, when its address is an https one",
+  "opens": "The page of Front Desk to your private network, on the computer of the desk, when its address is an https one. It has no login: whoever is in that network and is not named in no_page_for can open the page and answer in your name",
   "needs": ["basics", "node"],
   "settings": {
-    "version":   { "say": "a commit of Front Desk", "is": "b518d3ca9946bff5f5613e621bcc378a8d12a9d4" },
+    "version":   { "say": "a commit of Front Desk", "is": "161e6c199467d743ac4e3f9225362618af03a8cd" },
     "page":      { "say": "the https address of the page, with its port. It has to stay for good" },
     "desk_on":   { "say": "the computer that carries the desk" },
     "person":    { "say": "who answers" },
-    "computers": { "say": "for the desk alone: the other computers, as front-desk setup prints them", "is": [] }
+    "computers": { "say": "for the desk alone: the other computers, as front-desk setup prints them", "is": [] },
+    "no_page_for": { "say": "for the desk alone: the devices that must not see the page, as tailscale status names them, or [] when all may", "is": "not asked" }
   }
 }

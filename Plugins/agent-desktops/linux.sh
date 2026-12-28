@@ -90,29 +90,7 @@ addresses() {
     echo "The page of the desktops on $COMPUTER is open to no other device. Under agent-desktops write \"for\": the names that tailscale status gives the devices that may open it, such as [\"Desk\", \"Phone\"], or an empty port to open nothing"
     return 1
   fi
-  # A device that another network shares into this one may have the same name, so only names of this network count.
-  _tailscale status --json 2>/dev/null | _WANT=$for awk -F '"' -v computer="$COMPUTER" '
-    $2 == "DNSName" {
-      dot = index($4, ".")
-      if (domain == "") domain = substr($4, dot)
-      device = dot && substr($4, dot) == domain ? substr($4, 1, dot - 1) : ""
-      if (device != "") there = there (there == "" ? "" : ", ") device
-    }
-    $2 == "TailscaleIPs" && /\[[ \t]*$/ { inside = 1; next }
-    inside && /\]/ { inside = 0; device = "" }
-    inside && device != "" { at[device] = at[device] $2 "\n" }
-    END {
-      count = split(ENVIRON["_WANT"], wanted, "\n")
-      for (i = 1; i <= count; i++) {
-        name = tolower(wanted[i])
-        gsub(/[^a-z0-9]+/, "-", name)
-        if (name in at) out = out at[name]
-        else missing = missing (missing == "" ? "" : ", ") wanted[i]
-      }
-      if (missing == "") { printf "%s", out; exit }
-      printf "The private network of %s has no device %s, which for of agent-desktops names. It has: %s\n", computer, missing, there
-      exit 1
-    }'
+  addresses_of agent-desktops for "$for"
 }
 
 off() {

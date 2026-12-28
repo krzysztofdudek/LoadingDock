@@ -1,34 +1,97 @@
-# Front Desk keeps its settings in ~/.config/front-desk, and not yet in ~/.oma. So a link stands there.
+# Until 0.1.9 Front Desk kept its settings in ~/.config/front-desk, and an older one of this plugin put a link there.
 old=$HOME/.config/front-desk
 
 up() {
-  if [ ! -e "$old" ] && [ ! -L "$old" ]; then
-    mkdir -p "$HOME/.config"
-    ln -s "$CONFIG" "$old"
-  elif [ "$(readlink "$old")" != "$CONFIG" ]; then
-    waits "On $COMPUTER ~/.config/front-desk is there already, from a Front Desk that Loading Dock did not set up. Ask whether it stays or goes"
+  held=
+  shut_for || return 1
+  if by_hand; then
+    waits "On $COMPUTER there is a Front Desk already, which Loading Dock did not set up. Ask whether it stays or goes"
     return 1
   fi
   fetch https://github.com/krzysztofdudek/FrontDesk "$version"
   launcher front-desk node "$PROGRAM/src/programs/front-desk.ts"
-  front-desk setup --desk "$page" --name "$COMPUTER" --area "$AREA" >/dev/null
+  move_old
+  was=$(cksum "$CONFIG/computer.json" 2>/dev/null) || :
+  setup_line --desk "$page" --name "$COMPUTER" --area "$AREA"
+  [ "$was" = "$(cksum "$CONFIG/computer.json" 2>/dev/null || :)" ] || did "set up this computer for the desk at $page"
   if [ "$COMPUTER" = "$desk_on" ]; then desk; else service front-desk node "$PROGRAM/src/programs/service.ts"; fi
   agent_plugin front-desk
+  [ -z "$held" ]
+}
+
+# A line that front-desk refuses changes nothing. The service still has to run, so up goes on and fails at its end.
+setup_line() {
+  if said=$(front-desk setup "$@" 2>&1); then return 0; fi
+  waits "On $COMPUTER Front Desk did not take the settings. It says: $(printf '%s\n' "$said" | tr '\n' ' ')"
+  held=yes
 }
 
 desk() {
-  rm -rf "$CACHE/desk"
-  set --
-  while IFS= read -r one; do [ -z "$one" ] || set -- "$@" --computer "$one"; done <<END
+  file=$DATA/desk/desk.json
+  if [ -z "$held" ]; then
+    was=$(cksum "$file" 2>/dev/null) || :
+    set --
+    while IFS= read -r one; do [ -z "$one" ] || set -- "$@" --computer "$one"; done <<END
 $computers
 END
-  front-desk setup "$CACHE/desk" --person "$person" --port "${page##*:}" "$@" >/dev/null
-  lay "$CACHE/desk/desk.json" "$DATA/desk.json"
-  service front-desk node "$PROGRAM/src/programs/service.ts" "$DATA"
+    setup_line "$DATA/desk" --person "$person" --port "${page##*:}" --exactly "$@"
+    [ "$was" = "$(cksum "$file" 2>/dev/null || :)" ] || did "set up the desk"
+    [ -z "$shut" ] || [ ! -f "$file" ] || fields "$file" no_page_for "$shut" || held=yes
+  fi
+  # The desk reads desk.json only when it starts. What was said above with did has it start again.
+  service front-desk node "$PROGRAM/src/programs/service.ts" "$DATA/desk"
   # It runs a moment before it answers.
   tries=0
-  until curl -fs -o /dev/null "http://127.0.0.1:${page##*:}" || [ $tries = 15 ]; do sleep 1; tries=$((tries + 1)); done
+  until curl -s -o /dev/null "http://127.0.0.1:${page##*:}" || [ $tries = 15 ]; do sleep 1; tries=$((tries + 1)); done
   case $page in https:*) door "${page##*:}" "http://127.0.0.1:${page##*:}" ;; esac
+}
+
+# Sets shut to the list for desk.json, or to nothing while the person was not asked. A page at localhost takes no list.
+shut_for() {
+  shut=
+  [ "$COMPUTER" = "$desk_on" ] && [ "$no_page_for" != "not asked" ] || return 0
+  case $page in https:*) ;; *) return 0 ;; esac
+  if [ -z "$no_page_for" ]; then shut="[]"; return 0; fi
+  if ! in_network; then
+    waits "$COMPUTER is not in the private network yet, so the devices of no_page_for have no addresses there"
+    return 1
+  fi
+  if ! said=$(addresses_of front-desk no_page_for "$no_page_for"); then waits "$said"; return 1; fi
+  shut="[$(printf '%s\n' "$said" | awk 'NF { printf "%s\"%s\"", sep, $0; sep = ", " }')]"
+}
+
+# A Front Desk that somebody installed: a folder or a note at the old place, or settings that no run of this plugin wrote.
+by_hand() {
+  [ "$(readlink "$old")" != "$CONFIG" ] || return 1
+  [ -e "$old" ] || [ -L "$old" ] || { [ -e "$CONFIG/computer.json" ] && ! _listed "file$_tab$HOME/.oma/bin/front-desk"; }
+}
+
+# What an older version of this plugin left: the files of the computer behind the link, and those of the desk loose in
+# data. The link goes last, so that the next up finishes what a cut left.
+move_old() {
+  linked=
+  [ "$(readlink "$old")" != "$CONFIG" ] || linked=yes
+  loose=
+  for one in "$DATA"/*; do
+    case ${one##*/} in desk | computer) ;; *) [ ! -e "$one" ] || loose=yes ;; esac
+  done
+  [ -n "$linked$loose" ] || return 0
+  _service_off front-desk
+  if [ -n "$linked" ]; then
+    mkdir -p "$PLACE/data"
+    mkdir -p -m 700 "$PLACE/data/computer"
+    for one in "$CONFIG"/*; do
+      case ${one##*/} in computer.json | wording.json) ;; *) [ ! -e "$one" ] || mv "$one" "$PLACE/data/computer/" ;; esac
+    done
+  fi
+  if [ -n "$loose" ]; then
+    mkdir -p -m 700 "$DATA/desk"
+    for one in "$DATA"/*; do
+      case ${one##*/} in desk | computer) ;; *) mv "$one" "$DATA/desk/" ;; esac
+    done
+  fi
+  [ -z "$linked" ] || rm "$old"
+  did "moved the files of Front Desk to where its new version keeps them"
 }
 
 check() {
@@ -39,13 +102,22 @@ check() {
       key=$(printf '%s\n' "$said" | sed -n 's/^The key of this computer.*: //p')
       broken "the desk does not know $COMPUTER" "write \"$COMPUTER=$key@$AREA\" on the card of $desk_on, in the list computers of front-desk. Then loading-dock up $desk_on"
       return ;;
-    *"No key of a person counts here"*)
-      waits "Type ~/.oma/bin/front-desk trust on $COMPUTER, with --person \"$person\" and the 20 digits that $page shows under More, Your keys. The first time, ~/.oma/bin/front-desk first-key on $desk_on lets your phone in" ;;
+    *"The page opens for nobody"*)
+      [ "$COMPUTER" != "$desk_on" ] || waits "On $COMPUTER the page of Front Desk opens for nobody until you say which computers must not see it, such as a client's or another person's. Under front-desk write \"no_page_for\": their names as tailscale status gives them, such as [\"Booth\"], or [] when every computer may see it. Then loading-dock up $COMPUTER"
+      return ;;
   esac
-  [ $ended = 0 ] || broken "$(printf '%s\n' "$said" | sed -e '/^The key of this/d' -e '/: questions go to/d' | head -1)" "front-desk status on $COMPUTER says more"
+  [ $ended = 0 ] || broken "$(printf '%s\n' "$said" | sed -e '/^The key of this/d' -e '/: questions go to/d' -e '/^The desk answers\.$/d' -e '/^Warning:/d' | head -1)" "front-desk status on $COMPUTER says more"
+  if shut_for && [ -n "$shut" ] && [ "$(_plain "$shut")" != "$(_plain "$(_get field "$DATA/desk/desk.json" no_page_for)")" ]; then
+    broken "a device of the setting no_page_for has another address in the private network now" "loading-dock up $COMPUTER"
+  fi
 }
 
 off() {
+  # Loading Dock deletes config behind this, and with it the settings of a Front Desk that is not its own.
+  if ! _listed "file$_tab$HOME/.oma/bin/front-desk" && [ -e "$CONFIG/computer.json" ]; then
+    did "left $(_short "$PLACE"), which holds a Front Desk that Loading Dock did not set up. Move it away, or keep front-desk on the card"
+    return 1
+  fi
   undo
   [ "$(readlink "$old")" != "$CONFIG" ] || rm "$old"
 }
