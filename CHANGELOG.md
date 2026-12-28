@@ -6,6 +6,11 @@
 
 - **`concierge`:** sets up Concierge on the computer where you sit: a signed-in browser for agents, for pages that have no API. You sign in yourself. Taken off, your sign-ins stay until you delete them. Nobody has tried it on a Mac yet.
 
+### Fixed
+
+- When Tailscale did not let your user open a port, `check` told you to type `loading-dock up` again, which could not help. Now it gives you the line with `sudo` that does.
+- `agent-desktops` went to Codex and Copilot too, where it does not work yet. Now only Claude Code gets it.
+
 ## 0.0.7 (2026-12-28)
 
 ### Before you upgrade

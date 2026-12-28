@@ -222,7 +222,7 @@ look_at_list() {
     case $_kind in
       file) broken "$(_short "$_thing") is gone" "loading-dock up $COMPUTER" ;;
       service) _service_waits "$_thing" || broken "$_thing does not run" "loading-dock up $COMPUTER, and if that does not help, read why it stopped" ;;
-      door) broken "port $_thing is closed to your private network" "loading-dock up $COMPUTER, once it is in that network" ;;
+      door) _may_not_open || broken "port $_thing is closed to your private network" "loading-dock up $COMPUTER, once it is in that network" ;;
       agent) broken "$_thing no longer has the agent plugin ${_more#*"$_tab"}" "loading-dock up $COMPUTER" ;;
       field | codex) _field_is_off "$_kind" "$_thing" "$_more" ;;
       block | end) broken "$(_short "$_thing") no longer has the block of $NAME as it was written" "loading-dock up $COMPUTER" ;;

@@ -998,6 +998,12 @@ addresses_of() {
     }'
 }
 
+# Says it when Tailscale refused to open a port because this user may not.
+_may_not_open() {
+  grep -qsi 'denied' "$CACHE/door.txt" || return 1
+  waits "Type on $COMPUTER: sudo tailscale set --operator=$(id -un). Then loading-dock up $COMPUTER"
+}
+
 door() {
   if [ -n "$LOOK" ]; then see unknown door "$1"; return 0; fi
   if ! _listed "door$_tab$1" && _door_is_open "$1"; then
@@ -1017,7 +1023,7 @@ door() {
   wait $_number 2>/dev/null || :
   kill $! 2>/dev/null || :
   if _door_is_open "$1"; then did "opened port $1 to the private network. Its first visit can take a minute, for the certificate"
-  elif grep -qi 'denied' "$CACHE/door.txt"; then waits "Type on $COMPUTER: sudo tailscale set --operator=$(id -un). Then loading-dock up $COMPUTER"
+  elif _may_not_open; then :
   else waits "Tailscale has not opened port $1 on $COMPUTER. It says: $(tr -s '\n\t ' ' ' < "$CACHE/door.txt")"
   fi
 }
