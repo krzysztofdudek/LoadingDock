@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.12 (2026-12-28)
+
+### Changed
+
+- The link to a desktop of `agent-desktops` is short and holds no password. One form is for watching, and one, which ends in `/hands`, is for signing in or clicking there yourself. An agent can send both through Front Desk.
+- `front-desk` sets up Front Desk 0.1.12.
+
 ## 0.0.11 (2026-12-28)
 
 ### Before you upgrade

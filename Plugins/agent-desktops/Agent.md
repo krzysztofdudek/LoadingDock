@@ -11,8 +11,8 @@ another address, `up` takes it in.
 
 **Nobody types a password.** The link of a desktop is all that a named device, or the computer itself, needs. So give
 it to the person alone, and whole. `screen_info` gives two: the short one to look, and the one that ends in `/hands`
-for when the person has to sign in or click. Looking is only how the first page starts, and can be turned off there. A conversation that began before an `up` from an older version gets no new
-desktop, and says so: start a new conversation.
+for when the person has to sign in or click. Looking is only how the first page starts, and can be turned off there. A
+conversation that began before an `up` from an older version gets no new desktop, and says so: start a new conversation.
 
 **It is no wall.** All agents on a computer run as the same user: each can see and use every open desktop. So a sign-in
 that the person makes is given to all agents of that computer. Say so before the first one.
