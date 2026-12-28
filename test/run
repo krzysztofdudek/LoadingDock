@@ -176,9 +176,13 @@ one_case() {
   [ ! -f "$BED/wrong" ] || : > "$root/$1.red"
 }
 
-# They run side by side, because each has homes of its own.
-for case in $(sed -n 's/^\([a-z_]*\)() {.*# case$/\1/p' "$here/test/cases.sh"); do
-  case $case in *"$1"*) one_case "$case" & ;; esac
+# They run side by side, because each has homes of its own. Not all at once: a Mac lets one person start only so many programs.
+sed -n 's/^\([a-z_]*\)() {.*# case$/\1/p' "$here/test/cases.sh" | grep -F -- "$1" > "$root/cases"
+lanes=$(($(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4) * 4))
+lane=0
+while [ $lane -lt $lanes ]; do
+  for case in $(awk -v lanes=$lanes -v lane=$lane 'NR % lanes == lane' "$root/cases"); do one_case "$case"; done &
+  lane=$((lane + 1))
 done
 wait
 
