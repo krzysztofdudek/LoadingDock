@@ -2198,6 +2198,18 @@ a_cut_while_links_are_taken_over_is_mended_by_up() { # case
   cuts linked 5
 }
 
+what_changes_the_system_needs_its_yes_also_when_all_is_the_same() { # case
+  tapes
+  old_tapes
+  swap Plugins/tape-names/plugin.json '"what"' '"changes_system": "It hums", "what"'
+  typed up Attic
+  has "* system   It hums"
+  hasnt "works"
+  dock plan Attic
+  has "  takes    tape-names: 4 things stand here already and are the same
+* system   It hums"
+}
+
 a_skill_with_a_further_file_is_other() { # case
   tapes
   old_tapes
