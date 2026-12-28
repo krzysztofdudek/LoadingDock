@@ -75,8 +75,12 @@ can_read() {
   for _script in "$1"/*.sh; do sh -n "$_script" || return 1; done
 }
 
+# Without a program of its own: it is asked many times for each plugin. Each answer stands behind $3.
 about() {
-  sed -n "s/^$2$_tab//p" "$1/about"
+  [ -f "$1/about" ] || { sed -n p "$1/about"; return; }
+  while IFS= read -r _said_of; do
+    case $_said_of in "$2$_tab"*) printf '%s%s\n' "${3:-}" "${_said_of#*"$_tab"}" ;; esac
+  done < "$1/about"
 }
 
 # Makes sure that a plugin lies in the part and that this computer can read its scripts. Prints an answer, when it does not.
@@ -101,7 +105,7 @@ from_address() {
   if ! git -C "$_clone" cat-file -e "$_version^{commit}" 2>/dev/null; then
     [ "$verb" = up ] || _clone=$WORK/clone-$1
     rm -rf "${_clone:?}"
-    mkdir -p "$(dirname "$_clone")"
+    mkdir -p "${_clone%/*}"
     if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes' git clone -q "$_from" "$_clone" </dev/null 2> "$WORK/git"; then
       echo "git on $COMPUTER cannot read $_from: $(grep . "$WORK/git" | tail -1)"
       return 1
@@ -470,11 +474,11 @@ plan_one() {
       fi
       # A computer that is in the private network already has nothing to join.
       if [ "$1" != tailscale ] || ! in_network; then
-        about "$_at" opens | sed 's/^/* opens    /'
-        about "$_at" system | sed 's/^/* system   /'
+        about "$_at" opens '* opens    '
+        about "$_at" system '* system   '
       fi
-      about "$_at" costs | sed 's/^/* costs    /'
-      about "$_at" means | sed 's/^/* means    /' ;;
+      about "$_at" costs '* costs    '
+      about "$_at" means '* means    ' ;;
     other)
       echo "  changes  $1$_crosses"
       _secret=$({ about "$OWN/data/$1" secret; about "$_at" secret; } | sort -u | paste -s -d ' ' -)
@@ -544,14 +548,14 @@ others() {
   for _card in "$OMA/areas"/*.json "$HOME/.config/areas"/*.json "$OMA/areas/This computer.txt" "$HOME/.config/areas/This computer.txt"; do
     [ -f "$_card" ] || continue
     case $_card in "$OMA"/*) ! grep -q '"here":' "$_card" || continue ;; esac
-    _ours=$part/areas/$(basename "$_card")
+    _ours=$part/areas/${_card##*/}
     if [ -f "$_ours" ] && [ "$(bare "$_card")" = "$(bare "$_ours")" ]; then echo "same$_tab$_card"; else echo "other$_tab$_card"; fi
   done
 }
 
 lay_areas() {
   for card in "$OMA/areas"/*.json; do
-    if grep -qs '"here":' "$card" && [ ! -f "$part/areas/$(basename "$card")" ]; then
+    if grep -qs '"here":' "$card" && [ ! -f "$part/areas/${card##*/}" ]; then
       rm "$card"
       echo "  areas: deleted $(_short "$card")"
     fi
@@ -559,7 +563,7 @@ lay_areas() {
   others > "$WORK/others"
   for card in "$part/areas"/*; do
     [ -f "$card" ] || continue
-    name=$(basename "$card")
+    name=${card##*/}
     there=$OMA/areas/$name
     # Where the old card differs from the new one, nobody could tell which of the two holds.
     if grep -q "^other$_tab.*/$name\$" "$WORK/others" || cmp -s "$card" "$there"; then continue; fi
@@ -579,7 +583,7 @@ look_at_areas() {
     case $card in
       *.txt) echo "$(_short "$card") does not call this computer $COMPUTER. Mend it, or delete it" ;;
       *)
-        if [ -f "$part/areas/$(basename "$card")" ]; then echo "$(_short "$card") is not the card that the repository has. Take it in, or delete it"
+        if [ -f "$part/areas/${card##*/}" ]; then echo "$(_short "$card") is not the card that the repository has. Take it in, or delete it"
         else echo "$(_short "$card") is of an area that this computer does not work for in the repository. Take it in, or delete it"
         fi ;;
     esac

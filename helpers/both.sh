@@ -105,10 +105,10 @@ _take() {
         did "left $(_short "$_thing"), because a link that somebody laid leads there now"
       elif _is_ours "$_thing"; then
         rm -f "$_thing"
-        _up=$(dirname "$_thing")
+        _up=${_thing%/*}
         # Of a skill the folders above go too, once they are empty.
         while rmdir "$_up" 2>/dev/null; do
-          _up=$(dirname "$_up")
+          _up=${_up%/*}
           case $_up in "$HOME"/*/skills/*) ;; *) break ;; esac
         done
         did "deleted $(_short "$_thing")"
@@ -345,17 +345,17 @@ _is_ours() {
 _led_elsewhere() {
   for _one in $AGENTS; do
     _top=$HOME/$(agent "$_one" skills)
-    _up=$(dirname "$1")
+    _up=${1%/*}
     while case $_up in "$_top"/*) true ;; *) false ;; esac; do
       [ ! -L "$_up" ] || return 0
-      _up=$(dirname "$_up")
+      _up=${_up%/*}
     done
   done
   _was=$(_FILE=$1 awk -F "$_tab" '$1 == ENVIRON["_FILE"] { was = $2 } END { print was }' "$ON/folders" 2>/dev/null) || return 1
   [ -n "$_was" ] && [ "$_was" != "$(_folder_of "$1")" ]
 }
 
-_folder_of() { (cd "$(dirname "$1")" 2>/dev/null && pwd -P); }
+_folder_of() { (cd "${1%/*}" 2>/dev/null && pwd -P); }
 
 _came_back() { [ -L "$1" ] || _led_elsewhere "$1"; }
 
@@ -381,10 +381,10 @@ _stand() {
 # Prints the link on the way from the home to a thing, when there is one. What lies behind it is another tool's or the
 # person's own copy, so it is never taken over: a newer version would write there, and "off" would delete there.
 _link_above() {
-  _up=$(dirname "$1")
+  _up=${1%/*}
   while case $_up in "$HOME"/*) true ;; *) false ;; esac; do
     if [ -L "$_up" ]; then printf '%s' "$_up"; return 0; fi
-    _up=$(dirname "$_up")
+    _up=${_up%/*}
   done
   return 1
 }
@@ -448,12 +448,12 @@ _lay() {
   _note "file$_tab$_to" || return 1
   _copy=$ON/files$_to
   if [ -z "$_yes" ] && [ -f "$_to" ] && cmp -s "$2" "$_to"; then
-    cmp -s "$2" "$_copy" || { mkdir -p "$(dirname "$_copy")" && cp "$2" "$_copy.next" && mv -f "$_copy.next" "$_copy"; } || return 1
+    cmp -s "$2" "$_copy" || { mkdir -p "${_copy%/*}" && cp "$2" "$_copy.next" && mv -f "$_copy.next" "$_copy"; } || return 1
     rm -f "$_copy.next"
     return 0
   fi
   # The copy comes first and under a second name, so that a cut leaves a file that equals one of the two.
-  mkdir -p "$(dirname "$_to")" "$(dirname "$_copy")" && cp "$2" "$_copy.next" && cp "$2" "$_to.new" &&
+  mkdir -p "${_to%/*}" "${_copy%/*}" && cp "$2" "$_copy.next" && cp "$2" "$_to.new" &&
     { [ ! -x "$2" ] || chmod +x "$_to.new"; } && mv -f "$_to.new" "$_to" && mv -f "$_copy.next" "$_copy" || { _not_written "$_to"; return 1; }
   did "wrote $(_short "$_to")"
 }
@@ -488,7 +488,10 @@ launcher() {
     # Typed with its whole path it may run where nobody looks into this folder, and what it calls may lie here too.
     case $1 in */* | sh | env) ;; *) echo 'PATH=$PATH:$HOME/.oma/bin' ;; esac
     printf 'exec'
-    for _word; do printf " '%s'" "$(printf '%s' "$_word" | sed "s/'/'\\\\''/g")"; done
+    for _word; do
+      case $_word in *\'*) _word=$(printf '%s' "$_word" | sed "s/'/'\\\\''/g") ;; esac
+      printf " '%s'" "$_word"
+    done
     printf ' "$@"\n'
   } > "$CACHE/$_name.launcher"
   chmod +x "$CACHE/$_name.launcher"
@@ -745,7 +748,7 @@ bring() {
   _first=
   [ -e "$_into" ] || _first=yes
   rm -rf "${_into:?}"
-  mkdir -p "$(dirname "$_into")"
+  mkdir -p "${_into%/*}"
   cp -R "$PLUGIN/$1" "$_into"
   if [ -n "$_first" ]; then _told "brought its folder $1"; else did "brought its folder $1"; fi
 }
@@ -1313,7 +1316,7 @@ _edit() {
   _real=$(_behind "$2")
   _ends=yes
   [ ! -s "$_real" ] || [ -z "$(tail -c 1 "$_real")" ] || _ends=
-  mkdir -p "$(dirname "$_real")"
+  mkdir -p "${_real%/*}"
   _FILE=$_real _KEY=$3 _VALUE=$4 _ENDS=$_ends _PARENTS=$5 LC_ALL=C \
     awk -v op="$1" -f "$TOOLS/json.awk" -f "$TOOLS/field.awk" > "$WORK/field" || {
     ! _is_json "$_real" || _not_written "$_real"
@@ -1332,7 +1335,7 @@ _behind() {
   _at=$1
   while [ -L "$_at" ]; do
     _next=$(readlink "$_at")
-    case $_next in /*) _at=$_next ;; *) _at=$(dirname "$_at")/$_next ;; esac
+    case $_next in /*) _at=$_next ;; *) _at=${_at%/*}/$_next ;; esac
   done
   printf '%s' "$_at"
 }
@@ -1403,7 +1406,7 @@ _which() {
   esac
 }
 
-_block() { sed -n "/^# >>> loading-dock: $_mark >>>\$/,/^# <<< loading-dock: $_mark <<<\$/p" "$1" 2>/dev/null; }
+_block() { [ ! -f "$1" ] || sed -n "/^# >>> loading-dock: $_mark >>>\$/,/^# <<< loading-dock: $_mark <<<\$/p" "$1" 2>/dev/null; }
 
 _without_block() { sed "/^# >>> loading-dock: $_mark >>>\$/,/^# <<< loading-dock: $_mark <<<\$/d" "$1"; }
 
@@ -1434,7 +1437,7 @@ block() {
       if [ -z "$_known" ]; then
         rows block "$(_short "$_to")" "$2"
         if [ -n "$LOOK" ]; then see same block "$(_short "$_to")"; return 0; fi
-        mkdir -p "$(dirname "$_store")"
+        mkdir -p "${_store%/*}"
       fi
     elif { [ -z "$_known" ] || ! _block_is_ours "$_to"; } && _agreed block "$(_short "$_to")"; then
       _hold "$WORK/block.old" "${_copies##*/}$_to" || { _not_kept "$_to"; return 1; }
@@ -1465,7 +1468,7 @@ block() {
   fi
   if [ -n "$LOOK" ]; then see new block "$(_short "$_to")$_lines"; return 0; fi
   _real=$(_behind "$_to")
-  mkdir -p "$(dirname "$_store")" "$(dirname "$_real")"
+  mkdir -p "${_store%/*}" "${_real%/*}"
   [ -e "$_real" ] || : > "$_store.new"
   cp "$WORK/block" "$_store.next" && _note "$_entry" || { _not_written "$_to"; return 1; }
   # A file without a block of ours is not put through sed: the sed of a Mac would end its last line.
