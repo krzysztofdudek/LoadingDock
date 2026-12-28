@@ -270,27 +270,25 @@ done
 shift
 g() { eval "\"\$real\" $options \"\$@\""; }
 
+typed=$command alias=
 case $command in
   commit | push) ;;
   *)
     alias=$(g config --get "alias.$command")
     case $alias in
-      commit | 'commit '* | push | 'push '*) ;;
+      commit | 'commit '*) [ "$AI" = false ] || { g "$command" "$@"; exit; } ;;
+      push | 'push '*) ;;
       *) g "$command" "$@"; exit ;;
     esac
-    set -f
-    set -- $alias "$@"
-    set +f
-    command=$1
-    shift
-    [ "$command" = push ] || [ "$AI" = false ] || { g commit "$@"; exit; } ;;
+    # Git itself opens the alias, because it alone knows how it reads the quotes in one.
+    command=${alias%% *} ;;
 esac
 
 if [ "$command" = commit ]; then
   before=$(g rev-parse -q --verify HEAD)
   dir=$(g rev-parse --absolute-git-dir 2>/dev/null)
   merging=$(cat "$dir/MERGE_HEAD" 2>/dev/null)
-  g commit "$@" || exit
+  g "$typed" "$@" || exit
   after=$(g rev-parse -q --verify HEAD)
   [ "$before" != "$after" ] || exit 0
   if g log -1 --format='%an <%ae>%n%cn <%ce>%n%B' HEAD | LC_ALL=C awk '
@@ -326,4 +324,7 @@ trap 'exit 1' HUP INT TERM
 export GG_REAL="$real" GG_SKIP GG_WORK
 printf '#!/bin/sh\nexec sh %s --hook %s "$@"\n' "$(quoted "$0")" "$(quoted "$CONFIG")" > "$GG_WORK/pre-push"
 chmod +x "$GG_WORK/pre-push"
-g -c "core.hooksPath=$GG_WORK" push "$@"
+case " $alias " in
+  *' --no-veri'*) GG_SKIP=yes; set -- --verify "$@" ;;
+esac
+g -c "core.hooksPath=$GG_WORK" "$typed" "$@"

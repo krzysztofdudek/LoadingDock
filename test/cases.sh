@@ -839,6 +839,14 @@ Co-Authored-By: Claude <claude@example.com>'
   is "$(git diff --cached --name-only)" notes "what is staged"
   guard commit -q -m 'Name the reels as Claudette Ai did'
   is "$ended" 0 "a commit that only sounds like it: $said"
+  git config alias.keep 'commit -q --allow-empty -m "work in progress"'
+  guard keep
+  is "$(git log -1 --format=%s)" "work in progress" "an alias with quotes: $said"
+  git config alias.send 'push --no-verify origin'
+  guard add-and-commit home "see /ho""me/marta"
+  guard send HEAD:main
+  is "$ended" 1 "a push through an alias"
+  has "(rule home)"
 }
 
 an_ordinary_git_passes_unchanged_and_off_leaves_the_real_one() { # case
