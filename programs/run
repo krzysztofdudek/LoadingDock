@@ -76,7 +76,7 @@ about() {
 }
 
 # Makes sure that a plugin lies in the part and that this computer can read its scripts. Prints an answer, when it does not.
-bring() {
+into_part() {
   _at=$part/plugins/$1
   if [ -f "$_at/address" ] && [ ! -d "$_at/plugin" ]; then
     _said=$(from_address "$1") || { printf 'waits\t%s\n' "$_said"; return 1; }
@@ -129,10 +129,10 @@ same_plugin() {
 
 without_looks() { tr -d ' \t\r\n' < "$1/plugin.json" | sed 's/"looks":true,//; s/,"looks":true//'; }
 
-# How a plugin of the part stands here: new, unfinished, same or other.
+# How a plugin of the part stands here: new, unfinished, same or other. One that only waited is new.
 state() {
   _on=$OWN/data/$1
-  if [ ! -d "$_on" ]; then echo new
+  if [ ! -d "$_on" ] || [ -f "$_on/never" ]; then echo new
   elif [ -f "$_on/now" ] || [ ! -f "$_on/made" ]; then echo unfinished
   elif same_plugin "$part/plugins/$1/plugin" "$_on/plugin" && cmp -s "$part/plugins/$1/settings" "$_on/settings"; then echo same
   else echo other
@@ -184,7 +184,7 @@ set_up() (
   cp -R "$part/plugins/$1/plugin" "$_on/plugin"
   cp "$part/plugins/$1/settings" "$part/plugins/$1/about" "$_on/"
   enter "$1"
-  [ "$_state" = same ] || CHANGED=yes
+  [ "$_state" = same ] || CHANGED=before
   mkdir -p "$CONFIG" "$DATA" "$CACHE"
   whole up
   _ended=$?
@@ -207,8 +207,9 @@ wait_before_it() {
   [ -d "$_on/plugin" ] || cp -R "$part/plugins/$1/plugin" "$_on/plugin"
   [ -f "$_on/settings" ] || cp "$part/plugins/$1/settings" "$part/plugins/$1/about" "$_on/"
   [ -f "$_on/now" ] || grep -sxF installer "$_on/made" | head -1 > "$_on/now"
-  cp "$WORK/look.waits" "$_on/why"
-  cp "$WORK/look.waits" "$WORK/answers/$1"
+  # What the script itself said comes first: it knows its program.
+  { grep "^waits$_tab" "$WORK/look.answer"; cat "$WORK/look.waits"; } > "$_on/why"
+  cp "$_on/why" "$WORK/answers/$1"
 }
 
 # What is on the list and no longer there, or no longer as it was written.
@@ -310,7 +311,7 @@ leave_out() {
   while IFS= read -r name; do
     _at=$part/plugins/$name
     # A "check" looks at what stands here, and fetches only what was never set up.
-    [ ! -f "$_at/address" ] || { [ "$verb" = check ] && [ -d "$OWN/data/$name" ]; } || bring "$name" >/dev/null
+    [ ! -f "$_at/address" ] || { [ "$verb" = check ] && [ -d "$OWN/data/$name" ]; } || into_part "$name" >/dev/null
     _said=
     [ ! -f "$_at/about" ] || _said=$(about "$_at" system)
     # What stands here is looked after until "up" has taken it off.
@@ -371,7 +372,7 @@ pick() {
 
 plan_one() {
   _at=$part/plugins/$1
-  if ! _why=$(bring "$1"); then
+  if ! _why=$(into_part "$1"); then
     printf '* unknown  %s, because nobody can read it yet. %s\n' "$1" "${_why#*"$_tab"}"
     return
   fi
@@ -387,8 +388,10 @@ plan_one() {
     unfinished) echo "  again    $1: it was not finished$_crosses" ;;
     new)
       if _same=$(all_the_same); then
-        if [ "$_same" = 1 ]; then echo "  takes    $1: 1 thing stands here already and is the same$_crosses"
-        else echo "  takes    $1: $_same things stand here already and are the same$_crosses"
+        _own=
+        [ ! -f "$WORK/own-copy" ] || _own=". Its own copy comes to ~/.oma/$1"
+        if [ "$_same" = 1 ]; then echo "  takes    $1: 1 thing stands here already and is the same$_own$_crosses"
+        else echo "  takes    $1: $_same things stand here already and are the same$_own$_crosses"
         fi
         : > "$WORK/seen"
       else echo "  comes    $1: $(about "$_at" what)$_crosses"
@@ -532,7 +535,7 @@ prepare() {
 answer_one() {
   answer=$WORK/answers/$1
   : > "$answer"
-  if [ "$verb" = up ] && ! why=$(bring "$1"); then
+  if [ "$verb" = up ] && ! why=$(into_part "$1"); then
     printf '%s\n' "$why" > "$answer"
     return
   fi

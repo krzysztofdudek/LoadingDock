@@ -163,6 +163,8 @@ home() {
   ln -s "$git" "$BED/tools/git"
   mkdir -p "$BED/desk/.oma/loading-dock/config"
   echo Desk > "$BED/desk/.oma/loading-dock/config/name"
+  # No test asks the real web, git neither.
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$BED/nowhere/.insteadOf" GIT_CONFIG_VALUE_0=https://
   export BED FIELDS="$here/programs" TMPDIR="$BED/tmp" PATH="$BED/tools:${FIRST:+$FIRST:}/usr/bin:/bin"
 }
 

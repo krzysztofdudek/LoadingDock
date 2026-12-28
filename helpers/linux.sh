@@ -17,7 +17,6 @@ _for_systemd() {
 # stays when the service ends.
 service() {
   _unit=$1
-  if [ -n "$LOOK" ]; then see unknown service "$_unit"; return 0; fi
   shift
   _target=default.target
   [ -z "${SERVICE_IN_DESKTOP:-}" ] || _target=graphical-session.target
@@ -32,22 +31,27 @@ service() {
     [ -z "${SERVICE_IN_DESKTOP:-}" ] || printf '\nKillMode=process'
     printf '\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=%s\n' "$_target"
   } > "$CACHE/$_unit.service"
-  # "plan" does not say yet whether a service of somebody is the same, so none is taken over.
-  _taking=$TAKES
-  TAKES=
-  lay "$CACHE/$_unit.service" ".config/systemd/user/$_unit.service"
-  TAKES=$_taking
+  _lay_unit "$CACHE/$_unit.service" ".config/systemd/user/$_unit.service" || return 1
   _note "service$_tab$_unit"
-  # Without this the service ends when the person signs out, and does not start with the computer.
-  if [ -z "${SERVICE_IN_DESKTOP:-}" ] && [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" != yes ]; then
-    loginctl enable-linger 2>/dev/null || waits "Type on $COMPUTER: sudo loginctl enable-linger $(id -un)"
+  [ -n "${SERVICE_IN_DESKTOP:-}" ] || _stays_on
+  [ -z "$LOOK" ] || return 0
+  if _goes_on; then
+    [ -z "$_was_theirs" ] || systemctl --user enable -q "$_unit" || :
+    return 0
   fi
-  if [ -z "$CHANGED" ] && _service_runs "$_unit"; then return 0; fi
   systemctl --user daemon-reload
   systemctl --user enable -q "$_unit"
   systemctl --user restart "$_unit"
   _look_again "$_unit"
 }
+
+# Without this a service ends when the person signs out, and does not start with the computer.
+_stays_on() {
+  [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" = yes ] ||
+    act "services that go on when nobody is signed in (loginctl enable-linger)" _linger
+}
+
+_linger() { loginctl enable-linger 2>/dev/null || waits "Type on $COMPUTER: sudo loginctl enable-linger $(id -un)"; }
 
 _service_waits() { false; }
 _service_runs() { systemctl --user is-active -q "$1"; }

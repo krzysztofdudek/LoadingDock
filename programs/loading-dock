@@ -105,7 +105,7 @@ make_part() {
 
   printf '%s\n%s\n%s\n%s\n' "$computer" "$(value area)" "$system" "$(value terminal)" > "$part/computer"
   sed -n 's/^ *"version": "\(.*\)".*/\1/p' "$here/plugin.json" > "$part/version"
-  cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$here/programs/field.awk" \
+  cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$here/programs/where.awk" "$here/programs/field.awk" \
     "$here/programs/codex.awk" "$here/programs/difference.awk" "$here/programs/see.sh" \
     "$here/programs/path.sh" "$part/"
   sed -n "s/^named$tab//p" "$part/card" > "$part/named"

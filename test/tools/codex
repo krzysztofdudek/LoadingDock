@@ -1,29 +1,34 @@
 #!/bin/sh
-# Invented: Codex. Plugins as the other two keep them, and an app-server that keeps the config in a file of its own.
+# Invented: Codex. Plugins as "keeps" beside it says, and an app-server that keeps the config as JSON, before the tables
+# of the plugins.
 # Every installed plugin brings one hook, and $BED/hook says which version of it that is.
 . "$BED/tools/count"
 config=${CODEX_HOME:-$HOME/.codex}/config.toml
 if [ "$1" = app-server ]; then
   mkdir -p "${CODEX_HOME:-$HOME/.codex}"
+  json() { sed '/^\[/,$d' "$config" 2>/dev/null | tr -d '\n' | grep . || echo '{}'; }
   while IFS= read -r request; do
     id=$(printf '%s' "$request" | sed -n 's/^{"id":\([0-9]*\),.*/\1/p')
     case $request in
       *'"initialize"'*) echo "{\"id\":$id,\"result\":{}}" ;;
-      *'"config/read"'*) echo "{\"id\":$id,\"result\":{\"layers\":[{\"name\":{\"type\":\"user\"},\"config\":$(tr -d '\n' 2>/dev/null < "$config" || echo '{}')}]}}" ;;
+      *'"config/read"'*) echo "{\"id\":$id,\"result\":{\"layers\":[{\"name\":{\"type\":\"user\"},\"config\":$(json)}]}}" ;;
       *'"config/batchWrite"'*)
         case $request in
           *'"keyPath":"hooks.state",'*) printf '%s\n' "$request" >> "$HOME/.codex/trusted" ;;
           *'"keyPath":"hooks.state.'*) rm -f "$HOME/.codex/trusted" ;;
           *)
-            [ -f "$config" ] || echo '{}' > "$config"
+            json > "$config.json"
             key=$(printf '%s' "$request" | sed 's/.*"keyPath":"\([^"]*\)".*/\1/')
             value=$(printf '%s' "$request" | sed 's/.*"value":\(.*\),"mergeStrategy".*/\1/')
             op=set
             [ "$value" != null ] || { op=del; value=; }
-            _FILE=$config _KEY=$key _VALUE=$value _ENDS=yes _PARENTS=/dev/null \
+            _FILE=$config.json _KEY=$key _VALUE=$value _ENDS=yes _PARENTS=/dev/null \
               awk -v op=$op -f "$FIELDS/json.awk" -f "$FIELDS/field.awk" > "$config.new"
+            [ "$(tr -d ' \n' < "$config.new")" != '{}' ] || : > "$config.new"
+            [ ! -f "$config" ] || sed -n '/^\[/,$p' "$config" >> "$config.new"
             /bin/mv "$config.new" "$config"
-            [ "$(tr -d ' \n' < "$config")" != '{}' ] || rm -f "$config" ;;
+            /bin/rm "$config.json"
+            [ -s "$config" ] || rm -f "$config" ;;
         esac
         echo "{\"id\":$id,\"result\":{}}" ;;
       *'"hooks/list"'*)
@@ -39,11 +44,4 @@ if [ "$1" = app-server ]; then
   done
   exit 0
 fi
-has=$HOME/.tools/$(basename "$0")
-mkdir -p "$HOME/.tools"
-touch "$has"
-case "$1 $2" in
-  "plugin list") sed 's/\(.*\)@.*/"&" "\1"/' "$has" ;;
-  "plugin install" | "plugin add") grep -qxF "$3" "$has" || echo "$3" >> "$has" ;;
-  "plugin uninstall" | "plugin remove") grep -vxF "$3" "$has" > "$has.new"; /bin/mv "$has.new" "$has" ;;
-esac
+. "$BED/tools/keeps"

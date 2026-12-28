@@ -13,7 +13,7 @@ what_stands_there_is_the_right_thing() { # case
     is "$(cat "$BED/$one/.tools/claude" "$BED/$one/.tools/codex" "$BED/$one/.tools/copilot" | sort | uniq -c | tr -s ' ')" " 3 lamp@lamp-market" "the agent plugins on $one"
     there "$BED/$one/.oma/areas/Own work.json"
   done
-  is "$(wc -l < "$BED/attic/.tools/doors" | tr -d ' ')" 1 "the open ports of attic"
+  is "$(grep -c ^http "$BED/attic/.tools/doors")" 1 "the open ports of attic"
 }
 
 a_second_up_changes_nothing() { # case
@@ -467,7 +467,7 @@ what_the_person_set_up_before_stays_theirs() { # case
   echo '}' >> Computers/Attic.json
   dock up
   is "$(cat "$BED/desk/.tools/claude")" lamp@lamp-market "the agent plugin of the person"
-  is "$(wc -l < "$BED/attic/.tools/doors" | tr -d ' ')" 1 "the open ports of the person"
+  is "$(grep -c ^http "$BED/attic/.tools/doors")" 1 "the open ports of the person"
 }
 
 a_script_works_only_when_it_came_to_its_end() { # case
@@ -1332,7 +1332,8 @@ END
   swap Sets/Everyday.json ', "codex": {}' ''
   dock up Desk
   gone "$BED/desk/.local/bin/codex"
-  gone "$BED/desk/.codex/config.toml"
+  said=$(cat "$BED/desk/.codex/config.toml")
+  hasnt "BASH_ENV"
 }
 
 a_field_in_a_file_that_cannot_be_read_is_not_gone() { # case
@@ -1609,7 +1610,6 @@ desktops_machine() {
   tar -czf "$BED/web/v1.6.0.tar.gz" -C "$BED/pack" noVNC-1
   cp "$BED/pack/noVNC-1/vnc.html" "$BED/web/vnc.html"
   printf '#!/bin/sh\necho "5066103959ef4e9b10f37e5a148627360dd8414e4cf8a7db92bdbd022e728aaa  $1"\n' > "$BED/tools/sha256sum"
-  mkdir -p "$BED/desk/.oma/agent-desktops/config"
 }
 
 the_desktops_wait_only_for_the_password_and_leave_nothing() { # case
@@ -1652,10 +1652,10 @@ the_desktops_wait_only_for_the_password_and_leave_nothing() { # case
 
 the_desktops_open_only_to_the_devices_that_are_named() { # case
   desktops_machine
-  echo hidden > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
   list=$BED/desk/.oma/agent-desktops/config/for
   devices_of ''
   dock up
+  echo hidden > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
   has 'Under agent-desktops write "for"'
   hasnt "opened port"
   devices_of '"Desk", "Tablet"'
@@ -1888,7 +1888,7 @@ a_mail_room_installed_by_hand_is_not_deleted() { # case
   has "Mail Room was installed by hand"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
-  has "Take it off with its install/off first"
+  has "mail-room: gone. It had only waited"
   there "$BED/desk/.oma/mail-room/program/.mail-room"
   there "$BED/desk/.oma/mail-room/config/mine"
 }
@@ -1952,7 +1952,7 @@ caretaker_is_set_up_once_and_taken_off() { # case
   done
   there "$BED/desk/.tools/running/caretaker"
   is "$(cat "$BED/desk/.tools/claude")" "caretaker@caretaker-marketplace" "the agent plugin"
-  is "$(wc -l < "$BED/desk/.tools/doors" | tr -d ' ')" 1 "the open ports"
+  is "$(grep -c ^http "$BED/desk/.tools/doors")" 1 "the open ports"
   before=$(all_of desk)
   dock up Desk
   same "$before" "$(all_of desk)" "the second up changed something"
@@ -2005,7 +2005,7 @@ caretaker_installed_by_hand_stays() { # case
   gone "$BED/desk/.oma/caretaker/data/installs"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
-  has "Take it off with its install/off first"
+  has "caretaker: gone. It had only waited"
   there "$BED/desk/.oma/caretaker/program/.caretaker"
 }
 
@@ -2042,6 +2042,7 @@ END
   git -C "$program" add -A
   git -C "$program" -c user.name=Maker -c user.email=maker@example.org commit -q -m change
   questions_version=$(git -C "$program" rev-parse HEAD)
+  echo "$questions_version" > "$program/.git/loading-dock"
   network_of 192.0.2.7
   echo '{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }' > Computers/Desk.json
   asked "$1"
@@ -2086,6 +2087,8 @@ an_older_front_desk_keeps_its_files_and_one_installed_by_hand_stays() { # case
   has "waits    front-desk: On Desk there is a Front Desk already"
   is "$(cat "$BED/desk/.config/front-desk/computer.json")" theirs "their settings"
   rm -r "$BED/desk/.config/front-desk"
+  dock up Desk
+  has "works    basics, node, front-desk"
   echo key | put "$place/config/key"
   echo settings | put "$place/config/computer.json"
   echo asked | put "$place/data/questions.jsonl"
@@ -2468,9 +2471,29 @@ an_upgrade_alone_changes_nothing() { # case
   is "$(tr -d ' \n' < "$BED/attic/.config/tape.json")" '{"sound":{"level":4}}' "the field of the person"
 }
 
-# Each public plugin that looks, with settings that make it do the most, on a home where much stands already.
+# What the makers of the public plugins give away on git, invented: an agent plugin beside the marketplace, or in a folder.
+makers() {
+  for one in "HouseRules house-rules ./" "MailRoom mail-room ./plugin" "FrontDesk front-desk ./plugin" "Caretaker caretaker ./plugin"; do
+    # shellcheck disable=SC2086
+    set -- $one
+    at=$BED/makers/$1
+    mkdir -p "$at/bin" "$at/$3/skills/$2"
+    echo "{ \"name\": \"$2-marketplace\", \"plugins\": [ { \"name\": \"$2\", \"source\": \"$3\" } ] }" | put "$at/.claude-plugin/marketplace.json"
+    echo "What $2 is for." > "$at/$3/skills/$2/SKILL.md"
+    echo ':' > "$at/bin/mailroom"
+    git -C "$at" init -q
+    git -C "$at" add -A
+    git -C "$at" -c user.name=Maker -c user.email=maker@example.org commit -q -m first
+  done
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$BED/makers/.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/krzysztofdudek/
+}
+
+made_at() { printf '"version": "%s"' "$(git -C "$BED/makers/$1" rev-parse HEAD)"; }
+
+# Each public plugin, with settings that make it do the most, on a home where much stands already.
 a_look_of_each_public_plugin_changes_nothing() { # case
-  fleet
+  desktops_machine
+  makers
   export SHELL=/bin/bash
   own_settings
   printf 'export A=1\n' > "$BED/desk/.bashrc"
@@ -2480,21 +2503,32 @@ a_look_of_each_public_plugin_changes_nothing() { # case
   echo '{ "model": "old" }' | put "$BED/desk/.gemini/antigravity-cli/settings.json"
   echo "'suspend'" | put "$BED/desk/.tools/idle"
   echo 10 > "$BED/desk/.tools/sleep"
-  for one in uv unzip; do ln -s /bin/true "$BED/tools/$one"; done
+  for one in uv unzip xcode-select; do ln -s /bin/true "$BED/tools/$one"; done
+  printf '#!/bin/sh\necho v24.24.0\n' > "$BED/tools/node"
+  chmod +x "$BED/tools/node"
   for system in linux macos; do
-    for one in $(grep -l '"looks": true' "$here"/Plugins/*/plugin.json); do
+    for one in "$here"/Plugins/*/plugin.json; do
       one=${one%/plugin.json}
       one=${one##*/}
+      [ "$system" = linux ] || [ -f "$here/Plugins/$one/mac.sh" ] || continue
       case $one in
         claude-code | codex | grok) given='"ask": false, "model": "new", "effort": "high", "memory": false' ;;
         copilot) given='"ask": false, "model": "new", "context": "default", "skill_room": 40000' ;;
         antigravity) given='"ask": false, "model": "new"' ;;
         git-guard) given='"words": ["velvet"]' ;;
         tailscale) given='"services": ["speech=Desk:8300 Turns text into speech"]' ;;
+        agent-desktops) given='"for": ["Phone"]' ;;
+        caretaker) given="$(made_at Caretaker), \"door\": \"4747\"" ;;
+        front-desk) given="$(made_at FrontDesk), \"page\": \"https://desk.example.ts.net:4600\", \"desk_on\": \"Desk\", \"person\": \"Marta Quill\", \"no_page_for\": [\"Phone\"]" ;;
+        house-rules) given=$(made_at HouseRules) ;;
+        mail-room) given="$(made_at MailRoom), \"laptop\": \"$([ $system = macos ] && echo Desk || echo Attic)\", \"hosts\": [\"Attic=attic\"]" ;;
+        t3-code) given='"worker": 200000, "route": "true"' ;;
         *) given= ;;
       esac
+      # What it needs is nothing that this test asks for.
+      needs=$(sed -n 's/.*"needs": *\[\(.*\)\].*/\1/p' "$here/Plugins/$one/plugin.json" | sed 's/"[^"]*"/&: {}/g')
       put Computers/Desk.json <<END
-{ "computer": 1, "name": "Desk", "system": "$system", "plugins": { "$one": { $given } } }
+{ "computer": 1, "name": "Desk", "system": "$system", "plugins": { ${needs:+$needs, }"$one": { $given } } }
 END
       still desk
       before=$(whole_of desk | grep -v fleet)
@@ -2505,9 +2539,223 @@ END
       hasnt "did not come to its end"
       hasnt "calls "
       hasnt "does not say"
+      hasnt "git would bring"
       hasnt velvet
       echo "$one on $system" >> "$BED/looked"
     done
   done
-  [ "$(wc -l < "$BED/looked")" -ge 28 ] || wrong "only these looked: $(cat "$BED/looked")"
+  is "$(grep -c linux "$BED/looked")" "$(ls -d "$here"/Plugins/*/ | wc -l | tr -d ' ')" "the plugins that looked on Linux"
+}
+
+# tape-press runs a service, opens a port and gives an agent plugin of the maker of the lamp to all agent programs.
+press() {
+  tapes
+  put Computers/Attic.json <<'JSON'
+{ "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "plugins": { "tape-press": {} } }
+JSON
+  echo '{ "plugin": 1, "looks": true, "what": "Prints the labels" }' | put Plugins/tape-press/plugin.json
+  put Plugins/tape-press/linux.sh <<SH
+up() {
+  fetch "$BED/lamp" $first
+  service tape-press sh "\$HOME/press.sh"
+  door 4600 http://127.0.0.1:4600
+  agent_plugin lamp
+}
+SH
+}
+
+# What an old tool set up on attic, the same as tape-press does. Its agent programs have the plugin from another folder.
+old_press() {
+  press
+  put "$BED/attic/.config/systemd/user/tape-press.service" <<UNIT
+[Unit]
+Description=tape-press
+
+[Service]
+Environment="PATH=$BED/attic/.oma/bin:$BED/attic/.local/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/usr/bin/env "sh" "$BED/attic/press.sh"
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+UNIT
+  put "$BED/attic/.tools/running/tape-press" </dev/null
+  HOME=$BED/attic tailscale serve --bg --https=4600 http://127.0.0.1:4600
+  cp -R "$BED/lamp" "$BED/old-lamp"
+  for one in claude codex copilot; do
+    [ ! -f "$BED/tools/$one" ] || has_lamp $one "$BED/old-lamp"
+  done
+}
+
+has_lamp() { # agent program, folder of the marketplace
+  HOME=$BED/attic "$1" plugin marketplace add "$2"
+  HOME=$BED/attic "$1" plugin install lamp@lamp-market
+}
+
+a_running_service_a_port_and_an_agent_plugin_are_taken_over_as_they_run() { # case
+  old_press
+  still attic
+  before=$(whole_of attic)
+  dock plan Attic
+  has "Attic
+  takes    tape-press: 5 things stand here already and are the same. Its own copy comes to ~/.oma/tape-press
+"
+  dock takes Attic
+  same "$(printf 'will\t%s\ttape-press\n' "service	tape-press" "door	4600" "agent	claude lamp@lamp-market" "agent	codex lamp@lamp-market" "agent	copilot lamp@lamp-market")" "$said" "the things"
+  same "$before" "$(whole_of attic)" "a look changed something"
+  runs_since() { (cd "$BED/attic" && ls -lin .tools/running/tape-press .config/systemd/user/tape-press.service); }
+  before=$(runs_since)
+  dock up Attic
+  has "works    tape-press"
+  hasnt "started"
+  hasnt "opened"
+  same "$before" "$(runs_since)" "the service was started again"
+  for one in claude codex copilot; do
+    is "$(cat "$BED/attic/.tools/$one.markets")" "lamp-market	$BED/attic/.oma/tape-press/program" "the marketplace of $one"
+  done
+  dock up Attic
+  same "$before" "$(runs_since)" "the second up started the service again"
+  dock takes Attic
+  is "$(printf '%s\n' "$said" | grep -c '^did')" 5 "what was taken"
+  # A newer version of the script is a reason to start it again.
+  swap Plugins/tape-press/linux.sh 'press.sh' 'press-2.sh'
+  dock up Attic
+  has "started tape-press"
+  swap Computers/Attic.json '"tape-press": {}' ''
+  dock plan Attic
+  has "* goes     tape-press, with 5 things that stood here before Loading Dock: service tape-press, port 4600, agent plugin lamp@lamp-market in claude"
+  dock up Attic
+  gone "$BED/attic/.config/systemd/user/tape-press.service"
+  gone "$BED/attic/.tools/running/tape-press"
+  is "$(cat "$BED/attic/.tools/claude")" "" "the agent plugin after it went"
+}
+
+a_cut_while_a_service_is_taken_over_is_mended_by_up() { # case
+  cuts old_press 5
+}
+
+# $1 is what plan has to say, and up has to leave all as it is.
+other_press() {
+  before=$(theirs)
+  dock plan Attic
+  has "$1"
+  dock up Attic
+  has "waits    tape-press: "
+  hasnt "works    tape-press"
+  same "$before" "$(theirs)" "up changed something of a plugin that waits"
+}
+
+theirs() { (cd "$BED/attic" && find . -name .oma -prune -o ! -name . -exec ls -lid {} + | sort; find . -name .oma -prune -o -type f -exec cksum {} + | sort); }
+
+a_service_and_a_port_that_are_other_keep_the_plugin_away() { # case
+  old_press
+  unit=$BED/attic/.config/systemd/user/tape-press.service
+  cp "$unit" "$BED/unit"
+  still attic
+  rm "$BED/attic/.tools/running/tape-press"
+  other_press "other    service tape-press
+                        it is set up the same, and does not run"
+  : > "$BED/attic/.tools/running/tape-press"
+  swap "$unit" RestartSec=10 RestartSec=5
+  other_press "other    service tape-press
+                        - RestartSec=5
+                        + RestartSec=10"
+  rm "$unit"
+  other_press "it runs, and not out of ~/.config/systemd/user/tape-press.service"
+  cp "$BED/unit" "$unit"
+  swap "$BED/attic/.tools/doors" 127.0.0.1:4600 127.0.0.1:4700
+  other_press "other    port 4600
+                        it leads to http://127.0.0.1:4700, and would lead to http://127.0.0.1:4600"
+  swap "$BED/attic/.tools/doors" 127.0.0.1:4700 127.0.0.1:4600
+  swap "$BED/attic/.tools/doors" "tailnet only" "Funnel on"
+  other_press "it leads to something else, and would lead to http://127.0.0.1:4600"
+  swap "$BED/attic/.tools/doors" "Funnel on" "tailnet only"
+  dock up Attic
+  has "works    tape-press"
+  hasnt "started"
+}
+
+an_agent_plugin_that_is_other_keeps_the_plugin_away() { # case
+  old_press
+  still attic
+  echo second > "$BED/old-lamp/lamp.sh"
+  other_press "other    agent plugin lamp@lamp-market in claude
+                        in lamp.sh:
+                        - second
+                        + first"
+  echo first > "$BED/old-lamp/lamp.sh"
+  rm "$BED/attic/.codex/plugins/cache/lamp-market/lamp/1.0/lamp.sh"
+  other_press "other    agent plugin lamp@lamp-market in codex
+                        it has no lamp.sh"
+  has_lamp codex "$BED/old-lamp"
+  # What came from the same marketplace would go with it.
+  cp "$BED/attic/.copilot/config.json" "$BED/config"
+  swap "$BED/attic/.copilot/config.json" 'Plugins": .' 'Plugins": [ { "name": "wick", "marketplace": "lamp-market", "enabled": true, "cache_path": "/wick" },'
+  other_press "its marketplace has brought wick too, which would go with it"
+  # Copilot reads a marketplace that is a folder where it lies, and says so in its settings alone.
+  rm "$BED/attic/.copilot/config.json"
+  echo "{ \"enabledPlugins\": { \"lamp@lamp-market\": false }, \"extraKnownMarketplaces\": { \"lamp-market\": { \"source\": { \"source\": \"directory\", \"path\": \"$BED/old-lamp\" } } } }" > "$BED/attic/.copilot/settings.json"
+  other_press "it is switched off"
+  swap "$BED/attic/.copilot/settings.json" false true
+  dock plan Attic
+  has "takes    tape-press: 5 things"
+  swap "$BED/attic/.copilot/settings.json" 'lamp-market\(.*\)lamp-market' 'old.market\1old.market'
+  other_press "it comes from the marketplace old.market"
+  rm "$BED/attic/.copilot/settings.json"
+  cp "$BED/config" "$BED/attic/.copilot/config.json"
+  # What Claude brought from git lies in its own folder, which may be a link of the person.
+  swap "$BED/attic/.claude/plugins/known_marketplaces.json" '"directory"' '"github"'
+  dock plan Attic
+  has "takes    tape-press: 5 things"
+  mv "$BED/attic/.claude/plugins" "$BED/attic/dots"
+  ln -s "$BED/attic/dots" "$BED/attic/.claude/plugins"
+  other_press "it lies behind the link ~/.claude/plugins"
+}
+
+nobody_can_tell_what_git_does_not_bring() { # case
+  old_press
+  mv "$BED/lamp" "$BED/lamp-away"
+  dock plan Attic
+  has "same     service tape-press, port 4600
+             unknown  what git would bring from $BED/lamp, agent plugin lamp in claude"
+  dock takes Attic
+  hasnt "agent"
+}
+
+a_program_of_the_person_is_used_and_stays() { # case
+  tapes
+  put Plugins/tape-names/linux.sh <<'SH'
+up() { installer sh https://pen.example/install.sh pen; }
+off() { undo; brought || return 0; rm "$HOME/.local/bin/pen"; }
+SH
+  put "$BED/web/install.sh" <<'SH'
+mkdir -p ~/.local/bin; echo '#!/bin/sh' > ~/.local/bin/pen; chmod +x ~/.local/bin/pen
+SH
+  dock plan Attic
+  has "new      pen, by the installer from https://pen.example/install.sh"
+  # The person puts one just where the installer would.
+  (HOME=$BED/attic; . "$BED/web/install.sh")
+  dock plan Attic
+  has "used     pen at ~/.local/bin/pen. It stays when the plugin goes"
+  dock up Attic
+  has "works    tape-names"
+  dock takes Attic
+  is "$said" "" "what is taken over"
+  swap Computers/Attic.json '"tape-names": {}' ''
+  dock up Attic
+  there "$BED/attic/.local/bin/pen"
+}
+
+what_somebody_put_into_the_folder_of_a_plugin_stays() { # case
+  press
+  echo mine | put "$BED/attic/.oma/tape-press/program/notes"
+  dock plan Attic
+  has "other    folder ~/.oma/tape-press/program
+                        it has ~/.oma/tape-press/program/notes, which this plugin does not lay"
+  dock up Attic
+  has "waits    tape-press: On Attic ~/.oma/tape-press/program is there already"
+  swap Computers/Attic.json '"tape-press": {}' ''
+  dock up Attic
+  is "$(cat "$BED/attic/.oma/tape-press/program/notes")" mine "their notes"
 }

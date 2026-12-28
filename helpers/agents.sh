@@ -1,6 +1,7 @@
 # The agent programs that can take an agent plugin and a skill, by the name of their command. To add one, write that name
-# into AGENTS and give it these four lines. "add" and "off" get the folder of the agent plugin, its marketplace and its
-# name. "there" gets the last two.
+# into AGENTS and give it these five lines. "add" and "off" get the folder of the agent plugin, its marketplace and its
+# name. "there" and "where" get the last two. "where" reads only files, because a program that is asked may write or
+# download: it prints what programs/where.awk says, and fails when nobody can tell.
 
 AGENTS='claude codex copilot agy grok'
 
@@ -9,29 +10,42 @@ agent() {
     claude.skills) echo .claude/skills ;;
     claude.add)    claude plugin marketplace add "$3"; claude plugin install "$5@$4" ;;
     claude.there)  claude plugin list --json | grep -q "\"$4@$3\"" ;;
+    claude.where)  _where claude "$3" "$4" ;;
     claude.off)    claude plugin uninstall "$5@$4"; claude plugin marketplace remove "$4" ;;
 
     codex.skills) echo .codex/skills ;;
-    codex.add)    codex plugin marketplace add "$3"; codex plugin add "$5@$4" ;;
+    # It takes no marketplace from a second folder under the same name.
+    codex.add)
+      codex plugin marketplace add "$3" || { codex plugin marketplace remove "$4"; codex plugin marketplace add "$3"; }
+      codex plugin add "$5@$4" ;;
     codex.there)  codex plugin list --json | grep -q "\"$4@$3\"" ;;
+    codex.where)  _one_version "$(_where codex "$3" "$4")" ;;
     codex.off)    codex plugin remove "$5@$4"; codex plugin marketplace remove "$4" ;;
 
     copilot.skills) echo .copilot/skills ;;
-    copilot.add)    copilot plugin marketplace add "$3"; copilot plugin install "$5@$4" ;;
+    # Nor does Copilot, and it lets go of the old one only after its plugins. The same folder it refuses too.
+    copilot.add)
+      copilot plugin marketplace add "$3" || grep -qsF "\"$3\"" "$HOME/.copilot/settings.json" ||
+        { copilot plugin uninstall "$5@$4"; copilot plugin marketplace remove "$4"; copilot plugin marketplace add "$3"; }
+      copilot plugin install "$5@$4" ;;
     copilot.there)  copilot plugin list --json | grep -q "\"$4\"" ;;
+    copilot.where)  _where copilot "$3" "$4" ;;
     copilot.off)    copilot plugin uninstall "$5@$4"; copilot plugin marketplace remove "$4" ;;
 
-    # Antigravity takes the folder of one plugin, not a marketplace.
+    # Antigravity takes the folder of one plugin, not a marketplace. Nobody has seen yet how it writes down its plugins,
+    # but without its folder it has none.
     agy.skills) echo .gemini/config/skills ;;
     agy.add)    _from=$(_plugin_folder "$3" "$5") && agy plugin install "$_from" ;;
     agy.there)  agy plugin list --json | grep -q "\"name\": *\"$4\"" ;;
+    agy.where)  [ ! -e "$HOME/.gemini" ] ;;
     agy.off)    agy plugin uninstall "$5" ;;
 
     # Grok Build names a marketplace after its folder, so it takes the folder of one plugin too. It copies that
-    # folder, and takes a newer one only after the old one is gone.
+    # folder, and takes a newer one only after the old one is gone. How it writes them down, nobody has seen either.
     grok.skills) echo .grok/skills ;;
     grok.add)    _from=$(_plugin_folder "$3" "$5") && { grok plugin uninstall "$5"; grok plugin install "$_from" --trust; } ;;
     grok.there)  grok plugin list --json | grep -q "\"name\": *\"$4\"" ;;
+    grok.where)  [ ! -e "$HOME/.grok" ] ;;
     grok.off)    grok plugin uninstall "$5" ;;
   esac
 }
@@ -41,4 +55,21 @@ _plugin_folder() {
   _source=$(awk -v file="$1/.claude-plugin/marketplace.json" -v wanted="$2" -f "$TOOLS/json.awk" -f "$TOOLS/marketplace.awk")
   [ -n "$_source" ] || return 1
   printf '%s/%s' "$1" "${_source#./}"
+}
+
+_where() {
+  _PROGRAM=$1 _HOME=$HOME _MARKET=$2 _NAME=$3 LC_ALL=C awk -f "$TOOLS/json.awk" -f "$TOOLS/where.awk" </dev/null
+}
+
+# What _where prints, with the folder of the one version in it. Fails when there is not one.
+_one_version() {
+  [ -n "$1" ] || return 0
+  _cached=$(printf '%s\n' "$1" | sed -n 1p)
+  _versions=0
+  for _one in "$_cached"/*/; do
+    [ ! -d "$_one" ] || { _versions=$((_versions + 1)); _version=${_one%/}; }
+  done
+  [ $_versions = 1 ] || return 1
+  printf '%s\n' "$_version"
+  printf '%s\n' "$1" | sed 1d
 }

@@ -26,6 +26,8 @@ _say() {
     field | codex) _words="field ${3:+$3 }in $2" ;;
     item) _words="entry in ${3:+$3 of }$2" ;;
     block) _words="block in $2" ;;
+    door) _words="port $2" ;;
+    agent) _words="agent plugin ${2#* } in ${2%% *}" ;;
     *) _words="$1 $2" ;;
   esac
 }
@@ -116,7 +118,8 @@ as_laid() {
   [ -f "$1" ] && ! _is_stale "$1" || return 1
   grep -qF "$WORK/" "$1" || grep -qF "$PLUGIN" "$1" || return 0
   _from=$WORK/as-laid
-  _with_path "$1" "$CACHE" "$PLACE/cache" > "$_from.1"
+  _with_path "$1" "$WORK/aside/$NAME" "${_program:-}" > "$_from.2"
+  _with_path "$_from.2" "$CACHE" "$PLACE/cache" > "$_from.1"
   _with_path "$_from.1" "$PLUGIN" "$ON/plugin" > "$_from"
   if [ -x "$1" ]; then chmod +x "$_from"; else chmod -x "$_from"; fi
 }
@@ -129,9 +132,18 @@ as_said() {
   cat "$_from"
 }
 
-# "fetch" and "archive" bring nothing in a look. When what lies in $PROGRAM is not the version they were asked for, nobody
-# can tell what will lie there.
-will_bring() { printf '%s\n' "$PROGRAM" >> "$WORK/stale"; }
+# "archive" brings nothing in a look. When what lies in $PROGRAM is not the version it was asked for, nobody can tell what
+# will lie there.
+will_bring() {
+  : > "$WORK/own-copy"
+  printf '%s\n' "$PROGRAM" >> "$WORK/stale"
+}
+
+# What "fetch" and "bring" would lay into $PROGRAM lies in a throwaway folder now, and is read there.
+stands_aside() {
+  [ "$PROGRAM" = "$WORK/aside/$NAME" ] || _program=$PROGRAM
+  PROGRAM=$WORK/aside/$NAME
+}
 
 _is_stale() {
   [ -f "$WORK/stale" ] || return 1
@@ -189,7 +201,7 @@ _secrets() {
 # Lets a plugin of the part look. What it prints is not shown: nobody has read it for secrets.
 # Call it on a line of its own, as "whole".
 look_through() {
-  rm -rf "$WORK/seen" "$WORK/named" "$WORK/stale" "$WORK/look" "$WORK/look.waits" "$WORK/look.answer" "$WORK/seen.whole"
+  rm -rf "$WORK/seen" "$WORK/named" "$WORK/stale" "$WORK/own-copy" "$WORK/look" "$WORK/look.waits" "$WORK/look.answer" "$WORK/seen.whole"
   : > "$WORK/seen"
   if ! looks "$1"; then
     printf 'unknown\t\t\tits plugin.json does not say "looks": true, so nobody can tell what it would meet here\n' > "$WORK/seen"
@@ -199,6 +211,7 @@ look_through() {
   : > "$WORK/look.answer"
   look_alone "$1" > "$WORK/look/said" 2>&1
   [ ! -f "$WORK/whole" ] || : > "$WORK/seen.whole"
+  look_at_place "$1"
   if [ ! -f "$WORK/seen.whole" ] && [ ! -s "$WORK/look.answer" ]; then
     printf 'unknown\t\t\tits script did not come to its end while it only looked, so more may stand here\n' >> "$WORK/seen"
   fi
@@ -206,9 +219,30 @@ look_through() {
   rm -rf "$WORK/codex.json" "$WORK/codex.home" "$WORK/value.old" "$WORK/value.new"
 }
 
+# The folder ~/.oma/<plugin> goes with the plugin, all but its data. So what somebody else has put there before it first
+# came keeps it away, unless it is taken over with the rest.
+look_at_place() (
+  [ ! -d "$OWN/data/$1" ] || [ -f "$OWN/data/$1/never" ] || exit 0
+  LOOK=yes
+  for _one in program config cache; do
+    _at=$OMA/$1/$_one
+    [ ! -f "$_at/.git/loading-dock" ] && [ ! -f "$_at/.archive" ] || continue
+    if [ -L "$_at" ]; then _file=$_at
+    else _file=$(find "$_at" ! -type d ! -name .DS_Store 2>/dev/null | sort | while IFS= read -r _file; do
+      grep -qsxF "file$_tab$_file" "$WORK/named" || { printf '%s\n' "$_file"; break; }
+    done)
+    fi
+    [ -n "$_file" ] || continue
+    in_the_way "On $COMPUTER $(_short "$_at") is there already, and Loading Dock did not put it there. It would go with $1. Move it away" folder "$(_short "$_at")"
+    differs "it has $(_short "$_file"), which this plugin does not lay"
+  done
+)
+
 look_alone() (
   LOOK=yes
+  _state=$(state "$1")
   enter "$1"
+  [ "$_state" = same ] || CHANGED=before
   _secrets | grep . > "$WORK/secrets"
   refuse_changes
   whole up
@@ -234,7 +268,7 @@ would_go() {
       field | codex) see goes field "$(_short "$_thing")" "$_more" ;;
       item) see goes item "$(_short "$_thing")" "${_more%%"$_tab"*}" ;;
       block | end) see goes block "$(_short "$_thing")" ;;
-      agent) see goes "agent plugin" "${_more#*"$_tab"} in $_thing" ;;
+      agent) see goes agent "$_thing ${_more#*"$_tab"}@${_more%"$_tab"*}" ;;
       *) see goes "$_kind" "$(_short "$_thing")" ;;
     esac
   done
@@ -269,7 +303,7 @@ show_takes() {
   done > "$WORK/did"
   cat "$WORK/did"
   while IFS= read -r name; do
-    bring "$name" >/dev/null 2>&1 || continue
+    into_part "$name" >/dev/null 2>&1 || continue
     [ "$(state "$name")" != same ] || continue
     look_through "$name"
     # One thing that is other, and the plugin takes nothing.

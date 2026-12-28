@@ -15,7 +15,6 @@ _tailscale() {
 
 service() {
   _unit=$1
-  if [ -n "$LOOK" ]; then see unknown service "$_unit"; return 0; fi
   shift
   {
     printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>\n'
@@ -27,13 +26,10 @@ service() {
     printf '</array>\n<key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ThrottleInterval</key><integer>10</integer>\n'
     printf '</dict></plist>\n'
   } > "$CACHE/$_unit.plist"
-  # "plan" does not say yet whether a service of somebody is the same, so none is taken over.
-  _taking=$TAKES
-  TAKES=
-  lay "$CACHE/$_unit.plist" "Library/LaunchAgents/$_unit.plist"
-  TAKES=$_taking
+  _lay_unit "$CACHE/$_unit.plist" "Library/LaunchAgents/$_unit.plist" || return 1
   _note "service$_tab$_unit"
-  if [ -z "$CHANGED" ] && _service_runs "$_unit"; then return 0; fi
+  [ -z "$LOOK" ] || return 0
+  if _goes_on; then return 0; fi
   ! _service_waits "$_unit" || return 0
   _service_off "$_unit"
   # Shortly after the end of the old one launchd may still refuse the new one.

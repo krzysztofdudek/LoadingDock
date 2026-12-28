@@ -1,11 +1,4 @@
 #!/bin/sh
-# Invented: an agent program that keeps its plugins as lines of a file. codex and copilot are links to it.
+# Invented: an agent program that keeps its plugins as "keeps" beside it says.
 . "$BED/tools/count"
-has=$HOME/.tools/$(basename "$0")
-mkdir -p "$HOME/.tools"
-touch "$has"
-case "$1 $2" in
-  "plugin list") sed 's/\(.*\)@.*/"&" "\1"/' "$has" ;;
-  "plugin install" | "plugin add") grep -qxF "$3" "$has" || echo "$3" >> "$has" ;;
-  "plugin uninstall" | "plugin remove") grep -vxF "$3" "$has" > "$has.new"; /bin/mv "$has.new" "$has" ;;
-esac
+. "$BED/tools/keeps"

@@ -1,0 +1,109 @@
+# Read by claude, codex and copilot. Each plugin is a line of ~/.tools/<program>, and each marketplace one of
+# <program>.markets. Out of these come the files that the real ones write, in their form, with a copy of the plugin.
+# A marketplace from a second folder: claude takes the new one, codex refuses it, and copilot refuses any second time.
+program=$(basename "$0")
+has=$HOME/.tools/$program
+own=$HOME/.$program
+tab=$(printf '\t')
+mkdir -p "$HOME/.tools"
+touch "$has" "$has.markets"
+
+without() { grep -vxF "$1" "$2" > "$2.new"; /bin/mv "$2.new" "$2"; }
+
+copy_of() {
+  case $program in
+    copilot) echo "$own/installed-plugins/${1#*@}/${1%@*}" ;;
+    *) echo "$own/plugins/cache/${1#*@}/${1%@*}/1.0" ;;
+  esac
+}
+
+# Where the marketplace of a plugin lies.
+market_of() { sed -n "s|^${1#*@}$tab||p" "$has.markets"; }
+
+write_down() {
+  # Lines that a test wrote by hand have no copy, and the real files would know nothing of them.
+  while IFS= read -r one; do [ ! -d "$(copy_of "$one")" ] || echo "$one"; done < "$has" > "$has.real"
+  case $program in
+    claude)
+      mkdir -p "$own/plugins"
+      {
+        printf '{ "version": 2, "plugins": {'
+        sep=
+        while IFS= read -r one; do
+          printf '%s "%s": [ { "scope": "user", "installPath": "%s", "version": "1.0" } ]' "$sep" "$one" "$(copy_of "$one")"
+          sep=,
+        done < "$has.real"
+        printf ' } }\n'
+      } > "$own/plugins/installed_plugins.json"
+      {
+        printf '{'
+        sep=
+        while IFS=$tab read -r market folder; do
+          printf '%s "%s": { "source": { "source": "directory", "path": "%s" } }' "$sep" "$market" "$folder"
+          sep=,
+        done < "$has.markets"
+        printf ' }\n'
+      } > "$own/plugins/known_marketplaces.json"
+      [ -s "$has.markets" ] || /bin/rm "$own/plugins/known_marketplaces.json" ;;
+    copilot)
+      mkdir -p "$own"
+      {
+        printf '// This file is managed automatically.\n{ "installedPlugins": ['
+        sep=
+        while IFS= read -r one; do
+          printf '%s { "name": "%s", "marketplace": "%s", "enabled": true, "cache_path": "%s" }' "$sep" "${one%@*}" "${one#*@}" "$(copy_of "$one")"
+          sep=,
+        done < "$has.real"
+        printf ' ] }\n'
+      } > "$own/config.json" ;;
+    codex)
+      mkdir -p "$own"
+      touch "$own/config.toml"
+      sed '/^\[/,$d' "$own/config.toml" > "$own/config.new"
+      while IFS= read -r one; do printf '[plugins."%s"]\nenabled = true\n' "$one"; done < "$has.real" >> "$own/config.new"
+      /bin/mv "$own/config.new" "$own/config.toml"
+      [ -s "$own/config.toml" ] || /bin/rm "$own/config.toml" ;;
+  esac
+  if [ ! -s "$has.real" ]; then
+    case $program in
+      claude) /bin/rm -f "$own/plugins/installed_plugins.json" ;;
+      copilot) /bin/rm -f "$own/config.json" ;;
+    esac
+  fi
+  /bin/rm "$has.real"
+  [ -s "$has.markets" ] || /bin/rm "$has.markets"
+  [ ! -d "$own" ] || find "$own" -depth -type d -empty -exec rmdir {} \;
+}
+
+case "$1 $2 $3" in
+  "plugin marketplace add")
+    market=$(grep -o '"name": *"[^"]*"' "$4/.claude-plugin/marketplace.json" | head -1 | cut -d '"' -f 4)
+    old=$(market_of "@$market")
+    case $program.$old in
+      *. | "codex.$4") ;;
+      claude.*) without "$market$tab$old" "$has.markets" ;;
+      *) /bin/rm -f "$has.none"; echo "$market is there already"; exit 1 ;;
+    esac
+    grep -qxF "$market$tab$4" "$has.markets" || echo "$market$tab$4" >> "$has.markets"
+    write_down ;;
+  "plugin marketplace remove")
+    if [ "$program" = copilot ] && grep -q "@$4\$" "$has"; then exit 1; fi
+    without "$4$tab$(market_of "@$4")" "$has.markets"
+    write_down ;;
+  "plugin list "*) sed 's/\(.*\)@.*/"&" "\1"/' "$has" ;;
+  "plugin install "* | "plugin add "*)
+    grep -qxF "$3" "$has" || echo "$3" >> "$has"
+    from=$(market_of "$3")
+    if [ -n "$from" ]; then
+      lies=$(awk -v file="$from/.claude-plugin/marketplace.json" -v wanted="${3%@*}" -f "$FIELDS/json.awk" -f "$FIELDS/marketplace.awk")
+      to=$(copy_of "$3")
+      /bin/rm -rf "$to"
+      mkdir -p "$to"
+      (cd "$from/$lies" && tar --exclude ./.git -cf - .) | tar -xf - -C "$to"
+    fi
+    write_down ;;
+  "plugin uninstall "* | "plugin remove "*)
+    without "$3" "$has"
+    /bin/rm -rf "$(copy_of "$3")"
+    write_down ;;
+esac
