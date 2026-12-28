@@ -5,6 +5,9 @@ thread:<title> is the newest open T3 thread of exactly that title.
 A virtual machine and its host name each other: the machine's `host` is the host's door, and the host's `machines` has
 <name>=<the machine's door>=<the program the machine runs in, as `caretaker` shows it on the host>. Both need `door`.
 For words of another computer to arrive here: there `then` is elsewhere and `door` is set, and here `look_at` names it.
+With `door`, `for` names the computers that may ask, as `tailscale status` names them. Without it no port is opened.
+One that somebody installed by hand with its install/up is taken over where it stands, when it is the same or an earlier
+version. What its settings say must be on the card, `for` too. Settings that the card does not have stay.
 Loading Dock lets Codex trust the hook. Where the plugin was added by hand, the person allows it under /hooks in Codex.
 After the first setup, start a new conversation: one that is open gets no notes.
 `caretaker check` says whether it works.

@@ -61,6 +61,8 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **Mail Room is one plugin with two sides.** The setting `laptop` names the computer where the person sits, as `desk_on` does for Front Desk. There it is a service, which belongs to the desktop because it opens a browser. Every other computer gets `xdg-open`, `BROWSER` for the agents and the agent plugin. A Mac can only be the first side.
 
+**Caretaker answers only the computers that are named.** `for` names them as in `agent-desktops`, and becomes `door.for` of Caretaker. With a `door` and nobody in `for`, Caretaker is set up without its door, no port is opened, and the plugin waits with what to write.
+
 ## How it runs
 
 ```
@@ -113,6 +115,10 @@ A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless
 | port | it leads to the same address, and to that alone, and only the private network comes in |
 | agent plugin | the same name and marketplace, switched on, and all our files are there. The program may have further ones. `up` points the marketplace at our folder |
 
+**What the install of a program itself put here is adopted where it stands.** Caretaker and Mail Room have an `install/up` that a person may have typed. Such a program is the same when its files are those of the version on the card, its service has the lines that its `install/up` writes, and runs, its commands are the ones it wrote, and each setting holds what the card says. Then nothing of it is moved, written or started again. Beside it come our command in `~/.oma/bin`, a copy of its repository in `cache/source`, from which its agent plugin is read, and the lists. From then on its own `install/up` renews it, into the same folder for its commands, and its own `install/off` takes it off with its commands and its service. So there are never two of it, and no second way to install it. Settings that the card does not have stay in the file, and `off` puts them into `data`.
+
+**An earlier version is no difference there,** as long as its files are just those of an earlier commit of the one on the card. Then nobody has changed anything that could be lost, and the plugin would renew its own in the same way. It is taken over and renewed in one `up`, and `plan` says from which commit to which, and that its service starts again. Files that no commit up to the card's has are `other`: somebody changed them, or the hand install is newer, and an older version may not read what it has measured. Then `plan` names its commit, for the card. An agent plugin of an earlier commit counts the same way.
+
 **A program that stood there before stays the person's,** whoever installed it, also where our `installer` would put it. The same holds for apps such as T3 and Tailscale. `off` takes away only what the plugin brought, and `takes` does not name it.
 
 **Nothing of somebody else goes with a plugin.** `off` deletes `program`, `config` and `cache` in `~/.oma/<plugin>`. So whatever lies in them before the plugin first comes, and is not taken over, is `other`. An agent program lets go of a marketplace only with all its plugins, so an agent plugin is `other` when its marketplace has brought another one, also one that is switched off or stands in a single project, and also when ours is not there yet.
@@ -134,7 +140,7 @@ did	skill	~/.claude/skills/tape-names	tape-names
 
 | Kind | Place |
 |---|---|
-| `file` | its path. A link that a file of ours would replace is a `file` too |
+| `file` | its path. A link that a file of ours would replace is a `file` too, and so is the folder of a program that its own install laid |
 | `command` | its path, in `~/.oma/bin` or in another folder |
 | `skill` | the folder of the skill, one line for each agent program that has it |
 | `field` | `<file> <dotted.key>` |
@@ -170,6 +176,7 @@ A path in the home begins with `~/`. A line that may hold a secret is not printe
 | **With invented tools** | `test/run`: everything else, on dash, bash, and the awk of BSD and of busybox |
 | **For real, on GitHub's Macs** | `test/mac`: the same between two users of one Mac, with launchd in place of systemd, and without T3, a client's computer, a cut and a restart |
 | **By hand, on a throwaway machine** | `orbstack-machine` in OrbStack 2.3: a new machine, a restart, a build with Docker, and all of it off again |
+| **By hand, in a throwaway container** | Caretaker and Mail Room installed by their own `install/up`, with systemd and Claude Code: taken over as they ran, Caretaker renewed from 0.1.0, and both taken off |
 | **In throwaway homes, with invented services and ssh** | `mail-room` with the real program: both sides up, connected, and off again |
 | **Without a sign-in** | The installers of Antigravity and Grok Build, and their commands for plugins, on Linux |
 | **Never** | Anything of Antigravity after a sign-in: whether a conversation finds the skills and keeps the settings |
@@ -177,4 +184,5 @@ A path in the home begins with `~/`. A line that may hold a secret is not printe
 | | The program of `awake` for a closed Mac laptop. A Mac that somebody uses, and the windows that macOS opens for a person |
 | | T3's profile of `claudeWorker` and its hook, a link between two of its computers, and notifications on a phone |
 | | A real private network, and so a second computer that asks on Front Desk |
+| | Taking over a Caretaker or Mail Room that somebody installed by hand on a Mac |
 | | A conversation that starts with what the daily look found |

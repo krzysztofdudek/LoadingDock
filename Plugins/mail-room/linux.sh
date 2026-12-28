@@ -1,16 +1,97 @@
+from=https://github.com/krzysztofdudek/MailRoom
+program=$PLACE/program
+stamp=$PLACE/cache/installed
+# The sum of the settings with which its service started.
+read_as=$PLACE/cache/settings
+unit=mail-room
+unit_file=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/mail-room.service
+unit_word=UNIT
+
 up() {
-  # "fetch" would clear the folder, and a Mail Room that somebody installed by hand lies there too.
-  if [ -f "$PROGRAM/.mail-room" ]; then
-    waits "On $COMPUTER Mail Room was installed by hand. Take it off with install/off of its repository, then loading-dock up $COMPUTER"
-    return 1
-  fi
-  fetch https://github.com/krzysztofdudek/MailRoom "$version"
+  if by_hand; then take_in; return; fi
+  fetch "$from" "$version"
   launcher mailroom "$PROGRAM/bin/mailroom"
   launcher mailroom-open "$PROGRAM/bin/mailroom-open"
   if [ "$COMPUTER" = "$laptop" ]; then on_laptop; else on_host; fi
 }
 
-on_laptop() {
+# --- one that its own install/up put here by hand ---------------------------------------------------------------------
+# It stays where it stands, with its commands and its service, and is renewed and taken off by its own install. What
+# "fetch" brings lies elsewhere then, or it would clear the folder.
+
+by_hand() { [ -f "$program/.mail-room" ]; }
+
+is_ours() { grep -qsF "file$_tab$(_short "$program")$_tab" "$ON/taken"; }
+
+take_in() {
+  PROGRAM=$CACHE/source
+  bin=$(sed -n 's/^made by Mail Room: //p' "$program/.mail-room")
+  side=host
+  [ "$COMPUTER" != "$laptop" ] || side=laptop
+  restarts=
+  [ $side = host ] || restarts=", which starts its service again"
+  if [ $side = laptop ]; then laptop_settings || return 1; else side_of_host || return 1; fi
+  fetch "$from" "$version"
+  wanted=$(git -C "$PROGRAM" rev-parse HEAD)
+  now_at=$(cat "$stamp" 2>/dev/null) || now_at=
+  if ! is_ours; then
+    knows "$program/.mail-room"
+    knows "$PLACE/cache"
+    own_program "Mail Room" bin src package.json || return 1
+    now_at=${own_at:-$wanted}
+    for one in mailroom mailroom-open; do own_command "$bin/$one" "made by Mail Room" || return 1; done
+    [ $side = host ] || own_service "$unit" "$unit_file" "$unit_word" || return 1
+    [ -n "$LOOK" ] || { settings_now > "$read_as"; echo "$now_at" > "$stamp"; }
+    [ -z "$own_at" ] || stands file "$(_short "$program")"
+  fi
+  again=
+  if [ $side = laptop ]; then
+    lay_settings || return 1
+    if [ -n "$LOOK" ]; then ! grep -q "^new${_tab}field$_tab" "$WORK/seen" || again=yes
+    elif [ "$(settings_now)" != "$(cat "$read_as" 2>/dev/null)" ] || ! runs "$unit"; then again=yes
+    fi
+  fi
+  if [ "$now_at" != "$wanted" ]; then
+    act "Mail Room at $(printf %.7s "$wanted") in place of the one at $(printf %.7s "${now_at:-an unknown version}"), by its own install$restarts" install_it || return 1
+  elif [ -n "$again" ]; then act "a new start of Mail Room, which reads its settings only then" install_it || return 1
+  fi
+  launcher mailroom "$program/bin/mailroom"
+  launcher mailroom-open "$program/bin/mailroom-open"
+  [ $side = laptop ] || on_host
+}
+
+settings_now() { [ ! -f "$CONFIG/laptop.json" ] || cksum < "$CONFIG/laptop.json"; }
+
+install_it() {
+  rm -f "$stamp"
+  # What it says of the hosts at its end "check" says too.
+  MAILROOM_WAIT=0 sh "$PROGRAM/install/up" $side "$bin" </dev/null > "$CACHE/install.txt" 2>&1 || :
+  if ! diff -r "$PROGRAM/src" "$program/src" >/dev/null 2>&1 || { [ $side = laptop ] && ! runs "$unit"; }; then
+    broken "Mail Room did not install: $(grep . "$CACHE/install.txt" | tail -n 1)" "read $(_short "$CACHE/install.txt") on $COMPUTER, then loading-dock up $COMPUTER"
+    return 1
+  fi
+  settings_now > "$read_as"
+  echo "$wanted" > "$stamp"
+  did "installed Mail Room by its own install"
+}
+
+# With this file it is set up for the computer where the person sits.
+side_of_host() {
+  [ -e "$CONFIG/laptop.json" ] || return 0
+  in_the_way "On $COMPUTER Mail Room was installed by hand for the computer where you sit, and the card says that you sit at $laptop. Name $COMPUTER as laptop, or take it off with its install/off and delete ~/.oma/mail-room/config/laptop.json" \
+    file "$(_short "$CONFIG/laptop.json")" || return 1
+  knows "$CONFIG/laptop.json"
+  differs "Mail Room takes a computer that has it for the one where you sit"
+}
+
+# The settings of one installed by hand stay as they are written.
+lay_settings() {
+  if [ ! -e "$CONFIG/laptop.json" ] || _listed "file$_tab$CONFIG/laptop.json"; then lay "$CACHE/laptop.json" "$CONFIG/laptop.json"; return; fi
+  knows "$CONFIG/laptop.json"
+  fields "$CONFIG/laptop.json" hosts "$(_get field "$CACHE/laptop.json" hosts)" 'box="~/Box"' "$(quoted "$box")"
+}
+
+laptop_settings() {
   if [ -z "$hosts" ]; then
     waits "Say which computers Mail Room reaches from $COMPUTER: the setting hosts, such as Attic=attic"
     return 1
@@ -31,18 +112,34 @@ $hosts
 HOSTS
     printf '], "box": %s}\n' "$(quoted "$box")"
   } > "$CACHE/laptop.json"
+}
+
+on_laptop() {
+  laptop_settings || return 1
   lay "$CACHE/laptop.json" "$CONFIG/laptop.json"
   SERVICE_IN_DESKTOP=yes
   service mail-room "$PROGRAM/bin/mailroom" laptop
 }
 
 on_host() {
-  if ! taken xdg-open; then launcher xdg-open "$PROGRAM/bin/mailroom-open"; fi
+  if by_hand && [ ! -L "$bin/xdg-open" ] && grep -qs "made by Mail Room" "$bin/xdg-open"; then stands command "$(_short "$bin/xdg-open")"
+  elif ! taken xdg-open; then launcher xdg-open "$program/bin/mailroom-open"
+  fi
+  EARLIER=
+  ! by_hand || EARLIER=yes
   agent_plugin mail-room
-  opener=$(quoted "$HOME/.oma/bin/mailroom-open")
-  ! have claude || fields .claude/settings.json env.BROWSER "$opener" || :
-  ! have copilot || fields .copilot/settings.json env.BROWSER "$opener" || :
-  ! have codex || codex_fields shell_environment_policy.set.BROWSER "$opener" || :
+  ! have claude || fields .claude/settings.json env.BROWSER "$(opener field .claude/settings.json env.BROWSER)" || :
+  ! have copilot || fields .copilot/settings.json env.BROWSER "$(opener field .copilot/settings.json env.BROWSER)" || :
+  ! have codex || codex_fields shell_environment_policy.set.BROWSER "$(opener codex .codex/config.toml shell_environment_policy.set.BROWSER)" || :
+}
+
+# What BROWSER has to be: where Mail Room was installed by hand, the command of that install does as well.
+opener() {
+  if by_hand; then
+    said=$(_get "$1" "$HOME/$2" "$3" 2>/dev/null) || said=
+    case $said in "\"mailroom-open\"" | "\"$bin/mailroom-open\"") printf '%s' "$said"; return ;; esac
+  fi
+  quoted "$HOME/.oma/bin/mailroom-open"
 }
 
 check() {
@@ -87,8 +184,8 @@ check() {
 }
 
 off() {
-  # Loading Dock deletes the program and the settings of a plugin that goes, and this one is not from here.
-  if [ -f "$PROGRAM/.mail-room" ]; then
+  # Loading Dock deletes the program and the settings of a plugin that goes, and one that it did not take over is not from here.
+  if by_hand && ! is_ours; then
     echo "  mail-room: Mail Room was installed by hand on $COMPUTER. Take it off with its install/off first"
     return 1
   fi
@@ -102,4 +199,14 @@ off() {
     [ $ended = 0 ] || return 1
   fi
   undo
+  by_hand || return 0
+  if [ -f "$CONFIG/laptop.json" ] && [ "$(tr -d ' \t\r\n' < "$CONFIG/laptop.json")" != "{}" ]; then
+    mkdir -p "$DATA"
+    mv "$CONFIG/laptop.json" "$DATA/laptop.json"
+    did "kept in $(_short "$DATA/laptop.json") what else stood in laptop.json"
+  fi
+  PROGRAM=$CACHE/source
+  fetch "$from" "$version"
+  sh "$PROGRAM/install/off" </dev/null >/dev/null
+  did "took Mail Room off with its own install"
 }

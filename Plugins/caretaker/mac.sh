@@ -1,5 +1,7 @@
 . "$PLUGIN/linux.sh"
 unit=dev.oma.caretaker
+unit_file=$HOME/Library/LaunchAgents/$unit.plist
+unit_word=PLIST
 
 # Without somebody at the screen nothing can be started there, and /usr/bin/python3 alone only opens a window.
 works() {
