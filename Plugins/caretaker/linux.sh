@@ -126,6 +126,12 @@ off() {
     return 1
   fi
   undo
+  # What is left is not from here, and the folder goes.
+  if [ -f "$CONFIG/settings.json" ]; then
+    mkdir -p "$DATA"
+    mv "$CONFIG/settings.json" "$DATA/settings.json"
+    did "kept settings.json, which somebody else wrote, in $(_short "$DATA")"
+  fi
   # Only what was installed from here is taken off. Its settings go with the plugin, and what it measured stays.
   [ "$(sed -n 's/^made by Caretaker: //p' "$HOME/.oma/caretaker/program/.caretaker" 2>/dev/null)" = "$installed" ] || return 0
   fetch https://github.com/krzysztofdudek/Caretaker "$version"

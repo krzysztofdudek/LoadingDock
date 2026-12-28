@@ -257,6 +257,25 @@ a_script_that_stops_halfway_is_broken() { # case
   has "broken   tape-names: it was cut off before its end"
 }
 
+what_waited_for_the_person_is_asked_anew() { # case
+  fleet
+  put Plugins/tape-names/linux.sh <<'END'
+up() { [ -f "$HOME/tape" ] || { waits "Put a tape in"; return 1; }; }
+check() {
+  [ -f "$HOME/tape" ] || waits "Put a tape in"
+  broken "nothing was made yet" "no matter"
+}
+END
+  dock up Desk
+  dock check Desk
+  has "waits    tape-names: Put a tape in"
+  hasnt "nothing was made yet"
+  : > "$BED/desk/tape"
+  dock check Desk
+  hasnt "nothing was made yet"
+  has "waits    tape-names: It is not finished. The last up waited: Put a tape in. Once that is settled, loading-dock up Desk finishes it"
+}
+
 what_is_needed_comes_first_or_it_waits() { # case
   fleet
   swap Plugins/lamp/plugin.json '"what"' '"needs": ["tape-names"], "what"'
@@ -441,7 +460,7 @@ what_the_person_set_up_before_stays_theirs() { # case
   has "waits    lamp: On Desk claude has the agent plugin lamp already"
   has "waits    lamp: On Attic port 4600 is open already"
   dock check
-  has "waits    lamp: On Desk claude has the agent plugin lamp already"
+  has "waits    lamp: It is not finished. The last up waited: On Desk claude has the agent plugin lamp already"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   swap Computers/Attic.json ', "plugins": {.*} }' ' }'
   swap Computers/Attic.json ' }$' ''
@@ -514,7 +533,7 @@ agent_programs_come_before_what_is_given_to_them() { # case
   dock up Desk
   has "waits    tape-names: There is no agent program on Desk"
   dock check Desk
-  has "waits    tape-names: There is no agent program on Desk"
+  has "waits    tape-names: It is not finished. The last up waited: There is no agent program on Desk"
   echo '{ "plugin": 1, "what": "An agent program", "agent_program": true }' | put Plugins/pen/plugin.json
   echo "up() { launcher claude $BED/away/claude; }" | put Plugins/pen/linux.sh
   echo '{ "plugins": { "tape-names": {}, "pen": {} } }' > Sets/Everyday.json
@@ -1374,6 +1393,16 @@ END
   echo '{ "linked": false, "desired": false, "authenticated": false, "publishAgentActivity": false }' > "$BED/connect.json"
 }
 
+an_app_with_another_name_counts_as_there() { # case
+  fleet macos
+  echo '{ "plugins": { "t3-code": {} } }' > Sets/Everyday.json
+  swap Computers/Attic.json ', "plugins": { "lamp": { "port": 4600 } }' ''
+  mkdir -p "$BED/desk/Applications/T3 Code (Beta).app"
+  printf '#!/bin/sh\n' > "$BED/tools/xcode-select"; chmod +x "$BED/tools/xcode-select"
+  dock up Desk
+  has "works    basics, t3-code"
+}
+
 a_second_claude_profile_and_its_hook_come_and_go() { # case
   t3_bed
   echo '{ "defaultAutoPull": true }' > "$BED/desk/.t3/userdata/settings.json"
@@ -1522,11 +1551,50 @@ where_there_is_no_orbstack_the_machine_stays_as_it_is() { # case
   same "$before" "$(root_of_it)" "something changed"
 }
 
+devices_of() { # the names in for
+  echo "{ \"plugins\": { \"agent-desktops\": { \"for\": [$1] } } }" > Sets/Everyday.json
+}
+
+# Desk, a phone with the address $1, and a device that another network shares in under the same name.
+network_of() {
+  put "$BED/desk/.tools/status.json" <<END
+{
+  "BackendState": "Running",
+  "TailscaleIPs": [
+    "192.0.2.1"
+  ],
+  "Self": {
+    "DNSName": "desk.example.ts.net.",
+    "TailscaleIPs": [
+      "192.0.2.1",
+      "2001:db8::1"
+    ]
+  },
+  "Peer": {
+    "nodekey:1": {
+      "DNSName": "phone.example.ts.net.",
+      "TailscaleIPs": [
+        "$1",
+        "2001:db8::7"
+      ]
+    },
+    "nodekey:2": {
+      "DNSName": "phone.example.net.",
+      "TailscaleIPs": [
+        "192.0.2.99"
+      ]
+    }
+  }
+}
+END
+}
+
 # The same machine with agent-desktops. Its packages are invented, and so are the page of noVNC and its sum.
 desktops_machine() {
   orb_machine "$@"
   cp "$here/test/tools/systemctl" "$BED/tools/systemctl"
-  echo '{ "plugins": { "agent-desktops": {} } }' > Sets/Everyday.json
+  devices_of '"Desk", "Phone"'
+  network_of 192.0.2.7
   echo '{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }' > Computers/Desk.json
   on_desk '"agent-desktops": {}'
   for one in Xvnc vncpasswd websockify openbox tint2 xdotool import xprop xwininfo xdpyinfo xmodmap google-chrome-stable; do
@@ -1556,6 +1624,8 @@ the_desktops_wait_for_the_password_then_open_one_port_and_leave_nothing() { # ca
   there "$BED/desk/.oma/agent-desktops/program/desktops/desktop_mcp.py"
   is "$(grep -c 'can use a sign-in' "$BED/desk/.oma/agent-desktops/program/vnc.html")" 1 "the sentence beside the password"
   is "$(grep -c '127.0.0.1:6080' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page listens here only"
+  is "$(grep -c 'program/page"' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page gives out its own folder"
+  same vnc.html "$(ls "$BED/desk/.oma/agent-desktops/program/page")" "the folder of the page holds more than noVNC"
   dock up
   hasnt "agent-desktops:"
   # A change waits while a desktop is open.
@@ -1570,16 +1640,51 @@ the_desktops_wait_for_the_password_then_open_one_port_and_leave_nothing() { # ca
   on_desk ''
   dock up
   has "sudo apt-get remove"
+  has "&& sudo apt-get autoremove && sudo rm -f /etc/apt/"
   same "" "$(find "$BED/desk/.oma/agent-desktops" 2>/dev/null)" "something of the desktops is left"
   gone "$BED/desk/.oma/agent-desktops"
   gone "$BED/desk/.config/systemd/user/agent-desktops-page.service"
 }
 
+the_desktops_open_only_to_the_devices_that_are_named() { # case
+  desktops_machine
+  echo hidden > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
+  list=$BED/desk/.oma/agent-desktops/config/for
+  devices_of ''
+  dock up
+  has 'Under agent-desktops write "for"'
+  hasnt "opened port"
+  devices_of '"Desk", "Tablet"'
+  dock up
+  has "has no device Tablet, which for of agent-desktops names. It has: desk, phone"
+  hasnt "opened port"
+  devices_of '"Desk", "Phone"'
+  dock up
+  has "opened port 6080"
+  same "$(printf '192.0.2.1\n2001:db8::1\n192.0.2.7\n2001:db8::7')" "$(cat "$list")" "the addresses that may ask"
+  is "$(grep -c 'door_for.DoorFor' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page asks who it is"
+  network_of 192.0.2.8
+  dock check
+  has "has another address in the private network now"
+  # The list holds at once, also while a desktop is open.
+  printf '1\t:101\t5911\tClaude\n' > "$BED/desk/.tools/desktops"
+  dock up
+  is "$(grep -c '192.0.2.8' "$list")" 1 "the new address"
+  hasnt "would close them"
+  devices_of ''
+  dock up
+  has "closed port 6080"
+  same "" "$(cat "$list")" "somebody may still ask"
+}
+
 desktops_name_the_line_for_the_packages_and_stay_off_other_machines() { # case
   desktops_machine
-  rm "$BED/tools/Xvnc"
-  dock up
-  has "(Xvnc). Type on Desk: sudo sh '"
+  # On a computer with the real one there is nothing to miss.
+  if [ ! -x /usr/bin/Xvnc ]; then
+    rm "$BED/tools/Xvnc"
+    dock up
+    has "(Xvnc). Type on Desk: sudo sh '"
+  fi
   sed 's/7.0.0-orbstack-1/6.0.0-generic/' "$BED/tools/uname" > "$BED/tools/uname.other"
   cp "$BED/tools/uname.other" "$BED/tools/uname"
   dock up
@@ -1770,6 +1875,20 @@ a_public_plugin_that_left_its_set_is_named_with_the_way_to_keep_it() { # case
 }
 
 # Whoever writes a line with sudo into a public plugin says here whether it changes the system.
+a_mail_room_installed_by_hand_is_not_deleted() { # case
+  fleet
+  mail_room
+  put "$BED/desk/.oma/mail-room/program/.mail-room" </dev/null
+  put "$BED/desk/.oma/mail-room/config/mine" </dev/null
+  dock up Desk
+  has "Mail Room was installed by hand"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "Take it off with its install/off first"
+  there "$BED/desk/.oma/mail-room/program/.mail-room"
+  there "$BED/desk/.oma/mail-room/config/mine"
+}
+
 each_public_plugin_with_sudo_says_whether_it_changes_the_system() { # case
   for one in "$here"/Plugins/*/; do
     grep -qw sudo "$one"*.sh || continue

@@ -49,7 +49,7 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **A separate machine in OrbStack is one plugin.** `orbstack-machine` stands in the machine and nothing stands on the Mac: making the machine is one command, which the agent types by hand. All that needs root is in `ready.sh`, typed once. Since `sudo` there asks for no password, only what the Mac holds is a wall: its folders and its own `localhost`. The Mac's programs, the home network and the private network are closed from inside, but for what the card opens. All machines share one kernel, so it never sets a `sysctl`. It does not set Docker's storage.
 
-**A desktop for each agent is taken from t3os.** `agent-desktops` works in a machine of OrbStack only. Its programs lie in `desktops/` and stay in Python, under their own names, so that a newer t3os can be compared with them. One page, noVNC, serves every desktop behind one door, and a random word in the link picks the desktop. The desktops are no wall between agents: all run as one user.
+**A desktop for each agent is taken from t3os.** `agent-desktops` works in a machine of OrbStack only. Its programs lie in `desktops/` and stay in Python, under their own names, so that a newer t3os can be compared with them. One page, noVNC, serves every desktop behind one door, and a random word in the link picks the desktop. The desktops are no wall between agents: all run as one user. A private network often holds devices of other people too, and a password of VNC has at most 8 characters, so `for` names the devices that may open the page. `tailscale serve` writes the caller's address into `X-Forwarded-For`, and a few lines of our own Python in `desktops/`, which websockify asks before each file and websocket, hold it against that list. A call without the header comes from the computer itself, as over `ssh -L`, and is let in.
 
 **Mail Room is one plugin with two sides.** The setting `laptop` names the computer where the person sits, as `desk_on` does for Front Desk. There it is a service, which belongs to the desktop because it opens a browser. Every other computer gets `xdg-open`, `BROWSER` for the agents and the agent plugin. A Mac can only be the first side.
 
@@ -78,7 +78,7 @@ programs/loading-dock
 | `helpers/linux.sh`, `helpers/mac.sh` | what differs: services, sums, Tailscale |
 | `helpers/agents.sh` | the one table of agent programs |
 
-**A cut** leaves a plugin marked as unfinished. `up` does it again, and every script has to bear that. There is no way back by itself: the agent writes the old version into the repository and types `up`.
+**A cut** leaves a plugin marked as unfinished. `up` does it again, and every script has to bear that. Where it was only waiting for the person, `check` asks the plugin anew, and says the old reason only as what the last `up` waited for. There is no way back by itself: the agent writes the old version into the repository and types `up`.
 
 **Two at once:** the second one is told that somebody else is at work on that computer.
 

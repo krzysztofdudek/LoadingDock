@@ -87,6 +87,8 @@ def in_space(n: int, *argv: str, cwd: str | None = None, unit: str | None = None
     # an app when its first process ends, and `code .` and `app &` go on without that one.
     subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--expand-environment=no",
                     f"--slice=t3os-space-{n}.slice", "-E", f"DISPLAY={display(n)}",
+                    # What the apps leave there goes with the desktop.
+                    "-E", f"TMPDIR={SPACE_FILES}/{n}/tmp",
                     # systemd would not look in ~/.oma/bin, where google-chrome is.
                     "-E", f"PATH={os.environ.get('PATH', os.defpath)}",
                     *([f"--working-directory={cwd}"] if cwd else []),
@@ -330,6 +332,7 @@ class Spaces:
         """Starts the X server and the desktop of screen n, and gives it a link."""
         # google-chrome looks for this folder and puts the profile of the screen in it.
         os.makedirs(f"{SPACE_FILES}/{n}", mode=0o700)
+        os.mkdir(f"{SPACE_FILES}/{n}/tmp", mode=0o700)
         gpu = sorted(glob.glob("/dev/dri/renderD*"))[:1]
         in_space(n, "Xvnc", display(n), "-geometry", "1440x900", "-depth", "24", "-localhost",
                  "-nolisten", "tcp", "-rfbport", str(port(n)), "-SecurityTypes", "VncAuth",

@@ -1,11 +1,35 @@
 # Changelog
 
-## Unreleased
+## 0.0.6 (2026-12-28)
+
+### Before you upgrade
+
+- A set no longer brings a plugin that changes the system: `tailscale`, `docker`, `awake`, `orbstack-machine`, `agent-desktops`, `watched-files`. `loading-dock plan` shows those that a set brought as going. To keep one, write its name on the card of the computer, such as `"tailscale": {}`. Tailscale and Docker themselves stay installed either way.
+- `agent-desktops` opens its page only to the devices that you name in the new setting `for`, such as `["Desk", "Phone"]`. Without it the page closes until you write them down.
+
+### Added
+
+- **`caretaker`:** sees which conversation takes too much of a computer, and tells its agent to end what it no longer needs. You hear of it when that does not help.
+- **`mail-room`:** the pages and sign-ins that agents open on other computers come up where you sit, and files go both ways. Loading Dock has not set it up between two real computers yet.
+
+### Changed
+
+- The limit of watched files is no part of `tools` any more. The plugin `watched-files` gives the line for it.
+
+### Fixed
+
+- Every computer in your private network could open the page of the desktops, and only the password stood before them.
+
+## 0.0.5 (2026-12-28)
 
 ### Added
 
 - **`agent-desktops`:** gives each agent a desktop of its own in a separate Linux machine of OrbStack. The agent opens programs there and clicks. You open its link in your browser, type one password, watch, take over the mouse and sign in where the agent needs it. The link answers only in your private network. A desktop goes 30 minutes after its conversation, or after 2 hours without use, later while you look at it and earlier when more than three wait, and its sign-ins go with it. Other agents on that computer can use a sign-in while the desktop is open. So far for Claude Code. The programs come from [t3os](https://github.com/pingdotgg/t3os) by T3 Tools Inc.
 - **`grok`:** sets up Grok Build, formerly Cursor, the agent program of xAI, with your model, how hard it thinks, whether it asks for permission, and whether it keeps a memory. It takes the skills of your plugins. What a plugin such as House Rules says at the start of a conversation does not reach it. Nobody has tried it signed in.
+
+### Fixed
+
+- `check` went on giving the reason why the last `up` had stopped, also when that was settled. Now it asks the plugin again.
 
 ## 0.0.4 (2026-12-28)
 

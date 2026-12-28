@@ -236,8 +236,15 @@ look_at() (
   fi
   enter "$1"
   if [ -f "$ON/now" ]; then
-    if [ -s "$ON/why" ]; then cp "$ON/why" "$ANSWER"
-    else broken "it was cut off before its end" "loading-dock up $COMPUTER"
+    if [ ! -s "$ON/why" ]; then broken "it was cut off before its end" "loading-dock up $COMPUTER"
+    elif grep -qv "^waits$_tab" "$ON/why"; then cp "$ON/why" "$ANSWER"
+    else
+      # What the person had to do may be done by now, and only the plugin knows. What its check calls broken here
+      # may be no more than what "up" never came to make.
+      (check) > /dev/null 2>&1
+      grep "^waits$_tab" "$ANSWER" > "$WORK/still"
+      cp "$WORK/still" "$ANSWER"
+      [ -s "$ANSWER" ] || waits "It is not finished. The last up waited: $(sed -n "1s/^waits$_tab//p" "$ON/why"). Once that is settled, loading-dock up $COMPUTER finishes it"
     fi
     exit
   fi
@@ -302,7 +309,8 @@ leave_out() {
     [ ! -f "$_at/address" ] || { [ "$verb" = check ] && [ -d "$OWN/data/$name" ]; } || bring "$name" >/dev/null
     _said=
     [ ! -f "$_at/about" ] || _said=$(about "$_at" system)
-    if [ -z "$_said" ] || grep -qxF "$name" "$part/named"; then echo "$name"
+    # What stands here is looked after until "up" has taken it off.
+    if [ -z "$_said" ] || grep -qxF "$name" "$part/named" || { [ "$verb" = check ] && [ -d "$OWN/data/$name" ]; }; then echo "$name"
     else echo "$name$_tab$_said" >> "$WORK/out"
     fi
   done < "$part/order" > "$WORK/kept"

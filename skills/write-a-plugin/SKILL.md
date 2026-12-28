@@ -101,7 +101,8 @@ check() {
 }
 ```
 
-`broken` is for an agent, `waits` for the person. `up` may say them too, and then returns 1.
+`broken` is for an agent, `waits` for the person. `up` may say them too, and then returns 1. When it only waited, `check` is asked until the next `up`, also
+where `up` never made a thing, and only its `waits` count.
 
 **It has to**
 
@@ -109,6 +110,8 @@ check() {
 - say each change in one line, and nothing when nothing changed;
 - never print a password or a key, nor write one where others can read it. The person types it into the program itself, on that computer;
 - leave `$DATA` alone when it goes, and keep nothing outside its four folders but what the helpers make or `off` takes away.
+
+**A program that the person installed themselves counts as there.** Set in it only what the card says. Do not bring a second one, renew theirs or take it off; `brought` tells the two apart.
 
 `up` stops at the first line that fails, and then the plugin is broken. So it must not end with a question whose answer may be no: write `if have x; then …`, and not `have x && …`.
 

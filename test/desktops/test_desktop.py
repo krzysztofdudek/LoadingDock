@@ -174,7 +174,7 @@ class SpaceDaemonTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 spaces.create("Codex")
         self.assertEqual(spaces.create("Codex"), n)
-        self.assertEqual(list(folder.iterdir()), [])
+        self.assertEqual(list(folder.iterdir()), [folder / "tmp"])
 
     def test_closing_an_old_screen_keeps_the_new_one_of_the_same_session(self):
         spaces = self.space.Spaces()
@@ -197,6 +197,7 @@ class SpaceDaemonTests(unittest.TestCase):
         in_space(1, "openbox")
         app, own = (call.args[0] for call in run.call_args_list)
         self.assertIn("--property=ExitType=cgroup", app[:app.index("--")])
+        self.assertTrue(any(word.startswith("TMPDIR=") and word.endswith("/spaces/1/tmp") for word in app))
         self.assertNotIn("--property=ExitType=cgroup", own)
 
     def test_a_screen_waits_for_its_session_and_for_no_other(self):

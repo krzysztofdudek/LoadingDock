@@ -15,7 +15,7 @@ types:
     paths: ["programs/*", "helpers/{agents,both,mac}.sh", "Plugins/*/*.sh", "Plugins/*/hook/*.sh"]
     rules: [fit-to-publish, plain-laptop]
   linux-program:
-    about: Programs for Linux alone that were taken from elsewhere, in their own language, with their licence and author beside them. New code of this project is plain shell and does not go here.
+    about: Programs for Linux alone that were taken from elsewhere, in their own language, with their licence and author beside them. New code of this project is plain shell and does not go here, but for a small piece that such a program can only be asked through in its own language, in one file marked as ours.
     paths: ["Plugins/agent-desktops/desktops/**"]
     rules: [fit-to-publish]
   linux-helper:
