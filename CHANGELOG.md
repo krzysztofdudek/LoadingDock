@@ -2,10 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- You can say yes to one single difference. `loading-dock plan` puts a sign behind each thing that is different, and `loading-dock up <computer> <signs>` lets the new one stand for exactly those. What stood there before is kept, and comes back when the plugin goes. Where it cannot come back, `plan` says so before.
+- The key of a setting may hold a dot, for whoever writes a plugin: `fields <file> 'models."x-5.6".effort' '"high"'`.
+
 ### Fixed
 
 - `t3-code` would have started a second T3 server beside one that the T3 app of another computer had started over ssh. Now it leaves that server alone and adds no service.
 - `t3-code` called notifications on your phone a tunnel, and told you to type a line that ends them. Now it speaks only of a real tunnel.
+- When nobody could look at a plugin, `loading-dock up` could take off something that it had taken over before, without your yes. Now it keeps it and says so.
 
 ## 0.0.8 (2026-12-28)
 
