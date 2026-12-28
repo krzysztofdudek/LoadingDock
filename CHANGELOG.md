@@ -13,6 +13,8 @@
 - A Stenographer that was built from a working copy, was changed, or is newer than the card asks for stays as it is. `loading-dock plan` says why.
 - **`git-guard`** stops a private key in the form of a JWK. In `words`, `=word` is the word only as it stands, and `word*` every word that begins with it. Capital and small letters now count as the same in Latin, Greek and Cyrillic writing.
 - With `ai_signature` false, **`git-guard`** also refuses a push when a commit that no remote has is signed by an AI or a `[bot]`, also after a merge or a rebase.
+- **`loading-dock plan`** puts a sign behind a Node, uv, gh, yq, pnpm, bun or markitdown that you installed yourself. With your yes, agents get the one of Loading Dock, which is renewed with your card. Yours is not touched. What your system's packages or Homebrew brought has no sign.
+- The skill `look-after` says how Claude Code, Codex, Copilot and T3 are renewed.
 
 ### Changed
 
