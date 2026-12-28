@@ -310,7 +310,7 @@ plan_one() {
 show_plan() {
   # A computer from before 0.0.3 does not say which it was.
   [ ! -f "$OWN/config/name" ] || [ ! -d "$OWN/data" ] || cmp -s "$part/version" "$OWN/config/version" ||
-    echo "  now by   Loading Dock $(cat "$part/version"), before by $(cat "$OWN/config/version" 2>/dev/null || echo "an older one")"
+    echo "  now by   Loading Dock $(cat "$part/version"), before by $(cat "$OWN/config/version" 2>/dev/null || echo "an older one"). What agents find the commands by is written anew where it is other"
   leaving | sed 's/^/* goes     /'
   look_at_areas | sed 's/^/* waits    areas: /'
   others | sed -n "s/^same$_tab//p" | while IFS= read -r card; do

@@ -4,7 +4,12 @@
 
 ### Added
 
-- **`antigravity`:** sets up Antigravity CLI, the agent program of Google, with your model and whether it asks for permission. It takes the skills of your plugins. What a plugin such as House Rules says at the start of a conversation does not reach it.
+- **`antigravity`:** sets up Antigravity CLI, the agent program of Google, with your model and whether it asks for permission. It takes the skills of your plugins. What a plugin such as House Rules says at the start of a conversation does not reach it. Nobody has tried it signed in.
+
+### Fixed
+
+- `orbstack-machine` left the way to your Mac open. From the machine, programs on your Mac could be reached at `host.orb.internal`, also those that listen on `localhost` alone, and so could devices in your home network. Now all of that is refused, but for what you write into the new setting `open`. Type the line with `sudo` again that `loading-dock check` gives you.
+- The PATH in `~/.copilot/settings.json` lacked folders of the system, such as `/usr/local/bin`.
 
 ## 0.0.3 (2026-12-28)
 

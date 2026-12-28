@@ -58,10 +58,16 @@ plan_terminal() {
   fi
 }
 
+# What a session has before any shell reads a file. A Linux may have it in /etc/environment, where Ubuntu does.
+_first_path() {
+  _base=$(sed -n 's/^PATH="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/environment 2>/dev/null | tail -n 1)
+  printf '%s' "${_base:-/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin}"
+}
+
 # The PATH of a shell of the person that is started like this, or nothing. What stands in its files may print, end early,
 # or never end.
 _path_of() {
-  env -i HOME="$HOME" PATH=/usr/bin:/bin "$SHELL" "$1" 'echo "PATH is $PATH"' > "$WORK/path" 2>/dev/null </dev/null &
+  env -i HOME="$HOME" PATH="$(_first_path)" "$SHELL" "$1" 'echo "PATH is $PATH"' > "$WORK/path" 2>/dev/null </dev/null &
   _number=$!
   (sleep 20; kill -9 $_number) >/dev/null 2>&1 &
   wait $_number 2>/dev/null || :
@@ -76,7 +82,7 @@ _whole_path() {
   _path=$(_path_of -lic)
   [ -n "$_path" ] || _path=$(_path_of -lc)
   _path=${_path%":$OMA/bin"}
-  quoted "$OMA/bin:${_path:-/usr/bin:/bin}"
+  quoted "$OMA/bin:${_path:-$(_first_path)}"
 }
 
 # Each program's own way. A new agent program gets its lines here.
