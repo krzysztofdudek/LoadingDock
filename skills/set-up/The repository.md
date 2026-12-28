@@ -88,6 +88,7 @@ It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of 
 |---|---|
 | `house-rules` | how agents and people work together. It reads the areas below |
 | `front-desk` | one page on which agents ask, and the person answers, also from the phone |
+| `caretaker` | sees which conversation takes too much of a computer, and tells its agent to end what it no longer needs |
 | `mail-room` | pages and sign-ins that agents open on other computers come up where the person sits, and files go both ways |
 | `tailscale` | the private network, and `address <name>`, which finds a service in it. Changes the system |
 | `docker` | says whether Docker works, and gives the line that brings it. Changes the system |

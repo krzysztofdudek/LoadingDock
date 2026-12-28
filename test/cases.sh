@@ -1774,12 +1774,122 @@ each_public_plugin_with_sudo_says_whether_it_changes_the_system() { # case
   for one in "$here"/Plugins/*/; do
     grep -qw sudo "$one"*.sh || continue
     name=$(basename "$one")
-    # These only install ordinary packages.
-    case $name in basics | mail-room | tools) continue ;; esac
+    # These only install ordinary packages, or let a service of the person go on after they sign out.
+    case $name in basics | mail-room | caretaker | tools) continue ;; esac
     grep -q '"changes_system":' "$one/plugin.json" || wrong "$name has a line with sudo, and no changes_system"
   done
   said=$(cat "$here"/Sets/*.json)
   for one in "$here"/Plugins/*/; do
     ! grep -q '"changes_system":' "$one/plugin.json" || hasnt "\"$(basename "$one")\": "
   done
+}
+
+# An invented Caretaker stands where the real one is brought from. Its install does what the real one does, in small.
+caretaker_maker() {
+  mkdir -p "$BED/maker/.claude-plugin" "$BED/maker/install"
+  echo '{ "name": "caretaker-marketplace", "plugins": [ { "name": "caretaker", "source": "./plugin" } ] }' > "$BED/maker/.claude-plugin/marketplace.json"
+  put "$BED/maker/install/up" <<'END'
+oma=$HOME/.oma/caretaker
+mkdir -p "$1" "$oma/program" "$oma/data" "$HOME/.config/systemd/user" "$HOME/Library/LaunchAgents"
+echo "made by Caretaker: $1/caretaker" > "$oma/program/.caretaker"
+printf '#!/bin/sh\n[ ! -f "%s/.tools/troubles" ] || { cat "%s/.tools/troubles"; exit 1; }\n' "$HOME" "$HOME" > "$1/caretaker"
+chmod +x "$1/caretaker"
+echo 1 >> "$oma/data/installs"
+: > "$HOME/.config/systemd/user/caretaker.service"
+: > "$HOME/Library/LaunchAgents/dev.oma.caretaker.plist"
+if command -v launchctl >/dev/null && [ -f "$HOME/.mac" ]; then launchctl bootstrap "gui/1" "$HOME/Library/LaunchAgents/dev.oma.caretaker.plist"
+else systemctl --user restart caretaker; fi
+END
+  put "$BED/maker/install/off" <<'END'
+rm -rf "$HOME/.oma/caretaker/program" "$HOME/.oma/caretaker/cache" "$HOME/.config/systemd/user/caretaker.service"
+systemctl --user disable --now caretaker
+END
+  git -C "$BED/maker" init -q
+  git -C "$BED/maker" add -A
+  git -C "$BED/maker" -c user.name=Maker -c user.email=maker@example.org commit -q -m first
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$BED/maker.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/krzysztofdudek/Caretaker
+  printf '#!/bin/sh\necho v24.24.0\n' > "$BED/tools/node"
+  chmod +x "$BED/tools/node"
+  echo "{}" | put "$BED/web/now"
+  # $1 is what the set gives to the plugin, as fields of a JSON object.
+  put "$BED/desk/fleet/Sets/Everyday.json" <<END
+{ "plugins": { "basics": {}, "node": {}, "caretaker": { "version": "$(git -C "$BED/maker" rev-parse HEAD)"${1:+, $1} } } }
+END
+}
+
+caretaker_is_set_up_once_and_taken_off() { # case
+  fleet
+  caretaker_maker '"then": "thread:Desk notes", "look_at": ["Attic=https://attic.example.net:4747"], "machines": ["Builder=https://builder.example.net:4747=VM Host"], "door": "4747"'
+  dock up Desk
+  has "works    basics, node, caretaker"
+  oma=$BED/desk/.oma/caretaker
+  for line in '"name": "Desk"' '"then": { "thread": "Desk notes" }' '"Attic": "https://attic.example.net:4747"' \
+    '"Builder": { "address": "https://builder.example.net:4747", "program": "VM Host" }' '"door": { "port": 4747, "names": false }'; do
+    said=$(cat "$oma/config/settings.json") && has "$line"
+  done
+  there "$BED/desk/.tools/running/caretaker"
+  is "$(cat "$BED/desk/.tools/claude")" "caretaker@caretaker-marketplace" "the agent plugin"
+  is "$(wc -l < "$BED/desk/.tools/doors" | tr -d ' ')" 1 "the open ports"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  is "$(wc -l < "$oma/data/installs" | tr -d ' ')" 1 "how often it was installed"
+  rm "$BED/desk/.tools/running/caretaker"
+  dock up Desk
+  is "$(wc -l < "$oma/data/installs" | tr -d ' ')" 2 "installs after the service stopped"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "caretaker: gone. Its data stays"
+  gone "$oma/program"
+  gone "$oma/config"
+  gone "$BED/desk/.oma/bin/caretaker"
+  gone "$BED/desk/.tools/running/caretaker"
+  is "$(cat "$BED/desk/.tools/claude")" "" "the agent plugin after off"
+}
+
+caretaker_opens_nothing_and_keeps_changed_settings() { # case
+  fleet
+  caretaker_maker
+  dock up Desk
+  has "works    basics, node, caretaker"
+  gone "$BED/desk/.tools/doors"
+  settings=$BED/desk/.oma/caretaker/config/settings.json
+  said=$(cat "$settings") && has '"then": null' && has '"door": null'
+  echo '{ "then": "elsewhere" }' > "$settings"
+  dock up Desk
+  is "$(cat "$settings")" '{ "then": "elsewhere" }' "the settings"
+  has "somebody has changed ~/.oma/caretaker/config/settings.json"
+}
+
+caretaker_says_what_waits_for_the_person() { # case
+  fleet
+  caretaker_maker
+  dock up Desk
+  echo 'Nobody can be told on this computer: set `then`, or switch `tell.next` off.' > "$BED/desk/.tools/troubles"
+  dock check Desk
+  has "waits    caretaker: On Desk: Nobody can be told"
+  echo 'The service does not run.' > "$BED/desk/.tools/troubles"
+  dock check Desk
+  has "broken   caretaker: The service does not run."
+}
+
+caretaker_installed_by_hand_stays() { # case
+  fleet
+  caretaker_maker
+  echo 'made by Caretaker: ~/.local/bin/caretaker' | put "$BED/desk/.oma/caretaker/program/.caretaker"
+  dock up Desk
+  has "Caretaker is installed already"
+  gone "$BED/desk/.oma/caretaker/data/installs"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "Take it off with its install/off first"
+  there "$BED/desk/.oma/caretaker/program/.caretaker"
+}
+
+caretaker_refuses_a_setting_of_another_form() { # case
+  fleet
+  caretaker_maker '"machines": ["Builder"]'
+  dock up Desk
+  has 'which is not of its form'
+  gone "$BED/desk/.oma/caretaker/config/settings.json"
 }
