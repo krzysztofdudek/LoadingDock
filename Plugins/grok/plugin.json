@@ -1,0 +1,13 @@
+{
+  "plugin": 1,
+  "what": "Grok Build, formerly Cursor, the agent program of xAI for the terminal",
+  "agent_program": true,
+  "needs": ["basics"],
+  "settings": {
+    "ask": { "say": "false: it works without asking for permission first", "is": "",
+      "means": { "false": "Grok Build on this computer will run commands and change files anywhere without asking first" } },
+    "model": { "say": "the model that it starts with, by the name that the program knows", "is": "" },
+    "effort": { "say": "how hard it thinks, such as low, medium or high", "is": "" },
+    "memory": { "say": "false: it keeps no memory of its own from one conversation to the next", "is": "" }
+  }
+}

@@ -1540,3 +1540,37 @@ antigravity_gets_its_fields_and_waits_for_a_sign_in() { # case
   dock up Desk
   gone "$BED/desk/.gemini/antigravity-cli/settings.json"
 }
+
+# Grok Build stands beside the three only here.
+with_grok() {
+  fleet
+  cp "$BED/tools/more/grok" "$BED/tools/"
+}
+
+grok_takes_skills_and_a_plugin_and_off_takes_them_back() { # case
+  with_grok
+  dock up Desk
+  there "$BED/desk/.grok/skills/tape-names/SKILL.md"
+  is "$(cat "$BED/desk/.tools/grok")" lamp "the plugin of Grok Build"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$BED/desk/.grok/skills/tape-names"
+  is "$(cat "$BED/desk/.tools/grok")" "" "the plugin of Grok Build after it went"
+}
+
+grok_gets_its_settings_and_waits_for_a_sign_in() { # case
+  with_grok
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "grok": { "ask": false, "effort": "high" } }'
+  dock up Desk
+  has "waits    grok: Type on Desk: grok login --device-auth"
+  said=$(cat "$BED/desk/.grok/managed_config.toml")
+  has 'permission_mode = "always-approve"'
+  has 'default_reasoning_effort = "high"'
+  hasnt '[memory]'
+  : > "$BED/desk/.tools/signed-in"
+  dock up Desk
+  has "works    basics, grok, lamp, tape-names"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$BED/desk/.grok/managed_config.toml"
+}
