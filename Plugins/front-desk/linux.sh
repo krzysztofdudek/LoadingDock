@@ -43,7 +43,15 @@ END
   # It runs a moment before it answers.
   tries=0
   until curl -s -o /dev/null "http://127.0.0.1:${page##*:}" || [ $tries = 15 ]; do sleep 1; tries=$((tries + 1)); done
+  # The page has no login, so it opens for nobody before the person was asked who must not see it.
+  if not_asked; then return 0; fi
   case $page in https:*) door "${page##*:}" "http://127.0.0.1:${page##*:}" ;; esac
+}
+
+not_asked() { [ "$COMPUTER" = "$desk_on" ] && [ "$no_page_for" = "not asked" ] && case $page in https:*) ;; *) false ;; esac; }
+
+ask() {
+  waits "On $COMPUTER the page of Front Desk opens for nobody until you say which computers must not see it, such as a client's or another person's. Under front-desk write \"no_page_for\": their names as tailscale status gives them, such as [\"Booth\"], or [] when every computer may see it. Then loading-dock up $COMPUTER"
 }
 
 # Sets shut to the list for desk.json, or to nothing while the person was not asked. A page at localhost takes no list.
@@ -95,6 +103,7 @@ move_old() {
 }
 
 check() {
+  if not_asked; then ask; return; fi
   said=$(front-desk status 2>&1)
   ended=$?
   case $said in
@@ -103,7 +112,7 @@ check() {
       broken "the desk does not know $COMPUTER" "write \"$COMPUTER=$key@$AREA\" on the card of $desk_on, in the list computers of front-desk. Then loading-dock up $desk_on"
       return ;;
     *"The page opens for nobody"*)
-      [ "$COMPUTER" != "$desk_on" ] || waits "On $COMPUTER the page of Front Desk opens for nobody until you say which computers must not see it, such as a client's or another person's. Under front-desk write \"no_page_for\": their names as tailscale status gives them, such as [\"Booth\"], or [] when every computer may see it. Then loading-dock up $COMPUTER"
+      [ "$COMPUTER" != "$desk_on" ] || ask
       return ;;
   esac
   [ $ended = 0 ] || broken "$(printf '%s\n' "$said" | sed -e '/^The key of this/d' -e '/: questions go to/d' -e '/^The desk answers\.$/d' -e '/^Warning:/d' | head -1)" "front-desk status on $COMPUTER says more"
