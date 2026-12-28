@@ -18,6 +18,9 @@ up() {
   installed=${stood:-$own}
   who_may_ask
   settings_text > "$CACHE/settings.json" || return 1
+  add_more "$CACHE/settings.json" || return 1
+  # The person's yes to tidying. Nothing here writes it.
+  knows "$PLACE/config/tidy.json"
   stays_on || return 1
   fetch "$from" "$version"
   wanted=$(git -C "$PROGRAM" rev-parse HEAD)
@@ -56,7 +59,8 @@ close_door() { _made | grep "^door$_tab" | while IFS= read -r line; do _take "$l
 install_it() {
   rm -f "$stamp"
   if ! sh "$PROGRAM/install/up" "$(dirname "$installed")" </dev/null > "$CACHE/install.txt" 2>&1; then
-    broken "Caretaker did not install: $(grep . "$CACHE/install.txt" | tail -n 1)" "read $(_short "$CACHE/install.txt") on $COMPUTER, then loading-dock up $COMPUTER"
+    why=$(grep '^settings\.json: ' "$CACHE/install.txt" | head -n 1)
+    broken "Caretaker did not install: ${why:-$(grep . "$CACHE/install.txt" | tail -n 1)}" "read $(_short "$CACHE/install.txt") on $COMPUTER, then loading-dock up $COMPUTER"
     return 1
   fi
   echo "$wanted" > "$stamp"
@@ -95,6 +99,12 @@ lay_settings() {
   # Without a name it is the computer's own.
   [ -z "$(_get field "$settings" name)" ] || set -- name "$(card name)" "$@"
   [ "$agents" = all ] || set -- "$@" tell.agent "$(as_there tell.agent)"
+  [ -z "$tidy_copies_in" ] || set -- "$@" tidy.copies_in "$(as_there tidy.copies_in)"
+  while IFS= read -r one; do
+    [ -z "$one" ] || set -- "$@" "${one%%=*}" "$(as_there "${one%%=*}")"
+  done <<END
+$more
+END
   fields "$settings" "$@"
 }
 
@@ -191,6 +201,16 @@ settings_text() {
     told="
   \"tell\": { \"agent\": [$told] },"
   fi
+  copies= between=
+  while IFS= read -r one; do
+    [ -n "$one" ] || continue
+    copies="$copies$between$(quoted "$one")"
+    between=', '
+  done <<END
+$tidy_copies_in
+END
+  [ -z "$copies" ] || told="$told
+  \"tidy\": { \"copies_in\": [$copies] },"
   cat <<END
 {
   "name": $(quoted "$COMPUTER"),$told
@@ -201,6 +221,30 @@ settings_text() {
   "door": $opened,
   "container_label": $(quoted "$container_label")
 }
+END
+}
+
+# The further settings, each <key>=<value in JSON>, into the file $1. A key that is written from the card already is refused.
+add_more() {
+  while IFS= read -r one; do
+    [ -n "$one" ] || continue
+    key=${one%%=*} value=${one#*=}
+    [ "$key" != "$one" ] || key=
+    printf '{"x": %s}\n' "$value" > "$CACHE/value"
+    got=$(_get field "$CACHE/value" x 2>/dev/null) || got=
+    case $key in '' | .* | *. | *..* | *[!A-Za-z0-9_.-]*) got= ;; esac
+    if [ -z "$got" ] || [ "$(_plain "$got")" != "$(_plain "$value")" ]; then
+      waits "The setting more of caretaker has \"$one\", which is not <key>=<value in JSON>"
+      return 1
+    fi
+    for ours in name then machines host look_at door container_label tell.agent tidy.copies_in; do
+      case $key. in "$ours".*) taken=yes ;; *) taken= ;; esac
+      case $ours. in "$key".*) taken=yes ;; esac
+      [ -z "$taken" ] || { waits "The setting more of caretaker has \"$one\", and $ours is written from the card already. Take it out of more"; return 1; }
+    done
+    _edit set "$1" "$key" "$value" "$CACHE/parents" || return 1
+  done <<END
+$more
 END
 }
 
@@ -244,6 +288,20 @@ off() {
     echo "  caretaker: Caretaker was installed by hand on $COMPUTER. Take it off with its install/off first"
     return 1
   fi
+  # Its own install takes off what it made, and what Caretaker measured stays. It goes first: while a job runs through
+  # Caretaker it refuses and changes nothing, and then nothing here may change either.
+  stopped=
+  if [ -n "$(installed_at)" ]; then
+    fetch "$from" "$version"
+    if ! sh "$PROGRAM/install/off" </dev/null > "$CACHE/off.txt" 2>&1; then
+      stays
+      return 1
+    fi
+    stopped=yes
+    # Its install/off takes the cache, and what comes off below needs the copy of the repository.
+    mkdir -p "$CACHE"
+    fetch "$from" "$version"
+  fi
   undo
   # What is left is not from here, and the folder goes.
   if [ -f "$settings" ] && [ "$(tr -d ' \t\r\n' < "$settings")" != "{}" ]; then
@@ -251,9 +309,18 @@ off() {
     mv "$settings" "$DATA/settings.json"
     did "kept in $(_short "$DATA/settings.json") what else stood in settings.json"
   fi
-  # Its own install takes off what it made, and what Caretaker measured stays.
-  [ -n "$(installed_at)" ] || return 0
-  fetch "$from" "$version"
-  sh "$PROGRAM/install/off" </dev/null >/dev/null
-  did "stopped Caretaker and took its program away"
+  if [ -f "$CONFIG/tidy.json" ]; then
+    mkdir -p "$DATA"
+    mv "$CONFIG/tidy.json" "$DATA/tidy.json"
+    did "kept in $(_short "$DATA/tidy.json") what you had said yes to tidying"
+  fi
+  [ -z "$stopped" ] || did "stopped Caretaker and took its program away"
+}
+
+stays() {
+  jobs=$(sed -n 's/.*install\/off again:\(.*\)\. Nothing was changed\.$/\1/p' "$CACHE/off.txt")
+  if [ -n "$jobs" ]; then
+    echo "  caretaker: Caretaker on $COMPUTER stays as it runs, because it names jobs that run through it: take \`caretaker run\` out of these, then loading-dock up $COMPUTER:$jobs"
+  else echo "  caretaker: the install/off of Caretaker failed on $COMPUTER: $(grep . "$CACHE/off.txt" | tail -n 1)"
+  fi
 }

@@ -5,7 +5,7 @@
   "opens": "The figures of this computer, and what waits for the next in line, to the computers of your private network that you name, when door is set",
   "needs": ["basics", "node"],
   "settings": {
-    "version":         { "say": "a commit of Caretaker, 0.1.3 or newer", "is": "256703caa080a99333c2e54fe7226422dcc327b6" },
+    "version":         { "say": "a commit of Caretaker, 0.2.0 or newer", "is": "b49903a01a59691d3ca5f95fd846e101af1362ef" },
     "then":            { "say": "who hears when the agent did not help: nothing for a notification, thread:<title of a T3 thread>, command:<a command that reads the text>, or elsewhere", "is": "" },
     "machines":        { "say": "the virtual machines of this computer, each as <name>=<address of its door>=<the program it runs in>", "is": [] },
     "host":            { "say": "for a virtual machine: the address of the door of the computer it runs on", "is": "" },
@@ -13,6 +13,8 @@
     "door":            { "say": "the port on which other computers may ask this one, or nothing", "is": "" },
     "for":             { "say": "the computers that may ask at that port, by the names that tailscale status gives them. Without any no port is opened", "is": [] },
     "door_names":      { "say": "whether the door gives titles, projects, folders and names of programs: true or false", "is": "false" },
-    "container_label": { "say": "the label of a container that names its conversation", "is": "caretaker.conversation" }
+    "container_label": { "say": "the label of a container that names its conversation", "is": "caretaker.conversation" },
+    "tidy_copies_in":  { "say": "the folders in which working copies lie, such as ~/Worktrees, so that Caretaker may list finished ones", "is": [] },
+    "more":            { "say": "further settings of Caretaker, each as <key>=<value in JSON>, such as tell.jobs=false", "is": [] }
   }
 }
