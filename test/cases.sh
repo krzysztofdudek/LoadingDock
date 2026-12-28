@@ -3211,33 +3211,28 @@ a_yes_to_each_thing_lets_the_new_one_stand_and_off_puts_the_old_one_back() { # c
 }
 
 a_cut_after_a_yes_is_mended_and_loses_nothing() { # case
-  until ls "$BED"/cut-*/whole >/dev/null 2>&1 || [ -f "$BED/wrong" ]; do
-    for more in 1 2 3 4 5 6 7 8; do (cut_yes $((${last:-0} + more))) & done
-    wait
-    last=$((${last:-0} + 8))
-  done
-  [ $last -gt 20 ] || [ -f "$BED/wrong" ] || wrong "only $last moments were tried"
+  moments before_a_yes cut_yes 20
 }
 
-cut_yes() {
-  all=$BED
-  BED=$all/cut-$1
+before_a_yes() {
   one_agent
   other_tapes
   still attic
   before=$(stands | grep -v '^-')
   typed plan Attic
+}
+
+cut_yes() {
   export CUT=$1
   typed up Attic $(signs)
   unset CUT
-  [ $ended != 0 ] || : > "$BED/whole"
+  [ $ended != 0 ] || : > "$all/whole-$1"
   typed plan Attic
   typed up Attic $(signs)
   has "works    tape-names, tape-desk"
   swap Computers/Attic.json '"plugins": {.*}' '"plugins": {} }'
   dock up Attic
   same "$before" "$(stands | grep -v '^-')" "after a cut at $1 not all came back"
-  [ ! -f "$BED/wrong" ] || : > "$all/wrong"
 }
 
 a_sign_says_nothing_of_a_secret() { # case
