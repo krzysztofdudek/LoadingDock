@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`antigravity`:** sets up Antigravity CLI, the agent program of Google, with your model and whether it asks for permission. It takes the skills of your plugins. What a plugin such as House Rules says at the start of a conversation does not reach it.
+
 ## 0.0.3 (2026-12-28)
 
 ### Before you upgrade

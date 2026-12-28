@@ -2,7 +2,7 @@
 const KNOWN_PLACES = [
   'docker.io', 'dl.google.com', // packages that plugins bring
   'github.com', // the project itself, and the public tools that plugins bring
-  'claude.ai', 'chatgpt.com', 'gh.io', 't3.codes', 'nodejs.org', // where the makers give out what plugins set up
+  'claude.ai', 'chatgpt.com', 'antigravity.google', 'gh.io', 't3.codes', 'nodejs.org', // where the makers give out what plugins set up
   'tailscale.com', 'login.tailscale.com', // the private network
   'agent-plugins.org', // the form of plugin.json
 ];

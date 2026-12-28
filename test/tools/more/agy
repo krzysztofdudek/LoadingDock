@@ -1,0 +1,12 @@
+#!/bin/sh
+# Invented: Antigravity, which keeps its plugins as lines of a file and takes the folder of one.
+. "$BED/tools/count"
+has=$HOME/.tools/agy
+mkdir -p "$HOME/.tools"
+touch "$has"
+case "$1 $2" in
+  "plugin list") sed 's/.*/{ "name": "&" }/' "$has" ;;
+  "plugin install") [ -f "$3/.claude-plugin/marketplace.json" ] && { grep -qxF lamp "$has" || echo lamp >> "$has"; } ;;
+  "plugin uninstall") grep -vxF "$3" "$has" > "$has.new"; /bin/mv "$has.new" "$has" ;;
+  "login --status") [ -f "$HOME/.tools/signed-in" ] ;;
+esac

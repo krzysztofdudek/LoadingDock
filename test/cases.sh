@@ -1508,3 +1508,35 @@ an_addition_for_the_machine_needs_the_orbstack_plugin() { # case
   dock plan Desk
   has "Desk has no orbstack-machine that would read it"
 }
+
+# Antigravity stands beside the three only here.
+with_antigravity() {
+  fleet
+  cp "$BED/tools/more/agy" "$BED/tools/"
+}
+
+antigravity_takes_skills_and_a_plugin_and_off_takes_them_back() { # case
+  with_antigravity
+  dock up Desk
+  there "$BED/desk/.gemini/config/skills/tape-names/SKILL.md"
+  is "$(cat "$BED/desk/.tools/agy")" lamp "the plugin of Antigravity"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$BED/desk/.gemini/config/skills/tape-names"
+  is "$(cat "$BED/desk/.tools/agy")" "" "the plugin of Antigravity after it went"
+}
+
+antigravity_gets_its_fields_and_waits_for_a_sign_in() { # case
+  with_antigravity
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "antigravity": { "ask": false } }'
+  dock up Desk
+  has "waits    antigravity: Type on Desk: agy login --no-browser"
+  said=$(cat "$BED/desk/.gemini/antigravity-cli/settings.json")
+  has '"toolPermission": "always-proceed"'
+  : > "$BED/desk/.tools/signed-in"
+  dock up Desk
+  has "works    basics, antigravity, lamp, tape-names"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$BED/desk/.gemini/antigravity-cli/settings.json"
+}
