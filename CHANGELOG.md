@@ -13,6 +13,7 @@
 ### Changed
 
 - `caretaker` sets up Caretaker 0.1.3. With `agents` on the card it writes only to the agent programs that you name.
+- `front-desk` sets up Front Desk 0.1.11. A card that names its own `version` needs a commit of 0.1.11 or newer. With an older one `up` waits and says so.
 
 ## 0.0.10 (2026-12-28)
 
