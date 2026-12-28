@@ -861,22 +861,48 @@ a_repository_without_an_area_leaves_the_cards_alone() { # case
   is "$(ls -A "$BED/attic/.oma/areas")" "" "the cards of Loading Dock"
 }
 
-another_wrapper_around_git_does_not_call_it_for_ever() { # case
+another_wrapper_around_git_with_hooks_of_its_own_hides_no_push() { # case
   guarded
   put "$BED/web-git/git" <<END
 #!/bin/sh
 echo wrapped >> "$BED/wrapped"
-for dir in "$BED/desk/.oma/bin" /usr/bin; do
-  [ ! -x "\$dir/git" ] || exec "\$dir/git" "\$@"
-done
+real=/usr/bin/git
+[ ! -x "$BED/desk/.oma/bin/git" ] || real=$BED/desk/.oma/bin/git
+# After the options that were typed, as git reads the last one.
+case " \$* " in *" push "*)
+  options=
+  while [ "\$1" != push ]; do options="\$options \$1"; shift; done
+  exec "\$real" \$options -c "core.hooksPath=$BED/other" "\$@" ;;
+esac
+exec "\$real" "\$@"
 END
-  chmod +x "$BED/web-git/git"
+  put "$BED/other/pre-push" <<END
+#!/bin/sh
+echo "the hook of the other"
+GIT_CONFIG_PARAMETERS=\${GIT_CONFIG_PARAMETERS%\\'core.hooks*}
+export GIT_CONFIG_PARAMETERS
+own=\$(/usr/bin/git rev-parse --git-path hooks)/pre-push
+[ ! -x "\$own" ] || exec "\$own" "\$@"
+END
+  put .git/hooks/pre-push <<END
+#!/bin/sh
+echo "the own hook"
+END
+  chmod +x "$BED/web-git/git" "$BED/other/pre-push" .git/hooks/pre-push
+  git config core.hooksPath "$BED/work/.git/hooks"
+  guard push origin HEAD:main
+  is "$ended" 0 "a push through both: $said"
+  has "the hook of the other"
+  has "the own hook"
+  guard add-and-commit more "a second line"
+  guard push --no-verify origin HEAD:main
+  has "the hook of the other"
+  hasnt "the own hook"
   guard add-and-commit home "see /ho""me/marta"
   is "$ended" 0 "a commit through both: $said"
-  is "$(sort -u "$BED/wrapped")" wrapped "the other wrapper"
-  is "$(wc -l < "$BED/wrapped" | tr -d ' ' | awk '{ print ($1 < 20) }')" 1 "its calls are few"
+  is "$(awk 'END { print (NR < 60) }' "$BED/wrapped")" 1 "its calls are few"
   guard push origin HEAD:main
-  is "$ended" 1 "a push through both"
+  is "$ended" 1 "a push of a home folder through both"
   has "(rule home)"
 }
 
