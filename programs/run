@@ -133,7 +133,7 @@ without_looks() { tr -d ' \t\r\n' < "$1/plugin.json" | sed 's/"looks":true,//; s
 # How a plugin of the part stands here: new, unfinished, same or other. One that only waited is new.
 state() {
   _on=$OWN/data/$1
-  if [ ! -d "$_on" ] || [ -f "$_on/never" ]; then echo new
+  if [ ! -d "$_on" ] || [ -f "$_on/never" ] || [ -f "$_on/gone" ]; then echo new
   elif [ -f "$_on/now" ] || [ ! -f "$_on/made" ]; then echo unfinished
   elif same_plugin "$part/plugins/$1/plugin" "$_on/plugin" && cmp -s "$part/plugins/$1/settings" "$_on/settings"; then echo same
   else echo other
@@ -161,6 +161,7 @@ take_left() {
   awk -v now="$ON/now" 'BEGIN { while ((getline line < now) > 0) has[line] = 1 } !($0 in has)' "$ON/made" > "$WORK/left"
   _of_taken "${ON##*/}" "$WORK/left" > "$WORK/left.taken"
   rm -f "$ON/kept"
+  _stuck=
   while IFS= read -r _line; do
     _asked=$(_LINE=$_line awk 'BEGIN { ends = "\t" ENVIRON["_LINE"] }
       length($0) > length(ends) && substr($0, length($0) - length(ends) + 1) == ends { print; exit }' "$WORK/left.taken")
@@ -171,10 +172,19 @@ take_left() {
       _asked=${_asked%%"$_tab"*}
       grep -qsxF "$_asked" "$ON/kept" || _told "kept $_asked, which it no longer makes. It stood here before Loading Dock, and no plan has shown that it goes"
       printf '%s\n' "$_asked" >> "$ON/kept"
-    else _take "$_line"
+    elif ! _take "$_line" || _still_there "$_line"; then
+      printf '%s\n' "$_line" >> "$ON/now"
+      _stuck=yes
     fi
   done < "$WORK/left"
-  give_back "$ON/now"
+  # What is taken off is on no list any more, before anything comes back in its place. A cut would have it taken off again.
+  cp "$ON/now" "$ON/made.new" && mv -f "$ON/made.new" "$ON/made" || return 1
+  give_back "$ON/now" && [ -z "$_stuck" ]
+}
+
+# Of a file that others write too: ours stands in it still, so it could not be written.
+_still_there() {
+  case $1 in field"$_tab"* | codex"$_tab"* | block"$_tab"* | end"$_tab"* | item"$_tab"*) _there "$1" ;; *) return 1 ;; esac
 }
 
 set_up() (
@@ -192,9 +202,12 @@ set_up() (
     fi
   fi
   mkdir -p "$_on"
-  rm -f "$_on/never" "$_on/theirs"
+  rm -f "$_on/never" "$_on/theirs" "$_on/gone"
   # From here to the end of "up" there is a list "now", and it says that this plugin is not finished.
-  [ ! -f "$_on/now" ] || cat "$_on/now" >> "$_on/made"
+  [ ! -f "$_on/now" ] || cat "$_on/now" >> "$_on/made" || {
+    printf 'broken\tIts list could not be written, so nothing was done. To mend it: make room on the disk of %s, then loading-dock up %s\n' "$COMPUTER" "$COMPUTER" > "$WORK/answers/$1"
+    exit
+  }
   # An installer runs once, and that it ran counts until the plugin goes.
   grep -sxF installer "$_on/made" | head -1 > "$_on/now"
   rm -rf "${_on:?}/plugin" "${_on:?}/why"
@@ -205,8 +218,10 @@ set_up() (
   mkdir -p "$CONFIG" "$DATA" "$CACHE"
   whole up
   _ended=$?
-  if [ $_ended = 0 ]; then
-    take_left
+  if [ $_ended = 0 ] && ! take_left; then
+    broken "what it no longer makes is not taken off whole, or what stood there before is not back" "read what stands above, then loading-dock up $COMPUTER"
+    cp "$ANSWER" "$ON/why"
+  elif [ $_ended = 0 ]; then
     mv -f "$ON/now" "$ON/made"
     rm -f "$ON/as-it-ran" "$ON/owes"
   elif [ -s "$ANSWER" ]; then
@@ -284,7 +299,7 @@ remains() {
       file) _is_ours "$_thing" && ! _came_back "$_thing" || continue ;;
       # In a file that nobody can read it may well stand.
       field | codex) ! _field_is_unread "$_kind" "$_thing" "$_more" || { printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing $_more"; continue; } ;;
-      agent) have "$_thing" || continue ;;
+      agent) have "$_thing" && ! _agent_is_theirs "$_thing" "${_more%"$_tab"*}" "${_more#*"$_tab"}" || continue ;;
     esac
     ! _there "$_line" || printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing"
   done < "$WORK/made"
@@ -297,17 +312,27 @@ take_off() (
   elif [ -f "$OWN/data/$1/settings" ] && [ -d "$OWN/data/$1/plugin" ]; then
     enter "$1"
     mkdir -p "$CACHE"
-    [ "$1" != codex ] || forget_codex
-    whole off
-    _ended=$?
-    rm -f "$WORK/whole"
-    remains > "$WORK/remains"
-    cat "$WORK/remains"
-    if [ $_ended != 0 ] || [ -s "$WORK/remains" ]; then exit; fi
-    give_back /dev/null
+    # Once all of it is off, "gone" says so. A cut behind that must not take off what has come back.
+    if [ ! -f "$ON/gone" ]; then
+      [ "$1" != codex ] || forget_codex
+      whole off
+      _ended=$?
+      rm -f "$WORK/whole"
+      remains > "$WORK/remains"
+      cat "$WORK/remains"
+      if [ $_ended != 0 ] || [ -s "$WORK/remains" ]; then exit; fi
+      : > "$ON/gone" || exit
+    fi
+    rm -f "$ON/now"
+    : > "$ON/made"
+    give_back /dev/null || exit
     say_farewell
   fi
-  rm -rf "${OWN:?}/data/${1:?}"
+  # In one step, or a cut would leave half of it to be taken off again.
+  rm -rf "${OWN:?}/cache/gone-$1"
+  mkdir -p "$OWN/cache"
+  [ ! -d "$OWN/data/$1" ] || mv "$OWN/data/$1" "$OWN/cache/gone-$1"
+  rm -rf "${OWN:?}/cache/gone-$1"
   : > "$WORK/whole"
 )
 
@@ -557,6 +582,8 @@ prepare() {
   lock
   echo "$COMPUTER" > "$OWN/config/name"
   cp "$part/version" "$OWN/config/version"
+  rm -rf "${OWN:?}/cache"/gone-*
+  clear_told
   leaving > "$WORK/leaving"
   while IFS= read -r name; do
     rm -f "$WORK/whole"

@@ -34,14 +34,23 @@ agent() {
     codex.off)    codex plugin remove "$5@$4"; codex plugin marketplace remove "$4" ;;
 
     copilot.skills) echo .copilot/skills ;;
-    # Nor does Copilot, and it lets go of the old one only after its plugins. The same folder it refuses too.
+    # Nor does Copilot. To take the old one off deletes its folder, out of which a conversation may run something right now. In
+    # its settings the marketplace is led to ours, and then the old folder stays until the plugin goes.
     copilot.add)
       copilot plugin marketplace add "$3" || grep -qsF "\"$3\"" "$HOME/.copilot/settings.json" ||
+        _edit set "$HOME/.copilot/settings.json" "extraKnownMarketplaces.\"$4\".source" "{ \"source\": \"directory\", \"path\": $(quoted "$3") }" "$WORK/parents" ||
         { copilot plugin uninstall "$5@$4"; copilot plugin marketplace remove "$4"; copilot plugin marketplace add "$3"; }
       copilot plugin install "$5@$4" ;;
     copilot.there)  copilot plugin list --json | grep -q "\"$4\"" ;;
     copilot.where)  _where copilot "$3" "$4" ;;
-    copilot.off)    copilot plugin uninstall "$5@$4"; copilot plugin marketplace remove "$4" ;;
+    copilot.off)    copilot plugin uninstall "$5@$4"; agent copilot leave "" "$4" "$5" ;;
+    # It still counts what came from the marketplace before that was led to ours. By force it lets go of all, so not when
+    # somebody has brought another plugin out of it.
+    copilot.leave)
+      copilot plugin marketplace remove "$4" || {
+        _ours_there=$5
+        [ -n "$5" ] && [ -z "$(_where copilot "$4" "$5" | sed -n 3p | grep brought)" ] && copilot plugin marketplace remove "$4" --force
+      } ;;
 
     # Antigravity takes the folder of one plugin, not a marketplace. Nobody has seen yet how it writes down its plugins,
     # but without its folder it has none.
@@ -79,7 +88,8 @@ _one_version() {
   if [ -z "$_cached" ]; then printf '%s\n' "$1"; return 0; fi
   _versions=0
   for _one in "$_cached"/*/; do
-    [ ! -d "$_one" ] || { _versions=$((_versions + 1)); _version=${_one%/}; }
+    # A link is an old version that is kept for the conversations that run.
+    [ -L "${_one%/}" ] || [ ! -d "$_one" ] || { _versions=$((_versions + 1)); _version=${_one%/}; }
   done
   [ $_versions = 1 ] || return 1
   printf '%s\n' "$_version"

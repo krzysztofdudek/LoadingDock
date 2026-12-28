@@ -110,7 +110,7 @@ off_leaves_only_data() { # case
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   has "lamp: gone. Its data stays"
-  left=$(cd "$BED/desk" && find . -name fleet -prune -o -name .tools -prune -o -path ./.oma/loading-dock -prune -o -path ./.oma/areas -prune -o -type f -print)
+  left=$(cd "$BED/desk" && find . -name fleet -prune -o -name .tools -prune -o -path ./.oma/loading-dock -prune -o -path ./.oma/areas -prune -o -path ./.copilot/settings.json -o -type f -print)
   is "$left" "./.oma/lamp/data/evenings" "what is left"
   is "$(cat "$BED/desk/.tools/claude" "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot")" "" "the agent plugins"
   gone "$BED/desk/.tools/running/lamp"
@@ -1085,7 +1085,8 @@ fields_are_set_beside_those_of_the_person_and_off_puts_back() { # case
   same "$(cat "$BED/before")" "$(cat "$BED/desk/.claude/settings.json")" "the settings of the person are not as before"
   is "$(cat "$BED/desk/.profile")" 'alias ll="ls -l"' ".profile"
   gone "$BED/desk/.codex/config.toml"
-  gone "$BED/desk/.copilot/settings.json"
+  # Copilot has its marketplaces in there, so the file was not made for this, and stays.
+  is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" "{}" "the settings of Copilot"
 }
 
 a_field_of_the_person_waits_and_a_changed_one_is_not_put_back() { # case
@@ -1166,7 +1167,8 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   is "$(cat "$BED/desk/.local/bin/mine")" "echo old" "a command of the person"
   gone "$BED/desk/.oma/loading-dock/env.sh"
   gone "$BED/desk/.profile"
-  gone "$BED/desk/.copilot/settings.json"
+  # Copilot has its marketplaces in there, so the file was not made for this, and stays.
+  is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" "{}" "the settings of Copilot"
   gone "$BED/desk/.codex/config.toml"
   is "$(cd "$BED/desk/.oma" && find . -type d -empty)" "" "empty folders of Loading Dock"
 }
@@ -2700,7 +2702,7 @@ no_difference_shows_a_secret() { # case
   printf -- '-----BEGIN OPENSSH PRIVATE'' KEY-----\ntape4711\n' > "$BED/rules"; hides
   has "what differs is not shown"
   # Nor one that a field holds, or a line for another tool.
-  echo 'up() { fields .config/tape.json env.TAPE 1 upload.token 2 whole 3 name 4; }' > Plugins/tape-desk/linux.sh
+  echo 'up() { fields .config/tape.json env.TAPE 1 upload.word 2 whole 3 name 4; }' > Plugins/tape-desk/linux.sh
   echo '{ "env": { "TAPE": "tape4711" }, "upload": { "token": "tape4711" }, "whole": { "x": "tape4711" }, "name": "reel" }' > "$BED/attic/.config/tape.json"
   dock plan Attic
   hasnt tape4711
@@ -3238,7 +3240,7 @@ cut_yes() {
 
 a_sign_says_nothing_of_a_secret() { # case
   tapes
-  echo 'up() { fields .config/tape.json upload.token "\"new\"" upload.env.A "\"new\""; lay "$PLUGIN/tape.md" .config/tape/rules; }' > Plugins/tape-names/linux.sh
+  echo 'up() { fields .config/tape.json upload.word "\"new\"" upload.env.A "\"new\""; lay "$PLUGIN/tape.md" .config/tape/rules; }' > Plugins/tape-names/linux.sh
   printf 'pass=12\nSay the year.\n' > Plugins/tape-names/tape.md
   echo '{ "upload": { "token": "velvet-1", "env": { "A": "velvet-1" } } }' | put "$BED/attic/.config/tape.json"
   printf 'pass=velvet-1\nSay the month.\n' | put "$BED/attic/.config/tape/rules"
@@ -3507,6 +3509,205 @@ a_service_of_a_mac_makes_way_and_comes_back() { # case
   dock plan Attic
   has "it is a service of another name"
   is "$(signs)" "" "the signs"
+}
+
+# --- the way back when something goes wrong ---------------------------------------------------------------------------
+
+everything_goes() { swap Computers/Attic.json '"plugins": {.*}' '"plugins": {} }'; }
+scripts_make_nothing() { for one in Plugins/tape-*/linux.sh; do echo 'up() { :; }' > "$one"; done; }
+
+# Lets the power go at each moment of the "up" that puts things back. $1 sets attic up, $2 is the change behind the yes.
+cuts_back() {
+  last=0
+  until ls "$BED"/cut-*/whole >/dev/null 2>&1 || [ -f "$BED/wrong" ]; do
+    for more in 1 2 3 4 5 6 7 8; do (one_cut_back $((last + more)) "$1" "$2") & done
+    wait
+    last=$((last + 8))
+  done
+  [ $last -gt 16 ] || [ -f "$BED/wrong" ] || wrong "only $last moments were tried"
+}
+
+runs_and_opens() { (cd "$BED/attic/.tools" && ls running 2>/dev/null; cat doors claude claude.markets 2>/dev/null); stands | grep -v '^-\| \./\.oma/'; }
+
+one_cut_back() {
+  all=$BED
+  BED=$all/cut-$1
+  one_agent
+  $2
+  before=$(runs_and_opens)
+  typed plan Attic
+  typed up Attic $(signs)
+  hasnt "waits "
+  $3
+  typed plan Attic
+  export CUT=$1
+  typed up Attic
+  unset CUT
+  [ $ended != 0 ] || : > "$BED/whole"
+  dock up Attic
+  is "$ended" 0 "the end of up after a cut at $1"
+  same "$before" "$(runs_and_opens)" "after a cut at $1 not all is back"
+  gone "$BED/attic/.oma/tape-names/data"
+  gone "$BED/attic/.oma/tape-desk/data"
+  [ ! -f "$BED/wrong" ] || : > "$all/wrong"
+}
+
+a_cut_while_a_service_a_port_and_an_agent_plugin_come_back_is_mended() { # case
+  cuts_back other_press_all everything_goes
+}
+
+a_cut_while_files_come_back_is_mended() { # case
+  cuts_back other_tapes everything_goes
+}
+
+a_cut_while_a_newer_script_gives_back_is_mended() { # case
+  cuts_back other_press_all scripts_make_nothing
+}
+
+a_plugin_that_was_cut_while_it_went_can_come_again() { # case
+  other_press_all
+  dock plan Attic
+  typed up Attic $(signs)
+  cp Computers/Attic.json "$BED/card"
+  everything_goes
+  # As far as a cut behind "off" leaves it.
+  : > "$BED/attic/.oma/loading-dock/data/tape-press/gone"
+  cp "$BED/card" Computers/Attic.json
+  dock plan Attic
+  hasnt "stays    tape-press"
+  dock up Attic
+  has "works    tape-press"
+}
+
+# There is room on attic for all that Loading Dock brings, and none for the long files of the person.
+limited() {
+  export ROOM=200
+  typed "$@"
+  unset ROOM
+}
+
+long_text() { awk 'BEGIN { for (i = 0; i < 9000; i++) print "Say the month, and then number " i "." }'; }
+
+what_cannot_be_kept_whole_is_not_replaced() { # case
+  tapes
+  long_text | put "$BED/attic/.claude/rules/tape.md"
+  before=$(cksum < "$BED/attic/.claude/rules/tape.md")
+  dock plan Attic
+  given=$(signs)
+  limited up Attic $given
+  has "~/.claude/rules/tape.md could not be kept, so nothing was put in its place"
+  is "$(cksum < "$BED/attic/.claude/rules/tape.md")" "$before" "the file of the person"
+  dock plan Attic
+  typed up Attic $(signs)
+  has "works    tape-names"
+  # Nor does the only copy go when it cannot be put back.
+  everything_goes
+  dock plan Attic
+  limited up Attic
+  has "could not put ~/.claude/rules/tape.md back"
+  has "broken   tape-names: it had to go, and is not taken off whole"
+  dock up Attic
+  has "tape-names: gone"
+  is "$(cksum < "$BED/attic/.claude/rules/tape.md")" "$before" "the file that came back"
+}
+
+a_settings_file_that_cannot_be_written_whole_stays_as_it_is() { # case
+  tapes
+  echo 'up() { fields .config/tape.json sound.level 4; block .profile "export TAPE=1"; }' > Plugins/tape-names/linux.sh
+  { echo '{ "sound": {'; long_text | sed 's/\.$//; s/.*number \(.*\)/  "some long name \1": \1,/'; echo '  "last": 1 } }'; } | put "$BED/attic/.config/tape.json"
+  long_text | sed 's/^/# /' > "$BED/attic/.profile"
+  before=$(cat "$BED/attic/.config/tape.json" "$BED/attic/.profile" | cksum)
+  dock plan Attic
+  limited up Attic
+  hasnt "works    tape-names"
+  has "could not be written, and stays as it was"
+  is "$(cat "$BED/attic/.config/tape.json" "$BED/attic/.profile" | cksum)" "$before" "the files of the person"
+  is "$(find "$BED/attic" -name '*.new' -size +1)" "" "half a file"
+}
+
+a_skill_comes_back_after_one_of_ours_with_folders_in_it() { # case
+  tapes
+  echo 'Deep.' | put Plugins/tape-names/tape-names/more/deep/one.md
+  echo 'Other.' | put "$BED/attic/.claude/skills/tape-names/SKILL.md"
+  dock plan Attic
+  typed up Attic $(signs)
+  there "$BED/attic/.claude/skills/tape-names/more/deep/one.md"
+  everything_goes
+  dock up Attic
+  has "put ~/.claude/skills/tape-names back as it was before"
+  is "$(cd "$BED/attic" && find .claude/skills/tape-names | sort | paste -s -d ' ' -)" ".claude/skills/tape-names .claude/skills/tape-names/SKILL.md" "the skill"
+  is "$(cat "$BED/attic/.claude/skills/tape-names/SKILL.md")" "Other." "what the skill says"
+}
+
+the_old_value_of_what_somebody_changed_later_lies_with_the_data() { # case
+  other_tapes
+  swap Plugins/tape-desk/linux.sh 'sound.level "$level"' 'sound.level "$level" upload.word 5'
+  echo '{ "sound": { "level": 7 }, "upload": { "word": "velvet" } }' > "$BED/attic/.config/tape.json"
+  dock plan Attic
+  typed up Attic $(signs)
+  has "works    tape-names, tape-desk"
+  swap "$BED/attic/.config/tape.json" '"word": 5' '"word": 6'
+  swap "$BED/attic/.profile" TAPE=1 TAPE=3
+  everything_goes
+  dock up Attic
+  has "What it was before lies in ~/.oma/tape-desk/data/before/fields"
+  has "What the block was before lies in ~/.oma/tape-desk/data/before/blocks"
+  hasnt velvet
+  is "$(cat "$BED/attic/.oma/tape-desk/data/before/fields$BED/attic/.config/tape.json/upload.word")" '"velvet"' "the old value"
+  is "$(grep -c TAPE=0 "$BED/attic/.oma/tape-desk/data/before/blocks$BED/attic/.profile")" 1 "the old block"
+  is "$(find "$BED/attic/.oma/tape-desk/data/before" -type f -perm -040)" "" "what others may read"
+  is "$(grep -c TAPE=3 "$BED/attic/.profile")" 1 "the block of somebody"
+}
+
+an_agent_plugin_that_somebody_chose_later_stays() { # case
+  other_press_all
+  dock plan Attic
+  typed up Attic $(signs)
+  cp -R "$BED/lamp" "$BED/third-lamp"
+  HOME=$BED/attic claude plugin marketplace add "$BED/third-lamp"
+  everything_goes
+  dock up Attic
+  has "left lamp in claude, because its marketplace leads to $BED/third-lamp now"
+  has "The one before came from the marketplace lamp-market in $BED/old-lamp"
+  has "tape-press: gone"
+  is "$(cat "$BED/attic/.tools/claude")" "lamp@lamp-market" "the plugin"
+  is "$(cat "$BED/attic/.tools/claude.markets")" "lamp-market	$BED/third-lamp" "the marketplace"
+}
+
+a_running_conversation_finds_the_folder_that_it_was_told_of() { # case
+  old_press
+  echo old > "$BED/attic/note"
+  told=$BED/attic/.codex/plugins/cache/lamp-market/lamp
+  copilot=$BED/attic/.copilot/installed-plugins/lamp-market/lamp
+  echo 2.0 > "$BED/version"
+  dock up Attic
+  has "works    tape-press"
+  is "$(cat "$told/1.0/lamp.sh" "$copilot/lamp.sh")" "first
+first" "the folders after the taking over"
+  is "$(cat "$BED/attic/.tools/copilot.markets")" "lamp-market	$BED/attic/.oma/tape-press/program" "the marketplace of Copilot"
+  # A newer version of ours.
+  echo second > "$BED/lamp/lamp.sh"
+  newer=$(commit_lamp)
+  swap Plugins/tape-press/linux.sh "$first" "$newer"
+  echo 3.0 > "$BED/version"
+  dock up Attic
+  has "works    tape-press"
+  is "$(cat "$told/1.0/lamp.sh" "$told/2.0/lamp.sh" "$told/3.0/lamp.sh")" "first
+first
+second" "the folders after a newer version"
+  # They go after 7 days, unless a conversation is older than that.
+  list=$BED/attic/.oma/loading-dock/told/list
+  awk -F '\t' -v OFS='\t' '{ $1 -= 8 * 86400; print }' "$list" > "$BED/list" && cp "$BED/list" "$list"
+  echo '9-01:02:03 node /opt/bin/codex app-server' > "$BED/processes"
+  dock up Attic
+  there "$told/1.0/lamp.sh"
+  echo '7-01:02:03 node /opt/bin/codex app-server' > "$BED/processes"
+  dock up Attic
+  has "works    tape-press"
+  gone "$told/1.0"
+  gone "$told/2.0"
+  there "$told/3.0/lamp.sh"
+  gone "$BED/attic/.oma/loading-dock/told"
 }
 
 # An invented Concierge, with an invented node and npm that bring what the real ones bring, in small.

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Invented: the processes of this computer are nobody's business in a test, so there are those of the bed alone.
+cat "$BED/processes" 2>/dev/null || :

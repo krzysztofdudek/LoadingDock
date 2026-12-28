@@ -152,7 +152,7 @@ forget_codex() (
     [ -f "$_list" ] || continue
     grep "^codex$_tab" "$_list" > "$WORK/forget"
     while IFS= read -r _line; do _take "$_line"; done < "$WORK/forget"
-    grep -v "^codex$_tab" "$_list" > "$_list.new"
+    awk '!/^codex\t/' "$_list" > "$_list.new" || return 1
     mv -f "$_list.new" "$_list"
   done
 )
@@ -167,7 +167,7 @@ shell_path() (
   if [ "$verb" = up ]; then
     [ -d "$ON" ] || _has_commands || exit 0
     mkdir -p "$CACHE"
-    [ ! -f "$ON/now" ] || cat "$ON/now" >> "$ON/made"
+    [ ! -f "$ON/now" ] || cat "$ON/now" >> "$ON/made" || exit 1
     : > "$ON/now"
     if _has_commands; then
       _lay_ways

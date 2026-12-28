@@ -3,4 +3,6 @@
 while [ $# -gt 2 ]; do shift; done
 [ -d "$BED/$1" ] || { echo "ssh: connect to host $1 port 22: Connection refused" >&2; exit 255; }
 cat > "$BED/sent-$1.tar"
+# No file there grows longer than that, as on a disk that is full. What writes gets an error, and is not ended.
+[ -z "$ROOM" ] || { trap '' XFSZ; ulimit -f "$ROOM"; }
 HOME=$BED/$1 sh -c "$2" < "$BED/sent-$1.tar"

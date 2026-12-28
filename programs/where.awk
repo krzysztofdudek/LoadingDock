@@ -1,6 +1,6 @@
 # Prints where an agent program has an agent plugin: the folder that it reads, the marketplace, and why it cannot be taken
-# over as it is, or nothing, and the folder that the marketplace leads to, or nothing, a line each. Prints nothing when it has
-# none, and ends with 1 when its files do not tell.
+# over as it is, or nothing, the folder that the marketplace leads to, or nothing, and "known" when its files name that
+# marketplace, a line each. Prints nothing when it has none, and ends with 1 when its files do not tell.
 # When it has none, but something else of the same marketplace, or knows the marketplace from elsewhere, the first line is empty.
 # Runs behind json.awk. In the environment: _PROGRAM, _HOME, _NAME, _MARKET, the marketplace that would bring it, _LEADS, its
 # folder, and _OURS, what Loading Dock itself gave the program out of that marketplace, a name a line.
@@ -18,11 +18,11 @@ BEGIN {
   if (Best != "" && Folder[Best] != "") {
     if (!On[Best]) why = "it is switched off"
     else if (why == "" && From != ENVIRON["_MARKET"] && elsewhere(ENVIRON["_MARKET"])) why = "it has the marketplace " ENVIRON["_MARKET"] " from elsewhere too"
-    print Folder[Best] "\n" From "\n" why "\n" Leads[From]
+    print Folder[Best] "\n" From "\n" why "\n" Leads[From] "\n" ((From in Known) ? "known" : "")
     exit 0
   }
   if (why != "" || (Best == "" && elsewhere(ENVIRON["_MARKET"]))) {
-    print "\n" ENVIRON["_MARKET"] "\n" why "\n" Leads[ENVIRON["_MARKET"]]
+    print "\n" ENVIRON["_MARKET"] "\n" why "\n" Leads[ENVIRON["_MARKET"]] "\n" ((ENVIRON["_MARKET"] in Known) ? "known" : "")
     exit 0
   }
   exit (Best != "" || Untold)
@@ -81,6 +81,7 @@ function markets(n, path,   i, part, deep) {
   for (i = 1; i <= PATHS[n]; i++) {
     if (split(PATH_AT[n, i], part, SEP) != deep || KIND[n, PATH_AT[n, i]] != "object") continue
     if (path != "" && index(PATH_AT[n, i], path SEP) != 1) continue
+    Known[part[deep]]
     Leads[part[deep]] = VALUE[n, PATH_AT[n, i] SEP "source" SEP "source"] == "directory" ? VALUE[n, PATH_AT[n, i] SEP "source" SEP "path"] : ""
   }
 }
@@ -148,6 +149,7 @@ function codex(   line, key, market) {
       if (line ~ /^[ \t]*\[marketplaces\./) {
         market = line
         gsub(/^[ \t]*\[marketplaces\.["']?|["']?\].*$/, "", market)
+        Known[market]
         Leads[market] = ""
       }
       if (line !~ /^[ \t]*\[plugins\.["'][^"']+["']\]/) continue
