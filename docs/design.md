@@ -84,6 +84,7 @@ programs/loading-dock
 |---|---|
 | **For real, on Linux** | `test/real`: ssh between three users of one container, systemd, the makers' installers, Claude Code, Codex, Copilot, T3, House Rules, Front Desk with a page on its own computer, a cut, another version and back, a restart |
 | **With invented tools** | `test/run`: everything else, on dash, bash, and the awk of BSD and of busybox |
-| **Never** | A Mac. `helpers/mac.sh` was written from the documentation, and ran only against an invented `launchctl` |
+| **For real, on GitHub's Macs** | `test/mac`: the same between two users of one Mac, with launchd in place of systemd, and without T3, a client's computer, a cut and a restart |
+| **Never** | A Mac that somebody uses, and the windows that macOS opens for a person |
 | | A real private network, and so a second computer that asks on Front Desk |
-| | A conversation: no agent program was signed in, so nobody saw one start with what the daily look found |
+| | A conversation that starts with what the daily look found |

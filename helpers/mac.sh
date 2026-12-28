@@ -1,5 +1,4 @@
 # The helpers that are different on a Mac: services are agents of the person's own launchd.
-# Nothing in this file has ever run on a Mac.
 
 # A session over ssh lacks the folders of Homebrew.
 PATH=$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH
