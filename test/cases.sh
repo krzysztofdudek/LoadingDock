@@ -1677,6 +1677,7 @@ END
 
 a_field_in_a_file_that_cannot_be_read_is_not_gone() { # case
   fleet
+  export SHELL=/bin/bash
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "claude-code": { "ask": false } }'
   dock up Desk
   echo '// mine' >> "$BED/desk/.claude/settings.json"
@@ -1684,6 +1685,15 @@ a_field_in_a_file_that_cannot_be_read_is_not_gone() { # case
   dock up Desk
   has "claude-code: still there: field"
   hasnt "claude-code: gone"
+  # The same when it is Codex that does not answer while "up" goes over its field: it stays on the list.
+  cp "$BED/tools/codex" "$BED/codex.real"
+  swap "$BED/tools/codex" '= app-server \]; then' '= app-server ]; then exit 1;'
+  swap Sets/Everyday.json 'warm' 'cold'
+  dock up Desk
+  has "config.toml cannot be read"
+  cp "$BED/codex.real" "$BED/tools/codex"
+  dock up Desk
+  is "$(grep -c BASH_ENV "$BED/desk/.oma/loading-dock/shell/made")" 1 "BASH_ENV on the list once Codex answers again"
 }
 
 the_folder_comes_first_once_and_a_venv_stays_before_it() { # case
@@ -2070,6 +2080,27 @@ the_desktops_open_only_to_the_devices_that_are_named() { # case
   has "opened port 6080"
   same "$(printf '192.0.2.1\n2001:db8::1\n192.0.2.7\n2001:db8::7')" "$(cat "$list")" "the addresses that may ask"
   is "$(grep -c 'door_for.DoorFor' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page asks who it is"
+  # Out of the private network the addresses from before stay, for the same names.
+  before=$(cat "$list")
+  : > "$BED/desk/.tools/away"
+  dock up
+  has "works    basics, agent-desktops"
+  same "$before" "$(cat "$list")" "the addresses from before"
+  # For other names the page closes, and so it stays for the first ones again.
+  devices_of '"Desk"'
+  dock up
+  has "waits    agent-desktops: The page of the desktops on Desk is closed for now"
+  has "closed port 6080"
+  same "" "$(cat "$list")" "somebody may still ask out of the network"
+  devices_of '"Desk", "Phone"'
+  dock up
+  has "is closed for now"
+  hasnt "opened port"
+  same "" "$(cat "$list")" "somebody may ask by names that nobody looked up"
+  rm "$BED/desk/.tools/away"
+  dock up
+  has "opened port 6080"
+  same "$before" "$(cat "$list")" "the addresses, back in the network"
   network_of 192.0.2.8
   dock check
   has "has another address in the private network now"
@@ -4816,6 +4847,15 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   dock up Desk
   has "works"
   cp "$config" "$BED/whole.json"
+  # "plan" looks twice at what somebody changed, to take access and to set up, and says it once.
+  swap "$config" '"ssh": "attic"' '"ssh": "other"'
+  cp Sets/Everyday.json "$BED/whole.card"
+  swap Sets/Everyday.json 'attic: garden"' 'attic: garden, studio"'
+  typed plan Desk
+  is "$(printf '%s\n' "$said" | grep -c 'other  *field computers')" 1 "how often the changed field is named"
+  is "$(printf '%s\n' "$said" | grep -c 'its value is not shown')" 1 "how often its difference is told"
+  cp "$BED/whole.json" "$config"
+  cp "$BED/whole.card" Sets/Everyday.json
   swap "$config" '"pl",' '"pl",,'
   # With the same card nobody has to go, so it runs on.
   dock up Desk

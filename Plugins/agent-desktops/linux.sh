@@ -75,7 +75,14 @@ check() {
 let_in() {
   shut_out=
   : > "$CACHE/for"
-  if [ -n "$port" ] && { [ -z "$for" ] || in_network; }; then
+  if [ -n "$port" ] && [ -n "$for" ] && ! in_network; then
+    # Nobody can look the names up, so the addresses from before hold, but only for the same names.
+    if [ -s "$CONFIG/for" ] && [ "$(was for)" = "$for" ]; then cat "$CONFIG/for" > "$CACHE/for"
+    else
+      waits "The page of the desktops on $COMPUTER is closed for now: $COMPUTER is not in the private network, so nobody can look up who the devices in the setting for are. Once it is, loading-dock up $COMPUTER"
+      shut_out=yes
+    fi
+  elif [ -n "$port" ]; then
     if said=$(addresses); then printf '%s\n' "$said" > "$CACHE/for"
     else waits "$said"; shut_out=yes
     fi

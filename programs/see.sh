@@ -274,6 +274,17 @@ _throwaway() {
 
 # --- one look ---------------------------------------------------------------------------------------------------------
 
+# "withdraw" and "up" go through much of the same, so a look may meet one thing twice. The one that "up" met stays, with
+# what belongs to it.
+said_once() {
+  awk -F "$_tab" '
+    $1 != "differs" && $1 != "sign" { head[++n] = $0; last[$0] = n; next }
+    { body[n] = body[n] $0 "\n" }
+    END { for (i = 1; i <= n; i++) if (last[head[i]] == i) printf "%s\n%s", head[i], body[i] }
+  ' "$WORK/seen" > "$WORK/once" && cat "$WORK/once" > "$WORK/seen"
+  [ ! -f "$WORK/look.waits" ] || { awk '!said[$0]++' "$WORK/look.waits" > "$WORK/once" && cat "$WORK/once" > "$WORK/look.waits"; }
+}
+
 looks() { [ "$(about "$part/plugins/$1" looks)" = true ]; }
 
 # The values of the secret settings, the old ones too, one a line. No line that holds one is ever shown.
@@ -300,6 +311,7 @@ look_through() {
   look_alone "$1" > "$WORK/look/said" 2>&1
   [ ! -f "$WORK/whole" ] || : > "$WORK/seen.whole"
   look_at_place "$1"
+  said_once
   if [ ! -f "$WORK/seen.whole" ] && [ ! -s "$WORK/look.answer" ]; then
     printf 'unknown\t\t\tits script did not come to its end while it only looked, so more may stand here\n' >> "$WORK/seen"
   fi
