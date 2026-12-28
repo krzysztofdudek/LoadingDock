@@ -2702,7 +2702,7 @@ no_difference_shows_a_secret() { # case
   printf -- '-----BEGIN OPENSSH PRIVATE'' KEY-----\ntape4711\n' > "$BED/rules"; hides
   has "what differs is not shown"
   # Nor one that a field holds, or a line for another tool.
-  echo 'up() { fields .config/tape.json env.TAPE 1 upload.word 2 whole 3 name 4; }' > Plugins/tape-desk/linux.sh
+  echo 'up() { fields .config/tape.json env.TAPE 1 upload.token 2 whole 3 name 4; }' > Plugins/tape-desk/linux.sh
   echo '{ "env": { "TAPE": "tape4711" }, "upload": { "token": "tape4711" }, "whole": { "x": "tape4711" }, "name": "reel" }' > "$BED/attic/.config/tape.json"
   dock plan Attic
   hasnt tape4711
@@ -3240,7 +3240,7 @@ cut_yes() {
 
 a_sign_says_nothing_of_a_secret() { # case
   tapes
-  echo 'up() { fields .config/tape.json upload.word "\"new\"" upload.env.A "\"new\""; lay "$PLUGIN/tape.md" .config/tape/rules; }' > Plugins/tape-names/linux.sh
+  echo 'up() { fields .config/tape.json upload.token "\"new\"" upload.env.A "\"new\""; lay "$PLUGIN/tape.md" .config/tape/rules; }' > Plugins/tape-names/linux.sh
   printf 'pass=12\nSay the year.\n' > Plugins/tape-names/tape.md
   echo '{ "upload": { "token": "velvet-1", "env": { "A": "velvet-1" } } }' | put "$BED/attic/.config/tape.json"
   printf 'pass=velvet-1\nSay the month.\n' | put "$BED/attic/.config/tape/rules"
