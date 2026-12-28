@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.0.15 (2026-12-29)
 
 ### Before you upgrade
 
@@ -20,6 +20,12 @@
 
 - `caretaker` sets up Caretaker 0.4.0. You, or the conversation that you named for it, also hear when an agent stands still, such as at a limit that is used up. `"more": ["tell.agents=false"]` turns this off.
 - `front-desk` sets up Front Desk 0.1.17.
+
+### Fixed
+
+- Out of the private network, the page of the desktops stays open to the devices named before, and closes when other names are on the card.
+- `plan` names something that you changed by hand once, not twice.
+- A setting whose file cannot be read during `up`, such as one of Codex, stays on Loading Dock's list.
 
 ## 0.0.14 (2026-12-29)
 
