@@ -1,25 +1,47 @@
 up() {
-  here || return 1
   # One that the person installed themselves stays theirs.
   if taken concierge; then theirs; return 0; fi
   # What "off" put aside, since the config folder goes with the plugin.
   if [ -f "$DATA/config.json" ] && [ ! -f "$CONFIG/config.json" ]; then act "" config_back; fi
   fetch https://github.com/krzysztofdudek/Concierge "$version"
   act "" dependencies || return 1
-  act "" chromium || return 1
+  [ "$COMPUTER" != "$laptop" ] || act "" chromium || return 1
   launcher concierge node "$PROGRAM/bin/concierge.mjs"
+  if [ "$COMPUTER" = "$laptop" ]; then on_laptop || return 1; else fields "$CONFIG/config.json" browser '"elsewhere"' || return 1; fi
+  # Last: on a computer with no agent program yet it fails, and the rest has to stand all the same.
   plugin_for_agents
+}
+
+# "serve" connects out to the others, and reads from config.json who may ask. Nobody is in it who is not in "hosts".
+on_laptop() {
+  [ -n "$hosts" ] || return 0
+  allowed=
+  names='|'
+  while IFS= read -r one; do
+    [ -n "$one" ] || continue
+    if ! printf '%s\n' "$one" | grep -qE '^[^=]+=[^-: ][^: ]*: *[^-, ][^, ]*( *, *[^-, ][^, ]*)* *$'; then
+      broken "the setting hosts cannot be \"$one\"" "write each as name=the word after ssh: profiles, such as Attic=attic: garden, studio"
+      return 1
+    fi
+    name=${one%%=*}
+    rest=${one#*=}
+    case $names in *"|$name|"*) broken "the setting hosts names $name twice" "write all its profiles in one line"; return 1 ;; esac
+    names="$names$name|"
+    profiles=
+    for profile in $(printf '%s\n' "${rest#*:}" | tr ',' ' '); do profiles="$profiles${profiles:+, }$(quoted "$profile")"; done
+    allowed="$allowed${allowed:+, }$(quoted "$name"): {\"ssh\": $(quoted "${rest%%:*}"), \"profiles\": [$profiles]}"
+  done <<HOSTS
+$hosts
+HOSTS
+  fields "$CONFIG/config.json" computers "{$allowed}" || return 1
+  # A window to sign in needs the desktop, and a browser goes on when the service ends.
+  SERVICE_IN_DESKTOP=yes
+  service concierge node "$PROGRAM/bin/concierge.mjs" serve
 }
 
 config_back() {
   mv "$DATA/config.json" "$CONFIG/config.json"
   did "put config.json back"
-}
-
-here() {
-  [ "$COMPUTER" != "$laptop" ] || return 0
-  waits "Concierge stands only on the computer where you sit, for now. Take concierge off the card of $COMPUTER"
-  return 1
 }
 
 dependencies() {
@@ -70,9 +92,9 @@ system_has_it() {
   return 1
 }
 
+# On another computer "status" says whether the one with the browser answers. One that sleeps only waits.
 check() {
-  here || return 0
-  system_has_it || return 0
+  [ "$COMPUTER" != "$laptop" ] || system_has_it || return 0
   ended=0
   said=$(concierge status 2>&1) || ended=$?
   case $ended in
@@ -92,12 +114,13 @@ off() {
     undo
     return 0
   fi
+  # First: the service stops, and config.json is as before, so that "close" works here on any computer.
+  undo
   close_browsers || return 1
   if [ -f "$CONFIG/config.json" ]; then
     mv "$CONFIG/config.json" "$DATA/config.json"
     did "kept config.json in $(_short "$DATA")"
   fi
-  undo
   [ ! -d "$DATA/local" ] || did "the profiles with their sign-ins stay in $(_short "$DATA")/local"
 }
 

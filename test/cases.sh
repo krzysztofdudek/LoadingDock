@@ -2797,7 +2797,7 @@ a_look_of_each_public_plugin_changes_nothing() { # case
         agent-desktops) given='"for": ["Phone"]' ;;
         caretaker) given="$(made_at Caretaker), \"door\": \"4747\", \"for\": [\"Phone\"]" ;;
         front-desk) given="$(made_at FrontDesk), \"page\": \"https://desk.example.ts.net:4600\", \"desk_on\": \"Desk\", \"person\": \"Marta Quill\", \"no_page_for\": [\"Phone\"]" ;;
-        concierge) given="$(made_at Concierge), \"laptop\": \"Desk\"" ;;
+        concierge) given="$(made_at Concierge), \"laptop\": \"Desk\", \"hosts\": [\"Attic=attic: garden\"]" ;;
         house-rules) given=$(made_at HouseRules) ;;
         mail-room) given="$(made_at MailRoom), \"laptop\": \"$([ $system = macos ] && echo Desk || echo Attic)\", \"hosts\": [\"Attic=attic\"]" ;;
         t3-code) given='"worker": 200000, "route": "true"' ;;
@@ -3508,7 +3508,9 @@ concierge_maker() {
 data=$HOME/.oma/concierge/data
 case $1 in
   status)
-    if [ -d "$data/local/profiles/garden" ]; then echo "concierge 0.1.0 works: 1 profile, garden"
+    if grep -q elsewhere "$HOME/.oma/concierge/config/config.json" 2>/dev/null; then
+      echo 'concierge 0.1.0 waits for you: the computer with the browser is not connected. Start "concierge serve" there'; exit 3
+    elif [ -d "$data/local/profiles/garden" ]; then echo "concierge 0.1.0 works: 1 profile, garden"
     else echo 'concierge 0.1.0 waits for you: there is no profile yet'; exit 3
     fi ;;
   close) echo "the browser of \"$2\" is closed" ;;
@@ -3591,7 +3593,7 @@ END
   there "$BED/desk/.oma/concierge/config/config.json"
 }
 
-concierge_asks_for_the_libraries_and_stands_only_where_the_person_sits() { # case
+concierge_asks_for_the_libraries_only_where_the_person_sits() { # case
   fleet
   concierge_maker
   : > "$BED/no-libraries"
@@ -3600,6 +3602,35 @@ concierge_asks_for_the_libraries_and_stands_only_where_the_person_sits() { # cas
   has "waits    concierge: Type on Desk: sudo "
   has "install-deps chromium"
   dock up Attic
-  has "stands only on the computer where you sit"
-  gone "$BED/attic/.oma/concierge/program"
+  has "waits    concierge: On Attic Concierge waits for you: the computer with the browser is not connected"
+  gone "$BED/attic/.oma/concierge/program/browsers"
+  is "$(tr -d ' \n' < "$BED/attic/.oma/concierge/config/config.json")" '{"browser":"elsewhere"}' "the config of the other computer"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Attic
+  gone "$BED/attic/.oma/concierge/config"
+}
+
+concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # case
+  fleet
+  concierge_maker
+  swap Sets/Everyday.json '"laptop": "Desk"' '"laptop": "Desk", "hosts": ["Attic=attic: garden, studio"]'
+  config=$BED/desk/.oma/concierge/config/config.json
+  dock up Desk
+  has "started concierge"
+  is "$(tr -d '\n' < "$config")" '{  "computers": {"Attic": {"ssh": "attic", "profiles": ["garden", "studio"]}}}' "the config that was made"
+  echo '{ "language": "pl" }' > "$config"
+  dock up Desk
+  is "$(cat "$config")" '{ "language": "pl", "computers": {"Attic": {"ssh": "attic", "profiles": ["garden", "studio"]}} }' "the config"
+  unit=$(cat "$BED/desk/.config/systemd/user/concierge.service")
+  said=$unit
+  has 'bin/concierge.mjs" "serve"'
+  has "KillMode=process"
+  swap Sets/Everyday.json ', "hosts": \[[^]]*\]' ''
+  dock up Desk
+  gone "$BED/desk/.config/systemd/user/concierge.service"
+  is "$(cat "$config")" '{ "language": "pl" }' "the config without hosts"
+  swap Sets/Everyday.json '"laptop": "Desk"' '"laptop": "Desk", "hosts": ["Attic=attic"]'
+  dock up Desk
+  has 'the setting hosts cannot be "Attic=attic"'
+  is "$(cat "$config")" '{ "language": "pl" }' "the config after a line without profiles"
 }

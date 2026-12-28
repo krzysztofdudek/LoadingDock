@@ -1,5 +1,8 @@
-Only on the computer where the person sits; `laptop` names it, as for `mail-room`.
-Only the person signs in. `concierge sign-in <profile> <address>` opens a window on their screen, so ask them before.
+Put it on the computer where the person sits, which `laptop` names, and on each computer whose agents should use its browser, with the same `laptop`.
+`hosts`, for the first one, says who may ask and for which profiles, as `Attic=attic: garden`. Without a line there nobody may. Ask the person for each profile: that computer reads whatever its pages show.
+`ssh` from there to each has to work with a key, without a password, also as a service starts it. Both sides need Concierge 0.2.0 or newer.
+While the computer with the browser sleeps, the others wait for it.
+Only the person signs in, on the computer where they sit. `concierge sign-in <profile> <address>` opens a window on their screen, so ask them before.
 One profile for each area of work, named like the area, in small letters with dashes for spaces.
 Learned scripts go into the folder that `scripts` in `~/.oma/concierge/config/config.json` names, or `profiles.<name>.scripts` for one profile; best a private repository of the person.
 `~/.oma/concierge/data/local` holds the sign-ins: keep it out of every backup, sync and tidying.

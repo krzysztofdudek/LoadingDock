@@ -63,6 +63,8 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **Caretaker answers only the computers that are named.** `for` names them as in `agent-desktops`, and becomes `door.for` of Caretaker. With a `door` and nobody in `for`, Caretaker is set up without its door, no port is opened, and the plugin waits with what to write.
 
+**Concierge is one plugin with two sides too.** The setting `laptop` names the computer where the person signs in. It gets Chromium and, when `hosts` names others, `concierge serve` as a service of the desktop. Every other computer gets the command, the agent plugin and `"browser": "elsewhere"`. `hosts` is the whole list of who may use which profiles: `up` writes it into the field `computers` of Concierge's `config.json` and touches no other. A computer with the browser that sleeps makes the others wait, and is not broken.
+
 ## How it runs
 
 ```

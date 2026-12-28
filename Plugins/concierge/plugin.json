@@ -1,10 +1,12 @@
 {
   "plugin": 1,
   "looks": true,
-  "what": "Concierge: a signed-in browser for agents, for pages without an API, on the computer where you sit",
+  "what": "Concierge: a signed-in browser for agents, for pages without an API, on the computer where you sit, and for your other computers",
+  "opens": "The pages that your signed-in browser shows, to read, to the computers that hosts names, in the profiles written there",
   "needs": ["basics", "node"],
   "settings": {
-    "version": { "say": "a commit of Concierge", "is": "30018efc7a59cf20ce2069007eb5d7eaba5c5030" },
-    "laptop":  { "say": "the computer where you sit and sign in; Concierge stands on no other yet" }
+    "version": { "say": "a commit of Concierge", "is": "5e73454d5ac9f6244402e34bb5f056fa95933078" },
+    "laptop":  { "say": "the computer where you sit and sign in" },
+    "hosts":   { "say": "for that computer: the others that may use its browser, each as name=the word you type after ssh: profiles, such as Attic=attic: garden, studio", "is": [] }
   }
 }

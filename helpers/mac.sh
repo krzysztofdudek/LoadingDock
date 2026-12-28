@@ -24,6 +24,8 @@ service() {
     printf '<key>ProgramArguments</key><array><string>/usr/bin/env</string>'
     for _word; do printf '<string>%s</string>' "$(printf '%s' "$_word" | sed 's/&/\&amp;/g; s/</\&lt;/g')"; done
     printf '</array>\n<key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ThrottleInterval</key><integer>10</integer>\n'
+    # What it opened on the desktop goes on when the service ends.
+    [ -z "${SERVICE_IN_DESKTOP:-}" ] || printf '<key>AbandonProcessGroup</key><true/>\n'
     printf '</dict></plist>\n'
   } > "$CACHE/$_unit.plist"
   _lay_unit "$CACHE/$_unit.plist" "Library/LaunchAgents/$_unit.plist" || return 1
