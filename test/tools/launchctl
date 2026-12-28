@@ -6,7 +6,7 @@ running=$HOME/.tools/running
 mkdir -p "$running"
 name=$(basename "${3:-$2}" .plist)
 case $1.$2 in
-  print.gui/*/*)
+  print.gui/*/* | print.system/*)
     if [ -f "$running/$name.ending" ] || [ -f "$running/$name" ]; then echo "	state = running"; else exit 113; fi ;;
   print.gui/*) [ ! -f "$HOME/.tools/no-screen" ] ;;
   bootstrap.*) [ -f "$3" ] && [ ! -f "$running/$name.ending" ] && : > "$running/$name" ;;

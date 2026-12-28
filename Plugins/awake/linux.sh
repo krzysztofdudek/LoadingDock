@@ -1,5 +1,6 @@
 _power=org.gnome.settings-daemon.plugins.power
 _idle=sleep-inactive-ac-type
+_lid=${AWAKE_ROOT:-}/etc/systemd/logind.conf.d/zz-awake.conf
 
 # GNOME suspends an idle computer by itself. This setting is the person's own, so no administrator is needed.
 up() {
@@ -33,5 +34,7 @@ off() {
     gsettings set $_power $_idle "$(cat "$CONFIG/idle")"
     did "gave GNOME its suspend on the charger back"
   fi
+  [ ! -f "$_lid" ] ||
+    did "a closed laptop still stays awake on its charger. To undo that, type on $COMPUTER: sudo sh -c 'rm /etc/systemd/logind.conf.d/zz-awake.conf && systemctl kill -s HUP systemd-logind'"
   undo
 }
