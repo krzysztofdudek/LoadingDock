@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+### Before you upgrade
+
+- Codex and Copilot get the desktop tools at the next `up`. If you do not want that, set `"agents": ["claude-code"]` under `agent-desktops`.
+
 ### Added
 
+- **`agent-desktops`** gives Codex and Copilot a desktop too, as far as `agents` lets them. In Codex each helper gets one of its own. Nobody has tried it with a real Copilot yet.
 - A Stenographer that you installed by hand in its usual folder is taken over where it stands. Your meetings, voices and settings stay, and it records calls by itself only if it did before. An older release is renewed, but not while a meeting is being recorded.
 - A Stenographer that was built from a working copy, was changed, or is newer than the card asks for stays as it is. `loading-dock plan` says why.
 

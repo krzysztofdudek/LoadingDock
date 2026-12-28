@@ -34,6 +34,7 @@ the sign-in while the desktop is open.
 **On a phone held upright** the page shows a part of the desktop in full size, and a finger moves it. To type, the
 person opens the bar at the left edge and taps the keyboard there. On its side the phone shows the whole desktop.
 
-**When a desktop goes:** 30 minutes after its conversation ended (in Codex: after it was archived or Codex was closed), or after 2 hours without a desktop tool call, and up to
-2 hours later while the person has it open in a browser. More than three that wait go earlier, the oldest first. With it
+**When a desktop goes:** 30 minutes after its conversation ended (in Codex: after it was archived or Codex was closed),
+or after 2 hours without a desktop tool call, and up to 2 hours later while the person has it open in a browser. More
+than three that wait go earlier, the oldest first. With it
 go its programs, its browser profile and every sign-in made there. Downloads and other files stay.
