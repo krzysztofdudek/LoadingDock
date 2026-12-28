@@ -123,11 +123,7 @@ make_part() {
   sed -n "s/^named$tab//p" "$part/card" > "$part/named"
   sed -n "s/^off$tab//p" "$part/card" > "$part/off"
   # For one that stands on a computer and that no card and no set holds any more.
-  for one in "$here"/Plugins/*/plugin.json; do
-    said=$(sed -n 's/.*"changes_system": *"\([^"]*\)".*/\1/p' "$one")
-    one=${one%/plugin.json}
-    [ -z "$said" ] || printf '%s\t%s\n' "${one##*/}" "$said"
-  done > "$part/systemic"
+  cp "$work/systemic" "$part/systemic"
   rm -r "$part/given" "$part/sources"
 }
 
@@ -176,6 +172,17 @@ reach() {
   esac
   return 1
 }
+
+# The same for every computer, so it is read once, in one go.
+awk 'match($0, /.*"changes_system": *"[^"]*"/) {
+  said = substr($0, 1, RLENGTH - 1)
+  sub(/.*"changes_system": *"/, "", said)
+  if (said == "") next
+  n = split(FILENAME, at, "/")
+  if (FILENAME == last) print said
+  else print at[n - 1] "\t" said
+  last = FILENAME
+}' "$here"/Plugins/*/plugin.json > "$work/systemic"
 
 for card in Computers/*.json Clients/*/Computers/*.json; do
   [ -f "$card" ] || continue
