@@ -4633,6 +4633,15 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   dock up Desk
   has "works"
   cp "$config" "$BED/whole.json"
+  # "plan" looks twice at what somebody changed, to take access and to set up, and says it once.
+  swap "$config" '"ssh": "attic"' '"ssh": "other"'
+  cp Sets/Everyday.json "$BED/whole.card"
+  swap Sets/Everyday.json 'attic: garden"' 'attic: garden, studio"'
+  typed plan Desk
+  is "$(printf '%s\n' "$said" | grep -c 'other  *field computers')" 1 "how often the changed field is named"
+  is "$(printf '%s\n' "$said" | grep -c 'its value is not shown')" 1 "how often its difference is told"
+  cp "$BED/whole.json" "$config"
+  cp "$BED/whole.card" Sets/Everyday.json
   swap "$config" '"pl",' '"pl",,'
   # With the same card nobody has to go, so it runs on.
   dock up Desk
