@@ -5,7 +5,7 @@
 ### Before you upgrade
 
 - **`concierge`** needs Concierge 0.2.1 or newer on every computer that has it. If your set names a `version` of its own, change it.
-- After the update **Caretaker** also tells you about jobs that fail or stop by themselves, also about ones that failed before. `"more": ["tell.jobs=false"]` under `caretaker` turns this off.
+- After the update **Caretaker** also tells you, or the conversation that you named for it, about jobs that fail or stop by themselves, also about ones that failed before. `"more": ["tell.jobs=false"]` under `caretaker` turns this off.
 
 ### Added
 
