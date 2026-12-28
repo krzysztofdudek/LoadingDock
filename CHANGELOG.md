@@ -6,6 +6,13 @@
 
 - `front-desk` brings Front Desk 0.1.10, which has no login. Whoever is in your private network can open its page and answer in your name, but for the devices that you name in the new setting `no_page_for`, such as `["Booth"]`. The page closes until you write them down, or `[]` when every device may see it. Your questions, answers and the keys of your computers stay. Type `loading-dock up` for the other computers first and for the computer of the desk last.
 
+- What stood on a computer before and is the same as what a plugin brings goes with the plugin from now on, when you take the plugin off. `loading-dock plan` names it before, and it goes only after your yes.
+
+### Added
+
+- `loading-dock plan` looks at the computer itself. It says of each file, command, skill and setting whether it is there already and the same, is different, or comes new. A plugin that finds everything the same takes it over and changes nothing. What is different stays, and its plugin waits. For services, ports, agent plugins and programs `plan` says `unknown` so far.
+- `loading-dock takes <computer>` lists what a plugin would take over, for another tool that has laid it until now.
+
 ### Changed
 
 - `agent-desktops` stands before you have typed its password. No desktop opens until then, and afterwards no second `loading-dock up` is needed.
