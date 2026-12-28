@@ -552,12 +552,76 @@ _does_the_same() {
   return 1
 }
 
-# Whether this computer has a command of that name from somebody else.
+# taken <command> [version of ours] [the commands that come with it]
+# Whether this computer has a command of that name from somebody else. With a version, ours could stand in for it: "plan"
+# shows a sign, and after a yes it is not taken any more, so the script goes on and lays ours. Theirs stays where it is.
 taken() {
   _at=$(command -v "$1") || return 1
   ! _listed "file$_tab$_at" || return 1
+  if [ -n "${2:-}" ] && ! _others_renew "$_at"; then
+    _offered "$@"
+    return
+  fi
   [ -z "$LOOK" ] || grep -qsF "used${_tab}command$_tab$1 at " "$WORK/seen" || see used command "$1 at $(_short "$_at")"
 }
+
+# Whether the system's packages or Homebrew brought a command, which renew it. Not what npm put beside theirs, nor what
+# lies in ~/.oma.
+_others_renew() {
+  case $1 in "$OMA"/*) return 0 ;; /*) ;; *) return 0 ;; esac
+  case $(_behind "$1") in
+    */Cellar/* | */Caskroom/* | /nix/*) return 0 ;;
+    */node_modules/* | /usr/local/*) return 1 ;;
+    /usr/* | /bin/* | /sbin/* | /opt/local/* | /snap/*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# The yes is noted with the commands before ours is laid, so it holds after a cut too, and "takes" names them.
+_offered() { # command, version of ours, the commands that come with it
+  _theirs=$(_short "$_at")
+  ! grep -qsF "command$_tab$_theirs$_tab" "$ON/taken" || return 1
+  if [ -z "$LOOK" ]; then
+    # The next "plan" looks here again for the sign, also when nothing else has changed.
+    _agreed command "$_theirs" || { : > "$ON/offers"; return 0; }
+  else
+    ! grep -qsxF "row${_tab}command$_tab$_theirs" "$WORK/seen" || return 1
+    _has=$(_version_of "$1" "$_at")
+    _comes="$2${3:+, with $(printf '%s' "$3" | sed 's/ / and /g')}"
+    printf 'offer\tcommand\t%s\t%s\n' "$_theirs" "$1${_has:+ $_has} at $_theirs (ours would be $_comes)" >> "$WORK/seen"
+    printf '%s\n' "$NAME" "command $_theirs" "$_has" "$_comes" | _signed
+    grep -qsxF "$(sed -n "\$s/^sign$_tab//p" "$WORK/seen")" "$part/signs" || return 0
+  fi
+  for _one in "$1" ${3:-}; do
+    _at=$(command -v "$_one") && ! _listed "file$_tab$_at" && ! _others_renew "$_at" || continue
+    if [ -n "$LOOK" ]; then printf 'row\tcommand\t%s\n' "$(_short "$_at")" >> "$WORK/seen"
+    else _take_row "command$_tab$(_short "$_at")$_tab"
+    fi
+  done
+  return 1
+}
+
+# What a command says of its version, or nothing. It is asked with a home of its own and without what this session knows, so
+# it writes nothing here. One in Python would take seconds, and has it beside itself.
+_version_of() { # command, path
+  _real=$(_behind "$2")
+  for _info in "${_real%/bin/*}"/lib/python*/site-packages/"$1"-[0-9]*.dist-info; do
+    [ -d "$_info" ] || continue
+    _info=${_info##*/"$1"-}
+    printf '%s' "${_info%.dist-info}"
+    return 0
+  done
+  case $(head -c 200 "$_real" 2>/dev/null | LC_ALL=C tr -d '\000' | LC_ALL=C sed -n 1p) in '#!'*python*) return 0 ;; esac
+  (cd "$WORK/look" && exec env -i HOME="$WORK/look" PATH="$PATH" COREPACK_ENABLE_NETWORK=0 "$2" --version) > "$WORK/version" 2>/dev/null </dev/null &
+  _number=$!
+  (sleep 20; kill -9 $_number) >/dev/null 2>&1 &
+  wait $_number 2>/dev/null || :
+  kill $! 2>/dev/null || :
+  _version_in < "$WORK/version"
+}
+
+# The first version in a text.
+_version_in() { LC_ALL=C awk 'match($0, /[0-9]+\.[0-9]+(\.[0-9]+)*/) { print substr($0, RSTART, RLENGTH); exit }'; }
 
 # For a program that the person installed themselves and that keeps its own files in ~/.oma/<plugin>. Then "up" lays nothing,
 # and all of that folder stays when the plugin goes.

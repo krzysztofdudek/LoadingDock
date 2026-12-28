@@ -1,6 +1,6 @@
 up() {
-  # Somebody's own Node stays in front. "check" says whether it is new enough.
-  if taken node; then return 0; fi
+  # Somebody's own Node stays in front without a yes. "check" says whether it is new enough.
+  if taken node "$version" "npm npx"; then return 0; fi
   case $(uname -m) in arm64 | aarch64) kind=arm64 ;; *) kind=x64 ;; esac
   kind=$(uname -s | tr 'A-Z' 'a-z')-$kind
   archive "https://nodejs.org/dist/v$version/node-v$version-$kind.tar.gz" "$(printf '%s\n' "$sums" | sed -n "s/^$kind //p")"

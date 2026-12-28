@@ -884,17 +884,24 @@ a_command_of_somebody_stays_and_off_takes_only_what_it_brought() { # case
   chmod +x "$BED/pack/lathe-1/bin/lathe"
   tar -czf "$BED/web/lathe.tar.gz" -C "$BED/pack" lathe-1
   sum=$(shasum -a 256 "$BED/web/lathe.tar.gz" | cut -d ' ' -f 1)
+  : > "$BED/pack/lathe-1/more"
+  tar -czf "$BED/web/rasp.tar.gz" -C "$BED/pack" lathe-1
+  rasp=$(shasum -a 256 "$BED/web/rasp.tar.gz" | cut -d ' ' -f 1)
   releases=
-  for one in lathe awl; do
+  for one in lathe awl gouge rasp; do
     for system in "$(uname -s | tr 'A-Z' 'a-z')-x64" "$(uname -s | tr 'A-Z' 'a-z')-arm64"; do
-      releases="$releases\"$one $system $sum https://lathe.example/lathe.tar.gz bin/lathe $one\","
+      from="$sum https://lathe.example/v2.4.0/lathe.tar.gz"
+      [ $one != rasp ] || from="$rasp https://lathe.example/v3.1.0/rasp.tar.gz"
+      releases="$releases\"$one $system $from bin/lathe $one\","
     done
   done
   only_tools '"chisel - - - - oldchisel"' "${releases%,}"
-  for one in awl oldchisel; do
-    printf '#!/bin/sh\necho mine\n' | put "$BED/desk/.local/bin/$one"
+  for one in awl gouge oldchisel; do
+    printf '#!/bin/sh\necho mine\n[ "$1" != --version ] || { echo "of 1.2.0 (2020)"; : > "$HOME/asked"; }\n' | put "$BED/desk/.local/bin/$one"
     chmod +x "$BED/desk/.local/bin/$one"
   done
+  # What the packages of the system brought they renew, also behind a link.
+  ln -s /bin/cat "$BED/desk/.local/bin/rasp"
   dock up Desk
   is "$("$BED/desk/.oma/bin/lathe" wood)" "turned lathe wood" "the command that came"
   is "$("$BED/desk/.oma/bin/chisel")" mine "the other name"
@@ -902,10 +909,32 @@ a_command_of_somebody_stays_and_off_takes_only_what_it_brought() { # case
   before=$(all_of desk)
   dock up Desk
   same "$before" "$(all_of desk)" "the second up changed something"
+  # A plugin that stays has one line for the programs that ours could stand in for, and one sign for all of an archive.
+  dock plan Desk
+  sign=$(printf '%s\n' "$said" | sed -n 's/^  used     awl 1\.2\.0 at ~\/\.local\/bin\/awl (ours would be 2\.4\.0, with gouge) \[\([0-9a-f]*\)\]\. Yours.*/\1/p')
+  is "${#sign}" 6 "the length of the sign in: $said"
+  gone "$BED/desk/asked"
+  theirs=$(ls -l "$BED/desk/.local/bin")
+  dock up Desk "$sign"
+  is "$("$BED/desk/.oma/bin/awl" wood), $("$BED/desk/.oma/bin/gouge" wood)" "turned awl wood, turned gouge wood" "ours in the place of theirs"
+  gone "$BED/desk/.oma/bin/rasp"
+  dock takes Desk
+  has "$(printf 'did\tcommand\t~/.local/bin/awl\ttools\ndid\tcommand\t~/.local/bin/gouge\ttools')"
+  hasnt rasp
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "an up without the sign changed something"
+  dock plan Desk
+  hasnt "used  "
+  # Ours is renewed with the card.
+  for one in x64 arm64; do swap Sets/Everyday.json 'bin/lathe awl' 'bin/lathe new awl'; done
+  dock up Desk
+  is "$("$BED/desk/.oma/bin/awl" wood)" "turned new awl wood" "ours after a new card"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   has "tools: gone"
-  is "$(ls "$BED/desk/.local/bin" | tr '\n' ' ')" "awl oldchisel " "the commands that stay"
+  gone "$BED/desk/.oma/bin/awl"
+  same "$theirs" "$(ls -l "$BED/desk/.local/bin")" "a command of somebody is not as it was"
 }
 
 a_service_that_dies_at_once_is_broken() { # case
@@ -3833,6 +3862,54 @@ SH
   there "$BED/attic/.local/bin/pen"
 }
 
+a_node_of_the_person_makes_way_for_ours_only_after_a_yes() { # case
+  tapes
+  mkdir -p "$BED/web"
+  sums=
+  for one in arm64 x64; do
+    folder=node-v9.9.9-$(uname -s | tr 'A-Z' 'a-z')-$one
+    printf '#!/bin/sh\necho v9.9.9\n' | put "$BED/pack/$folder/bin/node"
+    chmod +x "$BED/pack/$folder/bin/node"
+    tar -czf "$BED/web/$folder.tar.gz" -C "$BED/pack" "$folder"
+    sums="$sums${sums:+, }\"${folder#node-v9.9.9-} $(shasum -a 256 "$BED/web/$folder.tar.gz" | cut -d ' ' -f 1)\""
+  done
+  put Computers/Attic.json <<END
+{ "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "plugins": { "basics": {}, "node": { "version": "9.9.9", "sums": [$sums] } } }
+END
+  for one in node npm npx; do
+    printf '#!/bin/sh\necho v10.1.0\n' | put "$BED/attic/.local/bin/$one"
+    chmod +x "$BED/attic/.local/bin/$one"
+  done
+  dock plan Attic
+  has "             used     node 10.1.0 at ~/.local/bin/node (ours would be 9.9.9, with npm and npx)  ["
+  has "With the sign behind one, loading-dock up Attic <sign>"
+  hasnt 'What is "other"'
+  hasnt "~/.oma/bin/node"
+  sign=$(signs)
+  typed takes Attic "$sign"
+  is "$said" "$(for one in node npm npx; do printf 'will\tcommand\t~/.local/bin/%s\tnode\n' $one; done)" "what the old tool may let go"
+  typed up Attic
+  has "works    basics, node"
+  gone "$BED/attic/.oma/bin/node"
+  dock plan Attic
+  is "$(printf '%s\n' "$said" | grep -c "\[$sign\]")" 1 "the lines with the same sign"
+  typed up Attic 000000
+  has "stopped  nothing here has the sign 000000"
+  typed up Attic "$sign"
+  has "works    basics, node"
+  is "$("$BED/attic/.oma/bin/node"), $("$BED/attic/.local/bin/node")" "v9.9.9, v10.1.0" "ours and theirs"
+  there "$BED/attic/.oma/bin/npx"
+  # The yes holds also when somebody deletes ours.
+  rm "$BED/attic/.oma/bin/node"
+  dock up Attic
+  there "$BED/attic/.oma/bin/node"
+  swap Computers/Attic.json ', "node": {.*} } }' ' } }'
+  dock up Attic
+  has "node: gone"
+  gone "$BED/attic/.oma/bin/node"
+  is "$(ls "$BED/attic/.local/bin" | tr '\n' ' ')" "node npm npx " "the commands of the person"
+}
+
 what_somebody_put_into_the_folder_of_a_plugin_stays() { # case
   press
   echo mine | put "$BED/attic/.oma/tape-press/program/notes"
@@ -3962,6 +4039,10 @@ a_cut_after_a_yes_is_mended_and_loses_nothing() { # case
 before_a_yes() {
   one_agent
   other_tapes
+  printf '#!/bin/sh\necho 1.0\n' | put "$BED/attic/.local/bin/saw"
+  chmod +x "$BED/attic/.local/bin/saw"
+  swap Plugins/tape-desk/linux.sh '^  launcher tape' '  if ! taken saw 2.0; then launcher saw sh /opt/saw.sh; fi\
+  launcher tape'
   still attic
   before=$(stands | grep -v '^-')
   typed plan Attic
@@ -3975,6 +4056,7 @@ cut_yes() {
   typed plan Attic
   typed up Attic $(signs)
   has "works    tape-names, tape-desk"
+  there "$BED/attic/.oma/bin/saw"
   swap Computers/Attic.json '"plugins": {.*}' '"plugins": {} }'
   dock up Attic
   same "$before" "$(stands | grep -v '^-')" "after a cut at $1 not all came back"

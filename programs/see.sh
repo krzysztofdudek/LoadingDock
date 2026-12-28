@@ -4,6 +4,7 @@
 #   other     stands here, and is not the same. Its plugin waits before its first change
 #   new       comes
 #   used      somebody else's, relied on and left alone
+#   offer     the same, and ours could stand in for it. Without its sign it is as "used", and nothing waits
 #   unknown   nobody can tell without changing something
 #   row       a line of a block that is the same, or of the person's own that a block repeats, for "takes" alone
 # Behind it the kind, the place as "takes" prints it, and the words for "plan". Lines with "differs" belong to the one before.
@@ -86,6 +87,10 @@ _agree() {
     BEGIN { while ((getline line < signs) > 0) given[line] = 1 }
     function decide() {
       if (!open) return
+      if (open == "offer") {
+        if (sign != "" && (sign in given) && waits == "/dev/null") print place
+        return
+      }
       sentence = ""
       getline sentence < waits
       if (sign != "" && (sign in given)) { if (waits == "/dev/null") print place }
@@ -94,7 +99,7 @@ _agree() {
         if (sentence != "") print sentence (sign == "" ? "" : ". Or let the new one stand: plan shows the sign for it")
       }
     }
-    $1 == "other" { decide(); open = 1; place = $2 "\t" $3; sign = "" }
+    $1 == "other" || $1 == "offer" { decide(); open = $1; place = $2 "\t" $3; sign = "" }
     $1 == "sign" { sign = $2 }
     END { decide(); exit lacking }' "$WORK/seen"
 }
@@ -428,8 +433,9 @@ show_seen() {
   awk -F "$_tab" '
     function say(verdict, words) { printf "             %-8s %s\n", verdict, words }
     $1 == "differs" { sub(/^differs\t/, ""); told[others] = told[others] "                        " $0 "\n"; next }
-    $1 == "other" { other[++others] = $4; next }
-    $1 == "sign" { sign[others] = "  [" $2 "]"; next }
+    $1 == "other" { other[++others] = $4; offered = 0; next }
+    $1 == "offer" { offer[++offers] = $4; offered = 1; next }
+    $1 == "sign" { if (offered) offer[offers] = offer[offers] "  [" $2 "]"; else sign[others] = "  [" $2 "]"; next }
     $1 == "row" { next }
     { list[$1] = list[$1] (n[$1]++ ? ", " : "") $4 }
     END {
@@ -437,12 +443,21 @@ show_seen() {
       for (i = 1; i <= others; i++) { say("other", other[i] sign[i]); printf "%s", told[i] }
       if (n["new"]) say("new", list["new"])
       if (n["used"]) say("used", list["used"] (n["used"] == 1 ? ". It stays when the plugin goes" : ". They stay when the plugin goes"))
+      for (i = 1; i <= offers; i++) say("used", offer[i])
       if (n["goes"]) say("goes", list["goes"])
       if (n["unknown"]) say("unknown", list["unknown"])
     }' "$WORK/seen"
   [ ! -s "$WORK/look.answer" ] || sort -u "$WORK/look.answer" | awk -F "$_tab" '{ printf "             %-8s %s\n", $1, $2 }'
   ! grep -q "^other$_tab" "$WORK/seen" || : > "$WORK/some-other"
-  ! grep -q "^sign$_tab" "$WORK/seen" || : > "$WORK/some-sign"
+  ! awk -F "$_tab" '$1 == "other" { other = 1 } $1 == "offer" { other = 0 } $1 == "sign" && other { found = 1 } END { exit !found }' "$WORK/seen" ||
+    : > "$WORK/some-sign"
+  ! grep -q "^offer$_tab" "$WORK/seen" || : > "$WORK/some-offer"
+}
+
+# Of a plugin that stays, and has nothing else to say: the programs of the person that ours could stand in for.
+offers_of() {
+  look_through "$1"
+  awk -F "$_tab" '$1 == "offer" { words = $4 } $1 == "sign" && words != "" { print words " [" $2 "]"; words = "" }' "$WORK/seen" >> "$WORK/offers"
 }
 
 # For an old tool that laid the same: what Loading Dock has taken over or would take over, as kind, place and plugin.

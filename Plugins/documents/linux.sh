@@ -1,5 +1,8 @@
 up() {
-  if taken markitdown; then return 0; fi
+  # Without uv ours could not come in its place.
+  ours=
+  ! have uv || ours=$version
+  if taken markitdown "$ours"; then return 0; fi
   if [ "$(cat "$PROGRAM/installed" 2>/dev/null)" != "$version $as_of $python" ] || [ ! -x "$PROGRAM/bin/markitdown" ]; then
     have uv || return 0
     act "markitdown $version in ~/.oma/documents" bring_markitdown
