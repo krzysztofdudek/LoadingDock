@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [{ "type": "command", "command": "sh \"${PLUGIN_ROOT}/print.sh\" codex" }]
+      }
+    ]
+  }
+}

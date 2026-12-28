@@ -55,6 +55,7 @@ Take the first that works. For a client's computer, ask in the same message whos
 - No key here yet: `ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519`. The program cannot type a password for a key, so it has none, or lies in an ssh agent.
 - Give the computer a short name in `~/.ssh/config`, and write that name on its card as `reach`.
 - Type `ssh -o StrictHostKeyChecking=accept-new <name> true` once. The program refuses a computer that ssh has never seen.
+- A closed machine for agents in OrbStack on a Mac is made and set up as `Plugins/orbstack-machine/Agent.md` says.
 - A Mac lets nobody in before the person turns on Remote Login, in System Settings, General, Sharing.
 
 **When none works,** an agent on that computer does the work, with Loading Dock and a copy of the repository there. For a client's computer copy only the client's folder. Leave `reach` off its card. Here it is then named as not reached. Say so, and never that it works.

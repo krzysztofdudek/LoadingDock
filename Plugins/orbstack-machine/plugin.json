@@ -1,0 +1,8 @@
+{
+  "plugin": 1,
+  "what": "Makes a closed Linux machine in OrbStack ready for agents, and tells them what kind of computer it is",
+  "costs": "An administrator's right inside this machine, once: one line with sudo. Where sudo asks for no password, your agent types it",
+  "settings": {
+    "folders": { "say": "the folders of the Mac that this machine may see", "is": [] }
+  }
+}

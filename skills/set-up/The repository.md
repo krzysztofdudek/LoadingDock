@@ -46,6 +46,8 @@ Clients/Tallow Street Radio/             laid out like the whole
 | `always_on` | `true` when silence of this computer means that something is broken |
 | `terminal` | `false` when the person's own terminal there is not to find the commands in `~/.oma/bin` |
 
+**Additions for a closed machine.** Beside the card of a computer with `orbstack-machine`, a file of the same name with `.md`, such as `Computers/Booth.md` (a client's in the client's folder), holds what the person wants every agent there to know. It follows the plugin's note. Without that plugin the computer stops.
+
 ## A set
 
 Plugins with their settings, under one name. `Sets/Everyday.json`:
@@ -85,6 +87,7 @@ It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of 
 | `tailscale` | the private network, and `address <name>`, which finds a service in it |
 | `git-guard` | stops an agent that is about to push a key, or a word of the person's list, to a public repository |
 | `awake` | a computer on its charger does not sleep, so agents go on working. On battery as before |
+| `orbstack-machine` | only on a closed Linux machine in OrbStack: makes it ready, and tells agents what it is |
 | `node`, `basics` | what others need |
 
 ## An area
