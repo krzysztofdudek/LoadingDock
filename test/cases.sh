@@ -1458,6 +1458,7 @@ a_machine_of_orbstack_becomes_ready_and_goes_back() { # case
   has "Type on Desk: sudo sh '"
   said=$(HOME="$BED/desk" sh "$BED/desk/.oma/orbstack-machine/program/print.sh" claude)
   has "This is a separate Linux machine in OrbStack"
+  has "no screen unless you have the tools"
   has "Ask before you push."
   script=$BED/desk/.oma/loading-dock/data/orbstack-machine/plugin/ready.sh
   HOME="$BED/desk" sh "$script" on > /dev/null
@@ -1500,6 +1501,70 @@ where_there_is_no_orbstack_the_machine_stays_as_it_is() { # case
   said=$(sh "$here/Plugins/orbstack-machine/ready.sh" on 2>&1)
   has "Nothing was changed"
   same "$before" "$(root_of_it)" "something changed"
+}
+
+# The same machine with agent-desktops. Its packages are invented, and so are the page of noVNC and its sum.
+desktops_machine() {
+  orb_machine "$@"
+  cp "$here/test/tools/systemctl" "$BED/tools/systemctl"
+  echo '{ "plugins": { "agent-desktops": {} } }' > Sets/Everyday.json
+  echo '{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }' > Computers/Desk.json
+  for one in Xvnc vncpasswd websockify openbox tint2 xdotool import xprop xwininfo xdpyinfo xmodmap google-chrome-stable; do
+    printf '#!/bin/sh\n' > "$BED/tools/$one"; chmod +x "$BED/tools/$one"
+  done
+  mkdir -p "$ORB_ROOT/usr/bin" "$ORB_ROOT/etc/xdg/openbox" "$BED/web" "$BED/pack/noVNC-1"
+  echo '<number>4</number>' > "$ORB_ROOT/etc/xdg/openbox/rc.xml"
+  # Invented: the service of the desktops lists what lies in ~/.tools/desktops.
+  printf '#!/bin/sh\ncat "$HOME/.tools/desktops" 2>/dev/null || :\n' > "$ORB_ROOT/usr/bin/python3"
+  chmod +x "$ORB_ROOT/usr/bin/python3"
+  echo '        <div id="noVNC_password_block">' > "$BED/pack/noVNC-1/vnc.html"
+  tar -czf "$BED/web/v1.6.0.tar.gz" -C "$BED/pack" noVNC-1
+  cp "$BED/pack/noVNC-1/vnc.html" "$BED/web/vnc.html"
+  printf '#!/bin/sh\necho "5066103959ef4e9b10f37e5a148627360dd8414e4cf8a7db92bdbd022e728aaa  $1"\n' > "$BED/tools/sha256sum"
+  mkdir -p "$BED/desk/.oma/agent-desktops/config"
+}
+
+the_desktops_wait_for_the_password_then_open_one_port_and_leave_nothing() { # case
+  desktops_machine
+  dock up
+  has "vncpasswd ~/.oma/agent-desktops/config/vncpasswd"
+  gone "$BED/desk/.config/systemd/user/agent-desktops.service"
+  echo hidden > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
+  dock up
+  has "works    basics, agent-desktops"
+  has "opened port 6080"
+  there "$BED/desk/.oma/agent-desktops/program/desktops/desktop_mcp.py"
+  is "$(grep -c 'can use a sign-in' "$BED/desk/.oma/agent-desktops/program/vnc.html")" 1 "the sentence beside the password"
+  is "$(grep -c '127.0.0.1:6080' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page listens here only"
+  dock up
+  hasnt "agent-desktops:"
+  # A change waits while a desktop is open.
+  printf '1\t:101\t5911\tClaude\n' > "$BED/desk/.tools/desktops"
+  echo '{ "plugins": { "agent-desktops": { "port": "" } } }' > Sets/Everyday.json
+  dock up
+  has "a change now would close them: Claude (DISPLAY=:101)"
+  there "$BED/desk/.config/systemd/user/agent-desktops.service"
+  rm "$BED/desk/.tools/desktops"
+  dock up
+  has "closed port 6080"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up
+  has "sudo apt-get remove"
+  same "" "$(find "$BED/desk/.oma/agent-desktops" 2>/dev/null)" "something of the desktops is left"
+  gone "$BED/desk/.oma/agent-desktops"
+  gone "$BED/desk/.config/systemd/user/agent-desktops-page.service"
+}
+
+desktops_name_the_line_for_the_packages_and_stay_off_other_machines() { # case
+  desktops_machine
+  rm "$BED/tools/Xvnc"
+  dock up
+  has "(Xvnc). Type on Desk: sudo sh '"
+  sed 's/7.0.0-orbstack-1/6.0.0-generic/' "$BED/tools/uname" > "$BED/tools/uname.other"
+  cp "$BED/tools/uname.other" "$BED/tools/uname"
+  dock up
+  has "broken   agent-desktops: Desk is not a machine of OrbStack"
+  gone "$BED/desk/.config/systemd/user/agent-desktops.service"
 }
 
 an_addition_for_the_machine_needs_the_orbstack_plugin() { # case

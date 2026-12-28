@@ -188,4 +188,12 @@ done
 count=$(ls "$root"/*.out | wc -l | tr -d ' ')
 failed=$(ls "$root"/*.red 2>/dev/null | wc -l | tr -d ' ')
 echo "$count tests, $failed red"
+
+# The programs of agent-desktops are Python for Linux, and their tests need nothing but python3.
+case desktops in *"$1"*)
+  if [ "$(uname -s)" = Linux ] && command -v python3 >/dev/null 2>&1; then
+    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -q -s "$here/test/desktops" || failed=$((failed + 1))
+  else echo "skipped: the tests of agent-desktops need Linux and python3"
+  fi ;;
+esac
 [ "$failed" = 0 ]

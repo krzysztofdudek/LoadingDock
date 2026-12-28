@@ -45,6 +45,8 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **A separate machine in OrbStack is one plugin.** `orbstack-machine` stands in the machine and nothing stands on the Mac: making the machine is one command, which the agent types by hand. All that needs root is in `ready.sh`, typed once. Since `sudo` there asks for no password, only what the Mac holds is a wall: its folders and its own `localhost`. The private network is closed from inside. All machines share one kernel, so it never sets a `sysctl`. It does not set Docker's storage.
 
+**A desktop for each agent is taken from t3os.** `agent-desktops` works in a machine of OrbStack only. Its programs lie in `desktops/` and stay in Python, under their own names, so that a newer t3os can be compared with them. One page, noVNC, serves every desktop behind one door, and a random word in the link picks the desktop. The desktops are no wall between agents: all run as one user.
+
 ## How it runs
 
 ```
