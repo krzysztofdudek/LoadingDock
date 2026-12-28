@@ -26,10 +26,11 @@ up() {
     waits "Sign in at the screen of $COMPUTER. A Mac starts Stenographer only for somebody who is signed in there"
     return 1
   fi
-  if [ -d "$kept" ] && ! holds_files "$CONFIG"; then act "" config_back; fi
   archive "https://github.com/krzysztofdudek/Stenographer/releases/download/v$version/stenographer-$version-macos-arm64.tar.gz" "$sum"
   # Laid first: by it an "up" that was cut knows its own Stenographer again.
   launcher stenographer "$own"
+  # After the launcher: settings put back beside no launcher would look like those of a hand install.
+  if [ -d "$kept" ] && ! holds_files "$CONFIG"; then act "" config_back; fi
   if [ "$(cat "$stamp" 2>/dev/null)" != "$sum" ]; then
     act "Stenographer $version, its models and its service, by its own up" install_it || return 1
   elif ! "$own" check >/dev/null 2>&1; then
@@ -114,9 +115,11 @@ check() {
 }
 
 off() {
-  if by_hand; then
-    theirs
-    return 0
+  # One installed by hand that no "up" has seen yet: what goes with a plugin would take its program. One in another
+  # folder is not in the way, and ours goes as always.
+  if by_hand && [ "$own" = "$place/program/stenographer" ]; then
+    echo "  stenographer: Stenographer was installed by hand on $COMPUTER. Take it off the way it came first"
+    return 1
   fi
   if [ -e "$place/program/current/off" ]; then
     if ! said=$(bash "$place/program/current/off" 2>&1 </dev/null); then
