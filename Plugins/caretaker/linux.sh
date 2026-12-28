@@ -11,10 +11,12 @@ unit_word=UNIT
 
 up() {
   who_may_ask
+  less=
+  ! fewer || less=yes
   # Before all that can fail: whoever may no longer ask finds the port closed at once.
   if _made | grep -q "^door$_tab"; then
     if [ -n "$shut" ]; then act "the port closed, because nobody is named who may ask" close_door
-    elif ! _listed "door$_tab$door" || fewer; then act "the port closed first, because not everybody who could ask still may" close_door
+    elif ! _listed "door$_tab$door" || [ -n "$less" ]; then act "the port closed first, because not everybody who could ask still may" close_door
     fi
   fi
   if ! works python3; then
@@ -51,7 +53,8 @@ up() {
   agent_plugin caretaker
   # With settings.json as the person changed it somebody may still ask who no longer may, and then the port stays closed.
   if [ -n "$door" ] && [ -z "$shut" ] && { [ -n "$LOOK" ] || ! fewer; }; then
-    answers || act "a new start of Caretaker, which opens its door" anew
+    # One that runs on holds the former list for up to a minute.
+    { [ -z "$less" ] && answers; } || act "a new start of Caretaker, which opens its door" anew
     door "$door" "http://127.0.0.1:$door"
   fi
   [ $kept = yes ] && [ -z "$shut" ]

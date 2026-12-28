@@ -11,6 +11,7 @@
 
 - **`concierge`** can go on your other computers too. Their agents use the signed-in browser of the computer where you sit, to read. You name who may, and which profiles, in the new setting `hosts`, such as `Attic=attic: garden`. `plan` marks it with a `*` and asks first. Nobody has tried it on a Mac yet.
 - **Caretaker 0.2.1:** it tells you when a job that runs by itself fails or stops, and lists what could go from your disk. It removes nothing until you say yes. The new setting `tidy_copies_in` names the folders of your working copies, and `more` takes any other setting of Caretaker.
+- For whoever writes a plugin: `"opens": true` at a setting that decides who may get in. `plan` shows each change of it with a `*`.
 
 ### Changed
 
@@ -18,6 +19,10 @@
 
 ### Fixed
 
+- `plan` marks each change of who may get in with a `*`, and `up` waits until a plan has shown it. Before, a computer that was added later to `for` of `agent-desktops` or `caretaker` came in without a question.
+- Whoever you take out of `for` of `caretaker` loses access at once, also when the rest of `up` fails.
+- When a plugin cannot be taken off, what it needs stays too. Before, `node` could go and leave a program that did not start again.
+- `check` shows everything that is wrong with `caretaker`, not only the first thing.
 - `caretaker` cannot be taken off while a job of yours runs through it, because the job would stop without a word. `up` names the job and leaves everything as it is.
 - The address bar no longer shows the password of a desktop. It keeps the short link.
 
