@@ -196,7 +196,8 @@ awk 'match($0, /.*"changes_system": *"[^"]*"/) {
 
 for card in Computers/*.json Clients/*/Computers/*.json; do
   [ -f "$card" ] || continue
-  computer=$(basename "$card" .json)
+  computer=${card##*/}
+  computer=${computer%.json}
   [ -z "$wanted" ] || [ "$wanted" = "$computer" ] || continue
   part=$work/part-$computer
   why=$work/why
