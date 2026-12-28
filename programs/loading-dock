@@ -1,5 +1,5 @@
 #!/bin/sh
-# loading-dock plan|up|check [computer]   see the text below
+# loading-dock plan|up|check [computer], loading-dock takes <computer>   see the text below
 
 here=$(cd "$(dirname "$0")/.." && pwd) || exit 1
 OWN=${HOME:?}/.oma/loading-dock
@@ -13,6 +13,7 @@ usage() {
 loading-dock plan [computer]    shows what would change, and changes nothing
 loading-dock up [computer]      does it, and says of each plugin: works, broken or waits
 loading-dock check [computer]   looks, and changes nothing
+loading-dock takes <computer>   for another tool that laid the same there: what Loading Dock takes over from it, one a line
 
 Type it in the repository with the folder Computers. Without a computer it takes all of them.
 END
@@ -26,7 +27,7 @@ fail() {
 
 verb=$1
 wanted=$2
-case $verb in plan | up | check) ;; *) usage ;; esac
+case $verb in plan | up | check) ;; takes) [ -n "$wanted" ] || usage ;; *) usage ;; esac
 [ $# -le 2 ] || usage
 
 has_cards() { grep -qs '"computer":' Computers/*.json Clients/*/Computers/*.json; }
@@ -105,7 +106,7 @@ make_part() {
   printf '%s\n%s\n%s\n%s\n' "$computer" "$(value area)" "$system" "$(value terminal)" > "$part/computer"
   sed -n 's/^ *"version": "\(.*\)".*/\1/p' "$here/plugin.json" > "$part/version"
   cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$here/programs/field.awk" \
-    "$here/programs/codex.awk" \
+    "$here/programs/codex.awk" "$here/programs/difference.awk" "$here/programs/see.sh" \
     "$here/programs/path.sh" "$part/"
   sed -n "s/^named$tab//p" "$part/card" > "$part/named"
   sed -n "s/^off$tab//p" "$part/card" > "$part/off"
@@ -170,14 +171,19 @@ for card in Computers/*.json Clients/*/Computers/*.json; do
   why=$work/why
   mkdir "$part" 2>/dev/null || fail "Two cards have the name $computer."
   if ! make_part > "$why" 2>&1; then
-    printf '%s\n  stopped  before any change: %s\n' "$computer" "$(cat "$why")"
-    echo "$computer: its cards have to be mended first" >> "$work/not"
+    [ "$verb" = takes ] || printf '%s\n  stopped  before any change: %s\n' "$computer" "$(cat "$why")"
+    echo "$computer: its cards have to be mended first$([ "$verb" != takes ] || printf '. %s' "$(cat "$why")")" >> "$work/not"
     continue
   fi
   if [ "$verb" = plan ]; then
     reach > "$work/said"
     reached=$?
     cat "$work/said"
+  elif [ "$verb" = takes ]; then
+    # Another program reads this, so nothing else stands on the output.
+    reach > "$work/said"
+    reached=$?
+    grep -E "^(will|did)$tab" "$work/said"
   else
     reach
     reached=$?
@@ -198,6 +204,10 @@ for card in Computers/*.json Clients/*/Computers/*.json; do
 done
 [ -f "$work/reached" ] || [ -f "$work/not" ] || fail "There is no card Computers/${wanted:-<computer>}.json."
 
+if [ "$verb" = takes ]; then
+  [ ! -f "$work/not" ] || fail "$(sed 's/^/Not reached: /' "$work/not")"
+  exit 0
+fi
 echo
 [ ! -f "$work/reached" ] || echo "Reached: $(paste -s -d , "$work/reached" | sed 's/,/, /g')"
 [ ! -f "$work/not" ] || sed 's/^/Not reached: /' "$work/not"

@@ -1,0 +1,293 @@
+# A look: "up" of a plugin runs, and its helpers say what they would meet here, and change nothing. So "plan" and "up" go
+# through the same lines and cannot disagree. Its verdicts, one a line in $WORK/seen, with tabs:
+#   same      stands here already just as it would be laid, and "up" takes it over
+#   other     stands here, and is not the same. Its plugin waits before its first change
+#   new       comes
+#   used      somebody else's, relied on and left alone
+#   unknown   nobody can tell without changing something
+#   row       a line of a block that is the same, or of the person's own that a block repeats, for "takes" alone
+# Behind it the kind, the place as "takes" prints it, and the words for "plan". Lines with "differs" belong to the one before.
+
+# LOOK is set while a plugin only looks. TAKES is "all" when "up" may take over what is the same, and "files" where fields
+# and entries that hold already stay the person's: in a plugin that was set up when that was the rule.
+LOOK=
+TAKES=
+
+# see <verdict> <kind> <place> [key in it]
+see() {
+  _say "$2" "$3" "${4:-}"
+  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3${4:+ $4}" "$_words" >> "$WORK/seen"
+}
+
+# Sets _words to what a person calls a thing.
+_say() {
+  case $1 in
+    '' | file | program) _words=$2 ;;
+    field | codex) _words="field ${3:+$3 }in $2" ;;
+    item) _words="entry in ${3:+$3 of }$2" ;;
+    block) _words="block in $2" ;;
+    *) _words="$1 $2" ;;
+  esac
+}
+
+# What stands in the way: a verdict in a look, else a sentence for the person and the end of "up".
+in_the_way() { # sentence, and what "see" gets behind "other"
+  if [ -z "$LOOK" ]; then
+    waits "$1"
+    return 1
+  fi
+  printf 'waits\t%s\n' "$1" >> "$WORK/look.waits"
+  shift
+  see other "$@"
+}
+
+# What was there before Loading Dock and is looked after from now on: the kind and the place as "takes" prints them, and
+# the words for "plan" when it goes. What stays then has none. Written before the thing is touched.
+taken_over() { # kind, place, key in it
+  _say "$1" "$2" "${3:-}"
+  _take_row "$1$_tab$2${3:+ $3}$_tab$_words"
+}
+
+_take_row() { grep -qsxF "$1" "$ON/taken" || printf '%s\n' "$1" >> "$ON/taken"; }
+
+# rows <block or line> <file> <text>: one for each line, because the old tool may have laid several into one file. For one
+# that may hold a secret, or has a tab, the file alone.
+rows() {
+  printf '%s\n' "$3" > "$WORK/rows"
+  _OLD=/dev/null _NEW=$WORK/rows _NAME= _SECRETS=$WORK/secrets LC_ALL=C awk -v op=lines -f "$TOOLS/difference.awk" </dev/null > "$WORK/rows.shown"
+  while IFS= read -r _text; do
+    case $_text in *"$_tab"*) _text= ;; esac
+    _row="$1$_tab$2${_text:+ $_text}"
+    if [ -n "$LOOK" ]; then printf 'row\t%s\n' "$_row" >> "$WORK/seen"
+    elif [ "$1" = block ]; then _take_row "$_row${_tab}block in $2"
+    else _take_row "$_row$_tab"
+    fi
+  done < "$WORK/rows.shown"
+}
+
+# --- differences ------------------------------------------------------------------------------------------------------
+
+differs() { printf 'differs\t%s\n' "$1" >> "$WORK/seen"; }
+
+# differ <what stands here> <what would come> <its name, which may tell that it is a secret>
+differ() {
+  if [ -d "$1" ]; then differs "a folder stands there"
+  elif [ ! -e "$1" ]; then differs "a link stands there that leads nowhere"
+  elif [ ! -r "$1" ]; then differs "it cannot be read"
+  elif cmp -s "$1" "$2"; then differs "the content is the same, and the right to run it is not"
+  else
+    diff "$1" "$2" 2>/dev/null |
+      _OLD=$1 _NEW=$2 _NAME=$3 _WHAT=${_what:-} _SECRETS=$WORK/secrets LC_ALL=C awk -f "$TOOLS/difference.awk" |
+      while IFS= read -r _words; do differs "$_words"; done
+  fi
+}
+
+differ_value() { # key, what is set, what would be set
+  # Under these every name may stand for a secret, and so may what a whole object holds.
+  case .$1.$2 in
+    *.env.* | .shell_environment_policy.* | *.headers.* | .*.[{[]*) differs "its value is not shown"; return 0 ;;
+  esac
+  printf '%s\n' "$2" > "$WORK/value.old"
+  printf '%s\n' "$3" > "$WORK/value.new"
+  _what="its value"
+  differ "$WORK/value.old" "$WORK/value.new" "$1"
+  _what=
+}
+
+# --- the paths of a look ----------------------------------------------------------------------------------------------
+
+# $1 with one path in place of another, in each line.
+_with_path() {
+  _FROM=$2 _INTO=$3 LC_ALL=C awk '{
+    out = ""
+    while ((at = index($0, ENVIRON["_FROM"])) > 0) {
+      out = out substr($0, 1, at - 1) ENVIRON["_INTO"]
+      $0 = substr($0, at + length(ENVIRON["_FROM"]))
+    }
+    print out $0
+  }' "$1"
+}
+
+# Sets _from to the file as "up" would lay it: a look has its cache and the folder of the plugin elsewhere. Fails when
+# nobody can tell, because it comes out of what was not brought.
+as_laid() {
+  _from=$1
+  [ -n "$LOOK" ] || return 0
+  [ -f "$1" ] && ! _is_stale "$1" || return 1
+  grep -qF "$WORK/" "$1" || grep -qF "$PLUGIN" "$1" || return 0
+  _from=$WORK/as-laid
+  _with_path "$1" "$CACHE" "$PLACE/cache" > "$_from.1"
+  _with_path "$_from.1" "$PLUGIN" "$ON/plugin" > "$_from"
+  if [ -x "$1" ]; then chmod +x "$_from"; else chmod -x "$_from"; fi
+}
+
+# The same for a text.
+as_said() {
+  if [ -z "$LOOK" ]; then printf '%s' "$1"; return; fi
+  printf '%s\n' "$1" > "$WORK/said"
+  as_laid "$WORK/said"
+  cat "$_from"
+}
+
+# "fetch" and "archive" bring nothing in a look. When what lies in $PROGRAM is not the version they were asked for, nobody
+# can tell what will lie there.
+will_bring() { printf '%s\n' "$PROGRAM" >> "$WORK/stale"; }
+
+_is_stale() {
+  [ -f "$WORK/stale" ] || return 1
+  while IFS= read -r _brought; do
+    case $1 in "$_brought"/*) return 0 ;; esac
+  done < "$WORK/stale"
+  return 1
+}
+
+# --- what a script does by itself -------------------------------------------------------------------------------------
+
+# In a look these refuse every place but the throwaway one. A ">" elsewhere and other programs are not caught, so "looks"
+# in plugin.json is the word of its writer.
+refuse_changes() {
+  for _word in rm mv cp ln mkdir touch chmod; do
+    eval "$_word() { _harmless $_word \"\$@\" && command $_word \"\$@\"; }"
+  done
+}
+
+_harmless() {
+  _word=$1
+  shift
+  _last=
+  for _arg; do
+    case $_word.$_arg in *.-* | chmod.[ugoa+=]* | chmod.[0-7][0-7][0-7]* | mkdir.[0-7][0-7][0-7]*) continue ;; esac
+    _last=$_arg
+    case $_word in cp | ln) ;; *) _throwaway "$_arg" || return 1 ;; esac
+  done
+  _throwaway "$_last"
+}
+
+_throwaway() {
+  case $1 in
+    *..*) ;;
+    "$WORK"/*) return 0 ;;
+  esac
+  see unknown script "calls $_word by itself, and nobody knew of it"
+  return 1
+}
+
+# --- one look ---------------------------------------------------------------------------------------------------------
+
+looks() { [ "$(about "$part/plugins/$1" looks)" = true ]; }
+
+# The values of the secret settings, the old ones too, one a line. No line that holds one is ever shown.
+_secrets() {
+  for _at in "$part/plugins/$NAME" "$ON"; do
+    [ ! -f "$_at/settings" ] || (
+      . "$_at/settings"
+      for _word in $(about "$_at" secret); do eval "printf '%s\n' \"\$$_word\""; done
+    )
+  done
+}
+
+# Lets a plugin of the part look. What it prints is not shown: nobody has read it for secrets.
+# Call it on a line of its own, as "whole".
+look_through() {
+  rm -rf "$WORK/seen" "$WORK/named" "$WORK/stale" "$WORK/look" "$WORK/look.waits" "$WORK/look.answer" "$WORK/seen.whole"
+  : > "$WORK/seen"
+  if ! looks "$1"; then
+    printf 'unknown\t\t\tits plugin.json does not say "looks": true, so nobody can tell what it would meet here\n' > "$WORK/seen"
+    return 0
+  fi
+  mkdir "$WORK/look"
+  : > "$WORK/look.answer"
+  look_alone "$1" > "$WORK/look/said" 2>&1
+  [ ! -f "$WORK/whole" ] || : > "$WORK/seen.whole"
+  if [ ! -f "$WORK/seen.whole" ] && [ ! -s "$WORK/look.answer" ]; then
+    printf 'unknown\t\t\tits script did not come to its end while it only looked, so more may stand here\n' >> "$WORK/seen"
+  fi
+  # What Codex said in a look came from a copy of its config.
+  rm -rf "$WORK/codex.json" "$WORK/codex.home" "$WORK/value.old" "$WORK/value.new"
+}
+
+look_alone() (
+  LOOK=yes
+  enter "$1"
+  _secrets | grep . > "$WORK/secrets"
+  refuse_changes
+  whole up
+)
+
+# --- what "plan" and "takes" print of it ------------------------------------------------------------------------------
+
+# How many things are the same, when nothing else is to be said of the plugin.
+all_the_same() {
+  [ -f "$WORK/seen.whole" ] && [ ! -s "$WORK/look.answer" ] || return 1
+  awk -F "$_tab" '$1 == "row" { next } $1 == "same" { n++; next } { more = 1 } END { if (n && !more) print n; else exit 1 }' "$WORK/seen"
+}
+
+# What was made and is not named any more, when a whole look can tell.
+would_go() {
+  [ -f "$WORK/seen.whole" ] || return 0
+  cat "$OWN/data/$1/made" "$OWN/data/$1/now" 2>/dev/null | awk '!seen[$0]++' | while IFS= read -r _line; do
+    ! grep -qsxF "$_line" "$WORK/named" || continue
+    _split "$_line"
+    ! grep -q "^unknown$_tab$_kind$_tab" "$WORK/seen" || continue
+    case $_kind in
+      installer) ;;
+      field | codex) see goes field "$(_short "$_thing")" "$_more" ;;
+      item) see goes item "$(_short "$_thing")" "${_more%%"$_tab"*}" ;;
+      block | end) see goes block "$(_short "$_thing")" ;;
+      agent) see goes "agent plugin" "${_more#*"$_tab"} in $_thing" ;;
+      *) see goes "$_kind" "$(_short "$_thing")" ;;
+    esac
+  done
+}
+
+show_seen() {
+  would_go "$1"
+  awk -F "$_tab" '
+    function say(verdict, words) { printf "             %-8s %s\n", verdict, words }
+    $1 == "differs" { sub(/^differs\t/, ""); told[others] = told[others] "                        " $0 "\n"; next }
+    $1 == "other" { other[++others] = $4; next }
+    $1 == "row" { next }
+    { list[$1] = list[$1] (n[$1]++ ? ", " : "") $4 }
+    END {
+      if (n["same"]) say("same", list["same"])
+      for (i = 1; i <= others; i++) { say("other", other[i]); printf "%s", told[i] }
+      if (n["new"]) say("new", list["new"])
+      if (n["used"]) say("used", list["used"] (n["used"] == 1 ? ". It stays when the plugin goes" : ". They stay when the plugin goes"))
+      if (n["goes"]) say("goes", list["goes"])
+      if (n["unknown"]) say("unknown", list["unknown"])
+    }' "$WORK/seen"
+  [ ! -s "$WORK/look.answer" ] || sort -u "$WORK/look.answer" | awk -F "$_tab" '{ printf "             %-8s %s\n", $1, $2 }'
+  ! grep -q "^other$_tab" "$WORK/seen" || : > "$WORK/some-other"
+}
+
+# For an old tool that laid the same: what Loading Dock has taken over or would take over, as kind, place and plugin.
+show_takes() {
+  for _list in "$OWN"/data/*/taken; do
+    [ -f "$_list" ] || continue
+    _name=${_list%/taken}
+    awk -v name="${_name##*/}" -F "$_tab" '{ print "did\t" $1 "\t" $2 "\t" name }' "$_list"
+  done > "$WORK/did"
+  cat "$WORK/did"
+  while IFS= read -r name; do
+    bring "$name" >/dev/null 2>&1 || continue
+    [ "$(state "$name")" != same ] || continue
+    look_through "$name"
+    # One thing that is other, and the plugin takes nothing.
+    ! grep -q "^other$_tab" "$WORK/seen" || continue
+    awk -F "$_tab" -v name="$name" -v did="$WORK/did" 'BEGIN { while ((getline line < did) > 0) has[line] = 1 }
+      # A block has a row for each of its lines.
+      $1 == "row" || ($1 == "same" && $2 != "block") {
+        row = $2 "\t" $3 "\t" name
+        if (!(("did\t" row) in has)) print "will\t" row
+      }' "$WORK/seen"
+  done < "$part/order"
+}
+
+# Behind a plugin that goes: what of it stood here before Loading Dock and goes too. A command elsewhere and a line of the
+# person do not.
+taken_before() {
+  [ -f "$OWN/data/$1/taken" ] || return 0
+  awk -F "$_tab" '
+    $3 != "" && !($3 in seen) { seen[$3] = 1; list = list (n++ ? ", " : "") $3 }
+    END { if (n) print ", with " n (n == 1 ? " thing" : " things") " that stood here before Loading Dock: " list }' "$OWN/data/$1/taken"
+}

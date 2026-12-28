@@ -1,4 +1,5 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "git and curl, with which the others are fetched"
 }

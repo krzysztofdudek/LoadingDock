@@ -7,10 +7,24 @@ _tab=$(printf '\t')
 
 # --- what a script says -----------------------------------------------------------------------------------------------
 
-did()    { CHANGED=yes; printf '  %s: %s\n' "$NAME" "$1"; }
+did()    { CHANGED=yes; [ -n "$LOOK" ] || printf '  %s: %s\n' "$NAME" "$1"; }
 broken() { printf 'broken\t%s. To mend it: %s\n' "$1" "$2" >> "$ANSWER"; }
 waits()  { printf 'waits\t%s\n' "$1" >> "$ANSWER"; }
-have()   { command -v "$1" >/dev/null 2>&1; }
+
+# In a look also what an earlier plugin, or this one, would bring. An installer brings what was just looked for in vain.
+have() {
+  if command -v "$1" >/dev/null 2>&1; then return 0; fi
+  [ -n "$LOOK" ] || return 1
+  _lacked=$1
+  grep -qsxF "$1" "$WORK/brings"
+}
+
+# act "<what comes>" <function> [words]: a change that no helper makes. A look only names it.
+act() {
+  if [ -n "$LOOK" ]; then see new "" "$1"; return 0; fi
+  shift
+  "$@"
+}
 
 # A path the way a person writes it: ~/.config.
 _short() {
@@ -28,7 +42,9 @@ _listed() { grep -qsxF "$1" "$ON/made" "$ON/now"; }
 # nothing that is on no list. "now" is the list of this run, "made" that of the runs before.
 
 _note() {
-  grep -qxF "$1" "$ON/now" 2>/dev/null || printf '%s\n' "$1" >> "$ON/now"
+  _list=$ON/now
+  [ -z "$LOOK" ] || _list=$WORK/named
+  grep -qxF "$1" "$_list" 2>/dev/null || printf '%s\n' "$1" >> "$_list"
 }
 
 _made() {
@@ -61,11 +77,14 @@ _there() {
 
 # Takes one thing of the list off.
 _take() {
+  if [ -n "$LOOK" ]; then see unknown script "takes things off by itself"; return 1; fi
   _split "$1"
   case $_kind in
     file)
       [ -e "$_thing" ] || return 0
-      if _is_ours "$_thing"; then
+      if _came_back "$_thing"; then
+        did "left $(_short "$_thing"), because a link that somebody laid leads there now"
+      elif _is_ours "$_thing"; then
         rm -f "$_thing"
         rmdir "$(dirname "$_thing")" 2>/dev/null || :
         did "deleted $(_short "$_thing")"
@@ -97,32 +116,107 @@ _is_ours() {
   cmp -s "$1" "$ON/files$1" || cmp -s "$1" "$ON/files$1.next"
 }
 
-lay() {
-  _to=$2
-  case $_to in /*) ;; *) _to=$HOME/$_to ;; esac
-  if [ -e "$_to" ] || [ -L "$_to" ]; then
-    if ! _listed "file$_tab$_to"; then
-      waits "On $COMPUTER $(_short "$_to") is there already, and Loading Dock did not write it. Take it in, or move it away"
-      return 1
-    elif ! _is_ours "$_to"; then
-      waits "On $COMPUTER somebody has changed $(_short "$_to"). Take the change in, or move the file away"
-      return 1
+# Whether the folder of a file is reached by a link that was not there when the file was laid. An old tool that lays a
+# skill as a link does that, and behind it lies its own copy. A link further up, such as ~/.claude, is the person's.
+_led_elsewhere() {
+  for _one in $AGENTS; do
+    _top=$HOME/$(agent "$_one" skills)
+    _up=$(dirname "$1")
+    while case $_up in "$_top"/*) true ;; *) false ;; esac; do
+      [ ! -L "$_up" ] || return 0
+      _up=$(dirname "$_up")
+    done
+  done
+  _was=$(_FILE=$1 awk -F "$_tab" '$1 == ENVIRON["_FILE"] { was = $2 } END { print was }' "$ON/folders" 2>/dev/null) || return 1
+  [ -n "$_was" ] && [ "$_was" != "$(_folder_of "$1")" ]
+}
+
+_folder_of() { (cd "$(dirname "$1")" 2>/dev/null && pwd -P); }
+
+_came_back() { [ -L "$1" ] || _led_elsewhere "$1"; }
+
+_same_right() {
+  if [ -x "$1" ]; then [ -x "$2" ]; else [ ! -x "$2" ]; fi
+}
+
+# How what lies at $2 stands to the file $1, into _stands: new, ours, old (ours, of an earlier version), changed (ours, and
+# somebody changed it), same or other (somebody else's).
+_stand() {
+  if [ ! -e "$2" ] && [ ! -L "$2" ]; then _stands=new
+  elif [ -f "$2" ] && cmp -s "$1" "$2"; then
+    if _listed "file$_tab$2"; then _stands=ours
+    elif _same_right "$1" "$2"; then _stands=same
+    else _stands=other
     fi
+  elif ! _listed "file$_tab$2"; then _stands=other
+  elif [ -f "$2" ] && _is_ours "$2" && ! _led_elsewhere "$2"; then _stands=old
+  else _stands=changed
+  fi
+}
+
+lay() { _lay file "$1" "$2"; }
+
+# _lay <kind> <file> <where>. The kind is what a person calls it: file, command, or part, for a file of a skill.
+_lay() {
+  _to=$3
+  case $_to in /*) ;; *) _to=$HOME/$_to ;; esac
+  if ! as_laid "$2"; then
+    see unknown "$1" "$(_short "$_to")"
+    _note "file$_tab$_to"
+    return 0
+  fi
+  _stand "$_from" "$_to"
+  [ -z "$LOOK" ] || _note "file$_tab$_to"
+  case $_stands in
+    changed)
+      in_the_way "On $COMPUTER somebody has changed $(_short "$_to"). Take the change in, or move the file away" "$1" "$(_short "$_to")" || return 1
+      differ "$_to" "$_from" "$(_short "$_to")"
+      return 0 ;;
+    other)
+      _not_ours "$1" || return 1
+      differ "$_to" "$_from" "$(_short "$_to")"
+      return 0 ;;
+    same)
+      if [ -n "$LOOK" ]; then see same "$1" "$(_short "$_to")"; return 0; fi
+      [ -n "$TAKES" ] || _not_ours "$1" || return 1
+      _take_over "$1" ;;
+  esac
+  if [ -n "$LOOK" ]; then
+    # What comes into the plugin's own folder meets nobody.
+    case $_stands.$_to in new."$PLACE"/*) ;; new.*) see new "$1" "$(_short "$_to")${_beside:-}" ;; esac
+    return 0
   fi
   _note "file$_tab$_to"
   _copy=$ON/files$_to
-  if [ -f "$_to" ] && cmp -s "$1" "$_to"; then
-    [ ! -f "$_copy.next" ] || { cp "$1" "$_copy"; rm "$_copy.next"; }
+  if [ -f "$_to" ] && cmp -s "$2" "$_to"; then
+    cmp -s "$2" "$_copy" || { mkdir -p "$(dirname "$_copy")"; cp "$2" "$_copy"; }
+    rm -f "$_copy.next"
     return 0
   fi
   # The copy comes first and under a second name, so that a cut leaves a file that equals one of the two.
   mkdir -p "$(dirname "$_to")" "$(dirname "$_copy")"
-  cp "$1" "$_copy.next"
-  cp "$1" "$_to.new"
-  [ ! -x "$1" ] || chmod +x "$_to.new"
+  cp "$2" "$_copy.next"
+  cp "$2" "$_to.new"
+  [ ! -x "$2" ] || chmod +x "$_to.new"
   mv -f "$_to.new" "$_to"
   mv -f "$_copy.next" "$_copy"
   did "wrote $(_short "$_to")"
+}
+
+_not_ours() {
+  in_the_way "On $COMPUTER $(_short "$_to") is there already, and Loading Dock did not write it. Take it in, or move it away" "$1" "$(_short "$_to")"
+}
+
+# What is the same stays as it lies, with its time. A link becomes a file of its own, and what it led to is not touched.
+# All this comes before the file is on the list, so after a cut it is still somebody's, and taken over again.
+_take_over() {
+  [ "$1" = part ] || taken_over "$1" "$(_short "$_to")"
+  _row="$_to$_tab$(_folder_of "$_to")"
+  grep -qsxF "$_row" "$ON/folders" || printf '%s\n' "$_row" >> "$ON/folders"
+  [ -L "$_to" ] || return 0
+  cp -p "$_to" "$_to.new"
+  mv -f "$_to.new" "$_to"
+  did "put a file in place of the link $(_short "$_to")"
 }
 
 launcher() {
@@ -135,18 +229,53 @@ launcher() {
     printf ' "$@"\n'
   } > "$CACHE/$_name.launcher"
   chmod +x "$CACHE/$_name.launcher"
-  lay "$CACHE/$_name.launcher" ".oma/bin/$_name"
+  [ -z "$LOOK" ] || echo "$_name" >> "$WORK/brings"
+  _beside=
+  if [ -n "$LOOK$TAKES" ] && [ ! -e "$OMA/bin/$_name" ]; then
+    _at=$(command -v "$_name") || _at=
+    case $_at in
+      /*)
+        if _does_the_same "$_at" "$@"; then
+          if [ -n "$LOOK" ]; then
+            see same command "$(_short "$_at")"
+            _note "file$_tab$OMA/bin/$_name"
+            return 0
+          fi
+          _take_row "command$_tab$(_short "$_at")$_tab"
+        fi
+        _beside=" (before the one at $(_short "$_at"), which stays)" ;;
+    esac
+  fi
+  _lay command "$CACHE/$_name.launcher" ".oma/bin/$_name"
+  _beside=
+}
+
+# Whether a command in another folder is our launcher, or leads to a file that it names. Ours is laid beside it.
+_does_the_same() {
+  _at=$1
+  shift
+  as_laid "$CACHE/$_name.launcher"
+  ! cmp -s "$_at" "$_from" || return 0
+  for _word; do
+    case $_word in /*) [ ! -f "$_word" ] || [ ! "$_word" -ef "$_at" ] || return 0 ;; esac
+  done
+  return 1
 }
 
 # Whether this computer has a command of that name from somebody else.
 taken() {
   _at=$(command -v "$1") || return 1
-  ! _listed "file$_tab$_at"
+  ! _listed "file$_tab$_at" || return 1
+  [ -z "$LOOK" ] || grep -qsF "used${_tab}command$_tab$1 at " "$WORK/seen" || see used command "$1 at $(_short "$_at")"
 }
 
 # --- bringing things --------------------------------------------------------------------------------------------------
 
 fetch() {
+  if [ -n "$LOOK" ]; then
+    [ "$(cat "$PROGRAM/.git/loading-dock" 2>/dev/null)" = "$2" ] || will_bring
+    return 0
+  fi
   if [ ! -d "$PROGRAM/.git" ]; then
     rm -rf "$PROGRAM" "$PROGRAM.new"
     git clone -q "$1" "$PROGRAM.new" </dev/null
@@ -166,6 +295,7 @@ fetch() {
 archive() {
   [ -n "$2" ] || { broken "nobody wrote down the sum of $1" "add it to the settings of $NAME"; return 1; }
   [ "$(cat "$PROGRAM/.archive" 2>/dev/null)" != "$2" ] || return 0
+  if [ -n "$LOOK" ]; then will_bring; return 0; fi
   curl -fsSL "$1" -o "$CACHE/archive" </dev/null
   _sum=$(_sum_of "$CACHE/archive")
   if [ "$_sum" != "$2" ]; then
@@ -191,6 +321,11 @@ archive() {
 }
 
 installer() {
+  if [ -n "$LOOK" ]; then
+    see unknown program "what the installer from $2 brings"
+    [ -z "${_lacked:-}" ] || echo "$_lacked" >> "$WORK/brings"
+    return 0
+  fi
   curl -fsSL "$2" -o "$CACHE/installer" </dev/null
   _note installer
   if ! "$1" "$CACHE/installer" </dev/null > "$CACHE/installer.txt" 2>&1; then
@@ -219,11 +354,13 @@ _some_agent() {
   for _agent in $AGENTS; do
     if have "$_agent"; then return 0; fi
   done
+  if [ -n "$LOOK" ]; then see unknown skill "$1, because there is no agent program yet that could take it"; return 0; fi
   waits "There is no agent program on $COMPUTER yet that could take $1. When its sets name one, see first what that waits for. Else name one, such as claude-code"
   return 1
 }
 
 agent_plugin() {
+  if [ -n "$LOOK" ]; then see unknown agent "plugin $1"; return 0; fi
   _market=$(awk -v file="$PROGRAM/.claude-plugin/marketplace.json" -f "$TOOLS/json.awk" -f "$TOOLS/marketplace.awk")
   _some_agent "$1"
   for _agent in $AGENTS; do
@@ -252,9 +389,72 @@ skill() {
   _some_agent "$1"
   for _agent in $AGENTS; do
     have "$_agent" || continue
-    (cd "$PLUGIN" && find "$1" -type f) > "$CACHE/skill"
-    while IFS= read -r _file; do lay "$PLUGIN/$_file" "$(agent "$_agent" skills)/$_file"; done < "$CACHE/skill"
+    _skill "$1" "$HOME/$(agent "$_agent" skills)/$1"
   done
+}
+
+# A skill is one thing. One of somebody is the same only when it has the same files, and no further one.
+_skill() {
+  (cd "$PLUGIN" && find "$1" -type f) > "$WORK/skill"
+  _folder=$2
+  _as=file
+  if ! cat "$ON/made" "$ON/now" 2>/dev/null | grep -qF "file$_tab$_folder/"; then
+    _as=part
+    if [ -L "$_folder" ] || { [ -e "$_folder" ] && [ -n "$(_files_in "$_folder")" ]; }; then
+      _theirs=$(_same_skill "$PLUGIN/$1" "$_folder") || {
+        in_the_way "On $COMPUTER the skill $(_short "$_folder") is there already, and Loading Dock did not write it. Take it in, or move it away" \
+          skill "$(_short "$_folder")" || return 1
+        _show_skill "$PLUGIN/$1" "$_folder"
+        return 0
+      }
+      if [ -n "$LOOK" ]; then see same skill "$(_short "$_folder")"; _note_skill "${2%"$1"}"; return 0; fi
+      if [ -z "$TAKES" ]; then
+        waits "On $COMPUTER the skill $(_short "$_folder") is there already, and Loading Dock did not write it. Take it in, or move it away"
+        return 1
+      fi
+      taken_over skill "$(_short "$_folder")"
+      [ ! -L "$_folder" ] || _no_link "${2%"$1"}"
+    elif [ -n "$LOOK" ]; then see new skill "$(_short "$_folder")"; _note_skill "${2%"$1"}"; return 0
+    fi
+  fi
+  while IFS= read -r _file; do _lay $_as "$PLUGIN/$_file" "${2%"$1"}$_file" || return 1; done < "$WORK/skill"
+}
+
+_note_skill() {
+  while IFS= read -r _file; do _note "file$_tab$1$_file"; done < "$WORK/skill"
+}
+
+_files_in() { (cd "$1" 2>/dev/null && find . ! -type d ! -name .DS_Store | sort); }
+
+# Fails with the first file that is not the same.
+_same_skill() {
+  { _files_in "$1"; _files_in "$2"; } | sort -u | while IFS= read -r _file; do
+    [ -f "$1/$_file" ] && [ -f "$2/$_file" ] && cmp -s "$1/$_file" "$2/$_file" && _same_right "$1/$_file" "$2/$_file" ||
+      { printf '%s' "${_file#./}"; exit 1; }
+  done
+}
+
+_show_skill() {
+  if [ ! -d "$2" ]; then differs "no folder stands there"
+  elif [ ! -e "$2/$_theirs" ] && [ ! -L "$2/$_theirs" ]; then differs "it has no $_theirs"
+  elif [ ! -e "$1/$_theirs" ]; then differs "it has a further file, $_theirs"
+  else
+    differs "in $_theirs:"
+    differ "$2/$_theirs" "$1/$_theirs" "$_theirs"
+  fi
+}
+
+# A folder in place of a link to one, with the same files and their times. The old tool's copy behind it is not touched.
+# On the list before the files come back: what a cut leaves out is then written anew.
+_no_link() {
+  rm -rf "$WORK/behind"
+  mkdir "$WORK/behind"
+  cp -RpL "$_folder/." "$WORK/behind"
+  rm -f "$_folder"
+  _note_skill "$1"
+  mkdir -p "$_folder"
+  cp -Rp "$WORK/behind/." "$_folder"
+  did "put a folder in place of the link $(_short "$_folder")"
 }
 
 # --- single fields of a file that the program and the person write too ------------------------------------------------
@@ -275,22 +475,36 @@ _set() {
   case $_file in /*) ;; *) _file=$HOME/$_file ;; esac
   shift 2
   _judge "$@" || return 1
+  [ -z "$LOOK" ] || return 0
   _write "$@"
 }
 
 # Before anything is written: when one field has to wait, none is set.
 _judge() {
   while [ $# -ge 2 ]; do
-    _look "$_how" "$_file" "$1" || { _unreadable "$_file"; return 1; }
-    _new=$(_plain "$2")
-    if [ -z "$_now" ] || [ "$_now" = "$_new" ] || [ "$_now" = "$(_plain "$_default")" ]; then
-      :
-    elif ! _listed "$_how$_tab$_file$_tab$_key"; then
-      waits "On $COMPUTER the field $_key in $(_short "$_file") is set already, and Loading Dock did not set it. Take its value into the settings, or remove it"
-      return 1
+    if ! _look "$_how" "$_file" "$1"; then
+      if [ -z "$LOOK" ]; then _unreadable "$_file"; return 1; fi
+      see unknown $_how "$(_short "$_file"), which cannot be read"
+      return 0
+    fi
+    _new=$(_plain "$(as_said "$2")")
+    _entry="$_how$_tab$_file$_tab$_key"
+    _known=
+    ! _listed "$_entry" || _known=yes
+    [ -z "$LOOK" ] || _note "$_entry"
+    if [ -n "$_raw" ] && [ "$_now" = "$_new" ]; then
+      [ -n "$_known" ] || [ -z "$LOOK" ] || see same field "$(_short "$_file")" "$_key"
+    elif [ "$_now" = "$_new" ]; then :
+    elif [ -z "$_now" ] || [ "$_now" = "$(_plain "$_default")" ]; then
+      [ -z "$LOOK" ] || see new field "$(_short "$_file")" "$_key"
+    elif [ -z "$_known" ]; then
+      in_the_way "On $COMPUTER the field $_key in $(_short "$_file") is set already, and Loading Dock did not set it. Take its value into the settings, or remove it" \
+        field "$(_short "$_file")" "$_key" || return 1
+      differ_value "$_key" "$_now" "$_new"
     elif ! _was_set; then
-      waits "On $COMPUTER somebody has changed the field $_key in $(_short "$_file"). Take the change in, or remove the field"
-      return 1
+      in_the_way "On $COMPUTER somebody has changed the field $_key in $(_short "$_file"). Take the change in, or remove the field" \
+        field "$(_short "$_file")" "$_key" || return 1
+      differ_value "$_key" "$_now" "$_new"
     fi
     shift 2
   done
@@ -302,8 +516,12 @@ _write() {
     _new=$(_plain "$2")
     _entry="$_how$_tab$_file$_tab$_key"
     if ! _listed "$_entry"; then
-      # What holds already is somebody else's, and stays when the plugin goes.
-      if [ "$_now" = "$_new" ]; then shift 2; continue; fi
+      # What holds already goes with the plugin when "plan" could show that. Else it is somebody else's, and stays.
+      if [ "$_now" = "$_new" ]; then
+        if [ "$TAKES" != all ] || [ -z "$_raw" ]; then shift 2; continue; fi
+        taken_over field "$(_short "$_file")" "$_key"
+        _raw=
+      fi
       mkdir -p "${_record%/*}"
       printf '%s' "$_raw" > "$_record.before"
       printf '%s' "$_default" > "$_record.default"
@@ -360,6 +578,8 @@ _plain() {
 _get() {
   _source=$2
   if [ "$1" = codex ]; then
+    # In a look Codex may be yet to come, and then its config is not there, or nobody can read it.
+    if [ -n "$LOOK" ] && ! command -v codex >/dev/null 2>&1; then [ ! -e "$2" ]; return; fi
     _codex_config || return 1
     _source=$WORK/codex.json
   fi
@@ -481,15 +701,29 @@ block() {
   _where=block
   [ "${3:-}" != end ] || _where=end
   _which $_where
+  [ -z "$LOOK" ] || set -- "$1" "$(as_said "$2")"
   _entry="$_where$_tab$_to"
   _store=$_copies$_to
   printf '# >>> loading-dock: %s >>>\n%s\n# <<< loading-dock: %s <<<\n' "$_mark" "$2" "$_mark" > "$WORK/block"
+  _known=
+  ! _listed "$_entry" || _known=yes
+  [ -z "$LOOK" ] || _note "$_entry"
   _old=
+  _lines=
   if [ -n "$(_block "$_to")" ]; then
-    if ! _listed "$_entry" || ! _block_is_ours "$_to"; then
-      waits "On $COMPUTER somebody has changed the block of $NAME in $(_short "$_to"). Take the change in, or remove the block"
-      return 1
+    _block "$_to" > "$WORK/block.old"
+    if cmp -s "$WORK/block.old" "$WORK/block" && [ -n "$_known$LOOK$TAKES" ]; then
+      if [ -z "$_known" ]; then
+        rows block "$(_short "$_to")" "$2"
+        if [ -n "$LOOK" ]; then see same block "$(_short "$_to")"; return 0; fi
+        mkdir -p "$(dirname "$_store")"
+      fi
+    elif [ -z "$_known" ] || ! _block_is_ours "$_to"; then
+      in_the_way "On $COMPUTER somebody has changed the block of $NAME in $(_short "$_to"). Take the change in, or remove the block" \
+        block "$(_short "$_to")" || return 1
+      differ "$WORK/block.old" "$WORK/block" "$(_short "$_to")"
     fi
+    [ -z "$LOOK" ] || return 0
     _old=yes
     _note "$_entry"
     if _block "$_to" | cmp -s - "$WORK/block" && { [ $_where = block ] || _ends_with_block "$_to"; }; then
@@ -498,6 +732,11 @@ block() {
       return 0
     fi
   fi
+  if [ -n "$LOOK$TAKES" ] && [ -z "$_old" ] && _has_lines "$_to" "$2"; then
+    rows line "$(_short "$_to")" "$2"
+    _lines=" (the same stands there already without its marks, and stays)"
+  fi
+  if [ -n "$LOOK" ]; then see new block "$(_short "$_to")$_lines"; return 0; fi
   _real=$(_behind "$_to")
   mkdir -p "$(dirname "$_store")" "$(dirname "$_real")"
   [ -e "$_real" ] || : > "$_store.new"
@@ -523,6 +762,12 @@ block() {
   mv -f "$_real.new" "$_real"
   mv -f "$_store.next" "$_store"
   did "wrote its block into $(_short "$_to")"
+}
+
+# Whether each line of a text stands in a file.
+_has_lines() {
+  [ -f "$1" ] || return 1
+  printf '%s\n' "$2" | while IFS= read -r _text; do grep -qxF -e "$_text" "$1" || exit 1; done
 }
 
 _take_block() {
@@ -553,13 +798,30 @@ _has_item() { _FILE=$1 _KEY=$2 _VALUE=$3 LC_ALL=C awk -v op=has -f "$TOOLS/json.
 item() {
   _file=$1
   case $_file in /*) ;; *) _file=$HOME/$_file ;; esac
-  _entry="item$_tab$_file$_tab$2$_tab$3"
+  _value=$(as_said "$3")
+  _entry="item$_tab$_file$_tab$2$_tab$_value"
   _found=0
-  [ ! -e "$_file" ] && _found=1 || _has_item "$_file" "$2" "$3" || _found=$?
+  [ ! -e "$_file" ] && _found=1 || _has_item "$_file" "$2" "$_value" || _found=$?
+  _known=
+  ! _listed "$_entry" || _known=yes
+  [ -z "$LOOK" ] || _note "$_entry"
   case $_found in
-    0) ! _listed "$_entry" || _note "$_entry"; return 0 ;;
-    1) ;;
-    *) _unreadable "$_file"; return 1 ;;
+    0)
+      if [ -n "$LOOK" ]; then
+        [ -n "$_known" ] || see same item "$(_short "$_file")" "$2"
+        return 0
+      fi
+      if [ -z "$_known" ]; then
+        [ "$TAKES" = all ] || return 0
+        taken_over item "$(_short "$_file")" "$2"
+      fi
+      _note "$_entry"
+      return 0 ;;
+    1) if [ -n "$LOOK" ]; then see new item "$(_short "$_file")" "$2"; return 0; fi ;;
+    *)
+      if [ -n "$LOOK" ]; then see unknown item "$(_short "$_file"), which cannot be read"; return 0; fi
+      _unreadable "$_file"
+      return 1 ;;
   esac
   mkdir -p "$ON/items$_file"
   [ -e "$_file" ] || : > "$ON/items$_file/.new"
@@ -589,14 +851,23 @@ _drop_new() {
 
 _codex() {
   have codex || return 1
-  rm -f "$WORK/in" "$WORK/out"
-  mkfifo "$WORK/in" "$WORK/out"
+  rm -f "$WORK/codex.in" "$WORK/codex.out"
+  if [ -n "$LOOK" ]; then
+    # It writes databases beside its config when it is only asked, so a look asks it about a copy.
+    mkdir -p "$WORK/codex.home"
+    [ ! -f "$HOME/.codex/config.toml" ] || cp "$HOME/.codex/config.toml" "$WORK/codex.home/config.toml"
+  fi
+  mkfifo "$WORK/codex.in" "$WORK/codex.out"
   (
     trap '' PIPE
     cd "$HOME" || exit 1
-    codex app-server < "$WORK/in" > "$WORK/out" 2>/dev/null &
+    if [ -n "$LOOK" ]; then
+      CODEX_HOME=$WORK/codex.home
+      export CODEX_HOME
+    fi
+    codex app-server < "$WORK/codex.in" > "$WORK/codex.out" 2>/dev/null &
     _server=$!
-    exec 3> "$WORK/in" 4< "$WORK/out"
+    exec 3> "$WORK/codex.in" 4< "$WORK/codex.out"
     (sleep 20; kill $_server) >/dev/null 2>&1 3>&- 4<&- &
     _guard=$!
     printf '{"id":1,"method":"initialize","params":{"clientInfo":{"name":"loading-dock","version":"1"}}}\n' >&3
@@ -679,6 +950,7 @@ number() {
 in_network() { _tailscale status >/dev/null 2>&1; }
 
 door() {
+  if [ -n "$LOOK" ]; then see unknown door "$1"; return 0; fi
   if ! _listed "door$_tab$1" && _door_is_open "$1"; then
     waits "On $COMPUTER port $1 is open already, and Loading Dock did not open it. Close it, or choose another one"
     return 1

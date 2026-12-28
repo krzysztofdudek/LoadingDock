@@ -1,5 +1,6 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "Grok Build, formerly Cursor, the agent program of xAI for the terminal",
   "agent_program": true,
   "needs": ["basics"],

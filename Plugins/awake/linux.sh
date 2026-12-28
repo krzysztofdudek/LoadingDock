@@ -7,6 +7,10 @@ up() {
   now=$(gsettings get $_power $_idle 2>/dev/null) || return 0
   [ "$now" != "'nothing'" ] || return 0
   [ ! -f "$CONFIG/idle" ] || [ "$now" = "$(cat "$CONFIG/idle")" ] || return 0
+  act "GNOME no longer suspends on the charger" stay_awake
+}
+
+stay_awake() {
   echo "$now" > "$CONFIG/idle"
   gsettings set $_power $_idle "'nothing'"
   did "told GNOME not to suspend on the charger"

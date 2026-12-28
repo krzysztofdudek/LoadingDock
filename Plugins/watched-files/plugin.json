@@ -1,5 +1,6 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "Lets browsers and dev servers watch enough files on Linux",
   "changes_system": "On Linux, with one line with sudo, it raises how many files can be watched, a limit of the kernel for all users"
 }

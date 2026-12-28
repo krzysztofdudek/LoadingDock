@@ -1,5 +1,6 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "Codex, the agent program of OpenAI",
   "agent_program": true,
   "needs": ["basics"],

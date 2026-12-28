@@ -1,5 +1,6 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "markitdown, which turns PDF, Word, Excel and slides into text for agents",
   "needs": ["basics"],
   "settings": {
