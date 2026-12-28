@@ -450,6 +450,10 @@ class Session(socketserver.StreamRequestHandler):
             for line in self.rfile:
                 req = json.loads(line)
                 try:
+                    if req["op"] == "create" and "link" not in req:
+                        # They would give a link without the password, which nobody knows.
+                        raise RuntimeError("No desktop: this conversation began with an older version of these tools. "
+                                           "Start a new conversation, and use them there.")
                     if req["op"] == "create" and n is None:
                         key = req.get("key", "")
                         n = SPACES.take_back(key) or SPACES.create(req.get("label", "agent"), key)
@@ -542,7 +546,7 @@ def main() -> None:
             print(f"{n}\t{display(int(n))}\t{port(int(n))}\t{label}")
     elif cmd == "hold":
         with connect() as conn:
-            reply = request(conn, {"op": "create", "label": "manual test"})
+            reply = request(conn, {"op": "create", "link": "whole", "label": "manual test"})
             if "error" in reply:
                 sys.exit(reply["error"])
             reply.pop("password", None)  # nothing prints it by itself

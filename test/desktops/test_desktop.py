@@ -224,7 +224,7 @@ class SpaceDaemonTests(unittest.TestCase):
         def start(key=""):
             conn = space.connect()
             self.addCleanup(conn.close)
-            return space.request(conn, {"op": "create", "key": key})["n"], conn
+            return space.request(conn, {"op": "create", "link": "whole", "key": key})["n"], conn
 
         def end(conn, live, waiting):
             conn.close()
@@ -279,7 +279,9 @@ class SpaceDaemonTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         conn = space.connect()
         self.addCleanup(conn.close)
-        n = space.request(conn, {"op": "create", "key": "session"})["n"]
+        # Tools of an older version, in a conversation that goes on, know of no password.
+        self.assertIn("Start a new conversation", space.request(conn, {"op": "create", "key": "session"})["error"])
+        n = space.request(conn, {"op": "create", "link": "whole", "key": "session"})["n"]
         for _ in range(4):  # a call holds it open longer than the limit
             threading.Event().wait(0.2)
             self.assertEqual(space.request(conn, {"op": "use"}), {"ok": True})
