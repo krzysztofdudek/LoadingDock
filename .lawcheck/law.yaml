@@ -14,6 +14,10 @@ types:
     about: What runs on the person's computers, on Linux and on a Mac alike.
     paths: ["programs/*", "helpers/{agents,both,mac}.sh", "Plugins/*/*.sh", "Plugins/*/hook/*.sh"]
     rules: [fit-to-publish, plain-laptop]
+  linux-program:
+    about: Programs for Linux alone that were taken from elsewhere, in their own language, with their licence and author beside them. New code of this project is plain shell and does not go here.
+    paths: ["Plugins/agent-desktops/desktops/**"]
+    rules: [fit-to-publish]
   linux-helper:
     about: The helpers that only Linux reads.
     paths: ["helpers/linux.sh"]
