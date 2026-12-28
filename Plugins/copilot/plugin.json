@@ -5,7 +5,7 @@
   "needs": ["basics"],
   "settings": {
     "ask": { "say": "false: conversations in a terminal work without asking for permission first", "is": "",
-      "means": { "false": "Copilot in a terminal on this computer will run commands and change files without asking first" } },
+      "means": { "false": "Copilot in a terminal on this computer will run commands and change files without asking first. This does not hold for conversations under T3" } },
     "model": { "say": "the model that it starts with, by the name that the program knows", "is": "" },
     "effort": { "say": "how hard it thinks: none, minimal, low, medium, high, xhigh or max", "is": "" },
     "context": { "say": "how long a conversation may grow: default or long_context", "is": "" },

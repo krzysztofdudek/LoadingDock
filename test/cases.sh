@@ -1021,7 +1021,10 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   said=$(cat "$BED/desk/.claude/settings.json")
   has '"command": "echo \"mine\""'
   has 'CLAUDE_ENV_FILE'
-  is "$(tail -n 1 "$BED/desk/.bashrc")" 'alias ll="ls -l"' "the last line of .bashrc"
+  said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin bash -ic 'echo "$PATH"' 2>/dev/null)
+  is "$said" "/usr/bin:/bin:$BED/desk/.oma/bin" "the PATH of their own terminal"
+  said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin bash -lic 'echo "$PATH"' 2>/dev/null)
+  case $said in *.oma/bin:*) wrong "a sign-in has the folder before others: $said" ;; *".oma/bin") ;; *) wrong "a sign-in does not find the folder: $said" ;; esac
   said=$(env -i HOME="$BED/desk" SSH_CLIENT=x PATH=/usr/bin:/bin bash -c 'echo "$PATH"')
   has "$BED/desk/.oma/bin:"
   before=$(all_of desk)
@@ -1033,6 +1036,7 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   is "$(cat "$BED/desk/.bashrc")" 'alias ll="ls -l"' ".bashrc"
   is "$(cat "$BED/desk/.local/bin/mine")" "echo old" "a command of the person"
   gone "$BED/desk/.oma/loading-dock/env.sh"
+  gone "$BED/desk/.profile"
   gone "$BED/desk/.copilot/settings.json"
 }
 
@@ -1067,4 +1071,86 @@ awake_asks_until_a_mac_does_not_sleep_on_its_charger() { # case
   echo 0 > "$BED/desk/.tools/sleep"
   dock check Desk
   has "works    awake"
+}
+
+the_own_terminal_gets_the_folder_last_unless_the_card_refuses() { # case
+  fleet
+  export SHELL=/bin/zsh
+  printf 'alias ll="ls -l"' > "$BED/desk/.zshrc"
+  dock plan Desk
+  has "  comes    terminal: your own terminal finds the commands in ~/.oma/bin too, after all of yours"
+  dock up Desk
+  is "$(tail -n 2 "$BED/desk/.zshrc" | sed -n 1p | grep -c 'PATH="$PATH:$HOME/.oma/bin"')" 1 "the line at the end of .zshrc"
+  dock plan Desk
+  hasnt "terminal:"
+  swap Computers/Desk.json '"sets"' '"terminal": false, "sets"'
+  dock plan Desk
+  has "  goes     terminal: your own terminal no longer searches ~/.oma/bin"
+  dock up Desk
+  has "works    lamp, tape-names"
+  is "$(cat "$BED/desk/.zshrc"; echo .)" 'alias ll="ls -l".' ".zshrc as it was"
+  there "$BED/desk/.oma/bin/lamp"
+  dock plan Desk
+  hasnt "terminal:"
+}
+
+codex_gets_its_field_back_before_its_program_goes() { # case
+  fleet
+  export SHELL=/bin/bash
+  put "$BED/web/install.sh" <<'END'
+mkdir -p ~/.local/bin; cp "$BED/codex" ~/.local/bin/codex
+END
+  mv "$BED/tools/codex" "$BED/codex"
+  put Plugins/codex/plugin.json <<'END'
+{ "plugin": 1, "what": "Codex", "agent_program": true }
+END
+  put Plugins/codex/linux.sh <<'END'
+up() { have codex || installer sh https://codex.example/install.sh; }
+off() { undo; brought || return 0; rm "$HOME/.local/bin/codex"; }
+END
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "codex": {} }'
+  dock up Desk
+  said=$(cat "$BED/desk/.codex/fake.json")
+  has "BASH_ENV"
+  swap Sets/Everyday.json ', "codex": {}' ''
+  dock up Desk
+  gone "$BED/desk/.local/bin/codex"
+  gone "$BED/desk/.codex/fake.json"
+}
+
+a_field_in_a_file_that_cannot_be_read_is_not_gone() { # case
+  fleet
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "claude-code": { "ask": false } }'
+  dock up Desk
+  echo '// mine' >> "$BED/desk/.claude/settings.json"
+  swap Sets/Everyday.json ', "claude-code": { "ask": false }' ''
+  dock up Desk
+  has "claude-code: still there: field"
+  hasnt "claude-code: gone"
+}
+
+the_folder_comes_first_once_and_a_venv_stays_before_it() { # case
+  fleet
+  export SHELL=/bin/bash
+  dock up Desk
+  env_sh=$BED/desk/.oma/loading-dock/env.sh
+  said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin:"$BED/desk/.oma/bin" BASH_ENV="$env_sh" bash -c 'echo "$PATH"; PATH=/venv/bin:$PATH bash -c "echo \$PATH"')
+  is "$said" "$BED/desk/.oma/bin:/usr/bin:/bin:$BED/desk/.oma/bin
+/venv/bin:$BED/desk/.oma/bin:/usr/bin:/bin:$BED/desk/.oma/bin" "the PATH of an agent and of its child"
+}
+
+codex_under_zsh_gets_what_an_interactive_zsh_has() { # case
+  fleet
+  put "$BED/zsh" <<'END'
+#!/bin/sh
+case $1 in
+  -lic) echo noise; echo "/opt/nvm/bin:/usr/bin:/bin:$HOME/.oma/bin" ;;
+  *) echo /usr/bin:/bin ;;
+esac
+END
+  chmod +x "$BED/zsh"
+  export SHELL=$BED/zsh
+  dock up Desk
+  said=$(cat "$BED/desk/.codex/fake.json")
+  has "\"$BED/desk/.oma/bin:/opt/nvm/bin:/usr/bin:/bin\""
 }

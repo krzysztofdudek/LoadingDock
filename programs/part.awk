@@ -5,7 +5,7 @@
 #   public   the folder of Loading Dock
 #   card     the card
 #   out      an empty folder. Written there: order, sources (name, where from, version) and given/<name>, one for each plugin.
-# Prints "system", "ssh", "always_on" and "area" lines, or one line that begins with "stop".
+# Prints "system", "ssh", "always_on", "terminal" and "area" lines, or one line that begins with "stop".
 
 function stop(why) {
   print "stop\t" why
@@ -145,7 +145,7 @@ function put(name, asked_by,   from, version, file, i) {
 }
 
 BEGIN {
-  file = fields(card, "computer name system always_on reach reach.ssh works_for sets plugins")
+  file = fields(card, "computer name system always_on reach reach.ssh works_for sets plugins terminal")
   if (KIND[file, "sets"] != "list" && KIND[file, "sets"] != "") stop(card ": sets has to be a list")
   for (i = 1; i <= COUNT[file, "sets"]; i++) {
     path = set_file(VALUE[file, "sets." i])
@@ -160,7 +160,9 @@ BEGIN {
 
   system_name = VALUE[file, "system"]
   if (system_name != "linux" && system_name != "macos") stop(card ": system has to be linux or macos")
+  if (VALUE[file, "terminal"] !~ /^(true|false)?$/) stop(card ": terminal has to be true or false")
   print "system\t" system_name
+  print "terminal\t" VALUE[file, "terminal"]
   print "ssh\t" VALUE[file, "reach.ssh"]
   print "always_on\t" VALUE[file, "always_on"]
   for (i = 1; i <= COUNT[file, "works_for"]; i++) print "area\t" VALUE[file, "works_for." i]

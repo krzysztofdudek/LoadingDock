@@ -77,7 +77,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `archive <https address of a .tar.gz or .zip> <sha256>` | unpacks it into `$PROGRAM`, without its outermost folder, when it has one |
 | `installer <sh or bash> <https address>` | runs the maker's own installer. `off` has to take away what that made. `brought` says whether this plugin ran it |
 | `lay <file> <where>` | writes a file, as in `lay "$PLUGIN/rules.md" .config/tape/rules.md`. It never writes over one of somebody else |
-| `launcher <name> <words…>` | makes the command `<name>` in `~/.oma/bin`, which comes first in what agents run, also over ssh with bash or zsh. The person's own terminal does not search it |
+| `launcher <name> <words…>` | makes the command `<name>` in `~/.oma/bin`, which comes first in what agents run, also over ssh with bash or zsh. The person's own terminal searches it last, unless their card says `"terminal": false` |
 | `service <name> <words…>` | keeps a program running, also after a restart |
 | `door <port> <local address>` | opens a port with https to the private network. A service that trusts only its own computer may refuse what comes through it, so try a real call |
 | `agent_plugin <name>` | gives the agent plugin that lies in `$PROGRAM` to every agent program here, and lets Codex trust its hooks |

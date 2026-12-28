@@ -75,6 +75,8 @@ Read `Plugins/<name>/Agent.md` of each plugin that you chose. It lies beside `pr
 
 Type `loading-dock plan`, and tell them in plain words what comes on which computer. The first time ask one yes for the whole. Later a yes is needed only at a line with `*`: something goes, costs money, opens to other computers or lets an agent work without asking. `up` refuses to do that before a `plan` has shown it.
 
+Their own terminal on each computer will find the commands of Loading Dock too, after their own: say so, and that they can refuse it.
+
 What somebody wrote there before is never overwritten. The plugin waits in front of it. Show the person the file. Take it into the repository, or move it away once they agree.
 
 ## 6. Do it

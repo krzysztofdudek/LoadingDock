@@ -44,6 +44,7 @@ Clients/Tallow Street Radio/             laid out like the whole
 | `plugins` | what only this computer has, or has in another way. `false` takes one away |
 | `reach` | how ssh gets there from here. Without it, it is the computer where the person sits |
 | `always_on` | `true` when silence of this computer means that something is broken |
+| `terminal` | `false` when the person's own terminal there is not to find the commands in `~/.oma/bin` |
 
 ## A set
 
