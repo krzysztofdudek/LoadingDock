@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.10 (2026-12-28)
+
+### Changed
+
+- The desktops of `agent-desktops` need no password that you type. The devices that you name in `for` open the link and see the desktop.
+
 ## 0.0.9 (2026-12-28)
 
 ### Before you upgrade
