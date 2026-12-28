@@ -2257,12 +2257,26 @@ exec sh "$@"' > "$BED/tools/node"
   chmod +x "$BED/tools/node"
   program=$BED/desk/.oma/front-desk/program
   cat > "$program/src/programs/front-desk.ts" <<'END'
+older=$HOME/.tools/older
+said() { [ -f "$older" ] || echo "Changed: $1"; }
+# Writes what comes in to the file, when that is another thing than it holds.
+keep() { new=$(cat); if [ "$new" = "$(cat "$1" 2>/dev/null)" ]; then said no; else echo "$new" > "$1"; said yes; fi; }
 case $1 in
   status) json=$HOME/.oma/front-desk/data/desk/desk.json
-    grep -q no_page_for "$json" || { echo "The page opens for nobody: this desk has 2 areas."; exit 5; } ;;
+    [ "$2" != --json ] || [ ! -f "$older" ] || { echo 'front-desk status takes no --json.'; exit 2; }
+    knows=true shut=no ends=0 page=null
+    if [ -f "$HOME/.tools/stranger" ]; then knows=false ends=3
+    elif ! grep -q no_page_for "$json"; then shut=yes ends=5 page='{"opens_for_nobody":"no-list","not_listed":[]}'
+    fi
+    if [ "$2" = --json ]; then
+      printf '{"form":1,"key":{"public":"Bkey"},"desk":{"answers":true,"knows_this_computer":%s},"page":%s}\n' $knows "$page"
+    elif [ $shut = yes ]; then echo "The page opens for nobody: this desk has 2 areas."
+    fi
+    exit $ends ;;
   setup) if [ "$2" = --desk ]; then
-      mkdir -p "$HOME/.oma/front-desk/config"; echo "$*" > "$HOME/.oma/front-desk/config/computer.json"
-    else mkdir -p "$2"; [ -f "$2/desk.json" ] || printf '{\n  "port": 4600\n}\n' > "$2/desk.json"
+      mkdir -p "$HOME/.oma/front-desk/config"; echo "$*" | keep "$HOME/.oma/front-desk/config/computer.json"
+    else mkdir -p "$2"
+      if [ -f "$2/desk.json" ]; then said no; else printf '{\n  "port": 4600\n}\n' > "$2/desk.json"; said yes; fi
     fi ;;
 esac
 END
@@ -2287,8 +2301,11 @@ the_page_of_questions_is_shut_to_the_named_devices() { # case
   dock plan Desk
   has "can open the page and answer in your name"
   dock up Desk
+  has "set up the desk"
   has 'Under front-desk write "no_page_for"'
   is "$(grep -c no_page_for "$json")" 0 "a list that nobody wrote"
+  dock check Desk
+  has 'Under front-desk write "no_page_for"'
   asked ', "no_page_for": ["Phone"]'
   dock up Desk
   has "works    basics, node, front-desk"
@@ -2296,6 +2313,24 @@ the_page_of_questions_is_shut_to_the_named_devices() { # case
   before=$(all_of desk)
   dock up Desk
   same "$before" "$(all_of desk)" "the second up changed something"
+  hasnt "set up"
+  : > "$BED/desk/.tools/stranger"
+  dock check Desk
+  has 'the desk does not know Desk. To mend it: write "Desk=Bkey@Own work" on the card of Desk'
+  rm "$BED/desk/.tools/stranger"
+  : > "$BED/desk/.tools/older"
+  dock check Desk
+  has "as with a Front Desk older than 0.1.11"
+  dock up Desk
+  has "waits    front-desk: On Desk Front Desk is older than 0.1.11. Under front-desk write a commit of 0.1.11 or newer"
+  rm "$BED/desk/.tools/older"
+  swap "$json" '"192.0.2.7", ' ''
+  dock up Desk
+  has "somebody has changed the field no_page_for"
+  is "$(grep -c '"no_page_for": \["2001:db8::7"\]' "$json")" 1 "the list changed by hand"
+  swap "$json" '\["2001:db8::7"\]' '["192.0.2.7", "2001:db8::7"]'
+  dock up Desk
+  has "works    basics, node, front-desk"
   network_of 192.0.2.8
   dock check Desk
   has "a device of the setting no_page_for has another address"
