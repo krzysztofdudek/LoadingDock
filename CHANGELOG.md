@@ -4,7 +4,7 @@
 
 ### Added
 
-- **`concierge`:** sets up Concierge on the computer where you sit: a signed-in browser for agents, for pages that have no API. You sign in yourself. Taken off, your sign-ins stay until you delete them.
+- **`concierge`:** sets up Concierge on the computer where you sit: a signed-in browser for agents, for pages that have no API. You sign in yourself. Taken off, your sign-ins stay until you delete them. Nobody has tried it on a Mac yet.
 
 ## 0.0.7 (2026-12-28)
 
