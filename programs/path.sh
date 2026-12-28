@@ -21,16 +21,36 @@ _terminal_files() {
   esac
 }
 
-# The line of "plan". A plugin whose scripts call "launcher" will have a command.
+# What _lay_ways writes for agents here, in one line of "plan".
+_plan_agents() {
+  _who=
+  ! have claude || _who="|Claude Code"
+  ! have copilot || _who="$_who|Copilot"
+  ! have codex || _who="$_who|Codex"
+  _what=
+  [ -z "$_who" ] || _what="an entry in the settings of $(printf '%s' "${_who#|}" | sed 's/|/, of /g; s/\(.*\), of /\1 and of /')"
+  case ${SHELL:-} in
+    */zsh) _what="${_what:+$_what, and }a block in ~/.zshenv" ;;
+    */bash) _what="${_what:+$_what, and }a block in ~/.bashrc" ;;
+  esac
+  [ -n "$_what" ] || return 0
+  if [ -f "$OWN/shell/made" ]; then
+    [ -n "$_will" ] || echo "  goes     agents: what made them find the commands in ~/.oma/bin first: $_what"
+  elif [ -n "$_will" ]; then
+    echo "  comes    agents: they find the commands in ~/.oma/bin first, by $_what"
+  fi
+}
+
+# The lines of "plan". A plugin whose scripts call "launcher" will have a command.
 plan_terminal() {
   _will=
-  if [ "$TERMINAL" != false ] && [ -n "$(_terminal_files)" ]; then
-    while IFS= read -r _name; do
-      _folder=$part/plugins/$_name/plugin
-      [ -d "$_folder" ] || _folder=$OWN/data/$_name/plugin
-      ! cat "$_folder"/*.sh 2>/dev/null | grep -qE '(^|[;&| ])launcher ' || _will=yes
-    done < "$part/order"
-  fi
+  while IFS= read -r _name; do
+    _folder=$part/plugins/$_name/plugin
+    [ -d "$_folder" ] || _folder=$OWN/data/$_name/plugin
+    ! cat "$_folder"/*.sh 2>/dev/null | grep -qE '(^|[;&| ])launcher ' || _will=yes
+  done < "$part/order"
+  _plan_agents
+  [ "$TERMINAL" != false ] && [ -n "$(_terminal_files)" ] || _will=
   if grep -qs "^end$_tab" "$OWN/shell/made"; then
     [ -n "$_will" ] || echo "  goes     terminal: your own terminal no longer searches ~/.oma/bin"
   elif [ -n "$_will" ]; then

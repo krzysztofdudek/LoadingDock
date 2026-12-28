@@ -285,7 +285,8 @@ plan_one() {
     unfinished) echo "  again    $1: it was not finished$_crosses" ;;
     new)
       echo "  comes    $1: $(about "$_at" what)$_crosses"
-      about "$_at" opens | sed 's/^/* opens    /'
+      # A computer that is in the private network already has nothing to join.
+      { [ "$1" = tailscale ] && in_network; } || about "$_at" opens | sed 's/^/* opens    /'
       about "$_at" costs | sed 's/^/* costs    /'
       about "$_at" means | sed 's/^/* means    /' ;;
     other)

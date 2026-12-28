@@ -902,6 +902,32 @@ plan_does_not_show_a_secret_setting() { # case
   hasnt "reels"
 }
 
+# Invented: a tar that knows the two words of a Mac, and notes that it got them.
+the_tar_of_a_mac_packs_no_extra_about_its_files() { # case
+  fleet
+  put "$BED/tools/tar" <<END
+#!/bin/sh
+case "\$1 \$2" in "--no-xattrs --no-mac-metadata") shift 2; echo "\$*" >> "$BED/plain" ;; esac
+exec /usr/bin/tar "\$@"
+END
+  chmod +x "$BED/tools/tar"
+  dock up Attic
+  is "$ended" 0 "the end of up"
+  has "works    lamp, tape-names"
+  is "$(grep -c -- '-cf - \.' "$BED/plain")" 2 "what was sent without it"
+}
+
+a_computer_in_the_private_network_is_not_asked_to_join() { # case
+  fleet
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": {}, "tailscale": {}'
+  dock plan Desk
+  has "comes    tailscale"
+  hasnt "joins the private network"
+  : | put "$BED/desk/.tools/no-network"
+  dock plan Desk
+  has "* opens    The computer joins the private network."
+}
+
 # What "tailscale status --json" says on a computer: itself, and Attic as its peer. $1 is the day on which its key ends.
 network() {
   put "$BED/desk/.tools/status.json" <<END
@@ -1062,6 +1088,8 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   dock up Desk
   same "$before" "$(all_of desk)" "the second up changed something"
   echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock plan Desk
+  has "  goes     agents: what made them find the commands in ~/.oma/bin first: an entry in the settings of Claude Code, of Copilot and of Codex, and a block in ~/.bashrc"
   dock up Desk
   same "$(cat "$BED/before")" "$(cat "$BED/desk/.claude/settings.json")" "the settings of the person are not as before"
   is "$(cat "$BED/desk/.bashrc")" 'alias ll="ls -l"' ".bashrc"
@@ -1110,6 +1138,7 @@ the_own_terminal_gets_the_folder_last_unless_the_card_refuses() { # case
   printf 'alias ll="ls -l"' > "$BED/desk/.zshrc"
   dock plan Desk
   has "  comes    terminal: your own terminal finds the commands in ~/.oma/bin too, after all of yours"
+  has "  comes    agents: they find the commands in ~/.oma/bin first, by an entry in the settings of Claude Code, of Copilot and of Codex, and a block in ~/.zshenv"
   dock up Desk
   is "$(tail -n 2 "$BED/desk/.zshrc" | sed -n 1p | grep -c 'PATH="$PATH:$HOME/.oma/bin"')" 1 "the line at the end of .zshrc"
   dock plan Desk

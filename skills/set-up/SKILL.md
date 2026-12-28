@@ -69,6 +69,8 @@ Make it a git repository in the person's home, such as `~/Dock`, and a private o
 
 The first time it asks which computer you are on, and prints the line to type. Type it only when the name is right: whatever that card says, a client's too, is then set up here.
 
+When the computer where they sit is not to be set up, nothing writes down where the repository is. Do it yourself, typed in the repository: `mkdir -p ~/.oma/loading-dock/config && pwd > ~/.oma/loading-dock/config/repository`.
+
 ## 5. One plan, one yes
 
 Read `Plugins/<name>/Agent.md` of each plugin that you chose. It lies beside `programs/`, and says what the person needs before, such as an account.
@@ -78,6 +80,8 @@ Type `loading-dock plan`, and tell them in plain words what comes on which compu
 Their own terminal on each computer will find the commands of Loading Dock too, after their own: say so, and that they can refuse it.
 
 What somebody wrote there before is never overwritten. The plugin waits in front of it. Show the person the file. Take it into the repository, or move it away once they agree.
+
+Cards of areas in `~/.config/areas` move to `~/.oma/areas` when the repository has the same ones. Different ones stay, and `plan` and `up` name them. When the card of the computer names no area, all stay as they are.
 
 ## 6. Do it
 

@@ -3,6 +3,6 @@
   "what": "Tailscale, a private network between the person's own computers and phone",
   "opens": "The computer joins the private network. Every computer and phone in it can then try to reach this one",
   "settings": {
-    "services": { "say": "what the command address finds, each as name=Computer:port and a sentence, such as speech=Desk:8300 Turns text into speech", "is": [] }
+    "services": { "say": "what the command address finds, each as name=Computer:port and a sentence, such as speech=Desk:8300 Turns text into speech. The command is there only when at least one is listed", "is": [] }
   }
 }

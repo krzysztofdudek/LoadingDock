@@ -102,6 +102,10 @@ make_part() {
   rm -r "$part/given" "$part/sources"
 }
 
+# The tar of a Mac also packs what that of Linux warns about, file by file. That of Linux does not know both words.
+plain=
+! tar --no-xattrs --no-mac-metadata -cf /dev/null -T /dev/null 2>/dev/null || plain='--no-xattrs --no-mac-metadata'
+
 # What the program over there does with the part that comes in: one line, so that any shell of the person can read it.
 there='d=$(mktemp -d) && tar -xf - -C "$d" && sh "$d/run" '$verb' </dev/null; r=$?; rm -rf "$d"; exit $r'
 
@@ -123,7 +127,7 @@ reach() {
     } > "$why"
     return 1
   else
-    tar -C "$part" -cf - . | ssh -o BatchMode=yes -o ConnectTimeout=10 "$address" "sh -c '$there'" 2> "$work/ssh"
+    tar $plain -C "$part" -cf - . | ssh -o BatchMode=yes -o ConnectTimeout=10 "$address" "sh -c '$there'" 2> "$work/ssh"
     ended=$?
     [ $ended = 255 ] || cat "$work/ssh" >&2
   fi
