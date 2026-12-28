@@ -3515,38 +3515,32 @@ scripts_make_nothing() { for one in Plugins/tape-*/linux.sh; do echo 'up() { :; 
 
 # Lets the power go at each moment of the "up" that puts things back. $1 sets attic up, $2 is the change behind the yes.
 cuts_back() {
-  last=0
-  until ls "$BED"/cut-*/whole >/dev/null 2>&1 || [ -f "$BED/wrong" ]; do
-    for more in 1 2 3 4 5 6 7 8; do (one_cut_back $((last + more)) "$1" "$2") & done
-    wait
-    last=$((last + 8))
-  done
-  [ $last -gt 16 ] || [ -f "$BED/wrong" ] || wrong "only $last moments were tried"
+  moments before_a_way_back one_cut_back 16 "$1" "$2"
+}
+
+before_a_way_back() {
+  one_agent
+  $1
+  before=$(runs_and_opens)
+  typed plan Attic
+  typed up Attic $(signs)
+  hasnt "waits "
+  $2
+  typed plan Attic
 }
 
 runs_and_opens() { (cd "$BED/attic/.tools" && ls running 2>/dev/null; cat doors claude claude.markets 2>/dev/null); stands | grep -v '^-\| \./\.oma/'; }
 
 one_cut_back() {
-  all=$BED
-  BED=$all/cut-$1
-  one_agent
-  $2
-  before=$(runs_and_opens)
-  typed plan Attic
-  typed up Attic $(signs)
-  hasnt "waits "
-  $3
-  typed plan Attic
   export CUT=$1
   typed up Attic
   unset CUT
-  [ $ended != 0 ] || : > "$BED/whole"
+  [ $ended != 0 ] || : > "$all/whole-$1"
   dock up Attic
   is "$ended" 0 "the end of up after a cut at $1"
   same "$before" "$(runs_and_opens)" "after a cut at $1 not all is back"
   gone "$BED/attic/.oma/tape-names/data"
   gone "$BED/attic/.oma/tape-desk/data"
-  [ ! -f "$BED/wrong" ] || : > "$all/wrong"
 }
 
 a_cut_while_a_service_a_port_and_an_agent_plugin_come_back_is_mended() { # case

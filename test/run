@@ -148,7 +148,7 @@ one_cut() {
   same "$whole" "$(like attic)" "after a cut at $1 it is not whole"
 }
 
-# moments <setup> <moment> <least> [word for setup]: tries each moment in 8 lanes. A lane makes the bed of before the cut
+# moments <setup> <moment> <least> [words for setup]: tries each moment in 8 lanes. A lane makes the bed of before the cut
 # once, keeps a copy of it, and lays that copy at the same place for each further moment, because the bed has its own path
 # in it. A lane ends with the first moment that is no cut any more.
 moments() {
@@ -174,7 +174,7 @@ lane_of() {
   setup=$2
   run=$3
   BED=$all/lane-$1
-  "$setup" "${5:-}"
+  "$setup" "${5:-}" "${6:-}"
   cp -Rp "$BED" "$BED.before"
   while :; do
     ( "$run" $moment ) > "$all/$moment.said"
