@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Before you upgrade
+
+- Loading Dock now gives Copilot the whole PATH in `~/.copilot/settings.json`, as your shell has it when you type `loading-dock up`. After you add a folder to your PATH, type `up` again.
+
+### Changed
+
+- `loading-dock plan` names what makes agents find the commands in `~/.oma/bin`: the settings of Claude Code, Copilot and Codex, and the block in `~/.bashrc` or `~/.zshenv`.
+- `tailscale` no longer asks for a yes on a computer that is in the private network already.
+
+### Fixed
+
+- Copilot did not look into `~/.oma/bin` first.
+- `check` went on saying that a command over ssh does not look into `~/.oma/bin` first when your own `.bashrc` puts another folder before it.
+- `loading-dock up` on a Mac printed a warning of `tar` for each file it sent to a Linux computer.
+- When everything was taken off, an empty table stayed in the config of Codex and empty folders in `~/.oma`.
+
 ## 0.0.2 (2026-12-28)
 
 ### Before you upgrade
