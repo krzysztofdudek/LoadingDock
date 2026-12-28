@@ -694,3 +694,161 @@ a_service_that_dies_at_once_is_broken() { # case
   dock up Desk
   has "works    lamp, tape-names"
 }
+
+# git-guard on Desk, with a repository of Marta whose address looks like GitHub and leads to a folder of the bed.
+# curl says "200" about it, so everybody can read it, until the file "code" says another number.
+guarded() {
+  cd "$BED/desk/fleet" || exit 1
+  put Computers/Desk.json <<END
+{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }
+END
+  put Sets/Everyday.json <<END
+{ "plugins": { "git-guard": { "words": ["Tallow Street"], "ai_signature": false } } }
+END
+  put "Areas/Own work.json" <<END
+{ "area": 1, "name": "Own work", "kind": "own" }
+END
+  dock up Desk
+  has "works    basics, git-guard"
+  put "$BED/web-git/curl" <<END
+#!/bin/sh
+cat "$BED/code"
+END
+  put "$BED/web-git/ssh" <<END
+#!/bin/sh
+for last; do :; done
+eval "set -- \$last"
+exec "\$1" "$BED/tape.git"
+END
+  chmod +x "$BED/web-git/curl" "$BED/web-git/ssh"
+  echo 200 > "$BED/code"
+  export GIT_SSH_COMMAND="$BED/web-git/ssh" GIT_SSH_VARIANT=simple GIT_AUTHOR_NAME=Marta GIT_AUTHOR_EMAIL=marta@example.com \
+    GIT_COMMITTER_NAME=Marta GIT_COMMITTER_EMAIL=marta@example.com
+  git init -q --bare "$BED/tape.git"
+  git init -q "$BED/work"
+  cd "$BED/work" || exit 1
+  git remote add origin git@github.com:marta/tape.git
+  guard add-and-commit start "a first line"
+}
+
+# The git that an agent on Desk gets. "add-and-commit <file> <text>" is short for the two.
+guard() {
+  if [ "$1" = add-and-commit ]; then
+    printf '%s\n' "$3" > "$2"
+    git add "$2"
+    guard commit -q -m "add $2"
+    return
+  fi
+  said=$(HOME=$BED/desk PATH=$BED/web-git:$PATH "$BED/desk/.local/bin/git" "$@" 2>&1)
+  ended=$?
+}
+
+# Commits one file on a branch of its own, pushes it, and wants it refused by the rule, or through without one.
+pushed() {
+  git checkout -q -B "try-$1" main
+  guard add-and-commit "$1" "$2"
+  guard push -q origin "try-$1"
+  if [ -n "$3" ]; then
+    is "$ended" 1 "the end of the push of $1"
+    has "(rule $3) in commit"
+    has "file $1, line 1"
+    hasnt "$2"
+  else
+    is "$ended" 0 "the end of the push of $1: $said"
+  fi
+}
+
+each_rule_stops_a_push_and_lets_its_neighbour_through() { # case
+  guarded
+  git branch -q -M main
+  guard push -q origin main
+  is "$ended" 0 "the first push: $said"
+  token=ghp_$(printf 'a%.0s' $(seq 36))
+  pushed token "$token" key
+  pushed short-token "ghp_your_token_here" ""
+  pushed pem "-----BEGIN OPENSSH PRIVATE"" KEY-----" key
+  pushed address "ssh to desk.quill-tail.ts"".net" address
+  pushed number "at 100.101"".7.9" address
+  pushed made-up "at desk.example.ts.net or 100.64"".0.1" ""
+  pushed home "see /ho""me/marta/tapes" home
+  pushed placeholder "see /ho""me/user/tapes and https://example.com/home/page" ""
+  pushed word "for the TallowStreet reels" word
+  pushed other-word "a tall street" ""
+  git checkout -q -B said main
+  git commit -q --allow-empty -m 'for Tallow  Street'
+  guard push -q origin said
+  has "(rule word) in commit"
+  has "its message"
+  hasnt "Tallow"
+  guard push -q origin main:refs/heads/tallow-street
+  has "the name of a new branch or tag"
+  git -c user.name=Marta -c user.email=marta@example.com tag -a -m 'Tallow Street' v1 main
+  guard push -q origin v1
+  has "in tag "
+  # Nobody else reads a private one.
+  git checkout -q try-word
+  echo 404 > "$BED/code"
+  guard push -q origin try-word
+  is "$ended" 0 "a push to a private repository: $said"
+  echo 503 > "$BED/code"
+  guard push -q origin try-token
+  is "$ended" 1 "a push when nobody can tell who reads it"
+  echo 'key | marta/tape | it is invented' > "$BED/desk/.oma/git-guard/config/allow"
+  echo 200 > "$BED/code"
+  guard push -q origin try-token
+  is "$ended" 0 "a push that an exception allows: $said"
+  rm "$BED/desk/.oma/git-guard/config/words"
+  guard push -q origin try-made-up:other
+  is "$ended" 1 "a public push when the guard fails"
+  has "the guard itself failed"
+  guard status
+  is "$ended" 0 "status when the guard fails"
+}
+
+the_hook_of_the_repository_still_runs_and_no_verify_skips_only_it() { # case
+  guarded
+  printf '#!/bin/sh\necho "the own hook ran"; exit 1\n' > .git/hooks/pre-push
+  chmod +x .git/hooks/pre-push
+  guard -C "$BED/work" push origin HEAD:main
+  is "$ended" 1 "the push that the own hook refuses"
+  has "the own hook ran"
+  git config core.hooksPath "$BED/work/.git/hooks"
+  guard push origin HEAD:main
+  has "the own hook ran"
+  guard push --no-verify origin HEAD:main
+  is "$ended" 0 "push --no-verify: $said"
+  hasnt "the own hook ran"
+  guard add-and-commit key "see /ho""me/marta"
+  git worktree add -q "$BED/second" -b second
+  cd "$BED/second" || exit 1
+  guard push --no-verify origin second
+  is "$ended" 1 "push --no-verify of a home folder, from a worktree"
+  has "(rule home)"
+}
+
+a_commit_that_an_ai_signed_is_undone_and_stays_staged() { # case
+  guarded
+  before=$(git rev-parse HEAD)
+  echo one > notes
+  git add notes
+  guard commit -q -m 'Name the reels
+
+Co-Authored-By: Claude <claude@example.com>'
+  is "$ended" 1 "a signed commit"
+  is "$(git rev-parse HEAD)" "$before" "HEAD after it"
+  is "$(git diff --cached --name-only)" notes "what is staged"
+  guard commit -q -m 'Name the reels as Claudette Ai did'
+  is "$ended" 0 "a commit that only sounds like it: $said"
+}
+
+an_ordinary_git_passes_unchanged_and_off_leaves_the_real_one() { # case
+  guarded
+  echo new > file
+  guard status --porcelain
+  is "$said" "$(git status --porcelain)" "status through the guard"
+  cd "$BED/desk/fleet" || exit 1
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$BED/desk/.local/bin/git"
+  gone "$BED/desk/.oma/git-guard"
+}
