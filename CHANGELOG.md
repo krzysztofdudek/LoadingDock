@@ -16,6 +16,10 @@
 
 - `agent-desktops` stands before you have typed its password. No desktop opens until then, and afterwards no second `loading-dock up` is needed.
 
+### Fixed
+
+- `~/.oma/bin/front-desk` did not find Node when you typed it with its whole path in your own terminal.
+
 ## 0.0.6 (2026-12-28)
 
 ### Before you upgrade

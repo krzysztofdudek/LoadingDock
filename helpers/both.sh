@@ -242,6 +242,8 @@ launcher() {
   shift
   {
     echo '#!/bin/sh'
+    # Typed with its whole path it may run where nobody looks into this folder, and what it calls may lie here too.
+    case $1 in */* | sh | env) ;; *) echo 'PATH=$PATH:$HOME/.oma/bin' ;; esac
     printf 'exec'
     for _word; do printf " '%s'" "$(printf '%s' "$_word" | sed "s/'/'\\\\''/g")"; done
     printf ' "$@"\n'

@@ -2362,6 +2362,13 @@ plan_names_what_a_newer_script_no_longer_makes() { # case
   gone "$BED/attic/.claude/rules/tape.md"
 }
 
+a_command_finds_another_one_of_ours_where_nobody_looks_for_them() { # case
+  fleet
+  echo 'up() { launcher reel sh -c "echo wound"; launcher tape reel; }' > Plugins/tape-names/linux.sh
+  dock up Attic
+  is "$(env -i HOME="$BED/attic" PATH=/usr/bin:/bin "$BED/attic/.oma/bin/tape")" wound "the command that calls the other"
+}
+
 a_command_that_does_the_same_elsewhere_is_named_for_the_old_tool() { # case
   tapes
   echo 'up() { launcher reel sh /opt/reel.sh; launcher tape "$HOME/tape.sh"; launcher awl sh /opt/awl.sh; }' > Plugins/tape-names/linux.sh
