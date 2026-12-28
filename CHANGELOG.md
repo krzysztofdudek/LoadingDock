@@ -4,7 +4,7 @@
 
 ### Added
 
-- **`agent-desktops`:** gives each agent a desktop of its own in a separate Linux machine of OrbStack. The agent opens programs there and clicks. You open its link in your browser, also on your phone, type one password, watch, take over the mouse and sign in where the agent needs it. The link answers only in your private network. A desktop goes 30 minutes after its conversation, or after 2 hours without use, and its sign-ins go with it. Other agents on that computer can use a sign-in while the desktop is open. So far for Claude Code. The programs come from [t3os](https://github.com/pingdotgg/t3os) by T3 Tools Inc.
+- **`agent-desktops`:** gives each agent a desktop of its own in a separate Linux machine of OrbStack. The agent opens programs there and clicks. You open its link in your browser, type one password, watch, take over the mouse and sign in where the agent needs it. The link answers only in your private network. A desktop goes 30 minutes after its conversation, or after 2 hours without use, and its sign-ins go with it. Other agents on that computer can use a sign-in while the desktop is open. So far for Claude Code. The programs come from [t3os](https://github.com/pingdotgg/t3os) by T3 Tools Inc.
 - **`grok`:** sets up Grok Build, formerly Cursor, the agent program of xAI, with your model, how hard it thinks, whether it asks for permission, and whether it keeps a memory. It takes the skills of your plugins. What a plugin such as House Rules says at the start of a conversation does not reach it. Nobody has tried it signed in.
 
 ## 0.0.4 (2026-12-28)
