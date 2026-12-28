@@ -79,7 +79,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `lay <file> <where>` | writes a file, as in `lay "$PLUGIN/rules.md" .config/tape/rules.md`. It never writes over one of somebody else |
 | `launcher <name> <words…>` | makes the command `<name>` in `~/.local/bin` |
 | `service <name> <words…>` | keeps a program running, also after a restart |
-| `door <port> <local address>` | opens a port with https to the private network |
+| `door <port> <local address>` | opens a port with https to the private network. A service that trusts only its own computer may refuse what comes through it, so try a real call |
 | `agent_plugin <name>` | gives the agent plugin that lies in `$PROGRAM` to every agent program here |
 | `skill <folder>` | gives a skill from `$PLUGIN` to every agent program here |
 | `have <command>` | whether it is there. `taken <command>` says whether it is somebody else's |
