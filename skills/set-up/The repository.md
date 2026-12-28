@@ -88,6 +88,8 @@ It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of 
 | `git-guard` | stops an agent that is about to push a key, or a word of the person's list, to a public repository |
 | `awake` | a computer on its charger does not sleep, so agents go on working. On battery as before |
 | `orbstack-machine` | only on a closed Linux machine in OrbStack: makes it ready, and tells agents what it is |
+| `cursor` | the agent of Cursor for the terminal, which its maker calls the legacy CLI |
+| `antigravity` | Antigravity CLI, the agent program of Google |
 | `node`, `basics` | what others need |
 
 ## An area

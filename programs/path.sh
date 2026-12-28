@@ -29,6 +29,7 @@ _plan_agents() {
   ! have codex || _who="$_who|Codex"
   _what=
   [ -z "$_who" ] || _what="an entry in the settings of $(printf '%s' "${_who#|}" | sed 's/|/, of /g; s/\(.*\), of /\1 and of /')"
+  ! _reads_shell || [ -z "$(_terminal_files)" ] || _what="${_what:+$_what, and }a line for Cursor or Antigravity at the end of your shell files"
   case ${SHELL:-} in
     */zsh) _what="${_what:+$_what, and }a block in ~/.zshenv" ;;
     */bash) _what="${_what:+$_what, and }a block in ~/.bashrc" ;;
@@ -41,6 +42,9 @@ _plan_agents() {
   fi
 }
 
+# Cursor and Antigravity take their PATH from a shell of the person, and have no setting for it.
+_reads_shell() { have cursor-agent || have agy; }
+
 # The lines of "plan". A plugin whose scripts call "launcher" will have a command.
 plan_terminal() {
   _will=
@@ -51,7 +55,7 @@ plan_terminal() {
   done < "$part/order"
   _plan_agents
   [ "$TERMINAL" != false ] && [ -n "$(_terminal_files)" ] || _will=
-  if grep -qs "^end$_tab" "$OWN/shell/made"; then
+  if grep -rqsF '*":$HOME/.oma/bin:"*' "$OWN/shell/ends"; then
     [ -n "$_will" ] || echo "  goes     terminal: your own terminal no longer searches ~/.oma/bin"
   elif [ -n "$_will" ]; then
     echo "  comes    terminal: your own terminal finds the commands in ~/.oma/bin too, after all of yours"
@@ -115,11 +119,14 @@ END
     */bash) block .bashrc 'case $- in *i*) ;; *) [ -z "$SSH_CONNECTION$SSH_CLIENT" ] || PATH="$HOME/.oma/bin:$PATH" ;; esac' ;;
   esac
   # In the person's own terminal the folder comes last. .profile is read by a dash too.
-  if [ "$TERMINAL" != false ]; then
-    for _rc in $(_terminal_files); do
-      block "$_rc" 'case $- in *i*) case ":$PATH:" in *":$HOME/.oma/bin:"*) ;; *) PATH="$PATH:$HOME/.oma/bin" ;; esac ;; esac' end || :
-    done
-  fi
+  _line=
+  [ "$TERMINAL" = false ] || _line='case $- in *i*) case ":$PATH:" in *":$HOME/.oma/bin:"*) ;; *) PATH="$PATH:$HOME/.oma/bin" ;; esac ;; esac'
+  # Behind it, so first: the shell in which Cursor or Antigravity asks for the PATH is known by the command it was given.
+  ! _reads_shell || _line="${_line:+$_line
+}"'case ${BASH_EXECUTION_STRING:-}${ZSH_EXECUTION_STRING:-} in *dump_bash_state* | *dump_zsh_state* | *__ANTIGRAVITY_LOGIN_PATH__*) PATH="$HOME/.oma/bin:$PATH" ;; esac'
+  [ -z "$_line" ] || for _rc in $(_terminal_files); do
+    block "$_rc" "$_line" end || :
+  done
 }
 
 # Asks a shell that is started as ssh starts it. The bash of a Mac cannot be asked like this.

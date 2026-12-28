@@ -50,7 +50,7 @@ put() { mkdir -p "$(dirname "$1")"; cat > "$1"; }
 # A lamp that a maker gives away on git: a program, a service, an agent plugin, and data that it writes itself.
 lamp() {
   mkdir -p "$BED/lamp/.claude-plugin"
-  echo '{ "name": "lamp-market", "plugins": [ { "name": "lamp" } ] }' > "$BED/lamp/.claude-plugin/marketplace.json"
+  echo '{ "name": "lamp-market", "plugins": [ { "name": "lamp", "source": "./" } ] }' > "$BED/lamp/.claude-plugin/marketplace.json"
   echo first > "$BED/lamp/lamp.sh"
   git -C "$BED/lamp" init -q
   commit_lamp
