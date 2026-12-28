@@ -267,10 +267,16 @@ door() {
   (sleep 20; kill $_number) >/dev/null 2>&1 &
   wait $_number 2>/dev/null || :
   kill $! 2>/dev/null || :
-  if _door_is_open "$1"; then did "opened port $1 to the private network"
+  if _door_is_open "$1"; then did "opened port $1 to the private network. Its first visit can take a minute, for the certificate"
+  elif grep -qi 'denied' "$CACHE/door.txt"; then waits "Type on $COMPUTER: sudo tailscale set --operator=$(id -un). Then loading-dock up $COMPUTER"
   else waits "Tailscale has not opened port $1 on $COMPUTER. It says: $(tr -s '\n\t ' ' ' < "$CACHE/door.txt")"
   fi
 }
 
-_door_is_open() { _tailscale serve status 2>/dev/null | grep -qE ":$1([ /]|\$)"; }
+# Only the lines that begin a share: what stands under them names the local port. The usual port of https is not written.
+_door_is_open() {
+  _port=":$1"
+  [ "$1" != 443 ] || _port="(:443)?"
+  _tailscale serve status 2>/dev/null | grep -qE "^(\|-- )?(https|tcp)://[^ /:]+$_port([ /]|\$)"
+}
 _door_off()     { _tailscale serve --https="$1" off </dev/null >/dev/null 2>&1; }

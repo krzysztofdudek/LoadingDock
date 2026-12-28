@@ -6,7 +6,9 @@ mkdir -p "$HOME/.tools"
 touch "$doors"
 [ ! -f "$HOME/.tools/no-network" ] || exit 1
 case $* in
+  "status --json") [ ! -f "$HOME/.tools/status.json" ] || cat "$HOME/.tools/status.json" ;;
   "serve status") cat "$doors" ;;
+  "serve status --json") [ ! -f "$HOME/.tools/serve.json" ] || cat "$HOME/.tools/serve.json" ;;
   "serve --bg --https="*) port=${3#--https=}; echo "https://attic.example.ts.net:$port (tailnet only)" >> "$doors" ;;
   "serve --https="*off) port=${2#--https=}; grep -v ":$port " "$doors" > "$doors.new"; /bin/mv "$doors.new" "$doors" ;;
 esac
