@@ -1,6 +1,8 @@
 # Prints where an agent program has an agent plugin: the folder that it reads, the marketplace, and why it cannot be taken
 # over as it is, or nothing, a line each. Prints nothing when it has none, and ends with 1 when its files do not tell.
-# Runs behind json.awk. In the environment: _PROGRAM, _HOME, _NAME, and _MARKET, the marketplace that would bring it.
+# When it has none, and others of the same marketplace, the first line is empty.
+# Runs behind json.awk. In the environment: _PROGRAM, _HOME, _NAME, _MARKET, the marketplace that would bring it, and _OURS,
+# what Loading Dock itself gave the program out of that marketplace, a name a line.
 # For codex the folder holds one more for each version.
 
 BEGIN {
@@ -11,8 +13,13 @@ BEGIN {
   if (ENVIRON["_PROGRAM"] == "copilot") copilot()
   if (ENVIRON["_PROGRAM"] == "codex") codex()
   choose()
+  why = beside()
   if (Best != "" && Folder[Best] != "") {
-    print Folder[Best] "\n" From "\n" (On[Best] ? beside() : "it is switched off")
+    print Folder[Best] "\n" From "\n" (On[Best] ? why : "it is switched off")
+    exit 0
+  }
+  if (why != "") {
+    print "\n" ENVIRON["_MARKET"] "\n" why
     exit 0
   }
   exit (Best != "" || Untold)
@@ -48,15 +55,17 @@ function choose(   key) {
   parted(Best)
 }
 
-# A program lets go of a marketplace only with all that came from it.
-function beside(   key, market, name) {
-  market = From
-  for (key in On) {
+# A program lets go of a marketplace only with all that came from it, also with what is switched off or stands in one project.
+function beside(   key, name, n, i, ours) {
+  n = split(ENVIRON["_OURS"], ours, "\n")
+  for (key in Brought) {
     parted(key)
-    if (On[key] && From == market && Named != ENVIRON["_NAME"]) name = Named
+    if (From != ENVIRON["_MARKET"]) continue
+    for (i = 1; i <= n && ours[i] != Named; i++) {}
+    if (i > n && (name == "" || Named < name)) name = Named
   }
   parted(Best)
-  return name == "" ? "" : "its marketplace has brought " name " too, which would go with it"
+  return name == "" ? "" : "its marketplace has brought " name (name == ENVIRON["_NAME"] ? " for a project" : "") " too, which would go with it"
 }
 
 # A marketplace that is a folder of this computer is read where it lies.
@@ -79,8 +88,12 @@ function claude(   n, i, at, key, part) {
     key = part[2]
     parted(key)
     if (KIND[1, at] != "list" && Named == ENVIRON["_NAME"]) Untold = 1
+    if (Named != ENVIRON["_NAME"]) Brought[key]
     for (i = 1; i <= COUNT[1, at]; i++) {
-      if (VALUE[1, at SEP i SEP "scope"] != "user") continue
+      if (VALUE[1, at SEP i SEP "scope"] != "user") {
+        Brought[key]
+        continue
+      }
       On[key] = VALUE[3, "enabledPlugins" SEP key] != "false"
       Folder[key] = VALUE[1, at SEP i SEP "installPath"]
       if (Named == ENVIRON["_NAME"] && VALUE[2, From SEP "source" SEP "source"] == "directory")
@@ -97,12 +110,14 @@ function copilot(   n, i, at, key, part) {
     key = VALUE[2, at "name"] "@" VALUE[2, at "marketplace"]
     On[key] = VALUE[2, at "enabled"] != "false"
     Folder[key] = VALUE[2, at "cache_path"]
+    if (VALUE[2, at "name"] != ENVIRON["_NAME"]) Brought[key]
   }
   for (n = 1; n <= PATHS[1]; n++) {
     if (split(PATH_AT[1, n], part, SEP) != 2 || part[1] != "enabledPlugins") continue
     key = part[2]
     parted(key)
     On[key] = VALUE[1, PATH_AT[1, n]] == "true"
+    if (Named != ENVIRON["_NAME"]) Brought[key]
     at = "extraKnownMarketplaces" SEP From SEP "source" SEP
     if (Named == ENVIRON["_NAME"] && VALUE[1, at "source"] == "directory") Folder[key] = in_market(VALUE[1, at "path"], Named)
   }
@@ -117,6 +132,7 @@ function codex(   line, key) {
       gsub(/^[^"']*["']|["'].*$/, "", key)
       parted(key)
       On[key] = 1
+      if (Named != ENVIRON["_NAME"]) Brought[key]
       Folder[key] = HOME "/.codex/plugins/cache/" From "/" Named
     }
     else if (key != "" && line ~ /^[ \t]*enabled[ \t]*=[ \t]*false/) On[key] = 0

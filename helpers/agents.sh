@@ -58,13 +58,14 @@ _plugin_folder() {
 }
 
 _where() {
-  _PROGRAM=$1 _HOME=$HOME _MARKET=$2 _NAME=$3 LC_ALL=C awk -f "$TOOLS/json.awk" -f "$TOOLS/where.awk" </dev/null
+  _PROGRAM=$1 _HOME=$HOME _MARKET=$2 _NAME=$3 _OURS=${_ours_there:-} LC_ALL=C awk -f "$TOOLS/json.awk" -f "$TOOLS/where.awk" </dev/null
 }
 
 # What _where prints, with the folder of the one version in it. Fails when there is not one.
 _one_version() {
   [ -n "$1" ] || return 0
   _cached=$(printf '%s\n' "$1" | sed -n 1p)
+  if [ -z "$_cached" ]; then printf '%s\n' "$1"; return 0; fi
   _versions=0
   for _one in "$_cached"/*/; do
     [ ! -d "$_one" ] || { _versions=$((_versions + 1)); _version=${_one%/}; }

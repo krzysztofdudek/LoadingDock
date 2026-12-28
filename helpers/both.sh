@@ -432,6 +432,7 @@ brought() { _listed installer; }
 # yes when it was, and then nothing but a change of this run has it start again.
 _lay_unit() {
   _was_theirs=
+  ! grep -qsxF "$_unit" "$ON/as-it-ran" || _was_theirs=yes
   if ! _listed "service$_tab$_unit" && ! _listed "file$_tab$HOME/$2"; then
     if [ ! -e "$HOME/$2" ] && [ ! -L "$HOME/$2" ]; then
       if _service_runs "$_unit"; then
@@ -446,6 +447,8 @@ _lay_unit() {
         differs "it is set up the same, and does not run"
         return 0
       fi
+      # Until an "up" comes to its end the next one has to know this too, or it starts the service again each time.
+      [ -n "$LOOK" ] || [ -z "$TAKES" ] || grep -qsxF "$_unit" "$ON/as-it-ran" || echo "$_unit" >> "$ON/as-it-ran"
     fi
   fi
   _lay service "$1" "$2" "$_unit"
@@ -519,10 +522,15 @@ agent_plugin() {
       [ "$_agent" != codex ] || _trust "$1@$_market"
       continue
     fi
+    _again=
+    ! _there "$_line" || _again=yes
     # One that is taken over is the same, but the program still reads its marketplace elsewhere.
     agent "$_agent" add "$PROGRAM" "$_market" "$1" </dev/null > "$CACHE/$_agent.txt" 2>&1 || :
     if _there "$_line"; then
-      if [ -n "$_was_theirs" ]; then _told "$_agent has the agent plugin $1 from $(_short "$PROGRAM") now"; else did "gave $1 to $_agent"; fi
+      if [ -n "$_was_theirs" ]; then _told "$_agent has the agent plugin $1 from $(_short "$PROGRAM") now"
+      elif [ -n "$_again" ]; then _told "gave $1 to $_agent anew"
+      else did "gave $1 to $_agent"
+      fi
       [ "$_agent" != codex ] || _trust "$1@$_market"
     else
       broken "$_agent did not take the agent plugin $1" "read $(_short "$CACHE/$_agent.txt") on $COMPUTER"
@@ -531,14 +539,18 @@ agent_plugin() {
 }
 
 _has_plugin() {
-  in_the_way "On $COMPUTER $_agent has the agent plugin ${_line##*"$_tab"} already, and Loading Dock did not put it there. Take it out of $_agent, when this one may stand in its place" \
-    agent "$_agent ${_line##*"$_tab"}@$_market"
+  _way="On $COMPUTER $_agent has the agent plugin ${_line##*"$_tab"} already, and Loading Dock did not put it there. Take it out of $_agent, when this one may stand in its place"
+  [ -n "${_at:-}" ] || [ -z "${_why:-}" ] ||
+    _way="On $COMPUTER $_agent has something else from the marketplace $_market, and it would go when ${_line##*"$_tab"} goes. Take it out of $_agent, or leave ${_line##*"$_tab"} out"
+  in_the_way "$_way" agent "$_agent ${_line##*"$_tab"}@$_market"
 }
 
 # How the agent plugin $1 stands in $_agent, into _stands: new, same, other, or unknown. Where it lies comes into _at, its
 # marketplace into _whose, and why it is other into _why, when it is not for its files.
 _agent_stands() {
   _stands=unknown
+  _at= _why=
+  _ours_there=$(cat "$ON/made" "$ON/now" 2>/dev/null | awk -F "$_tab" -v agent="$_agent" '$1 == "agent" && $2 == agent { print $4 }')
   _found=$(agent "$_agent" where "$_market" "$1" 2>/dev/null) || return 0
   if [ -z "$_found" ]; then _stands=new; return 0; fi
   { IFS= read -r _at; IFS= read -r _whose || :; IFS= read -r _why || :; } <<END

@@ -2389,6 +2389,38 @@ a_field_that_was_taken_over_goes_only_after_a_yes() { # case
   hasnt "* goes"
 }
 
+# A yes to that is asked for by the name that the person knows, whatever the list of what was made calls it.
+each_kind_that_was_taken_over_goes_only_after_a_yes() { # case
+  tapes
+  echo 'up() { skill tape-names; launcher tape sh /opt/tape.sh; block .profile "export TAPE=1"; item .config/tape.json shelves "\"attic\""; }' > Plugins/tape-names/linux.sh
+  dock up Attic
+  # Now all of it is somebody's.
+  mv "$BED/attic/.oma/loading-dock" "$BED/list"
+  mv "$BED/attic/.oma/tape-names" "$BED/folder"
+  echo 'Year.' > Plugins/tape-names/tape-names/more.md
+  for one in claude codex copilot; do echo 'Year.' > "$BED/attic/.$one/skills/tape-names/more.md"; done
+  dock up Attic
+  has "works    tape-names"
+  # A skill that only loses a file names that file.
+  rm Plugins/tape-names/tape-names/more.md
+  typed up Attic
+  has "* goes     ~/.claude/skills/tape-names/more.md, which stood here before Loading Dock"
+  hasnt "* goes     skill"
+  echo 'Year.' > Plugins/tape-names/tape-names/more.md
+  echo 'up() { :; }' > Plugins/tape-names/linux.sh
+  before=$(whole_of attic)
+  typed up Attic
+  has "no plan has shown what stands above with *"
+  same "Attic
+$(for one in "skill ~/.claude/skills/tape-names" "skill ~/.codex/skills/tape-names" "skill ~/.copilot/skills/tape-names" "command ~/.oma/bin/tape" "block in ~/.profile" "entry in shelves of ~/.config/tape.json"; do
+    echo "* goes     $one, which stood here before Loading Dock and is no longer part of tape-names"
+  done | sort)" "$(printf '%s\n' "$said" | grep -v '^\* goes' | head -1; printf '%s\n' "$said" | grep '^\* goes' | sort)" "what needs a yes"
+  same "$before" "$(whole_of attic)" "up without a yes changed something"
+  dock up Attic
+  gone "$BED/attic/.claude/skills/tape-names"
+  gone "$BED/attic/.oma/bin/tape"
+}
+
 a_command_that_does_the_same_elsewhere_is_named_for_the_old_tool() { # case
   tapes
   echo 'up() { launcher reel sh /opt/reel.sh; launcher tape "$HOME/tape.sh"; launcher awl sh /opt/awl.sh; }' > Plugins/tape-names/linux.sh
@@ -2656,6 +2688,27 @@ a_running_service_a_port_and_an_agent_plugin_are_taken_over_as_they_run() { # ca
   is "$(cat "$BED/attic/.tools/claude")" "" "the agent plugin after it went"
 }
 
+a_service_that_was_taken_over_runs_on_while_its_plugin_waits() { # case
+  old_press
+  swap Plugins/tape-press/linux.sh 'agent_plugin lamp' 'agent_plugin lamp; if [ ! -f "$HOME/ready" ]; then waits "Put the paper in"; return 1; fi'
+  runs_since() { (cd "$BED/attic" && ls -lin .tools/running/tape-press); }
+  still attic
+  before=$(runs_since)
+  for time in first second third; do
+    dock up Attic
+    has "Put the paper in"
+    hasnt "started"
+    same "$before" "$(runs_since)" "the $time up started the service again"
+  done
+  : > "$BED/attic/ready"
+  dock up Attic
+  has "works    tape-press"
+  same "$before" "$(runs_since)" "the up that came to its end started the service again"
+  swap Plugins/tape-press/linux.sh 'press.sh' 'press-2.sh'
+  dock up Attic
+  has "started tape-press"
+}
+
 a_cut_while_a_service_is_taken_over_is_mended_by_up() { # case
   cuts old_press 5
 }
@@ -2736,6 +2789,34 @@ an_agent_plugin_that_is_other_keeps_the_plugin_away() { # case
   mv "$BED/attic/.claude/plugins" "$BED/attic/dots"
   ln -s "$BED/attic/dots" "$BED/attic/.claude/plugins"
   other_press "it lies behind the link ~/.claude/plugins"
+}
+
+another_plugin_of_the_same_marketplace_keeps_the_plugin_away() { # case
+  press
+  swap Plugins/tape-press/linux.sh 'service.*' ''
+  swap Plugins/tape-press/linux.sh 'door.*' ''
+  still attic
+  # Ours is nowhere yet, and the other one is switched off, or stands in one project.
+  put "$BED/attic/.claude/plugins/installed_plugins.json" <<'JSON'
+{ "version": 2, "plugins": { "wick@lamp-market": [ { "scope": "project", "projectPath": "/reel", "installPath": "/wick", "version": "1.0" } ] } }
+JSON
+  other_press "other    agent plugin lamp@lamp-market in claude
+                        its marketplace has brought wick too, which would go with it"
+  has "has something else from the marketplace lamp-market"
+  swap "$BED/attic/.claude/plugins/installed_plugins.json" wick lamp
+  other_press "its marketplace has brought lamp for a project too, which would go with it"
+  rm "$BED/attic/.claude/plugins/installed_plugins.json"
+  echo '{ "installedPlugins": [ { "name": "wick", "marketplace": "lamp-market", "enabled": false, "cache_path": "/wick" } ] }' | put "$BED/attic/.copilot/config.json"
+  other_press "other    agent plugin lamp@lamp-market in copilot"
+  rm "$BED/attic/.copilot/config.json"
+  printf '[plugins."wick@lamp-market"]\nenabled = false\n' | put "$BED/attic/.codex/config.toml"
+  other_press "other    agent plugin lamp@lamp-market in codex"
+  # One of another marketplace is in nobody's way.
+  swap "$BED/attic/.codex/config.toml" lamp-market reel-market
+  dock plan Attic
+  has "new      agent plugin lamp@lamp-market in claude"
+  dock up Attic
+  has "works    tape-press"
 }
 
 nobody_can_tell_what_git_does_not_bring() { # case

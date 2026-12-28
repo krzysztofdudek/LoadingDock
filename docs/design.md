@@ -109,13 +109,13 @@ A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless
 | command | in `~/.oma/bin` as a file. In another folder: our launcher, or a file that it names. Ours is laid beside it. One that does something else is no `other`, because nothing of it changes |
 | field, entry | the same value |
 | block | the same text between our marks. The same lines without the marks stay, and are named |
-| service | the same unit file, and it runs. It goes on as it runs, unless something it may have read has changed in this `up` |
+| service | the same unit file, and it runs. It goes on as it runs, unless something it may have read has changed in this `up`. Until an `up` comes to its end, `as-it-ran` beside the list says so to the next one |
 | port | it leads to the same address, and to that alone, and only the private network comes in |
 | agent plugin | the same name and marketplace, switched on, and all our files are there. The program may have further ones. `up` points the marketplace at our folder |
 
 **A program that stood there before stays the person's,** whoever installed it, also where our `installer` would put it. The same holds for apps such as T3 and Tailscale. `off` takes away only what the plugin brought, and `takes` does not name it.
 
-**Nothing of somebody else goes with a plugin.** `off` deletes `program`, `config` and `cache` in `~/.oma/<plugin>`. So whatever lies in them before the plugin first comes, and is not taken over, is `other`. An agent program lets go of a marketplace only with all its plugins, so an agent plugin is `other` when its marketplace has brought a second one.
+**Nothing of somebody else goes with a plugin.** `off` deletes `program`, `config` and `cache` in `~/.oma/<plugin>`. So whatever lies in them before the plugin first comes, and is not taken over, is `other`. An agent program lets go of a marketplace only with all its plugins, so an agent plugin is `other` when its marketplace has brought another one, also one that is switched off or stands in a single project, and also when ours is not there yet.
 
 **Agent programs are not asked in a look; their files are read** (`where` in `helpers/agents.sh`), because `claude plugin list` downloads and writes settings, and `copilot plugin list` unpacks itself. A marketplace that is a folder of the computer Claude Code and Copilot read where it lies, and one from git out of a copy. Codex always has a copy. Codex and Copilot refuse a second folder for a marketplace of the same name, so there the old one goes first.
 

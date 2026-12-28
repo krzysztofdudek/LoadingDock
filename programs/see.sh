@@ -278,9 +278,29 @@ would_go() {
 # What stood here before Loading Dock and goes, though its plugin stays: it needs the yes of the person.
 show_taken_goes() {
   [ -f "$OWN/data/$1/taken" ] || return 0
-  awk -F "$_tab" -v name="$1" -v taken="$OWN/data/$1/taken" '
-    BEGIN { while ((getline line < taken) > 0) { split(line, row, "\t"); if (row[3] != "") has[row[3]] = 1 } }
-    $1 == "goes" && ($4 in has) { print "* goes     " $4 ", which stood here before Loading Dock and is no longer part of " name }' "$WORK/seen"
+  # The list has a skill, a command and a service by names of their own, and a block line by line. What goes has the path.
+  awk -F "$_tab" -v name="$1" -v taken="$OWN/data/$1/taken" -v named="$WORK/named" -v home="$HOME" '
+    BEGIN {
+      while ((getline line < taken) > 0) {
+        split(line, row, "\t")
+        if (row[3] == "") continue
+        if (row[1] == "skill") {
+          whole = row[2] "/"
+          sub(/^~/, "", whole)
+          skill[whole] = row[3]
+        }
+        else if (row[1] == "block") block[row[3]] = 1
+        else has[(row[1] == "command" ? "file" : row[1]) "\t" row[2]] = row[3]
+      }
+      while ((getline line < named) > 0) for (one in skill) if (index(line, "file\t" home one) == 1) stays[one] = 1
+    }
+    function say(words) {
+      if (!said[words]++) print "* goes     " words ", which stood here before Loading Dock and is no longer part of " name
+    }
+    $1 != "goes" { next }
+    ($2 "\t" $3) in has { say(has[$2 "\t" $3]); next }
+    $2 == "block" && ($4 in block) { say($4); next }
+    $2 == "file" { for (one in skill) if (index($3, "~" one) == 1) say((one in stays) ? $4 : skill[one]) }' "$WORK/seen"
 }
 
 show_seen() {

@@ -191,6 +191,7 @@ set_up() (
   if [ $_ended = 0 ]; then
     take_left
     mv -f "$ON/now" "$ON/made"
+    rm -f "$ON/as-it-ran"
   elif [ -s "$ANSWER" ]; then
     cp "$ANSWER" "$ON/why"
   else
