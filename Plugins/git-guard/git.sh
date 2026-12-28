@@ -222,14 +222,24 @@ CONFIG=$1
 AI=$2
 shift 2
 
+# Another program may stand before git in the same way, and call the next git on the PATH. That is this one again, and
+# they would call each other for ever. So GG_CALLED lists whom it has called, and it never calls one of them twice. Only
+# the first time it looks at the command.
 real=
 _ifs=$IFS
 IFS=:
 for dir in $PATH; do
-  if [ -x "${dir:-.}/git" ] && [ ! "${dir:-.}/git" -ef "$HOME/.oma/bin/git" ]; then real=${dir:-.}/git; break; fi
+  one=${dir:-.}/git
+  [ -x "$one" ] && [ ! "$one" -ef "$HOME/.oma/bin/git" ] || continue
+  for called in $GG_CALLED; do [ ! "$one" -ef "$called" ] || continue 2; done
+  real=$one
+  break
 done
 IFS=$_ifs
 [ -n "$real" ] || real=/usr/bin/git
+again=$GG_CALLED
+export GG_CALLED="$GG_CALLED${GG_CALLED:+:}$real"
+[ -z "$again" ] || exec "$real" "$@"
 
 # Finds the command behind the options that git takes before it.
 command= skip=0

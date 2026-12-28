@@ -317,7 +317,7 @@ old_cards_of_the_areas_move_and_those_of_others_wait() { # case
   dock plan Attic
   has "* waits    areas: ~/.config/areas/Own work.json is not the card that the repository has"
   dock up Attic
-  has "waits    areas: ~/.oma/areas/Choir.json is not the card that the repository has"
+  has "waits    areas: ~/.oma/areas/Choir.json is of an area that this computer does not work for in the repository"
   has "waits    areas: ~/.config/areas/Own work.json"
   there "$BED/attic/.oma/areas/Choir.json"
   gone "$BED/attic/.oma/areas/Own work.json"
@@ -846,6 +846,37 @@ Co-Authored-By: Claude <claude@example.com>'
   guard add-and-commit home "see /ho""me/marta"
   guard send HEAD:main
   is "$ended" 1 "a push through an alias"
+  has "(rule home)"
+}
+
+a_repository_without_an_area_leaves_the_cards_alone() { # case
+  fleet
+  swap Computers/Attic.json '"works_for": \["Own work"\], ' ''
+  echo '{ "area": 1, "name": "Choir" }' | put "$BED/attic/.config/areas/Choir.json"
+  echo Attic | put "$BED/attic/.config/areas/This computer.txt"
+  dock up Attic
+  is "$ended" 0 "up without an area"
+  hasnt "areas:"
+  is "$(ls "$BED/attic/.config/areas" | tr '\n' ' ')" "Choir.json This computer.txt " "the cards of somebody"
+  is "$(ls -A "$BED/attic/.oma/areas")" "" "the cards of Loading Dock"
+}
+
+another_wrapper_around_git_does_not_call_it_for_ever() { # case
+  guarded
+  put "$BED/web-git/git" <<END
+#!/bin/sh
+echo wrapped >> "$BED/wrapped"
+for dir in "$BED/desk/.oma/bin" /usr/bin; do
+  [ ! -x "\$dir/git" ] || exec "\$dir/git" "\$@"
+done
+END
+  chmod +x "$BED/web-git/git"
+  guard add-and-commit home "see /ho""me/marta"
+  is "$ended" 0 "a commit through both: $said"
+  is "$(sort -u "$BED/wrapped")" wrapped "the other wrapper"
+  is "$(wc -l < "$BED/wrapped" | tr -d ' ' | awk '{ print ($1 < 20) }')" 1 "its calls are few"
+  guard push origin HEAD:main
+  is "$ended" 1 "a push through both"
   has "(rule home)"
 }
 

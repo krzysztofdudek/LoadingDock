@@ -34,7 +34,7 @@ trap 'rm -rf "${WORK:?}"; [ -z "$LOCKED" ] || rm -rf "${OWN:?}/lock"' EXIT
 trap 'exit 1' HUP INT TERM
 mkdir "$WORK/answers"
 # The cards say on which computers agents may work, and House Rules looks here for the name of this one.
-echo "$COMPUTER" > "$part/areas/This computer.txt"
+! ls "$part/areas"/*.json >/dev/null 2>&1 || echo "$COMPUTER" > "$part/areas/This computer.txt"
 
 # --- one plugin -------------------------------------------------------------------------------------------------------
 
@@ -342,7 +342,9 @@ lock() {
 bare() { tr -d ' \t\r\n' < "$1" | sed 's/"here":"worksfor",//'; }
 
 # Prints each card of somebody else, and each name of this computer: behind "same" when the repository has the same one, else behind "other".
+# A repository without an area says nothing about them, and then they stay as they are.
 others() {
+  ls "$part/areas"/*.json >/dev/null 2>&1 || return 0
   for _card in "$OMA/areas"/*.json "$HOME/.config/areas"/*.json "$OMA/areas/This computer.txt" "$HOME/.config/areas/This computer.txt"; do
     [ -f "$_card" ] || continue
     case $_card in "$OMA"/*) ! grep -q '"here":' "$_card" || continue ;; esac
@@ -360,6 +362,7 @@ lay_areas() {
   done
   others > "$WORK/others"
   for card in "$part/areas"/*; do
+    [ -f "$card" ] || continue
     name=$(basename "$card")
     there=$OMA/areas/$name
     # Where the old card differs from the new one, nobody could tell which of the two holds.
@@ -379,7 +382,10 @@ look_at_areas() {
   others | sed -n "s/^other$_tab//p" | while IFS= read -r card; do
     case $card in
       *.txt) echo "$(_short "$card") does not call this computer $COMPUTER. Mend it, or delete it" ;;
-      *) echo "$(_short "$card") is not the card that the repository has. Take it in, or delete it" ;;
+      *)
+        if [ -f "$part/areas/$(basename "$card")" ]; then echo "$(_short "$card") is not the card that the repository has. Take it in, or delete it"
+        else echo "$(_short "$card") is of an area that this computer does not work for in the repository. Take it in, or delete it"
+        fi ;;
     esac
   done
 }
