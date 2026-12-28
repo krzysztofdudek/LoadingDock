@@ -3901,3 +3901,71 @@ concierge_asks_for_the_libraries_and_stands_only_where_the_person_sits() { # cas
   has "stands only on the computer where you sit"
   gone "$BED/attic/.oma/concierge/program"
 }
+
+a_plugin_reaches_only_the_agent_programs_that_its_card_names() { # case
+  fleet
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "agents": ["claude-code", "codex"] }'
+  swap Sets/Everyday.json '"colour"' '"agents": [], "colour"'
+  # One of the same name, and other, in a program that is shut out: nobody looks at it.
+  echo theirs | put "$BED/desk/.copilot/skills/tape-names/SKILL.md"
+  dock up Desk
+  has "works    lamp, tape-names"
+  there "$BED/desk/.claude/skills/tape-names/SKILL.md"
+  there "$BED/desk/.codex/skills/tape-names/SKILL.md"
+  is "$(cat "$BED/desk/.copilot/skills/tape-names/SKILL.md")" theirs "the skill of the program that is shut out"
+  is "$(cat "$BED/desk/.tools/claude" "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot" 2>/dev/null)" "" "the agent plugins when nobody is named"
+  there "$BED/desk/.tools/running/lamp"
+  dock check Desk
+  has "works    lamp, tape-names"
+  swap Sets/Everyday.json '"codex"' '"cursor"'
+  dock plan Desk
+  has 'tape-names knows no agent program "cursor" in agents. There are claude-code, codex, copilot, antigravity and grok'
+}
+
+what_a_program_is_shut_out_of_later_goes_and_what_others_put_there_stays() { # case
+  fleet
+  for one in lamp tape-names; do swap Plugins/$one/plugin.json '"plugin": 1,' '"plugin": 1, "looks": true,'; done
+  dock up Desk
+  echo mine | put "$BED/desk/.copilot/skills/mine/SKILL.md"
+  HOME=$BED/desk copilot plugin install mine@elsewhere
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "agents": ["claude-code", "codex"] }'
+  swap Sets/Everyday.json '"colour"' '"agents": ["claude-code", "codex"], "colour"'
+  before=$(all_of desk)
+  dock plan Desk
+  has "goes     agent plugin lamp@lamp-market in copilot"
+  has "goes     ~/.copilot/skills/tape-names/SKILL.md"
+  hasnt ".claude/skills"
+  same "$before" "$(all_of desk)" "plan changed something"
+  dock up Desk
+  has "works    lamp, tape-names"
+  gone "$BED/desk/.copilot/skills/tape-names"
+  there "$BED/desk/.claude/skills/tape-names/SKILL.md"
+  there "$BED/desk/.copilot/skills/mine/SKILL.md"
+  is "$(cat "$BED/desk/.tools/copilot")" mine@elsewhere "the agent plugins of the program that is shut out"
+  is "$(cat "$BED/desk/.tools/codex")" lamp@lamp-market "the agent plugins of one that is named"
+}
+
+mail_room_sets_its_browser_only_in_the_programs_that_are_named() { # case
+  fleet
+  mail_room
+  swap Sets/Everyday.json '"laptop"' '"agents": ["claude-code"], "laptop"'
+  dock up
+  has "works    basics, node, mail-room"
+  said=$(cat "$BED/attic/.claude/settings.json") && has '"BROWSER"'
+  is "$(grep -l BROWSER "$BED/attic/.codex/config.toml" "$BED/attic/.copilot/settings.json" 2>/dev/null)" "" "BROWSER in programs that are shut out"
+  is "$(cat "$BED/attic/.tools/codex" "$BED/attic/.tools/copilot" 2>/dev/null)" "" "the agent plugins of programs that are shut out"
+}
+
+caretaker_writes_only_to_the_agents_that_it_reaches() { # case
+  fleet
+  caretaker_maker '"agents": ["claude-code", "grok"]'
+  dock up Desk
+  has "works    basics, node, caretaker"
+  settings=$BED/desk/.oma/caretaker/config/settings.json
+  said=$(cat "$settings") && has '"tell": { "agent": ["claude", "cursor"] },'
+  is "$(cat "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot" 2>/dev/null)" "" "the hook of programs that are shut out"
+  caretaker_maker >/dev/null 2>&1
+  dock up Desk
+  said=$(cat "$settings") && hasnt '"tell"'
+  is "$(cat "$BED/desk/.tools/codex")" caretaker@caretaker-marketplace "the hook when all are reached again"
+}

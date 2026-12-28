@@ -5,6 +5,18 @@
 
 AGENTS='claude codex copilot agy grok'
 
+# What a card calls a program in the setting "agents": the name of its plugin in the public list. plugin.awk holds the same names.
+_listed_as() {
+  case $1 in claude) echo claude-code ;; agy) echo antigravity ;; *) echo "$1" ;; esac
+}
+
+# Whether the setting "agents" lets the plugin reach a program, there or not. Without the setting it is "all".
+reaches() {
+  [ "$agents" != all ] || return 0
+  case " $agents " in *" $(_listed_as "$1") "*) return 0 ;; esac
+  return 1
+}
+
 # "drop", "leave", "market" and "install" take out and put in a plugin and a marketplace alone, for what a yes replaces and
 # for its way back. Only a program whose files tell what it has needs them.
 agent() {
