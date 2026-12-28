@@ -108,7 +108,7 @@ A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless
 | `same` | stands here just as it would be laid. When nothing else is to be said, the plugin has one line, `takes` |
 | `other` | stands here, and is not the same. The difference follows, and behind the name a sign, when a yes can let the new one stand |
 | `new` | comes. What comes into the plugin's own folder is not named |
-| `used` | a command of somebody else that the script asked for with `taken`, or a program that `installer` would have brought. It is never taken over |
+| `used` | a command of somebody else that the script asked for with `taken`, or a program that `installer` would have brought. It is never taken over. One that ours could stand in for has its version, that of ours, and a sign |
 | `unknown` | nobody can tell without changing something: the agent plugins of Antigravity and Grok Build, whose files nobody has seen yet, and what would come out of an archive or a repository that cannot be read |
 | `goes` | was made here, and is made no longer |
 
@@ -130,6 +130,10 @@ A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless
 **Stenographer is adopted by its release, not by a commit.** It comes as an archive with a list of its files and their sums, `SHA256SUMS`, and its `up` leaves that list out of what it installs. So the archive of the version that stands there is brought once more, also in a look, and only read: the one on the card by its sum there, an earlier one from the same address. The installed program and its app have to hold just the files of that list. The app of a working copy is another one than that of the release, also from the same source, so it is `other`. The service has to start the app in this folder, and run. Its other lines are not compared, because its own `up` writes them anew each time. One of the same version is not touched, not even by its own `up`, which could start it again. One that somebody renewed by hand to a newer version than the card asks for stays, also after it was taken over. Its settings are never compared with the card, which has none of them.
 
 **A program that stood there before stays the person's,** whoever installed it, also where our `installer` would put it. The same holds for apps such as T3 and Tailscale. `off` takes away only what the plugin brought, and `takes` does not name it.
+
+**Ours can stand in for such a program, after a yes.** Loading Dock never renews a program of the person, and who leaves an older way of setting up a computer would keep an old uv for good. So `node`, `documents` and the releases of `tools` give `taken` the version that ours would be, and `plan` puts a sign behind the program. It stays `used`: without the sign nothing waits. With it ours is laid into `~/.oma/bin`, by the version on the card, and is ours like any other. Theirs is not touched. Agents find ours first, and the person's own terminal still finds theirs. Off goes ours alone, so nothing has to be put back. What comes out of one archive has one sign: node with npm and npx, uv with uvx, bun with bunx. The yes is noted in `taken` before ours is laid, so a cut does not undo it, and `takes` names their commands, which the old tool may stop laying.
+
+What the system's packages or Homebrew brought has no sign, because they renew it: a path in `/usr`, but not in `/usr/local` nor below a `node_modules`, and one that leads into Homebrew's `Cellar`. That holds for a `gh` from apt too, also when our release is newer. Whoever wants ours takes the package off, and the next `up` brings it. A program is asked for its version with an empty home and an empty environment, so that it writes nothing. An `up` that leaves such a program notes that in `offers`. So `plan` looks at that plugin again, also when it stays, and says all of them in one line.
 
 **A T3 server that runs without a service stays,** and no second one is put beside it. The same holds where the T3 app of another computer starts it over ssh: none may run at the moment, and still no service is added. One that the person starts by hand is noted once it was seen, and when it is down `check` says `waits`.
 
@@ -170,7 +174,7 @@ No sign, so only the person can take it away or take it in:
 | a port behind which more or less than one address stands, or that is open to the internet | nobody could put it back |
 | an agent plugin that is switched off, or whose marketplace has brought others | the person switched it off, and the others would go too |
 
-A program of the person is `used` and never `other`, so there is nothing to say yes to.
+A program of the person is `used` and never `other`, so no plugin waits for a yes to it.
 
 **The way back.** What a yes replaces is kept in `data/<plugin>/before/` first, in folders that only the person can read. `off` puts it back, and so does an `up` whose script no longer makes the thing. `plan` says which.
 

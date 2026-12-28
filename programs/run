@@ -268,7 +268,7 @@ set_up() (
   mkdir -p "$_on"
   keep_worked
   [ ! -f "$_on/gone" ] || forget_old "$_on" || exit
-  rm -f "$_on/never" "$_on/theirs" "$_on/gone"
+  rm -f "$_on/never" "$_on/theirs" "$_on/gone" "$_on/offers"
   # From here to the end of "up" there is a list "now", and it says that this plugin is not finished.
   [ ! -f "$_on/now" ] || cat "$_on/now" >> "$_on/made" || {
     printf 'broken\tIts list could not be written, so nothing was done. To mend it: make room on the disk of %s, then loading-dock up %s\n' "$COMPUTER" "$COMPUTER" > "$WORK/answers/$1"
@@ -375,7 +375,7 @@ remains() {
 
 # What is noted of an install that is off counts for no later one. What waits in "before" does.
 forget_old() {
-  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" && : > "$1/made"
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" && : > "$1/made"
 }
 
 # When something of the plugin stays, so does the file "whole" stay away.
@@ -586,7 +586,8 @@ plan_one() {
   fi
   case $_state in
     same)
-      if [ -z "$_crosses" ]; then echo "$1" >> "$WORK/same"; else echo "  stays    $1$_crosses"; fi ;;
+      if [ -z "$_crosses" ]; then echo "$1" >> "$WORK/same"; else echo "  stays    $1$_crosses"; fi
+      [ "$verb" != plan ] || [ ! -f "$OWN/data/$1/offers" ] || offers_of "$1" ;;
     touched) echo "  again    $1: not all of it stands here as it was written$_crosses" ;;
     unfinished)
       echo "  again    $1: it was not finished$_crosses"
@@ -636,6 +637,9 @@ show_plan() {
   show_left_out
   plan_terminal
   in_one_line stays "$WORK/same"
+  [ ! -s "$WORK/offers" ] || echo "  used     $(paste -s -d ';' "$WORK/offers" | sed 's/;/; /g'). Yours, and not renewed here. Its sign gives agents ours"
+  [ ! -f "$WORK/some-offer" ] ||
+    echo "What is \"used\" is yours and stays, and is not renewed here. With the sign behind one, loading-dock up $COMPUTER <sign> gives agents ours in its place, which is renewed with the card. Yours is not touched"
   [ -f "$WORK/some-other" ] || return 0
   echo 'What is "other" stays, and its plugin waits. Take the old content into the repository, or move it away'
   [ ! -f "$WORK/some-sign" ] ||

@@ -34,6 +34,19 @@ For one plugin alone, write the new commit as its `version`. Read what changed t
 
 Try it on one computer first: put the new version on its card, `up` that one, `check`. Then move it into the set.
 
+**A program that is `used`** in `plan` is the person's, and nothing here renews it. With the sign behind it, `loading-dock up <computer> <sign>` gives agents ours in its place, which is renewed with the card. Theirs is not touched.
+
+**The agent programs** are renewed by their makers' own ways. Loading Dock installs one that is missing, and never renews it, also not one that it installed.
+
+| | By itself | By hand, on that computer |
+|---|---|---|
+| Claude Code | yes, in the background. The next start has it | `claude update` |
+| Copilot | yes, when a conversation starts | `copilot update` |
+| Codex | no. In a terminal it only asks at its start, so where it runs under T3 alone nobody is asked | `codex update` |
+| T3 | no. The button Update in its window renews it on all linked computers | Linux: `t3 update`. It asks before its restart, which interrupts running work, so ask the person first. Mac: the button |
+
+That button renews the agent programs too. T3 also does that by itself, when the person turns on "Automatically update provider CLIs" in Settings, Providers, Advanced. One that came by Homebrew or the system's packages is renewed there.
+
 **The way back** is the old version and `up`. Data that the new version has changed does not come back with it. Copy `~/.oma/<plugin>/data` away before you try something that changes it.
 
 ## A plugin goes

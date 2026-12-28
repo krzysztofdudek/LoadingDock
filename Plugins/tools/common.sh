@@ -51,13 +51,29 @@ LIST
   done
 }
 
+# The commands behind $cmd in the list that come out of the same archive.
+_beside_it() {
+  printf '%s\n' "$releases" | awk -v cmd="$cmd" -v here="$here" -v sum="$sum" '
+    $2 == here && $3 == sum { if (found) print $1; if ($1 == cmd) found = 1 }' |
+    while read -r _other; do ! _wanted "$_other" || echo "$_other"; done | paste -s -d ' ' -
+}
+
 up() {
   here=$(_here)
   : > "$CACHE/kept"
+  stays=
   while read -r cmd system sum address inside words; do
     [ "$system" = "$here" ] && _wanted "$cmd" || continue
-    ! taken "$cmd" || continue
+    ours=$(echo "${address#*://*/}" | _version_in)
+    [ -n "$ours" ] || ours="the one on the card"
     # Without it the next "up" brings these, once the person has typed the line that names it.
+    case $address in *.zip) have unzip || ours= ;; esac
+    # The sign of uv is that of uvx too.
+    case " $stays " in *" $sum "*) ours= ;; esac
+    if taken "$cmd" "$ours" "$(_beside_it)"; then
+      stays="$stays $sum"
+      continue
+    fi
     case $address in *.zip) have unzip || continue ;; esac
     folder=$(printf '%.12s' "$sum")
     (PROGRAM=$PROGRAM/$folder; archive "$address" "$sum")

@@ -87,7 +87,7 @@ Type `loading-dock plan`, and tell them in plain words what comes on which compu
 
 Their own terminal on each computer will find the commands of Loading Dock too, after their own: say so, and that they can refuse it.
 
-What stands there already, `plan` calls `same` or `other`. What is the same is taken over: Loading Dock looks after it, and takes it away with the plugin. Say so. What is other stays, and its whole plugin waits. A program that they installed is `used`: it stays theirs, also when the plugin goes. A service that is the same goes on without a new start.
+What stands there already, `plan` calls `same` or `other`. What is the same is taken over: Loading Dock looks after it, and takes it away with the plugin. Say so. What is other stays, and its whole plugin waits. A program that they installed is `used`: it stays theirs, also when the plugin goes, and is not renewed here. With a sign behind it, ours can stand in for it: offer that when they leave the tool that brought it. Theirs stays, and their own terminal still finds it first. A service that is the same goes on without a new start.
 
 **For each thing that is `other`** tell the person in plain words what they have there now, what would come, and what differs. Then they choose:
 
