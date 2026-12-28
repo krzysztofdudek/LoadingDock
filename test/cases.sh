@@ -1545,6 +1545,7 @@ END
 
 a_field_in_a_file_that_cannot_be_read_is_not_gone() { # case
   fleet
+  export SHELL=/bin/bash
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "claude-code": { "ask": false } }'
   dock up Desk
   echo '// mine' >> "$BED/desk/.claude/settings.json"
@@ -1552,6 +1553,15 @@ a_field_in_a_file_that_cannot_be_read_is_not_gone() { # case
   dock up Desk
   has "claude-code: still there: field"
   hasnt "claude-code: gone"
+  # The same when it is Codex that does not answer while "up" goes over its field: it stays on the list.
+  cp "$BED/tools/codex" "$BED/codex.real"
+  swap "$BED/tools/codex" '= app-server \]; then' '= app-server ]; then exit 1;'
+  swap Sets/Everyday.json 'warm' 'cold'
+  dock up Desk
+  has "config.toml cannot be read"
+  cp "$BED/codex.real" "$BED/tools/codex"
+  dock up Desk
+  is "$(grep -c BASH_ENV "$BED/desk/.oma/loading-dock/shell/made")" 1 "BASH_ENV on the list once Codex answers again"
 }
 
 the_folder_comes_first_once_and_a_venv_stays_before_it() { # case

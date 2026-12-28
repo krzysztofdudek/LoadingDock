@@ -214,8 +214,10 @@ take_left() {
   give_back "$ON/now" && [ -z "$_stuck" ]
 }
 
-# Of a file that others write too: ours stands in it still, so it could not be written.
+# Of a file that others write too: ours stands in it still, so it could not be written. One that nobody can read may
+# hold it all the same.
 _still_there() {
+  case $1 in field"$_tab"* | codex"$_tab"*) _split "$1"; ! _field_is_unread "$_kind" "$_thing" "$_more" || return 0 ;; esac
   case $1 in field"$_tab"* | codex"$_tab"* | block"$_tab"* | end"$_tab"* | item"$_tab"*) _there "$1" ;; *) return 1 ;; esac
 }
 

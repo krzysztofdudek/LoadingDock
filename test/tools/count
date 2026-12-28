@@ -3,7 +3,18 @@ if [ -n "$CUT" ] && [ -f "$HOME/.oma/loading-dock/lock/number" ]; then
   echo x >> "$BED/counted"
   # Two at the same time may both see the number after it.
   if [ "$(wc -l < "$BED/counted")" -ge "$CUT" ] && mkdir "$BED/is-cut" 2>/dev/null; then
-    kill -9 "$(cat "$HOME/.oma/loading-dock/lock/number")" "$PPID"
+    # All of the run, as the power takes it: a subshell that outlives it goes on writing beside the next "up". Each one is
+    # stopped first, so that none of them starts another or goes on while the rest dies.
+    run=$(cat "$HOME/.oma/loading-dock/lock/number")
+    stopped=
+    while :; do
+      found=$(/bin/ps -A -o pid= -o ppid= | awk -v run="$run" -v me=$$ '{ above[$1] = $2 }
+        END { for (one in above) { up = one; while (up != run && up != me && up > 1 && (up in above)) up = above[up]; if (up == run) print one } }' | sort | paste -s -d ' ' -)
+      [ "$found" != "$stopped" ] || break
+      stopped=$found
+      kill -STOP $found 2>/dev/null
+    done
+    kill -9 $stopped 2>/dev/null
     exit 1
   fi
 fi
