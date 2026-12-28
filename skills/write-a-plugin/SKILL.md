@@ -31,6 +31,8 @@ up() { skill tape-names; }
 
 `Plugins/tape-names/tape-names/SKILL.md` is the skill itself.
 
+A program that a skill or a hook names keeps its path in later versions: conversations that already run go on calling it there.
+
 A skill is read only when it fits the work. A rule that every agent must keep is laid where each program reads at every start, as in `lay "$PLUGIN/rules.md" .claude/rules/tape.md`. Codex reads `.codex/AGENTS.md`, Copilot `.copilot/copilot-instructions.md`. Lay Claude Code's first: at a file of theirs `lay` stops.
 
 ## Everything a plugin.json can say
