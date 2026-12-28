@@ -272,9 +272,8 @@ END
   hasnt "nothing was made yet"
   : > "$BED/desk/tape"
   dock check Desk
-  hasnt "Put a tape in"
   hasnt "nothing was made yet"
-  has "broken   tape-names: it was not finished. To mend it: loading-dock up Desk, which finishes it or says what still stands in the way"
+  has "waits    tape-names: It is not finished. The last up waited: Put a tape in. Once that is settled, loading-dock up Desk finishes it"
 }
 
 what_is_needed_comes_first_or_it_waits() { # case
@@ -461,7 +460,7 @@ what_the_person_set_up_before_stays_theirs() { # case
   has "waits    lamp: On Desk claude has the agent plugin lamp already"
   has "waits    lamp: On Attic port 4600 is open already"
   dock check
-  has "broken   lamp: it was not finished"
+  has "waits    lamp: It is not finished. The last up waited: On Desk claude has the agent plugin lamp already"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   swap Computers/Attic.json ', "plugins": {.*} }' ' }'
   swap Computers/Attic.json ' }$' ''
@@ -534,7 +533,7 @@ agent_programs_come_before_what_is_given_to_them() { # case
   dock up Desk
   has "waits    tape-names: There is no agent program on Desk"
   dock check Desk
-  has "broken   tape-names: it was not finished"
+  has "waits    tape-names: It is not finished. The last up waited: There is no agent program on Desk"
   echo '{ "plugin": 1, "what": "An agent program", "agent_program": true }' | put Plugins/pen/plugin.json
   echo "up() { launcher claude $BED/away/claude; }" | put Plugins/pen/linux.sh
   echo '{ "plugins": { "tape-names": {}, "pen": {} } }' > Sets/Everyday.json

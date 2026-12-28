@@ -74,7 +74,7 @@ programs/loading-dock
 | `helpers/linux.sh`, `helpers/mac.sh` | what differs: services, sums, Tailscale |
 | `helpers/agents.sh` | the one table of agent programs |
 
-**A cut** leaves a plugin marked as unfinished. `up` does it again, and every script has to bear that. Where it was only waiting for the person, `check` asks the plugin anew, so that a reason that no longer holds is not said again. There is no way back by itself: the agent writes the old version into the repository and types `up`.
+**A cut** leaves a plugin marked as unfinished. `up` does it again, and every script has to bear that. Where it was only waiting for the person, `check` asks the plugin anew, and says the old reason only as what the last `up` waited for. There is no way back by itself: the agent writes the old version into the repository and types `up`.
 
 **Two at once:** the second one is told that somebody else is at work on that computer.
 

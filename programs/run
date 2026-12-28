@@ -202,7 +202,7 @@ look_at() (
       (check) > /dev/null 2>&1
       grep "^waits$_tab" "$ANSWER" > "$WORK/still"
       cp "$WORK/still" "$ANSWER"
-      [ -s "$ANSWER" ] || broken "it was not finished" "loading-dock up $COMPUTER, which finishes it or says what still stands in the way"
+      [ -s "$ANSWER" ] || waits "It is not finished. The last up waited: $(sed -n "1s/^waits$_tab//p" "$ON/why"). Once that is settled, loading-dock up $COMPUTER finishes it"
     fi
     exit
   fi
