@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.0.11 (2026-12-28)
+
+### Added
+
+- Every plugin takes `agents`, a list of the agent programs that get it, such as `["claude-code", "codex"]`. Without it all of the computer's agent programs get the plugin, as before. What a program got earlier and is no longer on the list goes at the next `up`.
+
+### Changed
+
+- `caretaker` sets up Caretaker 0.1.3. With `agents` on the card it writes only to the agent programs that you name.
+
 ## 0.0.10 (2026-12-28)
 
 ### Changed
