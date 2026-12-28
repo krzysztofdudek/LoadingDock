@@ -1,3 +1,14 @@
 #!/bin/sh
-# Invented: ~/.tools/sleep holds the minutes on the charger.
-[ "$2" != custom ] || printf 'Battery Power:\n sleep                1\nAC Power:\n sleep                %s\n' "$(cat "$HOME/.tools/sleep")"
+# Invented: ~/.tools/sleep holds the minutes on the charger, "power" is AC or Battery, "held" stands for disablesleep.
+# What it is told to do, it writes into "pmset.log".
+case $1.$2 in
+  -g.custom) printf 'Battery Power:\n sleep                1\nAC Power:\n sleep                %s\n' "$(cat "$HOME/.tools/sleep")" ;;
+  -g.batt) echo "Now drawing from '$(cat "$HOME/.tools/power") Power'" ;;
+  -g.*) ;;
+  *)
+    echo "$*" >> "$HOME/.tools/pmset.log"
+    case $*.  in
+      '-a disablesleep 1.') : > "$HOME/.tools/held" ;;
+      '-a disablesleep 0.') rm -f "$HOME/.tools/held" ;;
+    esac ;;
+esac

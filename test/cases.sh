@@ -1046,6 +1046,7 @@ only_awake() {
 awake_asks_for_the_lid_of_a_linux_laptop_only() { # case
   only_awake linux
   echo laptop > "$BED/desk/.tools/chassis"
+  export AWAKE_ROOT="$BED/desk/root"
   echo "'suspend'" > "$BED/desk/.tools/idle"
   dock up
   has "waits    awake: Type on Desk: sudo sh -c"
@@ -1057,6 +1058,14 @@ awake_asks_for_the_lid_of_a_linux_laptop_only() { # case
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   is "$(cat "$BED/desk/.tools/idle")" "'suspend'" "GNOME after off"
+  hasnt "sudo sh -c"
+  echo '{ "plugins": { "awake": {} } }' > Sets/Everyday.json
+  dock up Desk
+  mkdir -p "$AWAKE_ROOT/etc/systemd/logind.conf.d"
+  : > "$AWAKE_ROOT/etc/systemd/logind.conf.d/zz-awake.conf"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "type on Desk: sudo sh -c 'rm /etc/systemd/logind.conf.d/zz-awake.conf"
 }
 
 awake_asks_until_a_mac_does_not_sleep_on_its_charger() { # case
@@ -1067,4 +1076,79 @@ awake_asks_until_a_mac_does_not_sleep_on_its_charger() { # case
   echo 0 > "$BED/desk/.tools/sleep"
   dock check Desk
   has "works    awake"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "type on Desk: sudo pmset -c sleep 10"
+}
+
+# A closed laptop on its charger, with the program loaded into this shell, so that a test takes its looks one by one.
+lid() {
+  export HOME="$BED/desk" AWAKE_ROOT="$BED/desk/root"
+  mkdir -p "$HOME/.tools" "$AWAKE_ROOT/var/run"
+  echo Yes > "$HOME/.tools/lid"
+  echo AC > "$HOME/.tools/power"
+  . "$here/Plugins/awake/lid.sh"
+}
+
+# What pmset was told since the last time.
+told() { cat "$HOME/.tools/pmset.log" 2>/dev/null; rm -f "$HOME/.tools/pmset.log"; }
+
+awake_keeps_a_closed_mac_up_on_its_charger_alone() { # case
+  lid
+  step > /dev/null; step > /dev/null; step > /dev/null
+  is "$(told)" "-a disablesleep 1
+displaysleepnow" "on the charger"
+  echo Battery > "$HOME/.tools/power"
+  step > /dev/null
+  is "$(told)" "-a disablesleep 0
+sleepnow" "with the charger pulled"
+}
+
+awake_lets_a_hot_closed_mac_sleep() { # case
+  lid
+  step > /dev/null; step > /dev/null
+  told > /dev/null
+  echo 3 > "$HOME/.tools/heat"
+  step > /dev/null; step > /dev/null
+  is "$(told)" "-a disablesleep 0
+sleepnow" "when hot"
+  echo 0 > "$HOME/.tools/heat"
+  step > /dev/null
+  is "$(told)" "" "cool for a moment"
+}
+
+awake_has_a_guard_for_a_silent_program() { # case
+  lid
+  echo Battery > "$HOME/.tools/power"
+  : > "$HOME/.tools/held"
+  touch "$beat"
+  guard > /dev/null
+  is "$(told)" "" "while the program speaks"
+  rm "$beat"
+  guard > /dev/null
+  is "$(told)" "-a disablesleep 0
+sleepnow" "after a restart without the program"
+}
+
+awake_works_on_a_mac_laptop_only_while_its_program_runs() { # case
+  only_awake macos
+  echo No > "$BED/desk/.tools/lid"
+  export AWAKE_ROOT="$BED/desk/root"
+  dock up Desk
+  has "waits    awake: Type on Desk: sudo sh '"
+  script=$BED/desk/.oma/loading-dock/data/awake/plugin/lid.sh
+  copy="$AWAKE_ROOT/Library/Application Support/loading-dock/awake/awake"
+  HOME=$BED/desk sh "$script" on > /dev/null
+  dock check Desk
+  has "works    awake"
+  echo '# older' >> "$copy"
+  dock check Desk
+  has "waits    awake: Type on Desk: sudo sh '"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "type on Desk: sudo sh '$copy' off"
+  HOME=$BED/desk sh "$copy" off > /dev/null
+  gone "$AWAKE_ROOT/Library/Application Support/loading-dock"
+  gone "$AWAKE_ROOT/Library/LaunchDaemons/awake.plist"
+  gone "$BED/desk/.tools/held"
 }
