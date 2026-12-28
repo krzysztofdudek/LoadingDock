@@ -97,6 +97,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `skill <folder>` | gives a skill from `$PLUGIN` to every agent program here |
 | `fields <file> <key> <value>…` | sets single fields of a JSON file that others write too, as in `fields .config/tape.json sound.level 4 name "$(quoted "$name")"`. A field that somebody set differently makes it wait. `level=4` as key says that the program leaves the field out when it is 4 |
 | `block <file> <text>` | puts a marked block at the top of a shell file of the person. One for each plugin and file |
+| `codex_fields <key> <value>…` | the same in the config of Codex, through Codex itself |
 | `item <file> <key> <value>` | adds one entry to a list in a JSON file |
 | `have <command>` | whether it is there. `taken <command>` says whether it is somebody else's |
 | `act "<what comes>" <function>` | makes a change for which there is no helper: calls the function, and in a look only names it. The function says `did`. One that stays inside `~/.oma/<plugin>` meets nobody: leave the words empty, and a look says nothing |

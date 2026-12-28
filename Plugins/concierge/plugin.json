@@ -1,0 +1,10 @@
+{
+  "plugin": 1,
+  "looks": true,
+  "what": "Concierge: a signed-in browser for agents, for pages without an API, on the computer where you sit",
+  "needs": ["basics", "node"],
+  "settings": {
+    "version": { "say": "a commit of Concierge", "is": "30018efc7a59cf20ce2069007eb5d7eaba5c5030" },
+    "laptop":  { "say": "the computer where you sit and sign in; Concierge stands on no other yet" }
+  }
+}

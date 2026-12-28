@@ -251,6 +251,8 @@ launcher() {
   shift
   {
     echo '#!/bin/sh'
+    # Typed with its whole path it may run where nobody looks into this folder, and what it calls may lie here too.
+    case $1 in */* | sh | env) ;; *) echo 'PATH=$PATH:$HOME/.oma/bin' ;; esac
     printf 'exec'
     for _word; do printf " '%s'" "$(printf '%s' "$_word" | sed "s/'/'\\\\''/g")"; done
     printf ' "$@"\n'
@@ -1161,6 +1163,12 @@ addresses_of() {
     }'
 }
 
+# Says it when Tailscale refused to open a port because this user may not.
+_may_not_open() {
+  grep -qsi 'denied' "$CACHE/door.txt" || return 1
+  waits "Type on $COMPUTER: sudo tailscale set --operator=$(id -un). Then loading-dock up $COMPUTER"
+}
+
 door() {
   # When nobody says which ports are open, this one may be somebody's.
   if ! _tailscale serve status > "$WORK/doors" 2>/dev/null && ! _listed "door$_tab$1" && in_network; then
@@ -1192,7 +1200,7 @@ door() {
   wait $_number 2>/dev/null || :
   kill $! 2>/dev/null || :
   if _door_is_open "$1"; then did "opened port $1 to the private network. Its first visit can take a minute, for the certificate"
-  elif grep -qi 'denied' "$CACHE/door.txt"; then waits "Type on $COMPUTER: sudo tailscale set --operator=$(id -un). Then loading-dock up $COMPUTER"
+  elif _may_not_open; then :
   else waits "Tailscale has not opened port $1 on $COMPUTER. It says: $(tr -s '\n\t ' ' ' < "$CACHE/door.txt")"
   fi
 }
