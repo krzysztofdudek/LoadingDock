@@ -1650,15 +1650,17 @@ grok_gets_its_settings_and_waits_for_a_sign_in() { # case
   gone "$BED/desk/.grok/managed_config.toml"
 }
 
-# An invented Mail Room. What "status" says is the file ~/.tools/mail-says, and then it ends with 1.
+# An invented Mail Room. What "status" says is the file ~/.tools/mail-says, and then it ends with the number in mail-ends.
 mail_room() {
   mkdir -p "$BED/mail/bin" "$BED/mail/plugin" "$BED/mail/.claude-plugin"
   echo '{ "name": "mail-room-marketplace", "plugins": [ { "name": "mail-room", "source": "./plugin" } ] }' > "$BED/mail/.claude-plugin/marketplace.json"
   put "$BED/mail/bin/mailroom" <<'MAIL'
 #!/bin/sh
 case $1 in
-  status) [ -f "$HOME/.tools/mail-says" ] || exit 0; cat "$HOME/.tools/mail-says"; exit 1 ;;
-  show) rm -f "$HOME/.oma/mail-room/data/shown/$3.json"; echo "No longer shown: $3." ;;
+  status) [ -f "$HOME/.tools/mail-says" ] || exit 0; cat "$HOME/.tools/mail-says"; exit "$(cat "$HOME/.tools/mail-ends")" ;;
+  show)
+    [ "$*" = "show --off all" ] || exit 1
+    if [ -f "$HOME/.tools/shown" ]; then rm "$HOME/.tools/shown"; echo "No longer shown: 8080."; else echo "Nothing is shown."; fi ;;
 esac
 MAIL
   echo '#!/bin/sh' > "$BED/mail/bin/mailroom-open"
@@ -1698,8 +1700,7 @@ mail_room_stands_on_both_sides_and_off_leaves_nothing() { # case
   is "$(cat "$BED/attic/.tools/claude")" mail-room@mail-room-marketplace "the agent plugin on attic"
   said=$(cat "$BED/attic/.claude/settings.json")
   has "\"BROWSER\": \"$BED/attic/.oma/bin/mailroom-open\""
-  mkdir -p "$BED/attic/.oma/mail-room/data/shown"
-  : > "$BED/attic/.oma/mail-room/data/shown/8080.json"
+  : > "$BED/attic/.tools/shown"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up
   has "No longer shown: 8080."
@@ -1714,10 +1715,12 @@ mail_room_waits_for_a_host_that_is_off_and_names_one_without_it() { # case
   mail_room
   dock up
   printf 'This is the laptop side.\nCannot reach Attic (Connection refused): check that it is on.\n' | put "$BED/desk/.tools/mail-says"
+  echo 3 > "$BED/desk/.tools/mail-ends"
   dock check Desk
   has "waits    mail-room: Cannot reach Attic (Connection refused): check that it is on"
   hasnt "broken"
   printf 'This is the laptop side.\nAttic has no Mail Room at ~/x. Install it there.\n' > "$BED/desk/.tools/mail-says"
+  echo 1 > "$BED/desk/.tools/mail-ends"
   dock check Desk
   has "broken   mail-room: Attic has no Mail Room at ~/x. To mend it: loading-dock up Attic"
 }

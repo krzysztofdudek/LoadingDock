@@ -70,25 +70,28 @@ check() {
     tries=$((tries + 1))
   done
   [ $ended != 0 ] || return 0
-  printf '%s\n' "$said" | grep ' has no Mail Room at ' | while IFS= read -r one; do
+  last=$(printf '%s\n' "$said" | tail -n 1)
+  # 3: a host is only away. Mail Room keeps trying by itself, and only the person can switch a computer on.
+  if [ $ended = 3 ]; then
+    waits "${last%.}"
+    return
+  fi
+  absent=$(printf '%s\n' "$said" | grep ' has no Mail Room at ')
+  if [ -z "$absent" ]; then
+    broken "${last%.}" "mailroom status on $COMPUTER says more"
+    return
+  fi
+  printf '%s\n' "$absent" | while IFS= read -r one; do
     broken "${one%. Install it there.}" "loading-dock up ${one%% has no Mail Room at *}"
   done
-  last=$(printf '%s\n' "$said" | tail -n 1)
-  case $last in
-    # It keeps trying by itself, and only the person can switch a computer on.
-    'Cannot reach '*) waits "${last%.}" ;;
-    *' has no Mail Room at '*) ;;
-    *) broken "${last%.}" "mailroom status on $COMPUTER says more" ;;
-  esac
 }
 
 off() {
   # What an agent showed would stay shared with the private network.
-  for one in "$HOME/.oma/mail-room/data/shown"/*.json; do
-    [ -f "$one" ] || continue
-    port=${one##*/}
-    said=$(mailroom show --off "${port%.json}" 2>&1) || :
-    did "$said"
-  done
+  if [ "$COMPUTER" != "$laptop" ] && have mailroom; then
+    mailroom show --off all 2>&1 | while IFS= read -r one; do
+      [ "$one" = "Nothing is shown." ] || did "$one"
+    done
+  fi
   undo
 }

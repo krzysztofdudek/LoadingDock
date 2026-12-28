@@ -4,7 +4,7 @@
   "opens": "A port of another computer to your private network, through tailscale serve, and only when an agent there asks with mailroom show",
   "needs": ["basics", "node"],
   "settings": {
-    "version": { "say": "a commit of Mail Room", "is": "0b21c67fede8b7dc2043a06a30071a6d9875520b" },
+    "version": { "say": "a commit of Mail Room", "is": "acb752da19b94707fe25f733c15a0e686b1384a2" },
     "laptop":  { "say": "the computer where you sit" },
     "hosts":   { "say": "for that computer: the others, each as name=the word you type after ssh, such as Attic=attic", "is": [] },
     "box":     { "say": "the folder where you sit, for files from and for agents", "is": "~/Box" }
