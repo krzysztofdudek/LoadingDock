@@ -48,7 +48,7 @@ included, goes 30 minutes after the conversation ends, or after 2 hours without 
 desktop tool call.
 """ + SIGN_IN
 
-space: dict = {}  # n, display, token once this session has a screen
+space: dict = {}  # n, display, token, password once this session has a screen
 lock = threading.Lock()  # tools can run in parallel; they share one space
 mouse_lock = threading.Lock()  # a click during a drag would release the button
 type_lock = threading.Lock()  # two texts at once would take each other's spare keys
@@ -276,7 +276,7 @@ def check_screen(d: str) -> None:
         raise RuntimeError(f"Cannot connect to desktop {d}.")
 
 
-def link(token: str) -> str:
+def link(token: str, password: str) -> str:
     """Where the person watches this desktop. Over the private network when the port is
     open there, and else through ssh."""
     try:
@@ -286,7 +286,7 @@ def link(token: str) -> str:
         port = ""
     local = port or "6080"
     # What stands behind # stays in the browser.
-    tail = f"/vnc.html#autoconnect=1&view_only=1&resize=scale&path=websockify%3Ftoken%3D{token}"
+    tail = f"/vnc.html#autoconnect=1&view_only=1&resize=scale&path=websockify%3Ftoken%3D{token}&password={password}"
     if port:
         try:
             status = json.loads(subprocess.check_output(["tailscale", "serve", "status", "--json"],
@@ -309,8 +309,8 @@ def screen_info() -> str:
     d = s["display"]
     check_screen(d)
     return told(f"Private desktop: space {s['n']}, DISPLAY={d}. Put DISPLAY={d} before a shell command that needs it. "
-                f"The person watches it at {link(s['token'])} . It asks for their password, and starts as watching "
-                f"only: to use the mouse they turn off \"View only\" in the settings at the side. {SIGN_IN}")
+                f"The person watches it at {link(s['token'], s['password'])} . Give them that link whole: it is all "
+                f"they need. It starts as watching only: to use the mouse they turn off \"View only\" in the settings at the side. {SIGN_IN}")
 
 
 @tool

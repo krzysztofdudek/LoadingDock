@@ -32,8 +32,11 @@ class DoorTests(unittest.TestCase):
             listed.flush()
             door = module.DoorFor(listed.name)
 
-            def ask(*said):
+            def ask(*said, origin=None, host="booth.example.ts.net:6080"):
                 headers = Message()
+                headers["Host"] = host
+                if origin is not None:
+                    headers["Origin"] = origin
                 for one in said:
                     headers["X-Forwarded-For"] = one
                 door.authenticate(headers, None, None)
@@ -44,6 +47,11 @@ class DoorTests(unittest.TestCase):
             for said in (("192.0.2.8",), ("",), ("192.0.2.7, 192.0.2.8",), ("192.0.2.7", "192.0.2.8")):
                 with self.subTest(said=said), self.assertRaises(Refused):
                     ask(*said)
+            ask("192.0.2.7", origin="https://booth.example.ts.net:6080")
+            ask(origin="http://localhost:6080", host="localhost:6080")
+            for origin in ("https://example.com", "https://booth.example.ts.net", "null"):
+                with self.subTest(origin=origin), self.assertRaises(Refused):
+                    ask("192.0.2.7", origin=origin)
 
 
 if __name__ == "__main__":

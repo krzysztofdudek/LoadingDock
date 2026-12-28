@@ -7,10 +7,10 @@
 # packages.sh look     needs no root: says which programs are missing
 # sudo sh packages.sh  installs them. It is all of agent-desktops that needs root.
 
-screen_packages="python3 tigervnc-standalone-server tigervnc-tools websockify openbox tint2 xdotool imagemagick x11-utils
+screen_packages="python3 tigervnc-standalone-server websockify openbox tint2 xdotool imagemagick x11-utils
   x11-xserver-utils fonts-noto-core fonts-noto-mono fonts-noto-color-emoji fonts-noto-cjk
   fonts-liberation2 fonts-dejavu-core"
-commands="Xvnc vncpasswd websockify openbox tint2 xdotool import xprop xwininfo xdpyinfo xmodmap google-chrome-stable"
+commands="Xvnc websockify openbox tint2 xdotool import xprop xwininfo xdpyinfo xmodmap google-chrome-stable"
 
 if [ "${1:-}" = look ]; then
   for one in $commands; do command -v "$one" >/dev/null 2>&1 || echo "$one"; done

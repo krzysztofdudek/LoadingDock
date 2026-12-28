@@ -9,12 +9,12 @@ person which of their devices these are, and leave out those that others use. Em
 others are refused, a browser on this computer too when it takes the network's link. When `check` says that a device has
 another address, `up` takes it in.
 
-**The password** is the person's alone: they type `vncpasswd ~/.oma/agent-desktops/config/vncpasswd` on that computer,
-in their own terminal. Never ask for it, type it or read its file. All else is set up without it, and no desktop opens
-before it. Once it is typed, call the tool again: no `up` is needed.
+**Nobody types a password.** The link of a desktop is all that a named device, or the computer itself, needs. So give
+it to the person alone, and whole. A conversation that began before an `up` from an older version gives a link that
+still asks for a password: start a new conversation.
 
-**It is no wall.** All agents on a computer run as the same user: each can read the password file, and see and use every
-open desktop. So a sign-in that the person makes is given to all agents of that computer. Say so before the first one.
+**It is no wall.** All agents on a computer run as the same user: each can see and use every open desktop. So a sign-in
+that the person makes is given to all agents of that computer. Say so before the first one.
 
 **When a desktop goes:** 30 minutes after its conversation ended, or after 2 hours without a desktop tool call, and up to
 2 hours later while the person has it open in a browser. More than three that wait go earlier, the oldest first. With it

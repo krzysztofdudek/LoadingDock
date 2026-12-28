@@ -1642,7 +1642,7 @@ desktops_machine() {
   network_of 192.0.2.7
   echo '{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }' > Computers/Desk.json
   on_desk '"agent-desktops": {}'
-  for one in Xvnc vncpasswd websockify openbox tint2 xdotool import xprop xwininfo xdpyinfo xmodmap google-chrome-stable; do
+  for one in Xvnc websockify openbox tint2 xdotool import xprop xwininfo xdpyinfo xmodmap google-chrome-stable; do
     printf '#!/bin/sh\n' > "$BED/tools/$one"; chmod +x "$BED/tools/$one"
   done
   mkdir -p "$ORB_ROOT/usr/bin" "$ORB_ROOT/etc/xdg/openbox" "$BED/web" "$BED/pack/noVNC-1"
@@ -1650,32 +1650,34 @@ desktops_machine() {
   # Invented: the service of the desktops lists what lies in ~/.tools/desktops.
   printf '#!/bin/sh\ncat "$HOME/.tools/desktops" 2>/dev/null || :\n' > "$ORB_ROOT/usr/bin/python3"
   chmod +x "$ORB_ROOT/usr/bin/python3"
-  echo '        <div id="noVNC_password_block">' > "$BED/pack/noVNC-1/vnc.html"
+  printf '%s\n' '<p id="loading_dock_note">of an earlier version</p>' '    <audio id="noVNC_bell">' > "$BED/pack/noVNC-1/vnc.html"
   tar -czf "$BED/web/v1.6.0.tar.gz" -C "$BED/pack" noVNC-1
   cp "$BED/pack/noVNC-1/vnc.html" "$BED/web/vnc.html"
   printf '#!/bin/sh\necho "5066103959ef4e9b10f37e5a148627360dd8414e4cf8a7db92bdbd022e728aaa  $1"\n' > "$BED/tools/sha256sum"
 }
 
-the_desktops_wait_only_for_the_password_and_leave_nothing() { # case
+the_desktops_ask_nobody_for_a_password_and_leave_nothing() { # case
   desktops_machine
   dock up
-  has "waits    agent-desktops: Choose the password"
+  hasnt "password"
   has "opened port 6080"
   has "gave agent-desktops to claude"
   there "$BED/desk/.config/systemd/user/agent-desktops.service"
   dock check
-  has "waits    agent-desktops: Choose the password"
-  hasnt "broken"
-  echo password > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
-  dock check
   has "works    basics, agent-desktops"
   there "$BED/desk/.oma/agent-desktops/program/desktops/desktop_mcp.py"
-  is "$(grep -c 'can use a sign-in' "$BED/desk/.oma/agent-desktops/program/vnc.html")" 1 "the sentence beside the password"
+  is "$(grep -c 'can use a sign-in' "$BED/desk/.oma/agent-desktops/program/vnc.html")" 1 "the sentence on the page"
+  is "$(grep -c 'of an earlier version' "$BED/desk/.oma/agent-desktops/program/vnc.html")" 0 "the sentence of an earlier version is gone"
   is "$(grep -c '127.0.0.1:6080' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page listens here only"
   is "$(grep -c 'program/page"' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page gives out its own folder"
   same vnc.html "$(ls "$BED/desk/.oma/agent-desktops/program/page")" "the folder of the page holds more than noVNC"
   dock up
   hasnt "agent-desktops:"
+  # The file of a password that the person typed for an earlier version.
+  echo hidden > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
+  dock up
+  has "took the old password file of the desktops away"
+  gone "$BED/desk/.oma/agent-desktops/config/vncpasswd"
   # A change waits while a desktop is open.
   printf '1\t:101\t5911\tClaude\n' > "$BED/desk/.tools/desktops"
   echo '{ "plugins": { "agent-desktops": { "port": "" } } }' > Sets/Everyday.json
@@ -1699,7 +1701,6 @@ the_desktops_open_only_to_the_devices_that_are_named() { # case
   list=$BED/desk/.oma/agent-desktops/config/for
   devices_of ''
   dock up
-  echo hidden > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
   has 'Under agent-desktops write "for"'
   hasnt "opened port"
   devices_of '"Desk", "Tablet"'

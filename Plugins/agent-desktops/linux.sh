@@ -4,7 +4,7 @@
 python=${ORB_ROOT:-}/usr/bin/python3
 novnc=https://github.com/novnc/noVNC/archive/refs/tags/v1.6.0.tar.gz
 novnc_sum=5066103959ef4e9b10f37e5a148627360dd8414e4cf8a7db92bdbd022e728aaa
-sentence="Other agents on this computer can use a sign-in you make here while this desktop is open, and the sign-in goes with the desktop. After five wrong tries wait a minute."
+sentence="Other agents on this computer can use a sign-in you make here while this desktop is open, and the sign-in goes with the desktop."
 
 up() {
   orbstack || { not_orbstack; return 1; }
@@ -24,6 +24,8 @@ up() {
       return 1
     fi
   fi
+  [ ! -e "$CONFIG/vncpasswd" ] ||
+    act "nobody types a password for the desktops any more, so the old password file goes" forget_password
   archive "$novnc" "$novnc_sum"
   bring desktops
   act "" say_on_page || return 1
@@ -44,7 +46,6 @@ up() {
   # Else the port may be that of another program, and would open to the private network.
   runs agent-desktops-page || return 1
   [ -z "$port" ] || [ -n "$shut_out" ] || door "$port" "http://127.0.0.1:$port"
-  password
   act "" marketplace
   # Codex and Copilot do not get along with it yet.
   (AGENTS=claude; agent_plugin agent-desktops)
@@ -53,7 +54,6 @@ up() {
 check() {
   orbstack || { not_orbstack; return 0; }
   ready || return 0
-  password
   open_desktops >/dev/null || broken "the service of the desktops does not answer" "loading-dock up $COMPUTER, and if that does not help, read why as the skill look-after says"
   curl -fs -o /dev/null "http://127.0.0.1:${port:-6080}/vnc.html" </dev/null ||
     broken "the page of the desktops does not answer" "loading-dock up $COMPUTER, and if that does not help, read why as the skill look-after says"
@@ -122,10 +122,9 @@ ready() {
   fi
 }
 
-# All else is set up without it. The daemon opens no desktop until it is there, and reads it at each new one.
-password() {
-  [ -s "$CONFIG/vncpasswd" ] ||
-    waits "Choose the password of the desktops, without which none opens. Type on $COMPUTER: vncpasswd ~/.oma/agent-desktops/config/vncpasswd (6 to 8 characters, and n to its last question)"
+forget_password() {
+  rm -f "$CONFIG/vncpasswd"
+  did "took the old password file of the desktops away: the link is enough now"
 }
 
 # One line for each open desktop. Fails when the service does not answer.
@@ -134,19 +133,19 @@ open_desktops() {
   printf '%s\n' "$list" | awk -F '\t' 'NF > 3 { printf "%s%s (DISPLAY=%s)", sep, $4, $2; sep = ", " }'
 }
 
-# noVNC as it comes, with one sentence for the person beside the password.
+# noVNC as it comes, with one line for the person under the desktop. The line of an earlier version goes.
 say_on_page() {
-  if grep -q 'id="loading_dock_note"' "$PROGRAM/vnc.html"; then return 0; fi
-  awk -v said="$sentence" '/id="noVNC_password_block"/ && !done { print "        <p id=\"loading_dock_note\" style=\"max-width: 22em\">" said "</p>"; done = 1 } { print }' \
+  note="<style>body { display: flex; flex-direction: column } #noVNC_container { flex: 1; min-height: 0 }</style><p id=\"loading_dock_note\" style=\"margin: 0; padding: 2px 8px; font: 12px sans-serif; color: #fff; background: #313131\">$sentence</p>"
+  _NOTE=$note awk 'index($0, "id=\"loading_dock_note\"") { next } /<audio id="noVNC_bell">/ && !done { print ENVIRON["_NOTE"]; done = 1 } { print }' \
     "$PROGRAM/vnc.html" > "$CACHE/vnc.html"
   if ! grep -q 'id="loading_dock_note"' "$CACHE/vnc.html"; then
-    broken "the page of noVNC has no field for the password where it was" "tell the person that agent-desktops does not fit this noVNC"
+    broken "the page of noVNC is not laid out as it was" "tell the person that agent-desktops does not fit this noVNC"
     return 1
   fi
   cp "$CACHE/vnc.html" "$PROGRAM/vnc.html"
 }
 
-# The page's port gives out all of its folder without a password, so it holds nothing but noVNC.
+# The page's port gives out all of its folder, so it holds nothing but noVNC.
 page_folder() {
   mkdir -p "$PROGRAM/page"
   for one in vnc.html app core vendor package.json defaults.json mandatory.json; do
