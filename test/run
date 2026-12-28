@@ -154,6 +154,9 @@ one_cut() {
 moments() {
   for lane in 1 2 3 4 5 6 7 8; do (lane_of $lane "$@") & done
   wait
+  # A lane that died on its way would leave moments out.
+  lanes_ended=$(ls "$BED" | grep -c '^whole-')
+  [ "$lanes_ended" -ge 8 ] || [ -f "$BED/wrong" ] || wrong "only $lanes_ended of 8 lanes came to their end"
   # The first moment behind the last cut, rounded up to the lanes.
   last=
   for one in "$BED"/whole-*; do
@@ -175,7 +178,8 @@ lane_of() {
   cp -Rp "$BED" "$BED.before"
   while :; do
     ( "$run" $moment ) > "$all/$moment.said"
-    grep -v '^$' "$all/$moment.said" | grep '^    ' || :
+    # What an uncut run said is for a failure to show, all else is what went wrong.
+    [ -f "$all/whole-$moment" ] && [ ! -f "$BED/wrong" ] || cat "$all/$moment.said"
     [ ! -f "$BED/wrong" ] || : > "$all/wrong"
     [ ! -f "$all/whole-$moment" ] && [ ! -f "$all/wrong" ] || break
     moment=$((moment + 8))
