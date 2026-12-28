@@ -956,13 +956,18 @@ END
 
 a_computer_in_the_private_network_is_not_asked_to_join() { # case
   fleet
-  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": {}, "tailscale": {}'
+  on_desk '"tailscale": {}'
   dock plan Desk
   has "comes    tailscale"
   hasnt "joins the private network"
   : | put "$BED/desk/.tools/no-network"
   dock plan Desk
   has "* opens    The computer joins the private network."
+}
+
+# A plugin that changes the system stands on the card of Desk itself, never in a set.
+on_desk() { # the plugins, as in "awake": {}
+  swap Computers/Desk.json '"sets": \["Everyday"\][^}]*}.*' "\"sets\": [\"Everyday\"], \"plugins\": { $1 } }"
 }
 
 # What "tailscale status --json" says on a computer: itself, and Attic as its peer. $1 is the day on which its key ends.
@@ -989,6 +994,7 @@ END
 a_service_is_found_by_its_name() { # case
   fleet
   swap Sets/Everyday.json '"tape-names": {}' '"tape-names": {}, "tailscale": { "services": ["speech=Desk:8300 Turns text into speech", "tapes=Attic:8400 Lists the tapes"] }'
+  on_desk '"tailscale": {}'
   network 2999-01-01
   : | put "$BED/web/desk.example.ts.net:8300"
   dock up Desk
@@ -1005,7 +1011,7 @@ a_service_is_found_by_its_name() { # case
 
 a_key_that_ends_and_an_old_name_are_said_in_time() { # case
   fleet
-  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": {}, "tailscale": {}'
+  on_desk '"tailscale": {}'
   network 2999-01-01
   dock up Desk
   hasnt "waits"
@@ -1148,7 +1154,8 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
 
 only_awake() {
   fleet "$1"
-  echo '{ "plugins": { "awake": {} } }' > Sets/Everyday.json
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  on_desk '"awake": {}'
   swap Computers/Attic.json '"lamp": {[^}]*}' ''
   mkdir -p "$BED/desk/.tools"
 }
@@ -1165,15 +1172,15 @@ awake_asks_for_the_lid_of_a_linux_laptop_only() { # case
   echo ignore > "$BED/desk/.tools/HandleLidSwitchExternalPower"
   dock check Desk
   has "works    awake"
-  echo '{ "plugins": {} }' > Sets/Everyday.json
+  on_desk ''
   dock up Desk
   is "$(cat "$BED/desk/.tools/idle")" "'suspend'" "GNOME after off"
   hasnt "sudo sh -c"
-  echo '{ "plugins": { "awake": {} } }' > Sets/Everyday.json
+  on_desk '"awake": {}'
   dock up Desk
   mkdir -p "$AWAKE_ROOT/etc/systemd/logind.conf.d"
   : > "$AWAKE_ROOT/etc/systemd/logind.conf.d/zz-awake.conf"
-  echo '{ "plugins": {} }' > Sets/Everyday.json
+  on_desk ''
   dock up Desk
   has "type on Desk: sudo sh -c 'rm /etc/systemd/logind.conf.d/zz-awake.conf"
 }
@@ -1186,7 +1193,7 @@ awake_asks_until_a_mac_does_not_sleep_on_its_charger() { # case
   echo 0 > "$BED/desk/.tools/sleep"
   dock check Desk
   has "works    awake"
-  echo '{ "plugins": {} }' > Sets/Everyday.json
+  on_desk ''
   dock up Desk
   has "type on Desk: sudo pmset -c sleep 10"
 }
@@ -1254,7 +1261,7 @@ awake_works_on_a_mac_laptop_only_while_its_program_runs() { # case
   echo '# older' >> "$copy"
   dock check Desk
   has "waits    awake: Type on Desk: sudo sh '"
-  echo '{ "plugins": {} }' > Sets/Everyday.json
+  on_desk ''
   dock up Desk
   has "type on Desk: sudo sh '$copy' off"
   HOME=$BED/desk sh "$copy" off > /dev/null
@@ -1428,6 +1435,7 @@ orb_machine() {
   : > "$ORB_ROOT/proc/mounts"
   echo '{ "plugins": { "orbstack-machine": { "folders": ["~/Booth"] } } }' > Sets/Everyday.json
   echo '{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }' > Computers/Desk.json
+  on_desk '"orbstack-machine": {}'
   rm Computers/Attic.json
   printf '#!/bin/sh\ncase $1 in -r) echo "%s" ;; -n) echo booth ;; *) echo Linux ;; esac\n' "${1:-7.0.0-orbstack-1}" > "$BED/tools/uname"
   cat > "$BED/tools/systemctl" <<'TOOL'
@@ -1481,6 +1489,7 @@ a_machine_of_orbstack_becomes_ready_and_goes_back() { # case
   dock check
   has "sees more of the Mac than its folders say: /Users/Shared/Music."
   : > "$ORB_ROOT/proc/mounts"
+  on_desk ''
   echo '{ "plugins": {} }' > Sets/Everyday.json
   rm Computers/Desk.md
   dock up
@@ -1519,6 +1528,7 @@ desktops_machine() {
   cp "$here/test/tools/systemctl" "$BED/tools/systemctl"
   echo '{ "plugins": { "agent-desktops": {} } }' > Sets/Everyday.json
   echo '{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }' > Computers/Desk.json
+  on_desk '"agent-desktops": {}'
   for one in Xvnc vncpasswd websockify openbox tint2 xdotool import xprop xwininfo xdpyinfo xmodmap google-chrome-stable; do
     printf '#!/bin/sh\n' > "$BED/tools/$one"; chmod +x "$BED/tools/$one"
   done
@@ -1557,7 +1567,7 @@ the_desktops_wait_for_the_password_then_open_one_port_and_leave_nothing() { # ca
   rm "$BED/desk/.tools/desktops"
   dock up
   has "closed port 6080"
-  echo '{ "plugins": {} }' > Sets/Everyday.json
+  on_desk ''
   dock up
   has "sudo apt-get remove"
   same "" "$(find "$BED/desk/.oma/agent-desktops" 2>/dev/null)" "something of the desktops is left"
@@ -1723,4 +1733,53 @@ mail_room_waits_for_a_host_that_is_off_and_names_one_without_it() { # case
   echo 1 > "$BED/desk/.tools/mail-ends"
   dock check Desk
   has "broken   mail-room: Attic has no Mail Room at ~/x. To mend it: loading-dock up Attic"
+}
+
+a_plugin_that_changes_the_system_comes_only_by_the_card() { # case
+  fleet
+  swap Plugins/tape-names/plugin.json '"what"' '"changes_system": "It turns up the volume of the whole computer", "what"'
+  swap Plugins/lamp/plugin.json '"what"' '"needs": ["tape-names"], "what"'
+  dock plan Desk
+  has 'left out tape-names. It changes the system: It turns up the volume of the whole computer. No set brings such a plugin. To get it, write "tape-names": {} under plugins on the card of Desk'
+  dock up Desk
+  has "waits    lamp: It needs tape-names. It changes the system:"
+  gone "$BED/desk/.oma/loading-dock/data/tape-names"
+  on_desk '"tape-names": {}'
+  dock plan Desk
+  has "* system   It turns up the volume of the whole computer"
+  dock up Desk
+  has "works    tape-names, lamp"
+  # As on a computer that got it by a set.
+  on_desk ''
+  typed up Desk
+  has "no plan has shown"
+  typed plan Desk
+  has '* goes     tape-names. It changes the system: It turns up the volume of the whole computer. No set brings such a plugin. To keep it, write "tape-names": {}'
+  there "$BED/desk/.oma/loading-dock/data/tape-names"
+  dock up Desk
+  gone "$BED/desk/.oma/loading-dock/data/tape-names"
+}
+
+a_public_plugin_that_left_its_set_is_named_with_the_way_to_keep_it() { # case
+  fleet
+  on_desk '"tailscale": {}'
+  dock up Desk
+  on_desk ''
+  dock plan Desk
+  has "* goes     tailscale. It changes the system: Tailscale runs as a service of root"
+}
+
+# Whoever writes a line with sudo into a public plugin says here whether it changes the system.
+each_public_plugin_with_sudo_says_whether_it_changes_the_system() { # case
+  for one in "$here"/Plugins/*/; do
+    grep -qw sudo "$one"*.sh || continue
+    name=$(basename "$one")
+    # These only install ordinary packages.
+    case $name in basics | mail-room | tools) continue ;; esac
+    grep -q '"changes_system":' "$one/plugin.json" || wrong "$name has a line with sudo, and no changes_system"
+  done
+  said=$(cat "$here"/Sets/*.json)
+  for one in "$here"/Plugins/*/; do
+    ! grep -q '"changes_system":' "$one/plugin.json" || hasnt "\"$(basename "$one")\": "
+  done
 }

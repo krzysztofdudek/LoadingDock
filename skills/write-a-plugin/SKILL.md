@@ -41,6 +41,7 @@ A skill is read only when it fits the work. A rule that every agent must keep is
   "what": "What it is, in one line for the person",
   "opens": "What it opens to other computers, when it does. The person is asked before",
   "costs": "What it costs, when it does. The person is asked before",
+  "changes_system": "What of the system it changes. The person is asked before",
   "needs": ["basics", "node"],
   "settings": {
     "version": { "say": "a commit of the tape desk", "is": "4be1c09" },
@@ -49,6 +50,8 @@ A skill is read only when it fits the work. A rule that every agent must keep is
   }
 }
 ```
+
+`changes_system` has to stand there when the plugin, by its scripts or by a line with `sudo` that it gives the person, changes limits, the firewall, temporary files or sleep, brings a service of root, or touches the files of another user. A line that only installs ordinary packages does not count. It is one sentence that says what changes, without a period at its end. Such a plugin is set up only where the card names it itself, never by a set, and `plan` shows the sentence with a `*`. Nothing but this field tells Loading Dock, so look at each script for it before you leave it out.
 
 `is` is the default. A setting without it has to stand in a set or on a card. `"secret": true` keeps its value out of what `plan` prints. `"means": { "false": "…" }` is a sentence that `plan` shows with a `*` when the setting has that value. A name has small letters and `_`. `data` is there for every plugin, and stands in none. A `~` in your own settings stays a `~`.
 
@@ -120,6 +123,6 @@ On one computer that can be spared, a virtual machine if there is one. Put the p
 1. `loading-dock up <computer>`: it says "works".
 2. The same again: not one line about a change.
 3. `false` on the card, `plan` and `up`: nothing is left but `data`.
-4. Back again, and only then into a set.
+4. Back again, and only then into a set. One with `changes_system` stays on the cards.
 
 The public plugins beside this skill, in `../../Plugins`, are examples: `house-rules` for an agent plugin, `node` for an archive, `claude-code` for an installer, `front-desk` for a service with a page.

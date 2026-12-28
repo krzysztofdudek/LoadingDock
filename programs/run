@@ -3,6 +3,7 @@
 #
 # The part: version (of Loading Dock), computer (its name, area and system, and what its card says of "terminal"), order, areas/, helpers/, and for each plugin
 # plugins/<name>/ with plugin/ (its folder), settings and about. One from an address has "address" instead, and is brought here.
+# "named" holds the plugins that the card itself names, "off" those set to false, "systemic" the public ones that change the system.
 # What stands on this computer lies in ~/.oma/loading-dock/data/<name>/ in the same form, with the list of what was made.
 #
 # Ends with 0, or with 3 when this is another computer, with 4 when somebody else is at work here, or with 5 when "up" would do
@@ -89,7 +90,7 @@ from_address() {
   _version=$(sed -n 2p "$_at/address")
   _clone=$OWN/cache/from/$1
   if ! git -C "$_clone" cat-file -e "$_version^{commit}" 2>/dev/null; then
-    [ "$verb" != plan ] || _clone=$WORK/clone-$1
+    [ "$verb" = up ] || _clone=$WORK/clone-$1
     rm -rf "${_clone:?}"
     mkdir -p "$(dirname "$_clone")"
     if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes' git clone -q "$_from" "$_clone" </dev/null 2> "$WORK/git"; then
@@ -250,6 +251,50 @@ say_farewell() {
 
 # --- the whole computer -----------------------------------------------------------------------------------------------
 
+# A plugin that changes the system comes only when the card itself names it. All others of its kind leave the order here,
+# into $WORK/out with their sentence. So one that stands here by a set goes, and whatever needs one waits.
+leave_out() {
+  : > "$WORK/out"
+  while IFS= read -r name; do
+    _at=$part/plugins/$name
+    # A "check" looks at what stands here, and fetches only what was never set up.
+    [ ! -f "$_at/address" ] || { [ "$verb" = check ] && [ -d "$OWN/data/$name" ]; } || bring "$name" >/dev/null
+    _said=
+    [ ! -f "$_at/about" ] || _said=$(about "$_at" system)
+    if [ -z "$_said" ] || grep -qxF "$name" "$part/named"; then echo "$name"
+    else echo "$name$_tab$_said" >> "$WORK/out"
+    fi
+  done < "$part/order" > "$WORK/kept"
+  cp "$WORK/kept" "$part/order"
+}
+
+# system_says <sentence> <get or keep> <name>
+system_says() {
+  printf 'It changes the system: %s. No set brings such a plugin. To %s it, write "%s": {} under plugins on the card of %s\n' \
+    "$1" "$2" "$3" "$COMPUTER"
+}
+
+# The sentence of a plugin that changes the system and is not to come, or nothing.
+left_out() {
+  awk -F "$_tab" -v name="$1" '$1 == name { print $2; exit }' "$WORK/out"
+}
+
+show_left_out() {
+  while IFS=$_tab read -r _name _said; do
+    [ -d "$OWN/data/$_name" ] || echo "  left out $_name. $(system_says "$_said" get "$_name")"
+  done < "$WORK/out"
+}
+
+show_goes() {
+  leaving | while IFS= read -r _name; do
+    _said=$(left_out "$_name")
+    [ -n "$_said" ] || _said=$(awk -F "$_tab" -v name="$_name" '$1 == name { print $2; exit }' "$part/systemic")
+    if [ -z "$_said" ] || grep -qxF "$_name" "$part/off"; then echo "* goes     $_name"
+    else echo "* goes     $_name. $(system_says "$_said" keep "$_name")"
+    fi
+  done
+}
+
 # What stands here and no longer belongs here, the last one first.
 leaving() {
   [ -f "$OWN/config/order" ] || return 0
@@ -286,7 +331,10 @@ plan_one() {
     new)
       echo "  comes    $1: $(about "$_at" what)$_crosses"
       # A computer that is in the private network already has nothing to join.
-      { [ "$1" = tailscale ] && in_network; } || about "$_at" opens | sed 's/^/* opens    /'
+      if [ "$1" != tailscale ] || ! in_network; then
+        about "$_at" opens | sed 's/^/* opens    /'
+        about "$_at" system | sed 's/^/* system   /'
+      fi
       about "$_at" costs | sed 's/^/* costs    /'
       about "$_at" means | sed 's/^/* means    /' ;;
     other)
@@ -300,7 +348,7 @@ plan_one() {
           echo "           $_word is other, and is not shown"
       done
       diff -r "$OWN/data/$1/plugin" "$_at/plugin" >/dev/null || echo "           its scripts are other ones"
-      for _word in opens costs means; do
+      for _word in opens system costs means; do
         about "$_at" $_word > "$WORK/after"
         about "$OWN/data/$1" $_word | cmp -s - "$WORK/after" || sed "s/^/* $_word    /" "$WORK/after"
       done ;;
@@ -311,12 +359,13 @@ show_plan() {
   # A computer from before 0.0.3 does not say which it was.
   [ ! -f "$OWN/config/name" ] || [ ! -d "$OWN/data" ] || cmp -s "$part/version" "$OWN/config/version" ||
     echo "  now by   Loading Dock $(cat "$part/version"), before by $(cat "$OWN/config/version" 2>/dev/null || echo "an older one"). What agents find the commands by is written anew where it is other"
-  leaving | sed 's/^/* goes     /'
+  show_goes
   look_at_areas | sed 's/^/* waits    areas: /'
   others | sed -n "s/^same$_tab//p" | while IFS= read -r card; do
     case $card in "$OMA"/*) ;; *) echo "  moves    areas: $(_short "$card") to ~/.oma/areas" ;; esac
   done
   while IFS= read -r name; do plan_one "$name"; done < "$part/order"
+  show_left_out
   plan_terminal
   in_one_line stays "$WORK/same"
 }
@@ -325,7 +374,7 @@ show_plan() {
 unseen() {
   touch "$part/shown"
   show_plan | awk -v shown="$part/shown" 'BEGIN { while ((getline line < shown) > 0) has[line] = 1 }
-    /^\* (goes|opens|costs|means) / && !($0 in has)'
+    /^\* (goes|opens|system|costs|means) / && !($0 in has)'
   rm -f "$WORK/same"
 }
 
@@ -428,6 +477,8 @@ answer_one() {
     [ -s "$answer" ] || look_at "$1"
     [ -s "$answer" ] || [ -f "$WORK/whole" ] ||
       printf 'broken\tits script stopped before its end. To mend it: read what stands above, then loading-dock up %s\n' "$COMPUTER" > "$answer"
+  elif _said=$(left_out "$lacking") && [ -n "$_said" ]; then
+    printf 'waits\tIt needs %s. %s\n' "$lacking" "$(system_says "$_said" get "$lacking")" > "$answer"
   elif grep -qxF "$lacking" "$part/order"; then printf 'waits\tIt needs %s first\n' "$lacking" > "$answer"
   else printf 'broken\tIt needs %s. To mend it: name %s before it in the same set\n' "$lacking" "$lacking" > "$answer"
   fi
@@ -450,6 +501,7 @@ answer_all() {
 }
 
 echo "$COMPUTER"
+leave_out
 case $verb in
   plan) show_plan ;;
   up)

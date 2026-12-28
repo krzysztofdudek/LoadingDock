@@ -20,7 +20,8 @@ Clients/Tallow Street Radio/             laid out like the whole
 
 ```json
 { "computer": 1, "name": "Desk", "system": "macos",
-  "works_for": ["Own work"], "sets": ["agent-programs", "t3-code", "Everyday"] }
+  "works_for": ["Own work"], "sets": ["agent-programs", "t3-code", "Everyday"],
+  "plugins": { "tailscale": {} } }
 ```
 
 `Computers/Attic.json`:
@@ -30,6 +31,7 @@ Clients/Tallow Street Radio/             laid out like the whole
   "works_for": ["Own work"], "sets": ["agent-programs", "t3-code", "Everyday"],
   "plugins": {
     "codex": false,
+    "tailscale": {},
     "front-desk": { "computers": ["Desk=BKedvx…@Own work"] }
   } }
 ```
@@ -41,7 +43,7 @@ Clients/Tallow Street Radio/             laid out like the whole
 | `system` | `linux` or `macos` |
 | `works_for` | the areas whose work is done there, the main one first |
 | `sets` | the names of the sets, from `Sets/` or the public list |
-| `plugins` | what only this computer has, or has in another way. `false` takes one away |
+| `plugins` | what only this computer has, or has in another way. `false` takes one away. A plugin that changes the system comes only when it is named here |
 | `reach` | how ssh gets there from here. Without it, it is the computer where the person sits |
 | `always_on` | `true` when silence of this computer means that something is broken |
 | `terminal` | `false` when the person's own terminal there is not to find the commands in `~/.oma/bin` |
@@ -60,6 +62,8 @@ Plugins with their settings, under one name. `Sets/Everyday.json`:
 } }
 ```
 
+**A plugin that changes the system never comes with a set.** The card names it itself, as `"awake": {}`. What a set gives it as settings still counts then.
+
 **What wins:** the card over the set, a later set over an earlier one, a set over the plugin's own default. A setting that is missing, or a field or setting that nobody knows, stops that computer before its first change. The program names it.
 
 **Where a plugin comes from:** `Plugins/` of the repository, else the public list. With `"from"` it comes from a git repository of somebody else, which has it in `Plugins/<name>/` too, and then `"version"` names a commit, as in
@@ -77,18 +81,21 @@ It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of 
 | Set | What it holds |
 |---|---|
 | `agent-programs` | `claude-code`, `codex`, `copilot`. Take away with `false` what the person does not use |
-| `t3-code` | `t3-code`, and `tailscale`, by which the phone and the other computers reach it |
-| `tools` | `tools`, the commands agents look for; `documents`, which turns PDF and Office files into text; `docker`, which says whether Docker works |
+| `t3-code` | `t3-code`. The phone and the other computers reach it by `tailscale`, which each card names itself |
+| `tools` | `tools`, the commands agents look for; `documents`, which turns PDF and Office files into text |
 
 | Plugin | What it is |
 |---|---|
 | `house-rules` | how agents and people work together. It reads the areas below |
 | `front-desk` | one page on which agents ask, and the person answers, also from the phone |
 | `mail-room` | pages and sign-ins that agents open on other computers come up where the person sits, and files go both ways |
-| `tailscale` | the private network, and `address <name>`, which finds a service in it |
+| `tailscale` | the private network, and `address <name>`, which finds a service in it. Changes the system |
+| `docker` | says whether Docker works, and gives the line that brings it. Changes the system |
+| `watched-files` | on Linux, browsers and dev servers can watch enough files. Changes the system |
 | `git-guard` | stops an agent that is about to push a key, or a word of the person's list, to a public repository |
-| `awake` | a computer on its charger does not sleep, so agents go on working. On battery as before |
-| `orbstack-machine` | only on a separate Linux machine in OrbStack: makes it ready, and tells agents what it is |
+| `awake` | a computer on its charger does not sleep, so agents go on working. On battery as before. Changes the system |
+| `orbstack-machine` | only on a separate Linux machine in OrbStack: makes it ready, and tells agents what it is. Changes the system |
+| `agent-desktops` | only in such a machine: a desktop for each agent, which the person watches in their browser. Changes the system |
 | `antigravity` | Antigravity CLI, the agent program of Google |
 | `grok` | Grok Build, formerly Cursor, the agent program of xAI |
 | `node`, `basics` | what others need |

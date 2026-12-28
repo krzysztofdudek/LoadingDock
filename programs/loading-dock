@@ -107,6 +107,14 @@ make_part() {
   cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$here/programs/field.awk" \
     "$here/programs/codex.awk" \
     "$here/programs/path.sh" "$part/"
+  sed -n "s/^named$tab//p" "$part/card" > "$part/named"
+  sed -n "s/^off$tab//p" "$part/card" > "$part/off"
+  # For one that stands on a computer and that no card and no set holds any more.
+  for one in "$here"/Plugins/*/plugin.json; do
+    said=$(sed -n 's/.*"changes_system": *"\([^"]*\)".*/\1/p' "$one")
+    one=${one%/plugin.json}
+    [ -z "$said" ] || printf '%s\t%s\n' "${one##*/}" "$said"
+  done > "$part/systemic"
   rm -r "$part/given" "$part/sources"
 }
 

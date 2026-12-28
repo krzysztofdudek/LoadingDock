@@ -1,1 +1,5 @@
-{ "plugin": 1, "what": "Says whether Docker works for you, and gives the line that brings it" }
+{
+  "plugin": 1,
+  "what": "Says whether Docker works for you, and gives the line that brings it",
+  "changes_system": "Docker runs as a service of root, and who is in its group can do all that an administrator can"
+}

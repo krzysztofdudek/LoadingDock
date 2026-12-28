@@ -77,7 +77,9 @@ When the computer where they sit is not to be set up, nothing writes down where 
 
 Read `Plugins/<name>/Agent.md` of each plugin that you chose. It lies beside `programs/`, and says what the person needs before, such as an account.
 
-Type `loading-dock plan`, and tell them in plain words what comes on which computer. The first time ask one yes for the whole. Later a yes is needed only at a line with `*`: something goes, costs money, opens to other computers or lets an agent work without asking. `up` refuses to do that before a `plan` has shown it.
+A plugin that changes the system never comes with a set: `tailscale`, `docker`, `watched-files`, `awake`, `orbstack-machine`, `agent-desktops`, and any that says `changes_system`. Offer it for one computer, say what it changes, and after a yes write it on that card under `plugins`, as `"docker": {}`. `plan` names each one that a set holds and that it leaves out.
+
+Type `loading-dock plan`, and tell them in plain words what comes on which computer. The first time ask one yes for the whole. Later a yes is needed only at a line with `*`: something goes, changes the system, costs money, opens to other computers or lets an agent work without asking. `up` refuses to do that before a `plan` has shown it.
 
 Their own terminal on each computer will find the commands of Loading Dock too, after their own: say so, and that they can refuse it.
 

@@ -1,5 +1,6 @@
 {
   "plugin": 1,
   "what": "A computer on its charger stays awake, so agents go on working. A closed Mac laptop without a screen still sleeps",
-  "costs": "On a Mac laptop an administrator's right, once: you type one line with sudo, and a program then runs as root that keeps it awake on its charger, lid closed. Plugged in inside a bag it gets hot. Taking it off puts the Mac's own sleep back"
+  "changes_system": "Sleep: on its charger this computer stays awake, a laptop with the lid closed too, for which you type one line with sudo, and on a Mac a program then runs as root",
+  "costs": "A Mac laptop that is plugged in inside a bag gets hot"
 }

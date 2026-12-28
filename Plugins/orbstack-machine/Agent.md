@@ -8,7 +8,7 @@ orb create --isolated --isolate-network --memory 8G --cpus 4 --disk 64G --mount 
 - Ask which folders of the Mac (default none, and then leave `--mount` out; agents can write in them) and how much of
   the Mac (all machines together at most half). OrbStack's own memory limit holds above this one. Write the folders into
   the setting `folders` too.
-- The card has `"reach": { "ssh": "booth@orb" }` and the usual sets. `tailscale` gives the name in the private network.
+- The card has `"reach": { "ssh": "booth@orb" }` and the usual sets. `tailscale`, named on the card, gives the name in the private network.
   There the machine may reach the person's other computers, so ask before a client's machine joins.
 - Folders later: `orb config set machine.booth.mounts '~/a,~/b'`, then a restart. `orb` wakes an OrbStack that was
   stopped, so never call it only to look.

@@ -1,1 +1,1 @@
-{ "plugins": { "tailscale": {}, "t3-code": {} } }
+{ "plugins": { "t3-code": {} } }

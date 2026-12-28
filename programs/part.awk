@@ -5,7 +5,8 @@
 #   public   the folder of Loading Dock
 #   card     the card
 #   out      an empty folder. Written there: order, sources (name, where from, version) and given/<name>, one for each plugin.
-# Prints "system", "ssh", "always_on", "terminal" and "area" lines, or one line that begins with "stop".
+# Prints "system", "ssh", "always_on", "terminal", "area", "named" and "off" lines, or one line that begins with "stop". "named"
+# is a plugin that the card itself names under "plugins", "off" one that is set to false.
 
 function stop(why) {
   print "stop\t" why
@@ -157,6 +158,11 @@ BEGIN {
   # The others give them their agent plugins and skills, so they have to be there by then.
   for (i = 1; i <= wanted; i++) if (!(ORDER[i] in OFF) && is_agent_program(ORDER[i])) put(ORDER[i], card)
   for (i = 1; i <= wanted; i++) if (!(ORDER[i] in OFF)) put(ORDER[i], card)
+
+  for (i = 1; i <= PATHS[file]; i++) {
+    if (split(PATH_AT[file, i], parts, ".") == 2 && parts[1] == "plugins" && KIND[file, PATH_AT[file, i]] == "object") print "named\t" parts[2]
+  }
+  for (name in OFF) print "off\t" name
 
   system_name = VALUE[file, "system"]
   if (system_name != "linux" && system_name != "macos") stop(card ": system has to be linux or macos")

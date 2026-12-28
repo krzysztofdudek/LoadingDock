@@ -2,7 +2,7 @@
 own, and a link at which the person watches it, and takes over the mouse, in any browser. Claude Code only, for now.
 
 **Before.** The line with `sudo` that `check` gives. Where `sudo -n true` works, say so and type it yourself. Without
-`tailscale` in the sets the link needs `ssh -L`.
+`tailscale` on the card the link needs `ssh -L`.
 
 **The password** is the person's alone: they type `vncpasswd ~/.oma/agent-desktops/config/vncpasswd` on that computer,
 in their own terminal. Never ask for it, type it or read its file.
