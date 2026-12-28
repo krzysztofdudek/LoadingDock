@@ -14,6 +14,7 @@
 
 ### Changed
 
+- `caretaker` sets up Caretaker 0.4.0. You, or the conversation that you named for it, also hear when an agent stands still, such as at a limit that is used up. `"more": ["tell.agents=false"]` turns this off.
 - `front-desk` sets up Front Desk 0.1.17.
 
 ## 0.0.14 (2026-12-29)
