@@ -2031,6 +2031,7 @@ bin=${1:-$HOME/.local/bin}
 mkdir -p "$bin" "$oma/program" "$oma/config" "$oma/data" "$oma/cache" "$HOME/.config/systemd/user" "$HOME/Library/LaunchAgents"
 cp -R "$(dirname "$0")/../src" "$(dirname "$0")/../package.json" "$oma/program/"
 echo "$mark: $bin/caretaker" > "$oma/program/.caretaker"
+echo ': job' > "$oma/job.sh"
 printf '#!/bin/sh\n# %s\n[ ! -f "%s/.tools/troubles" ] || { cat "%s/.tools/troubles"; exit 1; }\n' "$mark" "$HOME" "$HOME" > "$bin/caretaker"
 chmod +x "$bin/caretaker"
 echo 1 >> "$oma/data/installs"
@@ -2045,8 +2046,14 @@ if command -v launchctl >/dev/null && [ -f "$HOME/.mac" ]; then launchctl bootst
 else systemctl --user restart caretaker; fi
 END
   put "$BED/maker/install/off" <<'END'
+jobs=
+! grep -qsE '(caretaker|job\.sh) run ' "$HOME/.tools/crontab" || jobs=' your crontab'
+for file in "$HOME"/.config/systemd/user/*.service "$HOME"/Library/LaunchAgents/*.plist; do
+  ! grep -qsE '(caretaker|job\.sh) run ' "$file" || jobs="$jobs $file"
+done
+[ -z "$jobs" ] || { echo "Jobs run through Caretaker, and without it they would not run. Take \`caretaker run\` out of these first, then run install/off again:$jobs. Nothing was changed." >&2; exit 1; }
 rm -f "$(sed 's/^made by Caretaker: //' "$HOME/.oma/caretaker/program/.caretaker")"
-rm -rf "$HOME/.oma/caretaker/program" "$HOME/.oma/caretaker/cache" "$HOME/.config/systemd/user/caretaker.service"
+rm -rf "$HOME/.oma/caretaker/program" "$HOME/.oma/caretaker/cache" "$HOME/.oma/caretaker/job.sh" "$HOME/.config/systemd/user/caretaker.service"
 systemctl --user disable --now caretaker
 END
   git -C "$BED/maker" init -q
@@ -2117,6 +2124,89 @@ caretaker_says_what_waits_for_the_person() { # case
   echo 'The service does not run.' > "$BED/desk/.tools/troubles"
   dock check Desk
   has "broken   caretaker: The service does not run."
+  # The other sentences of 0.2.0: what is for the person, and what is for the agent.
+  for said_by_it in '"Desk notes" has not been reached since 14:20: T3 does not answer.' \
+    'A word for the next in line has waited since 2026-05-02T14:20:00Z, and no computer asked for it.'; do
+    echo "$said_by_it" > "$BED/desk/.tools/troubles"
+    dock check Desk
+    has "waits    caretaker: On Desk: $said_by_it"
+  done
+  for said_by_it in 'settings.json: `tidy.shelf` is no setting. The settings from before 14:20 hold.' \
+    'cron has not answered since 14:20. What runs by itself is not looked after.' \
+    'T3 has not answered since 14:20, so no working copy and no scratch goes.' \
+    'config/tidy.json cannot be read, so nothing is removed.' \
+    'The command of `then` has not taken a word since 14:20: it ended badly or did not end.'; do
+    echo "$said_by_it" > "$BED/desk/.tools/troubles"
+    dock check Desk
+    has "broken   caretaker: $said_by_it"
+  done
+}
+
+caretaker_writes_the_folders_of_copies_and_further_settings() { # case
+  fleet
+  caretaker_maker '"tidy_copies_in": ["~/Worktrees", "~/trees"], "more": ["tell.jobs=false", "limits.disk_free_gb=60", "tidy.leave=[\"~/films\"]"]'
+  dock up Desk
+  has "works    basics, node, caretaker"
+  settings=$BED/desk/.oma/caretaker/config/settings.json
+  said=$(cat "$settings")
+  has '"copies_in": ["~/Worktrees", "~/trees"]'
+  has '"leave": ["~/films"]'
+  has '"jobs": false'
+  has '"disk_free_gb": 60'
+  gone "$BED/desk/.oma/caretaker/config/tidy.json"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  caretaker_maker >/dev/null 2>&1
+  dock up Desk
+  has "works    basics, node, caretaker"
+  said=$(cat "$settings")
+  hasnt tidy
+  hasnt disk_free_gb
+}
+
+caretaker_refuses_a_further_setting_that_it_cannot_write() { # case
+  fleet
+  for one in 'tell.jobs' 'tell.jobs=no' '=1' 'limits.cores=1, 2'; do
+    caretaker_maker "\"more\": [\"$one\"]" >/dev/null 2>&1
+    dock up Desk
+    has "has \"$one\", which is not <key>=<value in JSON>"
+    gone "$BED/desk/.oma/caretaker/config/settings.json"
+  done
+  for one in name then machines.Attic host look_at door.port container_label tell tell.agent tidy tidy.copies_in; do
+    caretaker_maker "\"more\": [\"$one=1\"]" >/dev/null 2>&1
+    dock up Desk
+    has "is written from the card already"
+    gone "$BED/desk/.oma/caretaker/config/settings.json"
+  done
+}
+
+caretaker_stays_while_jobs_run_through_it() { # case
+  fleet
+  caretaker_maker
+  dock up Desk
+  echo '0 3 * * * ~/.oma/bin/caretaker run backup 1d -- backup' > "$BED/desk/.tools/crontab"
+  echo 'ExecStart=%h/.oma/caretaker/job.sh run films 1h -- films' | put "$BED/desk/.config/systemd/user/films.service"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock plan Desk
+  before=$(hand_made caretaker)
+  dock up Desk
+  has "stays as it runs, because it names jobs that run through it"
+  has "your crontab $BED/desk/.config/systemd/user/films.service"
+  has "broken   caretaker: it had to go"
+  same "$before" "$(hand_made caretaker)" "something went"
+  there "$BED/desk/.oma/bin/caretaker"
+  there "$BED/desk/.oma/caretaker/job.sh"
+  is "$(cat "$BED/desk/.tools/claude")" "caretaker@caretaker-marketplace" "the agent plugin"
+  rm "$BED/desk/.tools/crontab" "$BED/desk/.config/systemd/user/films.service"
+  echo '{ "kinds": ["copies"] }' > "$BED/desk/.oma/caretaker/config/tidy.json"
+  dock up Desk
+  has "caretaker: gone. Its data stays"
+  gone "$BED/desk/.oma/bin/caretaker"
+  gone "$BED/desk/.oma/caretaker/job.sh"
+  gone "$BED/desk/.oma/caretaker/program"
+  is "$(cat "$BED/desk/.tools/claude")" "" "the agent plugin after off"
+  is "$(cat "$BED/desk/.oma/caretaker/data/tidy.json")" '{ "kinds": ["copies"] }' "the yes"
 }
 
 # Caretaker as its own install puts it there by hand, with settings in the words and the order of the person.
@@ -2196,6 +2286,42 @@ caretaker_of_an_earlier_commit_is_renewed_where_it_stands() { # case
   there "$BED/desk/.local/bin/caretaker"
   gone "$BED/desk/.oma/caretaker/cache/bin"
   has "installed Caretaker and started it"
+}
+
+# The same with what the person wrote of tidying and more, and with a yes and a job of their own.
+caretaker_by_hand_with_more_is_taken_over_and_stays_for_its_jobs() { # case
+  caretaker_by_hand
+  swap Sets/Everyday.json '"for": \["Phone"\]' '"for": ["Phone"], "tidy_copies_in": ["~/trees", "~/Worktrees"], "more": ["limits.disk_free_gb=60"]'
+  put "$BED/desk/.oma/caretaker/config/settings.json" <<'END'
+{
+    "limits": { "cores": 5, "disk_free_gb": 60 },
+    "door": { "for": ["2001:db8::7", "192.0.2.7"], "port": 4747 },
+    "tidy": { "leave": ["~/films"], "copies_in": ["~/Worktrees", "~/trees"] },
+    "then": "elsewhere"
+}
+END
+  echo '{ "kinds": [] }' > "$BED/desk/.oma/caretaker/config/tidy.json"
+  dock plan Desk
+  has "takes    caretaker: "
+  before=$(hand_made caretaker)
+  dock up Desk
+  has "works    basics, node, caretaker"
+  same "$before" "$(hand_made caretaker)" "something was written anew or started again"
+  echo '0 3 * * * ~/.local/bin/caretaker run backup 1d -- backup' > "$BED/desk/.tools/crontab"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock plan Desk
+  dock up Desk
+  has "stays as it runs, because it names jobs that run through it"
+  same "$before" "$(hand_made caretaker)" "something went"
+  rm "$BED/desk/.tools/crontab"
+  dock up Desk
+  has "caretaker: gone. Its data stays"
+  gone "$BED/desk/.local/bin/caretaker"
+  gone "$BED/desk/.tools/running/caretaker"
+  gone "$BED/desk/.oma/caretaker/job.sh"
+  said=$(cat "$BED/desk/.oma/caretaker/data/settings.json")
+  has '"leave": ["~/films"]'
+  has '"cores": 5'
 }
 
 caretaker_installed_by_hand_and_not_the_same_stays() { # case
