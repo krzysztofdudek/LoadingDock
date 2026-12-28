@@ -80,7 +80,7 @@ Plugins with their settings, under one name. `Sets/Everyday.json`:
 { "plugins": { "tape-names": { "agents": ["claude-code", "codex"] } } }
 ```
 
-`[]` is nobody, and the rest of the plugin stands all the same. What an agent program has already from a plugin and is shut out of later, `plan` names with `goes`; what somebody else put into that program stays. A plugin that reaches fewer programs by itself, such as `agent-desktops`, gets no more by it. The list says where Loading Dock puts things: a program that also reads another one's folders still finds them there.
+`[]` is nobody, and the rest of the plugin stands all the same. What an agent program has already from a plugin and is shut out of later, `plan` names with `goes`, when the `plugin.json` says `looks`; what somebody else put into that program stays. When none of the named programs is on a computer, nobody gets it there, and `up` says so. In a plugin of the person's own, what the script itself writes into a program's files heeds `agents` only behind `reaches`, as the skill write-a-plugin says. A plugin that reaches fewer programs by itself, such as `agent-desktops`, gets no more by it. The list says where Loading Dock puts things: a program that also reads another one's folders still finds them there.
 
 ## The public list
 

@@ -2,6 +2,10 @@
 
 ## 0.0.11 (2026-12-28)
 
+### Before you upgrade
+
+- For whoever writes a plugin: `agents` is now a setting of every plugin. If yours has a setting of that name, give it another one first, or `plan` stops for that computer.
+
 ### Added
 
 - Every plugin takes `agents`, a list of the agent programs that get it, such as `["claude-code", "codex"]`. Without it all of the computer's agent programs get the plugin, as before. What a program got earlier and is no longer on the list goes at the next `up`.

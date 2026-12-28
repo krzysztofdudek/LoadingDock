@@ -859,14 +859,13 @@ _some_agent() {
     if have "$_agent"; then return 0; fi
     _named="$_named, $(_listed_as "$_agent")"
   done
-  # The setting "agents" leaves nobody, so nothing is waited for.
-  [ -n "$_named" ] || return 0
-  if [ -n "$LOOK" ]; then see unknown "" "$1, because there is no agent program yet that could take it"; return 0; fi
-  if [ "$agents" = all ]; then
-    waits "There is no agent program on $COMPUTER yet that could take $1. When its sets name one, see first what that waits for. Else name one, such as claude-code"
-  else
-    waits "None of the agent programs that agents of $NAME names is on $COMPUTER: ${_named#, }. When its sets name one, see first what that waits for. Else name one, or change agents"
+  # Whom the setting "agents" shuts out must lose what they had, so the script goes on when it leaves nobody here.
+  if [ "$agents" != all ]; then
+    [ -z "$_named" ] || _told "no agent program got $1, because $COMPUTER has none of those that agents names: ${_named#, }"
+    return 0
   fi
+  if [ -n "$LOOK" ]; then see unknown "" "$1, because there is no agent program yet that could take it"; return 0; fi
+  waits "There is no agent program on $COMPUTER yet that could take $1. When its sets name one, see first what that waits for. Else name one, such as claude-code"
   return 1
 }
 

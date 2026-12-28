@@ -3936,6 +3936,24 @@ what_a_program_is_shut_out_of_later_goes_and_what_others_put_there_stays() { # c
   is "$(cat "$BED/desk/.tools/codex")" lamp@lamp-market "the agent plugins of one that is named"
 }
 
+a_plugin_whose_agent_programs_are_not_here_leaves_the_others_and_works() { # case
+  fleet
+  for one in lamp tape-names; do swap Plugins/$one/plugin.json '"plugin": 1,' '"plugin": 1, "looks": true,'; done
+  dock up Desk
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "agents": ["grok"] }'
+  swap Sets/Everyday.json '"colour"' '"agents": ["grok"], "colour"'
+  dock plan Desk
+  has "goes     ~/.claude/skills/tape-names/SKILL.md"
+  dock up Desk
+  has "tape-names: no agent program got tape-names, because Desk has none of those that agents names: grok"
+  has "works    lamp, tape-names"
+  gone "$BED/desk/.claude/skills/tape-names"
+  is "$(cat "$BED/desk/.tools/claude" "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot")" "" "the agent plugins of the programs that are shut out"
+  there "$BED/desk/.tools/running/lamp"
+  dock check Desk
+  has "works    lamp, tape-names"
+}
+
 mail_room_sets_its_browser_only_in_the_programs_that_are_named() { # case
   fleet
   mail_room
