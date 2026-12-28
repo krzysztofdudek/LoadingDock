@@ -14,6 +14,7 @@
 ### Changed
 
 - **`concierge serve`** keeps running on the computer where you sit, also when `hosts` names nobody.
+- `caretaker` sets up Caretaker 0.3.0. It pauses nothing and sets no limit unless you say so in `more`. While memory is short, it asks the queue `lease`, where you use it, to start no new job.
 
 ## 0.0.13 (2026-12-28)
 
