@@ -1457,7 +1457,7 @@ a_machine_of_orbstack_becomes_ready_and_goes_back() { # case
   dock up
   has "Type on Desk: sudo sh '"
   said=$(HOME="$BED/desk" sh "$BED/desk/.oma/orbstack-machine/program/print.sh" claude)
-  has "This is a closed Linux machine in OrbStack"
+  has "This is a separate Linux machine in OrbStack"
   has "Ask before you push."
   script=$BED/desk/.oma/loading-dock/data/orbstack-machine/plugin/ready.sh
   HOME="$BED/desk" sh "$script" on > /dev/null

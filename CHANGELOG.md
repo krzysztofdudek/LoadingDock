@@ -8,7 +8,7 @@
 
 ### Added
 
-- **`orbstack-machine`:** makes a closed Linux machine in OrbStack ready for agents. Temporary files lie on its disk, security updates come by themselves, and the way through the Mac into your private network is closed, until somebody with `sudo` opens it again. Agents there are told what kind of computer they are on. Parts of it come from [t3os](https://github.com/pingdotgg/t3os) by T3 Tools Inc.
+- **`orbstack-machine`:** makes a separate Linux machine in OrbStack ready for agents. Temporary files lie on its disk, security updates come by themselves, and the way through the Mac into your private network is closed, until somebody with `sudo` opens it again. Agents there are told what kind of computer they are on. Parts of it come from [t3os](https://github.com/pingdotgg/t3os) by T3 Tools Inc.
 - `loading-dock plan` says when another version of Loading Dock set up the computer before.
 
 ### Changed
