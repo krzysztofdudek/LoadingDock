@@ -1463,6 +1463,16 @@ a_machine_of_orbstack_becomes_ready_and_goes_back() { # case
   HOME="$BED/desk" sh "$script" on > /dev/null
   dock check
   has "works    orbstack-machine"
+  swap Sets/Everyday.json '"folders"' '"open": ["8300", "192.0.2.7:631"], "folders"'
+  dock up
+  has "is not ready yet (the way to the Mac closed). Type on Desk: sudo sh '"
+  has "' on 8300 192.0.2.7:631"
+  HOME="$BED/desk" sh "$script" on 8300 192.0.2.7:631 > /dev/null
+  dock check
+  has "works    orbstack-machine"
+  said=$(cat "$ORB_ROOT/etc/loading-dock/network.nft")
+  has "ip daddr 0.0.0.0/8 tcp dport 8300 accept"
+  has "ip daddr 192.0.2.7 tcp dport 631 accept"
   echo "mac /mnt/mac/Users/Shared/Booth virtiofs rw 0 0" > "$ORB_ROOT/proc/mounts"
   dock check
   has "works    orbstack-machine"

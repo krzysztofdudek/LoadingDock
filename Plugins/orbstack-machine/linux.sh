@@ -22,10 +22,14 @@ check() {
   extra=$(mounted)
   [ -z "$extra" ] ||
     waits "$COMPUTER sees more of the Mac than its folders say: $extra. On the Mac: orb config set machine.$(uname -n).mounts '<the folders, with commas>', then orb restart $(uname -n). Or add them to the setting folders"
-  found=$(sh "$PLUGIN/ready.sh" look)
+  opened=$(printf '%s\n' "$open" | tr '\n' ' ' | sed 's/ *$//')
+  # It goes into a line for root.
+  case $opened in *[!0-9.:\ ]*) broken "the setting open cannot be \"$opened\"" "write each as a port of the Mac, or as address:port"; return ;; esac
+  # shellcheck disable=SC2086
+  found=$(sh "$PLUGIN/ready.sh" look $opened)
   missing=$(printf '%s\n' "$found" | sed -n 's/^missing //p' | awk '!seen[$0]++' | tr '\n' ',' | sed 's/,$//; s/,/, /g')
   [ -z "$missing" ] ||
-    waits "$COMPUTER is not ready yet ($missing). Type on $COMPUTER: sudo sh '$PLUGIN/ready.sh' on"
+    waits "$COMPUTER is not ready yet ($missing). Type on $COMPUTER: sudo sh '$PLUGIN/ready.sh' on${opened:+ $opened}"
   again=$(printf '%s\n' "$found" | sed -n 's/^restart //p' | tr '\n' ',' | sed 's/,$//; s/,/, /g')
   [ -z "$again" ] || [ -n "$missing" ] ||
     waits "Restart $COMPUTER, on the Mac: orb restart $(uname -n). It stops all work there. Only then these count: $again"

@@ -1,5 +1,8 @@
-# ready.sh on|off     typed once with sudo, inside a machine of OrbStack: makes it ready, or takes that away
-# ready.sh look       needs no root: says what is missing, what waits for a restart, and what the person has to decide
+# ready.sh on [open…]     typed once with sudo, inside a machine of OrbStack: makes it ready
+# ready.sh off            takes that away
+# ready.sh look [open…]   needs no root: says what is missing, what waits for a restart, and what the person has to decide
+#
+# "open" is what this machine may reach on the Mac or beside it: a port of the Mac, or address:port of another device.
 #
 # The /tmp unit, the tailscaled drop-in, the limit of open files, the switch for updates and the idea of these checks
 # come from t3os (MIT, Copyright (c) 2026 T3 Tools Inc., see LICENSE.t3os): github.com/pingdotgg/t3os, and the folder
@@ -13,6 +16,8 @@ top=${ORB_ROOT:-}
 lib=$top/usr/local/lib/loading-dock
 made=$lib/made
 verb=${1:-}
+[ $# = 0 ] || shift
+open=$*
 
 has_line() { grep -qsxF "$1" "$made"; }
 note() { has_line "$1" || echo "$1" >> "$made"; }
@@ -90,28 +95,47 @@ environment() {
   echo 'SSH_CLIENT=orbstack' >> "$at"
 }
 
+# The rules of what the card opens.
+opened() {
+  for one in $open; do
+    case $one in
+      *:*) echo "    ip daddr ${one%:*} tcp dport ${one##*:} accept" ;;
+      *) echo "    ip daddr 0.0.0.0/8 tcp dport $one accept" ;;
+    esac
+  done
+}
+
 # All that needs root, the same list for "on" and "look".
 each() {
   packages
 
-  file /etc/loading-dock/network.nft "the private network closed" <<'NFT'
-# This machine reaches the internet through the Mac, and so would reach the person's private network as the Mac does.
-# Tailscale's two ranges are refused on the way out through OrbStack, for containers too. A Tailscale inside this
-# machine has its own interface, and is not touched.
+  file /etc/loading-dock/network.nft "the way to the Mac closed" <<NFT
+# This machine reaches the internet through the Mac, and so would reach as the Mac does: the Mac itself, under a name of
+# OrbStack also what listens there on localhost alone, the other machines, the home network and Tailscale. All of it lies
+# in ranges that are private by a standard, or in the first one, where OrbStack has its own addresses. They are refused on
+# the way out through OrbStack, for containers too. A Tailscale inside this machine has its own interface. What it sends
+# out itself bears its mark, and may go straight to the person's computers.
 table inet loading_dock
 delete table inet loading_dock
 table inet loading_dock {
   chain out { type filter hook output priority filter; policy accept; jump closed; }
   chain containers { type filter hook forward priority filter; policy accept; jump closed; }
   chain closed {
-    oifname "eth0" ip daddr 100.64.0.0/10 reject
-    oifname "eth0" ip6 daddr fd7a:115c:a1e0::/48 reject
+    oifname != "eth0" return
+    ct state established,related accept
+    meta mark and 0xff0000 == 0x80000 accept
+    meta l4proto ipv6-icmp accept
+    udp dport 67 accept
+    ip daddr 0.0.0.0/8 meta l4proto { tcp, udp } th dport 53 accept
+$(opened)
+    ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16 } reject
+    ip6 daddr { fc00::/7, fe80::/10 } reject
   }
 }
 NFT
-  file /etc/systemd/system/loading-dock-network.service "the private network closed" <<'UNIT'
+  file /etc/systemd/system/loading-dock-network.service "the way to the Mac closed" <<'UNIT'
 [Unit]
-Description=Loading Dock: the private network closed on the way through the Mac
+Description=Loading Dock: the way to the Mac and through it closed
 After=nftables.service
 PartOf=nftables.service
 
@@ -124,7 +148,7 @@ ExecStop=/usr/sbin/nft delete table inet loading_dock
 [Install]
 WantedBy=multi-user.target
 UNIT
-  unit loading-dock-network.service "the private network closed"
+  unit loading-dock-network.service "the way to the Mac closed"
 
   # It deletes what lies in /tmp, so it may run only while the machine starts. Whatever is started later asks systemd for
   # sysinit.target, and that for this unit again. The file in /run, which "on" makes, holds it back until the restart.
@@ -193,7 +217,7 @@ CONF
 look() {
   each
   systemctl is-active -q loading-dock-network.service ||
-    [ ! -f "$top/etc/systemd/system/loading-dock-network.service" ] || echo "missing the private network closed"
+    [ ! -f "$top/etc/systemd/system/loading-dock-network.service" ] || echo "missing the way to the Mac closed"
   # What counts only after a restart.
   [ "$(findmnt -no FSTYPE /tmp 2>/dev/null)" != tmpfs ] || echo "restart /tmp on the disk"
   [ "$(systemctl show -p DefaultLimitNOFILESoft --value 2>/dev/null)" = 65536 ] || echo "restart more open files"

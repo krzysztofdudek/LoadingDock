@@ -23,9 +23,14 @@ restart that it asks for stops all work there, so ask first.
 **What is only inside is no wall.** Agents in the machine have `sudo` and can undo all of it. What keeps them away from
 the Mac is what the Mac holds: its folders, and that its own `localhost` stays closed. All machines share one kernel.
 
-**The person's private network is closed only from inside.** OrbStack lets a machine reach the other computers in it as
-the Mac does, also with `--isolate-network`. The line with `sudo` closes that, and an agent with `sudo` can open it
-again. Say so before a machine for a client's work is made.
+**The Mac and all around it are closed only from inside.** OrbStack lets a machine reach the other computers of the
+private network as the Mac does, also with `--isolate-network`, and by the name `host.orb.internal` programs on the Mac,
+even those that listen there on `localhost` alone. The line with `sudo` closes that, and the home network too. An agent
+with `sudo` can open it again. Say so before a machine for a client's work is made.
+
+**What the machine needs from there** goes into `open`, such as `"open": ["8300", "192.0.2.7:631"]`: a port of the Mac,
+and a printer at home. Then `check` gives the line with `sudo` again. A service that has a name in the private network is
+reached with the machine's own `tailscale`, and needs no entry.
 
 **`docker build` fails at `RUN`** with "operation not permitted": Loading Dock does not set Docker's storage. Try again
 with the newest OrbStack. If it still fails, and the machine has no `/etc/docker/daemon.json` and no image, ask the

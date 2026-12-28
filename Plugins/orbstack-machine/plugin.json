@@ -1,8 +1,9 @@
 {
   "plugin": 1,
   "what": "Makes a separate Linux machine in OrbStack ready for agents, and tells them what kind of computer it is",
-  "costs": "An administrator's right inside this machine, once: one line with sudo. Where sudo asks for no password, your agent types it. An agent with sudo there can open the way into your private network again",
+  "costs": "An administrator's right inside this machine, once: one line with sudo. Where sudo asks for no password, your agent types it. An agent with sudo there can open the way to your Mac and into your private network again",
   "settings": {
-    "folders": { "say": "the folders of the Mac that this machine may see", "is": [] }
+    "folders": { "say": "the folders of the Mac that this machine may see", "is": [] },
+    "open": { "say": "what this machine may reach on the Mac or beside it, each as a port of the Mac, such as 8300, or as address:port of another device at home. All else there is refused", "is": [] }
   }
 }
