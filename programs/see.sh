@@ -201,7 +201,7 @@ _secrets() {
 # Lets a plugin of the part look. What it prints is not shown: nobody has read it for secrets.
 # Call it on a line of its own, as "whole".
 look_through() {
-  rm -rf "$WORK/seen" "$WORK/named" "$WORK/stale" "$WORK/own-copy" "$WORK/look" "$WORK/look.waits" "$WORK/look.answer" "$WORK/seen.whole"
+  rm -rf "$WORK/seen" "$WORK/named" "$WORK/stale" "$WORK/own-copy" "$WORK/look" "$WORK/look.waits" "$WORK/look.answer" "$WORK/seen.whole" "$WORK/theirs"
   : > "$WORK/seen"
   if ! looks "$1"; then
     printf 'unknown\t\t\tits plugin.json does not say "looks": true, so nobody can tell what it would meet here\n' > "$WORK/seen"
@@ -223,6 +223,7 @@ look_through() {
 # came keeps it away, unless it is taken over with the rest.
 look_at_place() (
   [ ! -d "$OWN/data/$1" ] || [ -f "$OWN/data/$1/never" ] || exit 0
+  [ ! -f "$WORK/theirs" ] || exit 0
   LOOK=yes
   for _one in program config cache; do
     _at=$OMA/$1/$_one

@@ -1,7 +1,7 @@
 up() {
   here || return 1
   # One that the person installed themselves stays theirs.
-  if taken concierge; then return 0; fi
+  if taken concierge; then theirs; return 0; fi
   # What "off" put aside, since the config folder goes with the plugin.
   if [ -f "$DATA/config.json" ] && [ ! -f "$CONFIG/config.json" ]; then act "" config_back; fi
   fetch https://github.com/krzysztofdudek/Concierge "$version"
@@ -107,7 +107,7 @@ close_browsers() {
   for folder in "$DATA"/local/profiles/*/; do
     [ -d "$folder" ] || continue
     profile=$(basename "$folder")
-    if ! said=$(concierge close "$profile" --wait 1 2>&1); then
+    if ! said=$(node "$PROGRAM/bin/concierge.mjs" close "$profile" --wait 1 2>&1); then
       echo "  concierge: the browser of $profile did not close: $said"
       return 1
     fi

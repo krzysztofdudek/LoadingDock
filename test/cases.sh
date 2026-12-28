@@ -2880,6 +2880,27 @@ concierge_waits_for_the_person_and_off_leaves_the_sign_ins() { # case
   there "$oma/config/config.json"
 }
 
+a_concierge_that_the_person_installed_stays_whole() { # case
+  fleet
+  concierge_maker
+  put "$BED/desk/.local/bin/concierge" <<'END'
+#!/bin/sh
+echo "concierge 0.1.0 works: 1 profile, garden"
+END
+  chmod +x "$BED/desk/.local/bin/concierge"
+  echo theirs | put "$BED/desk/.oma/concierge/program/browsers/chrome"
+  echo '{}' | put "$BED/desk/.oma/concierge/config/config.json"
+  dock plan Desk
+  hasnt "Move it away"
+  dock up Desk
+  has "works    basics, node, concierge"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "concierge: gone from here. What the person installed themselves stays as it is"
+  there "$BED/desk/.oma/concierge/program/browsers/chrome"
+  there "$BED/desk/.oma/concierge/config/config.json"
+}
+
 concierge_asks_for_the_libraries_and_stands_only_where_the_person_sits() { # case
   fleet
   concierge_maker

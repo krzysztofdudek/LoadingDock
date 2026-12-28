@@ -300,6 +300,12 @@ taken() {
   [ -z "$LOOK" ] || grep -qsF "used${_tab}command$_tab$1 at " "$WORK/seen" || see used command "$1 at $(_short "$_at")"
 }
 
+# For a program that the person installed themselves and that keeps its own files in ~/.oma/<plugin>. Then "up" lays nothing,
+# and all of that folder stays when the plugin goes.
+theirs() {
+  if [ -n "$LOOK" ]; then : > "$WORK/theirs"; else : > "$ON/theirs"; fi
+}
+
 # --- bringing things --------------------------------------------------------------------------------------------------
 
 fetch() {

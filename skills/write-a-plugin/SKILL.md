@@ -100,6 +100,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `codex_fields <key> <value>…` | the same in the config of Codex, through Codex itself |
 | `item <file> <key> <value>` | adds one entry to a list in a JSON file |
 | `have <command>` | whether it is there. `taken <command>` says whether it is somebody else's |
+| `theirs` | for a program that the person installed themselves and that keeps its files in `~/.oma/<name>`: `up` says it and lays nothing, and all of that folder stays when the plugin goes |
 | `act "<what comes>" <function>` | makes a change for which there is no helper: calls the function, and in a look only names it. The function says `did`. One that stays inside `~/.oma/<plugin>` meets nobody: leave the words empty, and a look says nothing |
 | `did "<what>"` | says a change that the script made without a helper |
 | `undo` | takes off all that the helpers made |
