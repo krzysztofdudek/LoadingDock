@@ -94,6 +94,7 @@ lay_settings() {
     look_at={} "$(as_there look_at)" 'container_label="caretaker.conversation"' "$(card container_label)" door=null "$(door_there)"
   # Without a name it is the computer's own.
   [ -z "$(_get field "$settings" name)" ] || set -- name "$(card name)" "$@"
+  [ "$agents" = all ] || set -- "$@" tell.agent "$(as_there tell.agent)"
   fields "$settings" "$@"
 }
 
@@ -178,9 +179,21 @@ settings_text() {
   inside=$(pairs machines "$machines" three) || { waits "$inside"; return 1; }
   asked=$(pairs look_at "$look_at" two) || { waits "$asked"; return 1; }
   if [ -n "$host" ]; then above=$(quoted "$host"); else above=null; fi
+  told=
+  if [ "$agents" != all ]; then
+    between=
+    for one in $agents; do
+      # Caretaker's own names. It knows Grok Build by its former one.
+      case $one in claude-code) one=claude ;; grok) one=cursor ;; esac
+      told="$told$between\"$one\""
+      between=', '
+    done
+    told="
+  \"tell\": { \"agent\": [$told] },"
+  fi
   cat <<END
 {
-  "name": $(quoted "$COMPUTER"),
+  "name": $(quoted "$COMPUTER"),$told
   "then": $next,
   "machines": {$inside},
   "host": $above,

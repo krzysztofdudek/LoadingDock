@@ -850,11 +850,20 @@ _look_again() {
 # --- agent programs ---------------------------------------------------------------------------------------------------
 
 _some_agent() {
+  _named=
   for _agent in $AGENTS; do
+    reaches "$_agent" || continue
     if have "$_agent"; then return 0; fi
+    _named="$_named, $(_listed_as "$_agent")"
   done
+  # The setting "agents" leaves nobody, so nothing is waited for.
+  [ -n "$_named" ] || return 0
   if [ -n "$LOOK" ]; then see unknown "" "$1, because there is no agent program yet that could take it"; return 0; fi
-  waits "There is no agent program on $COMPUTER yet that could take $1. When its sets name one, see first what that waits for. Else name one, such as claude-code"
+  if [ "$agents" = all ]; then
+    waits "There is no agent program on $COMPUTER yet that could take $1. When its sets name one, see first what that waits for. Else name one, such as claude-code"
+  else
+    waits "None of the agent programs that agents of $NAME names is on $COMPUTER: ${_named#, }. When its sets name one, see first what that waits for. Else name one, or change agents"
+  fi
   return 1
 }
 
@@ -865,7 +874,7 @@ agent_plugin() {
     _market=$(awk -v file="$PROGRAM/.claude-plugin/marketplace.json" -f "$TOOLS/json.awk" -f "$TOOLS/marketplace.awk")
   _some_agent "$1"
   for _agent in $AGENTS; do
-    have "$_agent" || continue
+    reaches "$_agent" && have "$_agent" || continue
     _line="agent$_tab$_agent$_tab$_market$_tab$1"
     _was_theirs=
     if ! _listed "$_line"; then
@@ -1065,7 +1074,7 @@ _show_agent() {
 skill() {
   _some_agent "$1"
   for _agent in $AGENTS; do
-    have "$_agent" || continue
+    reaches "$_agent" && have "$_agent" || continue
     _skill "$1" "$HOME/$(agent "$_agent" skills)/$1"
   done
 }

@@ -47,12 +47,24 @@ BEGIN {
   printf "" > (out "/about")
   if (GIVEN["data"] !~ /^(\/.*|~\/.*)?$/) stop("wants as data a path that begins with / or ~/")
   write_setting("data", GIVEN["data"])
-  known = " data " free " "
+  # Not written when nobody gave it: then an empty list, which is nobody, stays apart, and settings from before stay the same.
+  if ("agents" in VALUES) {
+    n = split(GIVEN["agents"], parts, "\n")
+    reached = ""
+    for (i = 1; i <= n; i++) {
+      if (index(" claude-code codex copilot antigravity grok ", " " parts[i] " ") == 0 || parts[i] ~ / /)
+        stop("knows no agent program \"" parts[i] "\" in agents. There are claude-code, codex, copilot, antigravity and grok")
+      reached = reached (i > 1 ? " " : "") parts[i]
+    }
+    write_setting("agents", reached)
+  }
+  known = " data agents " free " "
   for (i = 1; i <= PATHS[1]; i++) {
     n = split(PATH_AT[1, i], parts, ".")
     if (parts[1] != "settings" || n != 2) continue
     key = parts[2]
     path = "settings." key
+    if (key == "data" || key == "agents") stop("has a setting " key ", which every plugin has already")
     if (key !~ /^[a-z][a-z_]*$/) stop("has a setting \"" key "\". A name has small letters and _")
     known = known key " "
     if (key in VALUES) value = GIVEN[key]

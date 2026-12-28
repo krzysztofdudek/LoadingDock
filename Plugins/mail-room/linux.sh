@@ -144,9 +144,9 @@ on_host() {
   EARLIER=
   ! by_hand || EARLIER=yes
   agent_plugin mail-room
-  ! have claude || fields .claude/settings.json env.BROWSER "$(opener field .claude/settings.json env.BROWSER)" || :
-  ! have copilot || fields .copilot/settings.json env.BROWSER "$(opener field .copilot/settings.json env.BROWSER)" || :
-  ! have codex || codex_fields shell_environment_policy.set.BROWSER "$(opener codex .codex/config.toml shell_environment_policy.set.BROWSER)" || :
+  ! reaches claude || ! have claude || fields .claude/settings.json env.BROWSER "$(opener field .claude/settings.json env.BROWSER)" || :
+  ! reaches copilot || ! have copilot || fields .copilot/settings.json env.BROWSER "$(opener field .copilot/settings.json env.BROWSER)" || :
+  ! reaches codex || ! have codex || codex_fields shell_environment_policy.set.BROWSER "$(opener codex .codex/config.toml shell_environment_policy.set.BROWSER)" || :
 }
 
 # What BROWSER has to be: where Mail Room was installed by hand, the command of that install does as well.

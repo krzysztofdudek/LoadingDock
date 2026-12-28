@@ -56,6 +56,7 @@ enter() {
     # A look changes nothing, so it passes over the notes of an install that is off.
     [ ! -f "$ON/gone" ] || ON=$WORK/none
   fi
+  agents=all
   . "$_stored/settings"
   case $data in
     '') ;;
