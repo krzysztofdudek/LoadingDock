@@ -22,7 +22,13 @@ up() {
   fetch "$from" "$version"
   wanted=$(git -C "$PROGRAM" rev-parse HEAD)
   now_at=$(cat "$stamp" 2>/dev/null) || now_at=
-  if by_hand && ! is_ours; then take_in || return 1; fi
+  if by_hand && ! is_ours; then take_in || return 1
+  # Without a note its own install was cut off, and runs again.
+  elif by_hand && [ -n "$now_at" ]; then
+    own_since "$now_at" Caretaker src package.json || return 1
+    now_at=${own_at:-$wanted}
+    [ -n "$LOOK" ] || echo "$now_at" > "$stamp"
+  fi
   # A file that the person changed stays, and Caretaker goes on with it.
   kept=yes
   lay_settings || kept=no
