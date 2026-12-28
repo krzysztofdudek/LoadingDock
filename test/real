@@ -21,7 +21,9 @@ quiet() {
 
 docker build -q -t loading-dock-test - < "$here/test/Dockerfile" >/dev/null || exit 1
 docker run -d --name "$bed" --label loading-dock=test --privileged --cgroupns=private --tmpfs /run --memory 3g loading-dock-test >/dev/null || exit 1
-docker exec "$bed" sh -c 'systemctl is-system-running --wait' >/dev/null 2>&1
+# Right after the start systemctl may not reach systemd yet, and then does not wait. So the wait is for what is needed.
+docker exec "$bed" sh -c 'n=0; until systemctl is-active -q ssh && ssh-keyscan 127.0.0.1 2>/dev/null | grep -q .; do n=$((n + 1)); [ $n -lt 60 ] || exit 1; sleep 1; done
+  systemctl is-system-running --wait' >/dev/null 2>&1
 tar -C "$here" -cf - Plugins Sets helpers programs test/fleet.sh | docker exec -i "$bed" sh -c '
   cd ~marta && mkdir LoadingDock && tar -xf - -C LoadingDock && chown -R marta: LoadingDock'
 as marta 'sh LoadingDock/test/fleet.sh; mkdir -m 700 .ssh; ssh-keygen -q -t ed25519 -N "" -f .ssh/id_ed25519
@@ -68,7 +70,9 @@ dock up Attic
 says "and back" "house-rules: brought"
 
 docker restart "$bed" >/dev/null
-docker exec "$bed" sh -c 'systemctl is-system-running --wait' >/dev/null 2>&1
+# Right after the start systemctl may not reach systemd yet, and then does not wait. So the wait is for what is needed.
+docker exec "$bed" sh -c 'n=0; until systemctl is-active -q ssh && ssh-keyscan 127.0.0.1 2>/dev/null | grep -q .; do n=$((n + 1)); [ $n -lt 60 ] || exit 1; sleep 1; done
+  systemctl is-system-running --wait' >/dev/null 2>&1
 dock check
 case $said in *broken*) wrong "something is broken after a restart" ;; *) good "nothing is broken after a restart" ;; esac
 
