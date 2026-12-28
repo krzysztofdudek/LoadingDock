@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `t3-code` would have started a second T3 server beside one that the T3 app of another computer had started over ssh. Now it leaves that server alone and adds no service.
+- `t3-code` called notifications on your phone a tunnel, and told you to type a line that ends them. Now it speaks only of a real tunnel.
+
 ## 0.0.8 (2026-12-28)
 
 ### Added
