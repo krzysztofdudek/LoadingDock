@@ -4,6 +4,7 @@ old=$HOME/.config/front-desk
 # The page has no login, so it is open only while desk.json keeps out everybody that the card keeps out. A computer that the
 # card no longer has reaches the desk through the same port, and the desk forgets it only when "up" sets it up anew.
 withdraw() {
+  [ "$talks" = true ] || stop_talks
   _made | grep -q "^door$_tab" || return 0
   if [ "$COMPUTER" = "$desk_on" ] && _listed "door$_tab${page##*:}" && ! dropped computers; then
     if shut_for; then
@@ -15,8 +16,18 @@ withdraw() {
   close_doors "the page closed first, because not everybody is kept from it yet who must not see it"
 }
 
+# The field by which the page talks with the agents here. The service reads computer.json before each round, so it needs no
+# new start. One that somebody wrote by hand is not on the list, and stays.
+stop_talks() {
+  if _listed "$talks_field"; then act "" _take "$talks_field"; fi
+}
+
 up() {
   held=
+  case $talks in
+    true | false) ;;
+    *) broken "the setting talks cannot be \"$talks\"" "write \"true\" or \"false\" under front-desk"; return 1 ;;
+  esac
   shut_for || return 1
   if by_hand; then
     waits "On $COMPUTER there is a Front Desk already, which Loading Dock did not set up. Ask whether it stays or goes"
@@ -28,10 +39,25 @@ up() {
   changed=
   act "" setup_line --desk "$page" --name "$COMPUTER" --area "$AREA"
   [ -z "$changed" ] || did "set up this computer for the desk at $page"
+  if [ "$talks" = true ]; then
+    [ -n "$held" ] || fields "$CONFIG/computer.json" talks true || return 1
+  elif says_talks && ! _listed "$talks_field"; then
+    waits "$(by_hand_talks)"
+    held=yes
+  fi
   if [ "$COMPUTER" = "$desk_on" ]; then desk; else service front-desk node "$PROGRAM/src/programs/service.ts"; fi
   agent_plugin front-desk
   [ -z "$held" ]
 }
+
+talks_field="field$_tab$CONFIG/computer.json${_tab}talks"
+
+says_talks() { [ "$(_get field "$CONFIG/computer.json" talks 2>/dev/null)" = true ]; }
+
+by_hand_talks() { printf '%s' "On $COMPUTER the page of Front Desk may talk with the agents, because somebody wrote \"talks\": true into $(_short "$CONFIG/computer.json"), and the card does not say so. Remove it there, or write \"talks\": \"true\" under front-desk"; }
+
+# Older than 0.1.14 it passes over the field talks.
+least() { if [ "$talks" = true ]; then echo 0.1.14; else echo 0.1.11; fi; }
 
 # A line that front-desk refuses changes nothing. The service still has to run, so up goes on and fails at its end.
 # Sets changed to yes when front-desk says that it wrote something, also when it ends with a failure.
@@ -46,7 +72,7 @@ Changed: yes
   if [ $ended != 0 ]; then
     waits "On $COMPUTER Front Desk did not take the settings. It says: $(printf '%s\n' "$said" | grep -v '^Changed: ' | tr '\n' ' ')"
   elif ! printf '%s\n' "$said" | grep -q '^Changed: '; then
-    waits "On $COMPUTER Front Desk is older than 0.1.11. Under front-desk write a commit of 0.1.11 or newer as version, or take version away"
+    waits "On $COMPUTER Front Desk is older than $(least). Under front-desk write a commit of $(least) or newer as version, or take version away"
   else
     return 0
   fi
@@ -143,7 +169,7 @@ check() {
   ended=0
   front-desk status --json > "$WORK/front-desk.json" 2>/dev/null || ended=$?
   if [ "$(status_field form)" != 1 ]; then
-    broken "front-desk status --json on $COMPUTER gives nothing to read, as with a Front Desk older than 0.1.11" "under front-desk write a commit of 0.1.11 or newer as version, or take version away. front-desk status on $COMPUTER says more"
+    broken "front-desk status --json on $COMPUTER gives nothing to read, as with a Front Desk older than $(least)" "under front-desk write a commit of $(least) or newer as version, or take version away. front-desk status on $COMPUTER says more"
     return
   fi
   if [ "$(status_field desk.knows_this_computer)" = false ]; then
@@ -155,7 +181,14 @@ check() {
     [ "$COMPUTER" != "$desk_on" ] || ask
     return
   fi
-  [ $ended = 0 ] || broken "$(front-desk status 2>&1 | sed -e '/^The key of this/d' -e '/: questions go to/d' -e '/^The desk answers\.$/d' -e '/^Warning:/d' | head -1)" "front-desk status on $COMPUTER says more"
+  if [ "$talks" = true ]; then
+    case $(status_field computer.passed_over) in
+      *'"talks"'*) broken "Front Desk on $COMPUTER is older than 0.1.14, so the page does not talk with its agents" "under front-desk write a commit of 0.1.14 or newer as version, or take version away" ;;
+    esac
+  elif says_talks && ! _listed "$talks_field"; then
+    waits "$(by_hand_talks)"
+  fi
+  [ $ended = 0 ] || broken "$(front-desk status 2>&1 | sed -e '/^The key of this/d' -e '/: questions go to/d' -e '/^The desk answers\.$/d' -e '/^Warning:/d' -e '/^The page does not talk with the agents/d' -e '/^The page may talk with the agents/d' -e '/^The page talks with the thread/d' -e 's/\.$//' | head -1)" "front-desk status on $COMPUTER says more"
   if shut_for && [ -n "$shut" ] && ! holds_list; then
     broken "a device of the setting no_page_for has another address in the private network now" "loading-dock up $COMPUTER"
   fi

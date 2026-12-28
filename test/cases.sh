@@ -2709,13 +2709,24 @@ case $1 in
     if [ -f "$HOME/.tools/stranger" ]; then knows=false ends=3
     elif ! grep -q no_page_for "$json"; then shut=yes ends=5 page='{"opens_for_nobody":"no-list","not_listed":[]}'
     fi
+    file=$HOME/.oma/front-desk/config/computer.json
+    over=; [ ! -f "$HOME/.tools/before-talks" ] || ! grep -q '"talks"' "$file" || over='"talks"'
+    [ ! -f "$HOME/.tools/no-copy" ] || ends=5
     if [ "$2" = --json ]; then
-      printf '{"form":1,"key":{"public":"Bkey"},"desk":{"answers":true,"knows_this_computer":%s},"page":%s}\n' $knows "$page"
-    elif [ $shut = yes ]; then echo "The page opens for nobody: this desk has 2 areas."
+      printf '{"form":1,"computer":{"passed_over":[%s]},"key":{"public":"Bkey"},"desk":{"answers":true,"knows_this_computer":%s},"page":%s}\n' "$over" $knows "$page"
+    else
+      [ $shut = no ] || echo "The page opens for nobody: this desk has 2 areas."
+      if grep -q '"talks": true' "$file"; then echo "The page may talk with the agents of this computer: 2 open threads, not read for the page yet."
+      else echo "The page does not talk with the agents of this computer. \"talks\": true in $file lets it."
+      fi
+      [ ! -f "$HOME/.tools/no-copy" ] || echo "The copy of this desk is too old."
     fi
     exit $ends ;;
   setup) if [ "$2" = --desk ]; then
-      mkdir -p "$HOME/.oma/front-desk/config"; echo "$*" | keep "$HOME/.oma/front-desk/config/computer.json"
+      mkdir -p "$HOME/.oma/front-desk/config"; file=$HOME/.oma/front-desk/config/computer.json
+      if [ -f "$file" ]; then said no
+      else printf '{\n  "form": 1,\n  "server": { "address": "%s" },\n  "name": "%s"\n}\n' "$3" "$5" > "$file"; said yes
+      fi
     else mkdir -p "$2"
       if [ -f "$2/desk.json" ]; then said no; else printf '{\n  "port": 4600\n}\n' > "$2/desk.json"; said yes; fi
     fi ;;
@@ -2836,6 +2847,62 @@ the_page_of_questions_is_shut_to_the_named_devices() { # case
   dock up Desk
   has "closed port 4600"
   has "works    basics, node, front-desk"
+}
+
+the_page_talks_with_agents_only_while_the_card_says_so() { # case
+  desk_of_questions ', "no_page_for": []'
+  file=$BED/desk/.oma/front-desk/config/computer.json
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(grep -c talks "$file")" 0 "a field that nobody asked for"
+  asked ', "no_page_for": [], "talks": "true"'
+  dock plan Desk
+  has "* opens    front-desk: talks: before \"false\", after \"true\""
+  has "* means    front-desk: whoever reaches the page of Front Desk can give orders to the agents"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(grep -c '"talks": true' "$file")" 1 "the field talks"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  : > "$BED/desk/.tools/no-copy"
+  dock check Desk
+  has "The copy of this desk is too old. To mend it"
+  rm "$BED/desk/.tools/no-copy"
+  : > "$BED/desk/.tools/before-talks"
+  dock check Desk
+  has "Front Desk on Desk is older than 0.1.14, so the page does not talk with its agents"
+  rm "$BED/desk/.tools/before-talks"
+  : > "$BED/desk/.tools/older"
+  dock up Desk
+  has "On Desk Front Desk is older than 0.1.14. Under front-desk write a commit of 0.1.14 or newer"
+  rm "$BED/desk/.tools/older"
+  # Taken away before anything that can fail.
+  echo 'check() { [ ! -f "$HOME/no-node" ] || broken "Node fell" "put it up"; }' > Plugins/node/linux.sh
+  : > "$BED/desk/no-node"
+  asked ', "no_page_for": []'
+  dock up Desk
+  has "waits    front-desk: It needs node first"
+  is "$(grep -c talks "$file")" 0 "the page still talks with the agents"
+  rm "$BED/desk/no-node"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  # What somebody wrote by hand is neither written over nor taken out.
+  swap "$file" '"form": 1,' '"form": 1, "talks": true,'
+  dock up Desk
+  has "waits    front-desk: On Desk the page of Front Desk may talk with the agents, because somebody wrote"
+  dock check Desk
+  has "because somebody wrote"
+  is "$(grep -c '"talks": true' "$file")" 1 "the field written by hand"
+  swap "$file" '"talks": true,' '"talks": false,'
+  asked ', "no_page_for": [], "talks": "true"'
+  dock up Desk
+  has "the field talks in ~/.oma/front-desk/config/computer.json is set already"
+  is "$(grep -c '"talks": false' "$file")" 1 "written over"
+  swap "$file" '"talks": false,' ''
+  asked ', "no_page_for": [], "talks": "yes"'
+  dock up Desk
+  has 'the setting talks cannot be "yes"'
 }
 
 an_older_front_desk_keeps_its_files_and_one_installed_by_hand_stays() { # case

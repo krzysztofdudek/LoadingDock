@@ -10,5 +10,8 @@ answer in their name. Ask which computers and phones those are that must not, su
 and write their names under no_page_for, or [] when every one may. The page opens for nobody until then.
 A container or a virtual machine without an address of its own comes under that of the computer on which it runs.
 Give the person the whole path, ~/.oma/bin/front-desk: it works also in a terminal that does not search that folder.
+With talks "true" on a computer the page talks with its agents: whoever reaches it gives them orders and reads their
+answers. Set it only when the person asks, after telling them that, and name under no_page_for every computer on which
+only agents work. Desk and computers take a new version in any order; going back goes one version only.
 The page keeps its address for good.
 Its data is every question and answer. Ask before you delete it.
