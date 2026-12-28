@@ -1,0 +1,8 @@
+{
+  "name": "orbstack-machine",
+  "version": "0.0.2",
+  "description": "Tells an agent what kind of computer it is on.",
+  "author": { "name": "Krzysztof Dudek", "url": "https://github.com/krzysztofdudek" },
+  "license": "MIT",
+  "hooks": "./hooks/claude.json"
+}

@@ -1365,3 +1365,93 @@ check_says_which_link_and_which_notifications_are_missing() { # case
   has "A tunnel of T3 Connect is on for Desk"
   hasnt "Notifications to the phone"
 }
+
+# Desk as a machine of OrbStack, with its root in the bed. uname, systemctl, findmnt and the packages are invented.
+orb_machine() {
+  fleet
+  export ORB_ROOT="$BED/desk/root"
+  mkdir -p "$ORB_ROOT/etc" "$ORB_ROOT/proc" "$ORB_ROOT/usr/local/lib"
+  printf 'PATH="/usr/bin"\n' > "$ORB_ROOT/etc/environment"
+  : > "$ORB_ROOT/proc/mounts"
+  echo '{ "plugins": { "orbstack-machine": { "folders": ["~/Booth"] } } }' > Sets/Everyday.json
+  echo '{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }' > Computers/Desk.json
+  rm Computers/Attic.json
+  printf '#!/bin/sh\ncase $1 in -r) echo "%s" ;; -n) echo booth ;; *) echo Linux ;; esac\n' "${1:-7.0.0-orbstack-1}" > "$BED/tools/uname"
+  cat > "$BED/tools/systemctl" <<'TOOL'
+#!/bin/sh
+# Invented: a unit is enabled when its name lies in ~/.tools/enabled.
+on=$HOME/.tools/enabled
+mkdir -p "$on"
+for name; do :; done
+case $1 in
+  is-enabled) [ -f "$on/$name" ] ;;
+  enable) : > "$on/$name" ;;
+  disable) rm -f "$on/$name" ;;
+  show) echo 65536 ;;
+esac
+TOOL
+  for one in nft unattended-upgrade unshare findmnt apt-get; do printf '#!/bin/sh\n' > "$BED/tools/$one"; done
+  chmod +x "$BED/tools"/*
+}
+
+# What lies in the root of the machine, and its environment.
+root_of_it() { (cd "${ORB_ROOT:?}" && find . | sort; cat etc/environment); }
+
+a_machine_of_orbstack_becomes_ready_and_goes_back() { # case
+  orb_machine
+  echo 'Ask before you push.' > Computers/Desk.md
+  before=$(root_of_it)
+  dock up
+  has "Type on Desk: sudo sh '"
+  said=$(HOME="$BED/desk" sh "$BED/desk/.oma/orbstack-machine/program/print.sh" claude)
+  has "This is a closed Linux machine in OrbStack"
+  has "Ask before you push."
+  script=$BED/desk/.oma/loading-dock/data/orbstack-machine/plugin/ready.sh
+  HOME="$BED/desk" sh "$script" on > /dev/null
+  dock check
+  has "works    orbstack-machine"
+  echo "mac /mnt/mac/Users/Shared/Booth virtiofs rw 0 0" > "$ORB_ROOT/proc/mounts"
+  dock check
+  has "works    orbstack-machine"
+  echo "mac /mnt/mac/Users/Shared/Music virtiofs rw 0 0" >> "$ORB_ROOT/proc/mounts"
+  dock check
+  has "sees more of the Mac than its folders say: /Users/Shared/Music."
+  : > "$ORB_ROOT/proc/mounts"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  rm Computers/Desk.md
+  dock up
+  has "sudo sh $ORB_ROOT/usr/local/lib/loading-dock/ready.sh off"
+  gone "$BED/desk/.oma/loading-dock/data/machine.md"
+  sh "$ORB_ROOT/usr/local/lib/loading-dock/ready.sh" off > /dev/null
+  same "$before" "$(root_of_it)" "off did not put back what stood there"
+}
+
+on_a_machine_of_orbstack_what_somebody_wrote_stays() { # case
+  orb_machine
+  mkdir -p "$ORB_ROOT/etc/security/limits.d"
+  echo mine > "$ORB_ROOT/etc/security/limits.d/50-loading-dock.conf"
+  echo 'SSH_CLIENT=mine' >> "$ORB_ROOT/etc/environment"
+  said=$(sh "$here/Plugins/orbstack-machine/ready.sh" on 2>&1)
+  has "was left"
+  sh "$here/Plugins/orbstack-machine/ready.sh" off > /dev/null
+  is "$(cat "$ORB_ROOT/etc/security/limits.d/50-loading-dock.conf")" mine "their file"
+  is "$(tail -n 1 "$ORB_ROOT/etc/environment")" 'SSH_CLIENT=mine' "their line"
+}
+
+where_there_is_no_orbstack_the_machine_stays_as_it_is() { # case
+  orb_machine 6.0.0-generic
+  before=$(root_of_it)
+  dock up
+  has "broken   orbstack-machine: Desk is not a machine of OrbStack"
+  gone "$BED/desk/.oma/loading-dock/data/machine.md"
+  said=$(sh "$here/Plugins/orbstack-machine/ready.sh" on 2>&1)
+  has "Nothing was changed"
+  same "$before" "$(root_of_it)" "something changed"
+}
+
+an_addition_for_the_machine_needs_the_orbstack_plugin() { # case
+  fleet
+  echo 'Ask first.' > Computers/Desk.md
+  dock plan Desk
+  has "Desk has no orbstack-machine that would read it"
+}

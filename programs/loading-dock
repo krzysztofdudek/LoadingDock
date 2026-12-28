@@ -71,6 +71,12 @@ make_part() {
     return 1
   }
   system=$(value system)
+  # What the person adds to the note of a closed machine, beside its card.
+  person=${card%.json}.md
+  if [ -f "$person" ] && ! grep -q "^orbstack-machine$tab" "$part/sources"; then
+    echo "$person is there, and $computer has no orbstack-machine that would read it"
+    return 1
+  fi
   [ "$system" != macos ] || system=mac
 
   while IFS="$tab" read -r name kind from more; do
@@ -86,6 +92,7 @@ make_part() {
     said=$(awk -v file="$from/plugin.json" -v given="$at/given" -v out="$at" -f "$here/programs/json.awk" -f "$here/programs/plugin.awk")
     [ -z "$said" ] || { echo "${said#stop"$tab"}"; return 1; }
     cp -R "$from" "$at/plugin"
+    [ "$name" != orbstack-machine ] || [ ! -f "$person" ] || cp "$person" "$at/plugin/person.md"
     find "$at/plugin" -name .DS_Store -exec rm {} +
   done < "$part/sources"
 

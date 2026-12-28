@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "orbstack-machine",
+  "version": "0.0.2",
+  "description": "Tells an agent what kind of computer it is on.",
+  "author": { "name": "Krzysztof Dudek", "url": "https://github.com/krzysztofdudek" },
+  "license": "MIT",
+  "extensions": {
+    "com.openai": { "hooks": "./hooks/codex.json", "interface": { "displayName": "This machine" } }
+  }
+}

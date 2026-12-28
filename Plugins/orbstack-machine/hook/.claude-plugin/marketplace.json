@@ -1,0 +1,7 @@
+{
+  "name": "loading-dock-machine",
+  "owner": { "name": "Krzysztof Dudek" },
+  "plugins": [
+    { "name": "orbstack-machine", "source": "./", "description": "Tells an agent what kind of computer it is on." }
+  ]
+}
