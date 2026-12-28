@@ -1463,10 +1463,12 @@ check_says_which_link_and_which_notifications_are_missing() { # case
 }
 
 a_t3_server_from_elsewhere_stays_alone_and_none_is_put_beside_it() { # case
+  # A Linux shows there which files a program has open, and a Mac runs the plugin's other script.
+  [ -d /proc/self/fd ] || return 0
   t3_bed
   rm "$BED/desk/.tools/running/t3code"
   : > "$BED/desk/.t3/userdata/statev2.sqlite"
-  sleep 60 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
+  /bin/sleep 60 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
   server=$!
   echo "{\"pid\":$server}" > "$BED/desk/.t3/userdata/server-runtime.json"
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
@@ -1474,7 +1476,7 @@ a_t3_server_from_elsewhere_stays_alone_and_none_is_put_beside_it() { # case
   has "T3 that was started from elsewhere"
   hasnt "T3 as a service"
   dock up Desk
-  has "works    basics, t3-code"
+  has "works    lamp, tape-names, basics, t3-code"
   has "a T3 server that was started from elsewhere runs here"
   hasnt "started T3 as a service"
   said=$(cat "$BED/desk/.t3/userdata/settings.json")
@@ -1484,7 +1486,7 @@ a_t3_server_from_elsewhere_stays_alone_and_none_is_put_beside_it() { # case
   mkdir -p "$BED/desk/.t3/ssh-launch/1a2b"
   : > "$BED/desk/.t3/ssh-launch/1a2b/run-t3.sh"
   dock check Desk
-  has "works    basics, t3-code"
+  has "works    lamp, tape-names, basics, t3-code"
   has "by the T3 app of another computer"
   rm -r "$BED/desk/.t3/ssh-launch"
   # The person starts it by hand, and has not done so yet.
