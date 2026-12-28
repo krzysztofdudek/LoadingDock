@@ -131,7 +131,7 @@ cuts() {
     wait
     last=$((last + 8))
   done
-  [ $last -gt "$2" ] || wrong "only $last moments were tried"
+  [ $last -gt "$2" ] || { wrong "only $last moments were tried"; tail -n 50 "$BED"/cut-*/whole; }
 }
 
 one_cut() {
@@ -143,7 +143,7 @@ one_cut() {
   export CUT=$1
   dock up Attic
   unset CUT
-  [ $ended != 0 ] || : > "$BED/whole"
+  [ $ended != 0 ] || printf '%s\n' "$said" > "$BED/whole"
   dock up Attic
   is "$ended" 0 "the end of up after a cut at $1"
   same "$whole" "$(like attic)" "after a cut at $1 it is not whole"
@@ -162,7 +162,7 @@ home() {
   ln -s "$git" "$BED/tools/git"
   mkdir -p "$BED/desk/.oma/loading-dock/config"
   echo Desk > "$BED/desk/.oma/loading-dock/config/name"
-  export BED TMPDIR="$BED/tmp" PATH="$BED/tools:${FIRST:+$FIRST:}/usr/bin:/bin"
+  export BED FIELDS="$here/programs" TMPDIR="$BED/tmp" PATH="$BED/tools:${FIRST:+$FIRST:}/usr/bin:/bin"
 }
 
 . "$here/test/cases.sh"

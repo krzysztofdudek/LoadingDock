@@ -3,10 +3,13 @@
 #   VALUE[file, path]   what stands there, for a text or a word
 #   COUNT[file, path]   how many things a list holds
 #   PATHS[file]         how many paths there are, and PATH_AT[file, n] is each of them in its order
+#   FROM, UPTO, KEYAT   where a value begins, where it has ended, and where its name begins
+# A caller whose names may hold a . sets SEP to another sign.
 # `file` is a number of the caller's own.
 
 # Gives 1 when the text is JSON and nothing else.
 function read_json(text, file) {
+  if (SEP == "") SEP = "."
   JSON = text
   AT = 1
   WRONG = 0
@@ -35,6 +38,7 @@ function read_value(file, path, depth) {
     return
   }
   pass_space()
+  FROM[file, path] = AT
   if (next_sign() == "{") read_object(file, path, depth)
   else if (next_sign() == "[") read_list(file, path, depth)
   else if (next_sign() == "\"") {
@@ -45,9 +49,10 @@ function read_value(file, path, depth) {
     note(file, path, "word")
     VALUE[file, path] = read_word()
   }
+  UPTO[file, path] = AT
 }
 
-function read_object(file, path, depth,   key) {
+function read_object(file, path, depth,   key, at, inner) {
   note(file, path, "object")
   if (is_empty("}")) return
   while (!WRONG) {
@@ -56,6 +61,7 @@ function read_object(file, path, depth,   key) {
       WRONG = 1
       return
     }
+    at = AT
     key = read_text()
     pass_space()
     if (next_sign() != ":") {
@@ -63,7 +69,9 @@ function read_object(file, path, depth,   key) {
       return
     }
     AT++
-    read_value(file, path == "" ? key : path "." key, depth + 1)
+    inner = path == "" ? key : path SEP key
+    KEYAT[file, inner] = at
+    read_value(file, inner, depth + 1)
     if (is_last("}")) return
   }
 }
@@ -74,7 +82,8 @@ function read_list(file, path, depth) {
   if (is_empty("]")) return
   while (!WRONG) {
     COUNT[file, path]++
-    read_value(file, path "." COUNT[file, path], depth + 1)
+    read_value(file, path SEP COUNT[file, path], depth + 1)
+    KEYAT[file, path SEP COUNT[file, path]] = FROM[file, path SEP COUNT[file, path]]
     if (is_last("]")) return
   }
 }

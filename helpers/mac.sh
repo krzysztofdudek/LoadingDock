@@ -1,7 +1,7 @@
 # The helpers that are different on a Mac: services are agents of the person's own launchd.
 
 # A session over ssh lacks the folders of Homebrew.
-PATH=$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH
+PATH=$HOME/.oma/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH
 export PATH
 
 _sum_of() { shasum -a 256 "$1" | cut -d ' ' -f 1; }
@@ -20,7 +20,7 @@ service() {
     printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>\n'
     printf '<key>Label</key><string>%s</string>\n' "$_unit"
     printf '<key>EnvironmentVariables</key><dict><key>PATH</key>'
-    printf '<string>%s/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>\n' "$HOME"
+    printf '<string>%s/.oma/bin:%s/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>\n' "$HOME" "$HOME"
     printf '<key>ProgramArguments</key><array><string>/usr/bin/env</string>'
     for _word; do printf '<string>%s</string>' "$(printf '%s' "$_word" | sed 's/&/\&amp;/g; s/</\&lt;/g')"; done
     printf '</array>\n<key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ThrottleInterval</key><integer>10</integer>\n'

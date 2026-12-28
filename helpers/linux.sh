@@ -1,6 +1,6 @@
 # The helpers that are different on Linux: services are units of the person's own systemd.
 
-PATH=$HOME/.local/bin:$PATH
+PATH=$HOME/.oma/bin:$HOME/.local/bin:$PATH
 # A session over ssh may lack the address of the person's systemd.
 XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 export PATH XDG_RUNTIME_DIR
@@ -19,7 +19,7 @@ service() {
   {
     printf '[Unit]\nDescription=%s\n\n[Service]\n' "$_unit"
     # Not the PATH of this session: it differs from one way in to the next, and each time the unit would be a new one.
-    printf 'Environment="PATH=%s/.local/bin:/usr/local/bin:/usr/bin:/bin"\n' "$(_for_systemd "$HOME")"
+    printf 'Environment="PATH=%s/.oma/bin:%s/.local/bin:/usr/local/bin:/usr/bin:/bin"\n' "$(_for_systemd "$HOME")" "$(_for_systemd "$HOME")"
     printf 'ExecStart=/usr/bin/env'
     for _word; do printf ' "%s"' "$(_for_systemd "$_word" | sed 's/\$/$$/g')"; done
     printf '\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'

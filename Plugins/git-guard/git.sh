@@ -45,10 +45,13 @@ gather() {
   if [ -s "$work/there" ]; then
     "$GG_REAL" cat-file --batch-check='%(objectname)' < "$work/there" | grep -v missing | sed 's/^/^/' >> "$work/tips"
   fi
+  # Before 2.35 git cannot show only what a merge itself changed. Then it shows all that the merge brought.
+  merges=remerge
+  "$GG_REAL" log -0 --diff-merges=remerge HEAD >/dev/null 2>&1 || merges=first-parent
   # Settings of the person change what a diff looks like, so each one that would is set here.
   "$GG_REAL" --no-replace-objects -c core.quotepath=false -c diff.noprefix=false -c diff.mnemonicprefix=false \
     -c diff.interhunkcontext=0 -c log.showroot=true -c log.showsignature=false log --stdin --raw -p -M -U0 --text \
-    --no-textconv --no-ext-diff --no-color --diff-merges=remerge --src-prefix=a/ --dst-prefix=b/ \
+    --no-textconv --no-ext-diff --no-color --diff-merges=$merges --src-prefix=a/ --dst-prefix=b/ \
     --format='%x01commit %h%n%x01who %an <%ae>%n%x01who %cn <%ce>%n%B%n%x01diff' < "$work/tips" >> "$work/text"
 }
 
@@ -223,7 +226,7 @@ real=
 _ifs=$IFS
 IFS=:
 for dir in $PATH; do
-  if [ -x "${dir:-.}/git" ] && [ ! "${dir:-.}/git" -ef "$HOME/.local/bin/git" ]; then real=${dir:-.}/git; break; fi
+  if [ -x "${dir:-.}/git" ] && [ ! "${dir:-.}/git" -ef "$HOME/.oma/bin/git" ]; then real=${dir:-.}/git; break; fi
 done
 IFS=$_ifs
 [ -n "$real" ] || real=/usr/bin/git

@@ -61,7 +61,7 @@ cat > Computers/Attic.json <<'CARD'
   "works_for": ["Own work"], "sets": ["Everyday"], "plugins": { "claude-code": {}, "odd-words": { "words": "up here" } } }
 CARD
 
-look='ls -A .oma/loading-dock/data .local/bin Library/LaunchAgents .config'
+look='ls -A .oma/loading-dock/data .local/bin .oma/bin Library/LaunchAgents .config'
 desk "$look"; before=$said
 dock plan
 says "plan reaches both" "Reached: Attic, Desk"
@@ -91,7 +91,7 @@ attic 'mkdir -p tapes; sh .oma/house-rules/program/programs/whose tapes'
 case $said in *"does not say that agents may work"*) wrong "House Rules lets no agent work on Attic" ;; *"Own work: "*) good "House Rules knows the area and the computer" ;; *) wrong "House Rules knows no area" ;; esac
 
 odd='it'\''s "5%" $HOME \d'
-desk 'cat .oma/odd-words/data/heard; .local/bin/odd-words'
+desk 'cat .oma/odd-words/data/heard; .oma/bin/odd-words'
 [ "$said" = "$odd
 $odd" ] && good "a service and a command get odd words as they are" || wrong "odd words arrive as others"
 desk_card "$more, $front"
@@ -132,7 +132,7 @@ desk 'ls -d .local/bin/claude .local/bin/codex .codex/packages 2>/dev/null'
 [ "$said" = .local/bin/claude ] && good "what an installer brought goes" || wrong "Codex is still there, or more than Codex is gone"
 desk 'ls -A .oma/front-desk'
 [ "$said" = data ] && good "only the data of Front Desk is left" || wrong "more than data is left"
-desk 'ls -A Library/LaunchAgents .config .local/bin; launchctl list; .local/bin/claude plugin list; curl -s http://localhost:4710'
+desk 'ls -A Library/LaunchAgents .config .local/bin .oma/bin; launchctl list; .local/bin/claude plugin list; curl -s http://localhost:4710'
 silent "no plist, service or command of it is left" front-desk
 
 echo 'up() { service odd-words false; }' > Plugins/odd-words/linux.sh

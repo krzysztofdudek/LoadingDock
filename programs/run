@@ -21,6 +21,7 @@ exec 2>&1
 . "$part/helpers/agents.sh"
 . "$part/helpers/both.sh"
 . "$part/helpers/$SYSTEM.sh"
+. "$part/path.sh"
 
 if [ -f "$OWN/config/name" ] && [ "$(cat "$OWN/config/name")" != "$COMPUTER" ]; then
   cat "$OWN/config/name"
@@ -136,6 +137,13 @@ lacks() {
   done
 }
 
+# What the runs before made and this one did not.
+take_left() {
+  [ -f "$ON/made" ] || return 0
+  awk -v now="$ON/now" 'BEGIN { while ((getline line < now) > 0) has[line] = 1 } !($0 in has)' "$ON/made" > "$WORK/left"
+  while IFS= read -r _line; do _take "$_line"; done < "$WORK/left"
+}
+
 set_up() (
   _on=$OWN/data/${1:?}
   _state=$(state "$1")
@@ -153,10 +161,7 @@ set_up() (
   whole up
   _ended=$?
   if [ $_ended = 0 ]; then
-    if [ -f "$ON/made" ]; then
-      awk -v now="$ON/now" 'BEGIN { while ((getline line < now) > 0) has[line] = 1 } !($0 in has)' "$ON/made" > "$WORK/left"
-      while IFS= read -r _line; do _take "$_line"; done < "$WORK/left"
-    fi
+    take_left
     mv -f "$ON/now" "$ON/made"
   elif [ -s "$ANSWER" ]; then
     cp "$ANSWER" "$ON/why"
@@ -164,6 +169,22 @@ set_up() (
     broken "its script stopped before its end" "read what stands above, then loading-dock up $COMPUTER"
   fi
 )
+
+# What is on the list and no longer there.
+look_at_list() {
+  while IFS= read -r _line; do
+    _there "$_line" && continue
+    case $_kind in
+      file) broken "$(_short "$_thing") is gone" "loading-dock up $COMPUTER" ;;
+      service) _service_waits "$_thing" || broken "$_thing does not run" "loading-dock up $COMPUTER, and if that does not help, read why it stopped" ;;
+      door) broken "port $_thing is closed to your private network" "loading-dock up $COMPUTER, once it is in that network" ;;
+      agent) broken "$_thing no longer has the agent plugin ${_more#*"$_tab"}" "loading-dock up $COMPUTER" ;;
+      field | codex) _field_is_off "$_kind" "$_thing" "$_more" ;;
+      block) broken "$(_short "$_thing") no longer has the block of $NAME as it was written" "loading-dock up $COMPUTER" ;;
+      item) broken "$(_short "$_thing") no longer has the entry of $NAME" "loading-dock up $COMPUTER" ;;
+    esac
+  done < "$ON/made"
+}
 
 # At its end it leaves the file "whole". Without that nobody may say that the plugin works.
 look_at() (
@@ -178,15 +199,7 @@ look_at() (
     fi
     exit
   fi
-  while IFS= read -r _line; do
-    _there "$_line" && continue
-    case $_kind in
-      file) broken "$(_short "$_thing") is gone" "loading-dock up $COMPUTER" ;;
-      service) _service_waits "$_thing" || broken "$_thing does not run" "loading-dock up $COMPUTER, and if that does not help, read why it stopped" ;;
-      door) broken "port $_thing is closed to your private network" "loading-dock up $COMPUTER, once it is in that network" ;;
-      agent) broken "$_thing no longer has the agent plugin ${_more#*"$_tab"}" "loading-dock up $COMPUTER" ;;
-    esac
-  done < "$ON/made"
+  look_at_list
   if [ ! -s "$ANSWER" ] && check; then : > "$WORK/whole"; fi
 )
 
@@ -270,7 +283,8 @@ plan_one() {
     new)
       echo "  comes    $1: $(about "$_at" what)$_crosses"
       about "$_at" opens | sed 's/^/* opens    /'
-      about "$_at" costs | sed 's/^/* costs    /' ;;
+      about "$_at" costs | sed 's/^/* costs    /'
+      about "$_at" means | sed 's/^/* means    /' ;;
     other)
       echo "  changes  $1$_crosses"
       _secret=$({ about "$OWN/data/$1" secret; about "$_at" secret; } | sort -u | paste -s -d ' ' -)
@@ -282,7 +296,7 @@ plan_one() {
           echo "           $_word is other, and is not shown"
       done
       diff -r "$OWN/data/$1/plugin" "$_at/plugin" >/dev/null || echo "           its scripts are other ones"
-      for _word in opens costs; do
+      for _word in opens costs means; do
         about "$_at" $_word > "$WORK/after"
         about "$OWN/data/$1" $_word | cmp -s - "$WORK/after" || sed "s/^/* $_word    /" "$WORK/after"
       done ;;
@@ -303,7 +317,7 @@ show_plan() {
 unseen() {
   touch "$part/shown"
   show_plan | awk -v shown="$part/shown" 'BEGIN { while ((getline line < shown) > 0) has[line] = 1 }
-    /^\* (goes|opens|costs) / && !($0 in has)'
+    /^\* (goes|opens|costs|means) / && !($0 in has)'
   rm -f "$WORK/same"
 }
 
@@ -415,6 +429,7 @@ answer_all() {
       sort -u "$answer" | sed "s/^broken$_tab/  broken   $name: /; s/^waits$_tab/  waits    $name: /" >> "$WORK/rest"
     fi
   done < "$part/order"
+  shell_path
   in_one_line works "$WORK/works"
   cat "$WORK/rest"
 }

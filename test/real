@@ -39,9 +39,9 @@ dock up
 while case $said in *"still at work there"*) true ;; *) false ;; esac; do sleep 3; dock up; done
 says "up after a cut works at a client" "works    basics, house-rules, tape-names"
 says "a sign-in waits for the person" "waits    claude-code: Type on Booth: claude auth login"
-says "Front Desk answers, and waits for the person's key" "waits    front-desk: Type front-desk trust on Attic"
+says "Front Desk answers, and waits for the person's key" "waits    front-desk: Type ~/.oma/bin/front-desk trust on Attic"
 
-said=$(as attic 'cat .oma/odd-words/data/heard; .local/bin/odd-words')
+said=$(as attic 'cat .oma/odd-words/data/heard; .oma/bin/odd-words')
 odd='it'"'"'s "5%" $HOME \d'
 [ "$said" = "$odd
 $odd" ] && good "a service and a command get odd words as they are" || wrong "odd words arrive as others"
@@ -84,7 +84,7 @@ says "Front Desk goes" "front-desk: gone. Its data stays"
 says "a service that dies at once is broken" "broken   odd-words: odd-words stopped right after its start"
 said=$(as marta 'ls -d .local/bin/claude .local/bin/codex .codex/packages 2>/dev/null')
 [ "$said" = .local/bin/claude ] && good "what an installer brought goes" || wrong "Codex is still there, or more than Codex is gone"
-said=$(as attic 'cd .oma/front-desk && ls -A; ls ~/.config; ls ~/.local/bin; systemctl --user is-active front-desk; ~/.local/bin/claude plugin list')
+said=$(as attic 'cd .oma/front-desk && ls -A; ls ~/.config; ls ~/.local/bin ~/.oma/bin; systemctl --user is-active front-desk; ~/.local/bin/claude plugin list')
 [ "$(as attic 'ls -A .oma/front-desk')" = data ] && good "only its data is left" || wrong "more than data is left"
 case $said in *front-desk*) wrong "something of Front Desk is left" ;; *) good "nothing of it is left elsewhere" ;; esac
 

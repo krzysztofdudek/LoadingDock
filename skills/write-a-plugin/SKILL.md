@@ -50,7 +50,7 @@ A skill is read only when it fits the work. A rule that every agent must keep is
 }
 ```
 
-`"secret": true` on a setting keeps its value out of what `plan` prints. `is` is the default. A setting without it has to stand in a set or on a card. A name has small letters and `_`. `data` is there for every plugin, and stands in none. A `~` in your own settings stays a `~`.
+`is` is the default. A setting without it has to stand in a set or on a card. `"secret": true` keeps its value out of what `plan` prints. `"means": { "false": "…" }` is a sentence that `plan` shows with a `*` when the setting has that value. A name has small letters and `_`. `data` is there for every plugin, and stands in none. A `~` in your own settings stays a `~`.
 
 A plugin that installs an agent program says `"agent_program": true`, and then comes before all that is given to agent programs.
 
@@ -77,11 +77,14 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `archive <https address of a .tar.gz or .zip> <sha256>` | unpacks it into `$PROGRAM`, without its outermost folder, when it has one |
 | `installer <sh or bash> <https address>` | runs the maker's own installer. `off` has to take away what that made. `brought` says whether this plugin ran it |
 | `lay <file> <where>` | writes a file, as in `lay "$PLUGIN/rules.md" .config/tape/rules.md`. It never writes over one of somebody else |
-| `launcher <name> <words…>` | makes the command `<name>` in `~/.local/bin` |
+| `launcher <name> <words…>` | makes the command `<name>` in `~/.oma/bin`, which comes first in what agents run, also over ssh with bash or zsh. The person's own terminal does not search it |
 | `service <name> <words…>` | keeps a program running, also after a restart |
 | `door <port> <local address>` | opens a port with https to the private network. A service that trusts only its own computer may refuse what comes through it, so try a real call |
-| `agent_plugin <name>` | gives the agent plugin that lies in `$PROGRAM` to every agent program here |
+| `agent_plugin <name>` | gives the agent plugin that lies in `$PROGRAM` to every agent program here, and lets Codex trust its hooks |
 | `skill <folder>` | gives a skill from `$PLUGIN` to every agent program here |
+| `fields <file> <key> <value>…` | sets single fields of a JSON file that others write too, as in `fields .config/tape.json sound.level 4 name "$(quoted "$name")"`. A field that somebody set differently makes it wait. `level=4` as key says that the program leaves the field out when it is 4 |
+| `block <file> <text>` | puts a marked block at the top of a shell file of the person. One for each plugin and file |
+| `item <file> <key> <value>` | adds one entry to a list in a JSON file |
 | `have <command>` | whether it is there. `taken <command>` says whether it is somebody else's |
 | `did "<what>"` | says a change that the script made without a helper |
 | `undo` | takes off all that the helpers made |
