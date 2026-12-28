@@ -81,7 +81,7 @@ It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of 
 |---|---|
 | `house-rules` | how agents and people work together. It reads the areas below |
 | `front-desk` | one page on which agents ask, and the person answers, also from the phone |
-| `tailscale` | the private network |
+| `tailscale` | the private network, and `address <name>`, which finds a service in it |
 | `node`, `basics` | what others need |
 
 ## An area
