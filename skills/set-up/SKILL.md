@@ -33,6 +33,7 @@ Two rounds, each one message with at most two questions, and with what you would
    - What else should Loading Dock bring? Give this short list in plain words, with your advice at each. The person picks.
      - one page where agents put their questions, and the person answers when they like. From the phone too, when a computer is always on
      - a common way of working (House Rules): whose work is whose, what was decided, a yes before others see a text. Advise it when a client's work is kept apart
+     - Mail Room, when agents work on another computer than theirs: a page or a sign-in opened there comes up where they sit, and files go both ways
      - T3 Code, one window for the agents on all computers
      - other agent programs, such as Codex and Copilot, when they use or pay for one
      - the commands that agents look for, on each computer, with PDF and Office files as text and a look at Docker. Advise it

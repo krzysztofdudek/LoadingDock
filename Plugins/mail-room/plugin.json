@@ -1,0 +1,12 @@
+{
+  "plugin": 1,
+  "what": "Mail Room: the pages and sign-ins that agents open on other computers come up where you sit, and files go both ways",
+  "opens": "A port of another computer to your private network, through tailscale serve, and only when an agent there asks with mailroom show",
+  "needs": ["basics", "node"],
+  "settings": {
+    "version": { "say": "a commit of Mail Room", "is": "0b21c67fede8b7dc2043a06a30071a6d9875520b" },
+    "laptop":  { "say": "the computer where you sit" },
+    "hosts":   { "say": "for that computer: the others, each as name=the word you type after ssh, such as Attic=attic", "is": [] },
+    "box":     { "say": "the folder where you sit, for files from and for agents", "is": "~/Box" }
+  }
+}

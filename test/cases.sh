@@ -1649,3 +1649,75 @@ grok_gets_its_settings_and_waits_for_a_sign_in() { # case
   dock up Desk
   gone "$BED/desk/.grok/managed_config.toml"
 }
+
+# An invented Mail Room. What "status" says is the file ~/.tools/mail-says, and then it ends with 1.
+mail_room() {
+  mkdir -p "$BED/mail/bin" "$BED/mail/plugin" "$BED/mail/.claude-plugin"
+  echo '{ "name": "mail-room-marketplace", "plugins": [ { "name": "mail-room", "source": "./plugin" } ] }' > "$BED/mail/.claude-plugin/marketplace.json"
+  put "$BED/mail/bin/mailroom" <<'MAIL'
+#!/bin/sh
+case $1 in
+  status) [ -f "$HOME/.tools/mail-says" ] || exit 0; cat "$HOME/.tools/mail-says"; exit 1 ;;
+  show) rm -f "$HOME/.oma/mail-room/data/shown/$3.json"; echo "No longer shown: $3." ;;
+esac
+MAIL
+  echo '#!/bin/sh' > "$BED/mail/bin/mailroom-open"
+  chmod +x "$BED/mail/bin/"*
+  git -C "$BED/mail" init -q
+  git -C "$BED/mail" add -A
+  git -C "$BED/mail" -c user.name=Maker -c user.email=maker@example.org commit -q -m first
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$BED/mail.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/krzysztofdudek/MailRoom
+  printf '#!/bin/sh\necho v24.0.0\n' > "$BED/tools/node"
+  printf '#!/bin/sh\n' > "$BED/tools/rsync"
+  chmod +x "$BED/tools/node" "$BED/tools/rsync"
+  put Sets/Everyday.json <<MAIL
+{ "plugins": { "mail-room": { "version": "$(git -C "$BED/mail" rev-parse HEAD)", "laptop": "Desk", "hosts": ["Attic=attic"] } } }
+MAIL
+  swap Computers/Attic.json ', "plugins": {.*} }' ' }'
+  swap Computers/Attic.json ' }$' ''
+  echo '}' >> Computers/Attic.json
+}
+
+mail_room_stands_on_both_sides_and_off_leaves_nothing() { # case
+  fleet
+  mail_room
+  dock up
+  is "$ended" 0 "the end of up"
+  has "works    basics, node, mail-room"
+  is "$(cat "$BED/desk/.oma/mail-room/config/laptop.json")" '{"hosts": [{"name": "Attic", "ssh": "attic"}], "box": "~/Box"}' "the settings of Mail Room"
+  there "$BED/desk/.tools/running/mail-room"
+  said=$(cat "$BED/desk/.config/systemd/user/mail-room.service")
+  has "KillMode=process"
+  has "WantedBy=graphical-session.target"
+  is "$(cat "$BED/desk/.tools/claude" 2>/dev/null)" "" "the agent plugins on desk"
+  gone "$BED/desk/.oma/bin/xdg-open"
+  gone "$BED/attic/.oma/mail-room/config/laptop.json"
+  gone "$BED/attic/.config/systemd/user/mail-room.service"
+  # Where this computer has an xdg-open of its own, that one stays in charge.
+  if [ -x /usr/bin/xdg-open ]; then gone "$BED/attic/.oma/bin/xdg-open"; else there "$BED/attic/.oma/bin/xdg-open"; fi
+  is "$(cat "$BED/attic/.tools/claude")" mail-room@mail-room-marketplace "the agent plugin on attic"
+  said=$(cat "$BED/attic/.claude/settings.json")
+  has "\"BROWSER\": \"$BED/attic/.oma/bin/mailroom-open\""
+  mkdir -p "$BED/attic/.oma/mail-room/data/shown"
+  : > "$BED/attic/.oma/mail-room/data/shown/8080.json"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up
+  has "No longer shown: 8080."
+  gone "$BED/attic/.oma/bin/xdg-open"
+  gone "$BED/desk/.tools/running/mail-room"
+  said=$(cat "$BED/attic/.claude/settings.json" 2>/dev/null)
+  hasnt "BROWSER"
+}
+
+mail_room_waits_for_a_host_that_is_off_and_names_one_without_it() { # case
+  fleet
+  mail_room
+  dock up
+  printf 'This is the laptop side.\nCannot reach Attic (Connection refused): check that it is on.\n' | put "$BED/desk/.tools/mail-says"
+  dock check Desk
+  has "waits    mail-room: Cannot reach Attic (Connection refused): check that it is on"
+  hasnt "broken"
+  printf 'This is the laptop side.\nAttic has no Mail Room at ~/x. Install it there.\n' > "$BED/desk/.tools/mail-says"
+  dock check Desk
+  has "broken   mail-room: Attic has no Mail Room at ~/x. To mend it: loading-dock up Attic"
+}

@@ -13,21 +13,28 @@ _for_systemd() {
   printf '%s\n' "$1" | sed 's/[\\"]/\\&/g; s/%/%%/g' | awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }'
 }
 
+# With SERVICE_IN_DESKTOP=yes the service belongs to the person's desktop: it has its environment, and what it opened there
+# stays when the service ends.
 service() {
   _unit=$1
   shift
+  _target=default.target
+  [ -z "${SERVICE_IN_DESKTOP:-}" ] || _target=graphical-session.target
   {
-    printf '[Unit]\nDescription=%s\n\n[Service]\n' "$_unit"
+    printf '[Unit]\nDescription=%s\n' "$_unit"
+    [ -z "${SERVICE_IN_DESKTOP:-}" ] || printf 'After=%s\nPartOf=%s\n' "$_target" "$_target"
+    printf '\n[Service]\n'
     # Not the PATH of this session: it differs from one way in to the next, and each time the unit would be a new one.
     printf 'Environment="PATH=%s/.oma/bin:%s/.local/bin:/usr/local/bin:/usr/bin:/bin"\n' "$(_for_systemd "$HOME")" "$(_for_systemd "$HOME")"
     printf 'ExecStart=/usr/bin/env'
     for _word; do printf ' "%s"' "$(_for_systemd "$_word" | sed 's/\$/$$/g')"; done
-    printf '\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
+    [ -z "${SERVICE_IN_DESKTOP:-}" ] || printf '\nKillMode=process'
+    printf '\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=%s\n' "$_target"
   } > "$CACHE/$_unit.service"
   lay "$CACHE/$_unit.service" ".config/systemd/user/$_unit.service"
   _note "service$_tab$_unit"
   # Without this the service ends when the person signs out, and does not start with the computer.
-  if [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" != yes ]; then
+  if [ -z "${SERVICE_IN_DESKTOP:-}" ] && [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" != yes ]; then
     loginctl enable-linger 2>/dev/null || waits "Type on $COMPUTER: sudo loginctl enable-linger $(id -un)"
   fi
   if [ -z "$CHANGED" ] && _service_runs "$_unit"; then return 0; fi

@@ -84,6 +84,7 @@ It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of 
 |---|---|
 | `house-rules` | how agents and people work together. It reads the areas below |
 | `front-desk` | one page on which agents ask, and the person answers, also from the phone |
+| `mail-room` | pages and sign-ins that agents open on other computers come up where the person sits, and files go both ways |
 | `tailscale` | the private network, and `address <name>`, which finds a service in it |
 | `git-guard` | stops an agent that is about to push a key, or a word of the person's list, to a public repository |
 | `awake` | a computer on its charger does not sleep, so agents go on working. On battery as before |

@@ -49,6 +49,8 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **A desktop for each agent is taken from t3os.** `agent-desktops` works in a machine of OrbStack only. Its programs lie in `desktops/` and stay in Python, under their own names, so that a newer t3os can be compared with them. One page, noVNC, serves every desktop behind one door, and a random word in the link picks the desktop. The desktops are no wall between agents: all run as one user.
 
+**Mail Room is one plugin with two sides.** The setting `laptop` names the computer where the person sits, as `desk_on` does for Front Desk. There it is a service, which belongs to the desktop because it opens a browser. Every other computer gets `xdg-open`, `BROWSER` for the agents and the agent plugin. A Mac can only be the first side.
+
 ## How it runs
 
 ```
@@ -96,6 +98,7 @@ programs/loading-dock
 | **With invented tools** | `test/run`: everything else, on dash, bash, and the awk of BSD and of busybox |
 | **For real, on GitHub's Macs** | `test/mac`: the same between two users of one Mac, with launchd in place of systemd, and without T3, a client's computer, a cut and a restart |
 | **By hand, on a throwaway machine** | `orbstack-machine` in OrbStack 2.3: a new machine, a restart, a build with Docker, and all of it off again |
+| **In throwaway homes, with invented services and ssh** | `mail-room` with the real program: both sides up, connected, and off again |
 | **Without a sign-in** | The installers of Antigravity and Grok Build, and their commands for plugins, on Linux |
 | **Never** | Anything of Antigravity after a sign-in: whether a conversation finds the skills and keeps the settings |
 | | Anything of Grok Build after a sign-in: whether a conversation finds the skills, keeps the settings and runs a hook |
