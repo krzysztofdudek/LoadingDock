@@ -40,10 +40,14 @@ t3_settings() {
     item .claude/settings.json hooks.PreToolUse \
       '{"matcher": "mcp__t3-code__delegate_task", "hooks": [{"type": "command", "command": "f=\"$HOME/.oma/t3-code/program/route.sh\"; [ ! -f \"$f\" ] || sh \"$f\""}]}'
   fi
-  if [ -z "$worker" ]; then
-    take_left
-    no_stub
+  if [ -z "$worker" ] && _listed "field$_tab$_settings${_tab}providerInstances.claudeWorker.driver"; then
+    act "the end of the profile claudeWorker in $(_short "$_settings")" no_worker
   fi
+}
+
+no_worker() {
+  take_left
+  no_stub
 }
 
 # T3 adds fields of its own to a profile. Without its driver what is left is no profile.

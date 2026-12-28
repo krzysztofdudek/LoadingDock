@@ -1,5 +1,5 @@
 up() {
-  have codex || installer sh https://chatgpt.com/codex/install.sh
+  installer sh https://chatgpt.com/codex/install.sh codex
   only ask "$ask" false
   only memory "$memory" false
   number context "$context"

@@ -1,5 +1,6 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "Sees which conversation takes too much of a computer, and tells its agent to end what it no longer needs",
   "opens": "The figures of this computer, and what waits for the next in line, to your private network, when door is set",
   "needs": ["basics", "node"],

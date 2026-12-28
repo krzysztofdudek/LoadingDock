@@ -12,8 +12,8 @@ up() {
           return 1 ;;
       esac
     done
-    installer bash https://x.ai/cli/unified/install.sh
   fi
+  installer bash https://x.ai/cli/unified/install.sh grok
   only ask "$ask" false
   only memory "$memory" false
   # config.toml is written by Grok too, so the settings lie in the layer below it, in a file of their own.

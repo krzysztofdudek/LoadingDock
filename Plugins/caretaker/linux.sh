@@ -1,11 +1,12 @@
 # Caretaker installs itself into ~/.oma/caretaker/program, so what is brought lies elsewhere.
 PROGRAM=$CACHE/source
 # Its own command, which the one in ~/.oma/bin calls.
-installed=$CACHE/bin/caretaker
+installed=$PLACE/cache/bin/caretaker
+stamp=$PLACE/cache/installed
 unit=caretaker
 
 up() {
-  if ! have python3; then
+  if ! works python3; then
     waits "Install Python 3 on $COMPUTER, with which Caretaker reads the disk"
     return 1
   fi
@@ -17,22 +18,26 @@ up() {
   stays_on || return 1
   fetch https://github.com/krzysztofdudek/Caretaker "$version"
   wanted=$(git -C "$PROGRAM" rev-parse HEAD)
-  if [ "$(cat "$CACHE/installed" 2>/dev/null)" != "$wanted" ] || [ ! -x "$installed" ] || ! runs; then
-    rm -f "$CACHE/installed"
-    if ! sh "$PROGRAM/install/up" "$CACHE/bin" </dev/null > "$CACHE/install.txt" 2>&1; then
-      broken "Caretaker did not install: $(grep . "$CACHE/install.txt" | tail -n 1)" "read $(_short "$CACHE/install.txt") on $COMPUTER, then loading-dock up $COMPUTER"
-      return 1
-    fi
-    echo "$wanted" > "$CACHE/installed"
-    did "installed Caretaker and started it"
+  if [ "$(cat "$stamp" 2>/dev/null)" != "$wanted" ] || [ ! -x "$installed" ] || ! runs "$unit"; then
+    act "Caretaker and its service, by its own install" install_it || return 1
   fi
   launcher caretaker sh "$installed"
   agent_plugin caretaker
   if [ -n "$door" ]; then
-    answers || anew
+    answers || act "a new start of Caretaker, which opens its door" anew
     door "$door" "http://127.0.0.1:$door"
   fi
   [ $kept = yes ]
+}
+
+install_it() {
+  rm -f "$stamp"
+  if ! sh "$PROGRAM/install/up" "$CACHE/bin" </dev/null > "$CACHE/install.txt" 2>&1; then
+    broken "Caretaker did not install: $(grep . "$CACHE/install.txt" | tail -n 1)" "read $(_short "$CACHE/install.txt") on $COMPUTER, then loading-dock up $COMPUTER"
+    return 1
+  fi
+  echo "$wanted" > "$stamp"
+  did "installed Caretaker and started it"
 }
 
 answers() { curl -fs -o /dev/null "http://127.0.0.1:$door/now"; }
@@ -52,13 +57,10 @@ by_hand() {
   return 1
 }
 
-# Without lingering the service ends when the person signs out.
-stays_on() {
-  [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" = yes ] ||
-    loginctl enable-linger 2>/dev/null || waits "Type on $COMPUTER: sudo loginctl enable-linger $(id -un)"
-}
+stays_on() { _stays_on; }
 
-runs() { systemctl --user is-active -q "$unit"; }
+works() { have "$1"; }
+
 restart() { systemctl --user restart "$unit"; }
 
 settings_text() {

@@ -1,5 +1,6 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "Mail Room: the pages and sign-ins that agents open on other computers come up where you sit, and files go both ways",
   "opens": "A port of another computer to your private network, through tailscale serve, and only when an agent there asks with mailroom show",
   "needs": ["basics", "node"],

@@ -25,12 +25,8 @@ up() {
     fi
   fi
   archive "$novnc" "$novnc_sum"
-  if ! diff -r "$PLUGIN/desktops" "$PROGRAM/desktops" >/dev/null 2>&1; then
-    rm -rf "${PROGRAM:?}/desktops"
-    cp -R "$PLUGIN/desktops" "$PROGRAM/desktops"
-    did "brought the programs of the desktops"
-  fi
-  say_on_page || return 1
+  bring desktops
+  act "" say_on_page || return 1
   # One desktop in place of four, so that the bar shows every window.
   sed 's|<number>4</number>|<number>1</number>|' "${ORB_ROOT:-}/etc/xdg/openbox/rc.xml" > "$CACHE/openbox-rc.xml"
   lay "$CACHE/openbox-rc.xml" "$CONFIG/openbox-rc.xml"
@@ -40,16 +36,16 @@ up() {
   lay "$PLUGIN/desktops/com.google.Chrome.desktop" .local/share/applications/com.google.Chrome.desktop
   launcher google-chrome sh "$PROGRAM/desktops/google-chrome"
   mkdir -p "$CACHE/tokens"
-  page_folder || return 1
+  act "" page_folder || return 1
   local_port=${port:-6080}
   service agent-desktops "$python" "$PROGRAM/desktops/t3os-space" daemon
   service agent-desktops-page PYTHONDONTWRITEBYTECODE=1 "PYTHONPATH=$PROGRAM/desktops" websockify \
     --web "$PROGRAM/page" --file-only --web-auth --auth-plugin door_for.DoorFor --auth-source "$CONFIG/for" --token-plugin TokenFile --token-source "$CACHE/tokens" "127.0.0.1:$local_port"
   # Else the port may be that of another program, and would open to the private network.
-  _service_runs agent-desktops-page || return 1
+  runs agent-desktops-page || return 1
   [ -z "$port" ] || [ -n "$shut_out" ] || door "$port" "http://127.0.0.1:$port"
   password
-  marketplace
+  act "" marketplace
   agent_plugin agent-desktops
 }
 
@@ -82,9 +78,11 @@ let_in() {
   CHANGED=$was
   # A page from before 0.0.6 asks nobody who they are.
   if [ -n "$shut_out" ] || ! grep -qs -e --auth-plugin "$HOME/.config/systemd/user/agent-desktops-page.service"; then
-    _made | grep "^door$_tab" | while IFS= read -r line; do _take "$line"; done
+    ! _made | grep -q "^door$_tab" || act "the page closed first, because it asked nobody who they are" close_page
   fi
 }
+
+close_page() { _made | grep "^door$_tab" | while IFS= read -r line; do _take "$line"; done; }
 
 # The addresses of the devices in the setting for, one on each line. Fails with what the person has to hear.
 addresses() {
@@ -131,7 +129,7 @@ password() {
 
 # One line for each open desktop. Fails when the service does not answer.
 open_desktops() {
-  list=$("$python" "$PROGRAM/desktops/t3os-space" list 2>/dev/null) || return 1
+  list=$(PYTHONDONTWRITEBYTECODE=1 "$python" "$PROGRAM/desktops/t3os-space" list 2>/dev/null) || return 1
   printf '%s\n' "$list" | awk -F '\t' 'NF > 3 { printf "%s%s (DISPLAY=%s)", sep, $4, $2; sep = ", " }'
 }
 

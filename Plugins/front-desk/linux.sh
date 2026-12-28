@@ -10,12 +10,13 @@ up() {
   fi
   # The page has no login. So it is open to the private network only while desk.json holds the list of who must not see
   # it, and is closed before the new version starts.
-  [ "$COMPUTER" != "$desk_on" ] || holds_list || close_page
+  [ "$COMPUTER" != "$desk_on" ] || holds_list || ! _made | grep -q "^door$_tab" ||
+    act "the page closed first, because nobody is kept from it yet" close_page
   fetch https://github.com/krzysztofdudek/FrontDesk "$version"
   launcher front-desk node "$PROGRAM/src/programs/front-desk.ts"
   move_old
   was=$(cksum "$CONFIG/computer.json" 2>/dev/null) || :
-  setup_line --desk "$page" --name "$COMPUTER" --area "$AREA"
+  act "" setup_line --desk "$page" --name "$COMPUTER" --area "$AREA"
   [ "$was" = "$(cksum "$CONFIG/computer.json" 2>/dev/null || :)" ] || did "set up this computer for the desk at $page"
   if [ "$COMPUTER" = "$desk_on" ]; then desk; else service front-desk node "$PROGRAM/src/programs/service.ts"; fi
   agent_plugin front-desk
@@ -37,22 +38,24 @@ desk() {
     while IFS= read -r one; do [ -z "$one" ] || set -- "$@" --computer "$one"; done <<END
 $computers
 END
-    setup_line "$DATA/desk" --person "$person" --port "${page##*:}" --exactly "$@"
+    act "" setup_line "$DATA/desk" --person "$person" --port "${page##*:}" --exactly "$@"
     [ "$was" = "$(cksum "$file" 2>/dev/null || :)" ] || did "set up the desk"
     [ -z "$shut" ] || [ ! -f "$file" ] || fields "$file" no_page_for "$shut" || held=yes
   fi
   # The desk reads desk.json only when it starts. What was said above with did has it start again.
   service front-desk node "$PROGRAM/src/programs/service.ts" "$DATA/desk"
   # It runs a moment before it answers.
-  tries=0
-  until curl -s -o /dev/null "http://127.0.0.1:${page##*:}" || [ $tries = 15 ]; do sleep 1; tries=$((tries + 1)); done
-  if holds_list; then door "${page##*:}" "http://127.0.0.1:${page##*:}"; fi
+  runs front-desk "http://127.0.0.1:${page##*:}" || :
+  if will_hold_list; then door "${page##*:}" "http://127.0.0.1:${page##*:}"; fi
 }
 
 holds_list() {
   [ -n "$shut" ] && [ -f "$DATA/desk/desk.json" ] &&
     [ "$(_plain "$shut")" = "$(_plain "$(_get field "$DATA/desk/desk.json" no_page_for)")" ]
 }
+
+# In a look desk.json is not written yet.
+will_hold_list() { if [ -n "$LOOK" ]; then [ -n "$shut" ]; else holds_list; fi; }
 
 close_page() { _made | grep "^door$_tab" | while IFS= read -r line; do _take "$line"; done; }
 
@@ -91,7 +94,10 @@ move_old() {
   for one in "$DATA"/*; do
     case ${one##*/} in desk | computer) ;; *) [ ! -e "$one" ] || loose=yes ;; esac
   done
-  [ -n "$linked$loose" ] || return 0
+  [ -z "$linked$loose" ] || act "the files of Front Desk where its new version keeps them" move_files
+}
+
+move_files() {
   _service_off front-desk
   if [ -n "$linked" ]; then
     mkdir -p "$PLACE/data"

@@ -1,5 +1,5 @@
 up() {
-  have claude || installer bash https://claude.ai/install.sh
+  installer bash https://claude.ai/install.sh claude
   only ask "$ask" false
   only memory "$memory" false
   only effort "$effort" low medium high xhigh

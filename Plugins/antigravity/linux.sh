@@ -1,5 +1,5 @@
 up() {
-  have agy || installer bash https://antigravity.google/cli/install.sh
+  installer bash https://antigravity.google/cli/install.sh agy
   only ask "$ask" false
   set --
   [ -z "$ask" ] || set -- 'toolPermission="request-review"' '"always-proceed"' agentMode '"accept-edits"' allowNonWorkspaceAccess=false true

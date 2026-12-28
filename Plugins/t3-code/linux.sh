@@ -1,13 +1,18 @@
 . "$PLUGIN/common.sh"
 
 up() {
-  have t3 || installer sh https://t3.codes/install.sh
+  installer sh https://t3.codes/install.sh t3
+  # Its own program writes this unit, and it stays T3's.
+  [ -e "$HOME/.config/systemd/user/t3code.service" ] || act "T3 as a service, by t3 service install" t3_service
+  t3_settings
+}
+
+t3_service() {
   case $(t3_do service status 2>&1) in
     *"not installed"*)
       t3_do service install > "$CACHE/service.txt" 2>&1 || { cat "$CACHE/service.txt"; return 1; }
       did "started T3 as a service" ;;
   esac
-  t3_settings
 }
 
 check() {

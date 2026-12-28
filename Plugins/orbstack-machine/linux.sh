@@ -10,10 +10,7 @@ up() {
     cat "$PLUGIN/person.md" >> "$CACHE/note"
   fi
   lay "$CACHE/note" .oma/loading-dock/data/machine.md
-  if ! diff -r "$PLUGIN/hook" "$PROGRAM" >/dev/null 2>&1; then
-    rm -rf "${PROGRAM:?}"
-    cp -R "$PLUGIN/hook" "$PROGRAM"
-  fi
+  bring hook .
   agent_plugin orbstack-machine
 }
 

@@ -1,5 +1,5 @@
 up() {
-  have copilot || installer bash https://gh.io/copilot-install
+  installer bash https://gh.io/copilot-install copilot
   only ask "$ask" false
   only memory "$memory" false
   only effort "$effort" none minimal low medium high xhigh max

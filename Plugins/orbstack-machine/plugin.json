@@ -1,5 +1,6 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "Makes a separate Linux machine in OrbStack ready for agents, and tells them what kind of computer it is",
   "changes_system": "With one line with sudo it closes this machine's way to your Mac and your home network, puts /tmp on the disk, raises the limit of open files, turns off the keyring and turns on security updates",
   "costs": "Where sudo asks for no password, your agent types that line. An agent with sudo there can open the way to your Mac and into your private network again",
