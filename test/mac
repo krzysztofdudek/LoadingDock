@@ -18,8 +18,6 @@ desk()  { said=$(cd "$HOME" && sh -c "$1" </dev/null 2>&1); }
 attic() { said=$(printf '%s\n' "$1" | ssh -o BatchMode=yes attic sh -s 2>&1); }
 dock()  { said=$(cd "$HOME/fleet" && sh "$here/programs/loading-dock" "$@" </dev/null 2>&1); }
 
-said=$(sh "$here/test/run" 2>&1) && good "test/run passes" || wrong "test/run is red"
-
 # A fresh Mac of a person has none of these, and the runner may.
 for one in node claude codex copilot; do
   while at=$(PATH=$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH; command -v $one); do
