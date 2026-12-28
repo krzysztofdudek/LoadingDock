@@ -55,6 +55,7 @@ HOME = os.path.expanduser("~")
 PLACE = f"{HOME}/.oma/agent-desktops"
 SPACE_FILES = f"{PLACE}/cache/spaces"  # the browser profile of each space
 TOKENS = f"{PLACE}/cache/tokens"  # websockify reads it: which word of a link leads to which port
+LINKS = f"{PLACE}/cache/links"  # door_for.py reads it: the password behind the word of a short link
 MAX = 40
 # vncpasswd hides a password with this fixed key, and Xvnc reads it so.
 VNC_KEY = bytes([23, 82, 107, 6, 35, 78, 88, 7])
@@ -359,14 +360,21 @@ class Spaces:
 
     def publish(self, n: int) -> None:
         """Gives screen n a new word, so that an old link leads nowhere."""
-        token = self.tokens[n] = secrets.token_urlsafe(16)
+        # A link that ends in _ or - loses that sign where a chat makes it clickable.
+        token = self.tokens[n] = secrets.token_hex(16)
         os.makedirs(TOKENS, mode=0o700, exist_ok=True)
         with open(f"{TOKENS}/{n}", "w") as f:
             f.write(f"{token}: 127.0.0.1:{port(n)}\n")
+        os.makedirs(LINKS, mode=0o700, exist_ok=True)
+        with open(os.open(f"{LINKS}/{token}", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+            f.write(self.passwords[n])
 
     def destroy(self, n: int) -> None:
         # The link goes first. A newer screen of the same session keeps the file of its key.
-        self.tokens.pop(n, None)
+        token = self.tokens.pop(n, None)
+        if token:
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(f"{LINKS}/{token}")
         self.passwords.pop(n, None)
         with contextlib.suppress(FileNotFoundError):
             os.remove(f"{TOKENS}/{n}")
@@ -513,6 +521,7 @@ def daemon() -> None:
     shutil.rmtree(SPACE_FILES, ignore_errors=True)  # their Chrome profiles
     shutil.rmtree(TOKENS, ignore_errors=True)
     os.makedirs(TOKENS, mode=0o700)
+    shutil.rmtree(LINKS, ignore_errors=True)
     if os.path.exists(SOCK):
         os.remove(SOCK)
     with Server(SOCK, Session) as server:

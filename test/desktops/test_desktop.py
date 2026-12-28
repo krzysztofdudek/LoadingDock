@@ -90,7 +90,7 @@ class SpaceDaemonTests(unittest.TestCase):
         self.by_key = self.home / "by-key"
         mocks = mock.patch.multiple(space, DIR=tmp.name, SOCK=f"{tmp.name}/ctl.sock", BY_KEY=str(self.by_key),
                                     HOME=tmp.name, PLACE=tmp.name, SPACE_FILES=f"{tmp.name}/.oma/agent-desktops/cache/spaces",
-                                    TOKENS=f"{tmp.name}/tokens",
+                                    TOKENS=f"{tmp.name}/tokens", LINKS=f"{tmp.name}/links",
                                     des=mock.MagicMock(return_value=bytes(8)), sweep=mock.DEFAULT, in_space=mock.DEFAULT, subprocess=mock.DEFAULT,
                                     time=mock.DEFAULT, keep_awake=mock.DEFAULT, on_display=mock.DEFAULT)
         self.mocks = mocks.start()
@@ -263,9 +263,13 @@ class SpaceDaemonTests(unittest.TestCase):
         file = self.home / "tokens/1"
         spaces.create("first")
         first = file.read_text()
+        link = self.home / "links" / spaces.tokens[1]
+        self.assertEqual(link.read_text(), spaces.passwords[1])
+        self.assertEqual(link.stat().st_mode & 0o777, 0o600)
         self.assertEqual(first, f"{spaces.tokens[1]}: 127.0.0.1:5911\n")
         spaces.destroy(1)
         self.assertFalse(file.exists())
+        self.assertFalse(link.exists())
         spaces.create("second")
         self.assertNotEqual(file.read_text(), first)
 
