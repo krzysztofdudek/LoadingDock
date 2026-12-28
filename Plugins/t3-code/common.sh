@@ -126,7 +126,9 @@ look_at_phone() {
     broken "T3 does not say whether it sends notifications" "type t3 connect status on $COMPUTER and read what it says"
     return 0
   fi
-  if [ "$(_get field "$WORK/connect.json" linked)" = true ] || [ "$(_get field "$WORK/connect.json" desired)" = true ]; then
+  # A computer that only publishes its notifications is linked too, and "unlink" would end them.
+  if [ "$(_get field "$WORK/connect.json" linkMode)" != '"publish_only"' ] &&
+    { [ "$(_get field "$WORK/connect.json" linked)" = true ] || [ "$(_get field "$WORK/connect.json" desired)" = true ]; }; then
     waits "A tunnel of T3 Connect is on for $COMPUTER, which opens it beyond your private network. To close it, type there: t3 connect unlink"
   fi
   if [ "$(_get field "$WORK/connect.json" authenticated)" != true ] || [ "$(_get field "$WORK/connect.json" publishAgentActivity)" != true ]; then
