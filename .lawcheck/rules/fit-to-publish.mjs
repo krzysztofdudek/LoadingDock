@@ -9,6 +9,8 @@ const KNOWN_PLACES = ['docker.io',
 // Reserved for examples: the names below, with the private network that nobody has, 192.0.2.*, 198.51.100.*, 203.0.113.* and +1 XXX 555 01XX.
 const NAMES = /(^|\.)(example\.(com|net|org|ts\.net)|example|test|invalid|localhost)$/i;
 const NUMBERS = /^(127\.0\.0\.1|0\.0\.0\.0|\[::1\]|192\.0\.2\.\d+|198\.51\.100\.\d+|203\.0\.113\.\d+)$/;
+/** Whole ranges that a public standard or Tailscale's own pages name, for a firewall. No single address in them. */
+const RANGES = /(?<![\w.:/])(?:100\.64\.0\.0\/10|10\.0\.0\.0\/8|172\.16\.0\.0\/12|192\.168\.0\.0\/16|169\.254\.0\.0\/16|fc00::\/7|fe80::\/10|fd7a:115c:a1e0::\/48)(?![\w.\/])/g;
 const PLACES = [
   /\b[a-z][a-z\d+.-]*:\/\/(?:[^\s'"`/@]*@)?(\[[^\]]+\]|[\w.-]*\w)/gi,
   /[\w.+-]+@([\w-]+(?:\.[\w-]+)*\.[a-z][\w-]*)/gi,
@@ -24,7 +26,8 @@ const POLISH = /[ąćęłńśźżĄĆĘŁŃŚŹŻ]|(?<![\w'-])(nie|sie|oraz|prze
 
 export function check({ files: [file] }) {
   const out = [];
-  file.lines.forEach((text, index) => {
+  file.lines.forEach((line, index) => {
+    const text = line.replace(RANGES, '');
     const add = (message) => out.push({ line: index + 1, message });
     const real = (what) => add(`${what} could be real; use what is reserved for examples, such as example.com, +1 202 555 0143 or ~/Workspace`);
     for (const pattern of PLACES) for (const [whole, place] of text.matchAll(pattern)) if (!NAMES.test(place) && !NUMBERS.test(place) && !KNOWN_PLACES.includes(place)) real(whole);
