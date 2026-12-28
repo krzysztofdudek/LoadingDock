@@ -17,6 +17,7 @@ _for_systemd() {
 # stays when the service ends.
 service() {
   _unit=$1
+  if [ -n "$LOOK" ]; then see unknown service "$_unit"; return 0; fi
   shift
   _target=default.target
   [ -z "${SERVICE_IN_DESKTOP:-}" ] || _target=graphical-session.target
@@ -31,7 +32,11 @@ service() {
     [ -z "${SERVICE_IN_DESKTOP:-}" ] || printf '\nKillMode=process'
     printf '\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=%s\n' "$_target"
   } > "$CACHE/$_unit.service"
+  # "plan" does not say yet whether a service of somebody is the same, so none is taken over.
+  _taking=$TAKES
+  TAKES=
   lay "$CACHE/$_unit.service" ".config/systemd/user/$_unit.service"
+  TAKES=$_taking
   _note "service$_tab$_unit"
   # Without this the service ends when the person signs out, and does not start with the computer.
   if [ -z "${SERVICE_IN_DESKTOP:-}" ] && [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" != yes ]; then

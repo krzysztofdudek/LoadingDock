@@ -1074,7 +1074,7 @@ fields_are_set_beside_those_of_the_person_and_off_puts_back() { # case
   has '"command": "echo \"mine\""'
   has '"autoCompactWindow": 200000'
   has '"autoMemoryEnabled": false'
-  said=$(cat "$BED/desk/.codex/fake.json")
+  said=$(cat "$BED/desk/.codex/config.toml")
   has '"approval_policy": "never"'
   is "$(sed -n 2p "$BED/desk/.profile")" "export SKILL_CHAR_BUDGET=40000" "the line in .profile"
   before=$(all_of desk)
@@ -1084,7 +1084,7 @@ fields_are_set_beside_those_of_the_person_and_off_puts_back() { # case
   dock up Desk
   same "$(cat "$BED/before")" "$(cat "$BED/desk/.claude/settings.json")" "the settings of the person are not as before"
   is "$(cat "$BED/desk/.profile")" 'alias ll="ls -l"' ".profile"
-  gone "$BED/desk/.codex/fake.json"
+  gone "$BED/desk/.codex/config.toml"
   gone "$BED/desk/.copilot/settings.json"
 }
 
@@ -1167,7 +1167,7 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   gone "$BED/desk/.oma/loading-dock/env.sh"
   gone "$BED/desk/.profile"
   gone "$BED/desk/.copilot/settings.json"
-  gone "$BED/desk/.codex/fake.json"
+  gone "$BED/desk/.codex/config.toml"
   is "$(cd "$BED/desk/.oma" && find . -type d -empty)" "" "empty folders of Loading Dock"
 }
 
@@ -1327,12 +1327,12 @@ off() { undo; brought || return 0; rm "$HOME/.local/bin/codex"; }
 END
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "codex": {} }'
   dock up Desk
-  said=$(cat "$BED/desk/.codex/fake.json")
+  said=$(cat "$BED/desk/.codex/config.toml")
   has "BASH_ENV"
   swap Sets/Everyday.json ', "codex": {}' ''
   dock up Desk
   gone "$BED/desk/.local/bin/codex"
-  gone "$BED/desk/.codex/fake.json"
+  gone "$BED/desk/.codex/config.toml"
 }
 
 a_field_in_a_file_that_cannot_be_read_is_not_gone() { # case
@@ -1371,7 +1371,7 @@ END
   chmod +x "$BED/zsh"
   export SHELL=$BED/zsh
   dock up Desk
-  said=$(cat "$BED/desk/.codex/fake.json")
+  said=$(cat "$BED/desk/.codex/config.toml")
   has "\"$BED/desk/.oma/bin:/opt/nvm/bin:/usr/bin:/bin\""
 }
 
@@ -2098,4 +2098,385 @@ an_older_front_desk_keeps_its_files_and_one_installed_by_hand_stays() { # case
   there "$place/data/desk/desk.json"
   gone "$BED/desk/.config/front-desk"
   gone "$place/config/key"
+}
+
+# --- taking over what stands there ------------------------------------------------------------------------------------
+
+# All of a home with its times, so that one write anywhere shows. "still" sets every time back first.
+still() { find "$BED/$1" -exec touch -h -t 202001010000 {} +; }
+whole_of() { (cd "$BED/$1" && ls -lAinR . && find . -type f -exec cksum {} + | sort); }
+
+# tape-names lays a rule and a skill, and tape-desk one thing of each kind. Both look.
+tapes() {
+  fleet
+  export SHELL=/bin/sh
+  put Computers/Attic.json <<'END'
+{ "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "plugins": { "tape-names": {} } }
+END
+  echo '{ "plugin": 1, "looks": true, "what": "How Marta names a recording" }' > Plugins/tape-names/plugin.json
+  echo 'up() { lay "$PLUGIN/tape.md" .claude/rules/tape.md; skill tape-names; }' > Plugins/tape-names/linux.sh
+  echo 'Say the year.' > Plugins/tape-names/tape.md
+  put Plugins/tape-desk/plugin.json <<'END'
+{ "plugin": 1, "looks": true, "what": "Keeps Marta's recordings in order", "settings": {
+  "level": { "say": "how loud", "is": 4 }, "pass": { "say": "a word", "is": "", "secret": true } } }
+END
+  put Plugins/tape-desk/linux.sh <<'END'
+up() {
+  lay "$PLUGIN/rules.md" .config/tape/rules.md
+  launcher tape sh "$PLUGIN/tape.sh"
+  fields .config/tape.json sound.level "$level"
+  item .config/tape.json shelves '"attic"'
+  block .profile "export TAPE=1
+export TAPE_TOKEN=2"
+}
+END
+  echo 'Names begin with the date' > Plugins/tape-desk/rules.md
+  echo 'echo tape' > Plugins/tape-desk/tape.sh
+}
+
+desk_too() { swap Computers/Attic.json '"tape-names": {}' '"tape-names": {}, "tape-desk": {}'; }
+
+# What an old tool laid on attic, the same as tape-names lays.
+old_tapes() {
+  put "$BED/attic/.claude/rules/tape.md" < Plugins/tape-names/tape.md
+  for one in claude codex copilot; do
+    put "$BED/attic/.$one/skills/tape-names/SKILL.md" < Plugins/tape-names/tape-names/SKILL.md
+  done
+}
+
+what_is_the_same_is_taken_over_and_not_written_anew() { # case
+  tapes
+  old_tapes
+  still attic
+  before=$(whole_of attic)
+  dock plan Attic
+  has "Attic
+  takes    tape-names: 4 things stand here already and are the same
+
+Reached: Attic"
+  same "$before" "$(whole_of attic)" "plan changed something"
+  before=$(cd "$BED/attic" && ls -lin .claude/rules/tape.md .*/skills/tape-names/SKILL.md)
+  dock up Attic
+  has "works    tape-names"
+  hasnt "tape-names: "
+  same "$before" "$(cd "$BED/attic" && ls -lin .claude/rules/tape.md .*/skills/tape-names/SKILL.md)" "a file was written anew"
+  dock plan Attic
+  has "stays    tape-names"
+  swap Computers/Attic.json '"tape-names": {}' ''
+  dock plan Attic
+  has "* goes     tape-names, with 4 things that stood here before Loading Dock: ~/.claude/rules/tape.md, skill ~/.claude/skills/tape-names, "
+  dock up Attic
+  gone "$BED/attic/.claude/rules/tape.md"
+  gone "$BED/attic/.codex/skills/tape-names"
+}
+
+what_is_other_keeps_the_whole_plugin_from_its_first_change() { # case
+  tapes
+  desk_too
+  printf 'Names begin with the year\npassword: tape4711\n' | put "$BED/attic/.config/tape/rules.md"
+  echo '{ "sound": { "level": 7 } }' > "$BED/attic/.config/tape.json"
+  dock plan Attic
+  has "  comes    tape-desk: Keeps Marta's recordings in order
+             other    ~/.config/tape/rules.md
+                        - Names begin with the year
+                        - a line that is not shown
+                        + Names begin with the date
+             other    field sound.level in ~/.config/tape.json
+                        - 7
+                        + 4
+             new      command ~/.oma/bin/tape, entry in shelves of ~/.config/tape.json, block in ~/.profile
+"
+  has "What is \"other\" stays, and its plugin waits. Take the old content into the repository, or move it away
+
+Reached: Attic"
+  dock up Attic
+  has "works    tape-names"
+  has "waits    tape-desk: On Attic ~/.config/tape/rules.md is there already"
+  has "waits    tape-desk: On Attic the field sound.level in ~/.config/tape.json is set already"
+  is "$(cat "$BED/attic/.config/tape.json")" '{ "sound": { "level": 7 } }' "the settings"
+  gone "$BED/attic/.oma/bin/tape"
+  gone "$BED/attic/.profile"
+  dock check Attic
+  has "waits    tape-desk: "
+  # The old content goes into the repository.
+  cp "$BED/attic/.config/tape/rules.md" "$BED/rules"
+  swap "$BED/rules" 'password.*' ''
+  cp "$BED/rules" "$BED/attic/.config/tape/rules.md"
+  cp "$BED/rules" Plugins/tape-desk/rules.md
+  swap Computers/Attic.json '"tape-desk": {}' '"tape-desk": { "level": 7 }'
+  dock plan Attic
+  has "same     ~/.config/tape/rules.md, field sound.level in ~/.config/tape.json"
+  dock up Attic
+  has "works    tape-names, tape-desk"
+}
+
+# The other tool reads this form, so it is compared whole.
+takes_prints_kind_place_and_plugin_and_nothing_else() { # case
+  tapes
+  desk_too
+  old_tapes
+  put "$BED/attic/.config/tape/rules.md" < Plugins/tape-desk/rules.md
+  echo '{ "sound": { "level": 4 }, "shelves": ["attic"] }' > "$BED/attic/.config/tape.json"
+  printf 'export TAPE=1\nexport TAPE_TOKEN=2\n' > "$BED/attic/.profile"
+  rows="file ~/.claude/rules/tape.md tape-names
+skill ~/.claude/skills/tape-names tape-names
+skill ~/.codex/skills/tape-names tape-names
+skill ~/.copilot/skills/tape-names tape-names
+file ~/.config/tape/rules.md tape-desk
+field ~/.config/tape.json sound.level tape-desk
+item ~/.config/tape.json shelves tape-desk
+line ~/.profile export TAPE=1 tape-desk
+line ~/.profile tape-desk"
+  still attic
+  before=$(whole_of attic)
+  dock takes Attic
+  is "$ended" 0 "the end of takes"
+  is "$(printf '%s\n' "$said" | awk -F '\t' '{ print NF, $1 }' | sort -u)" "4 will" "the columns"
+  same "$(printf '%s\n' "$rows" | sed 's/^/will /' | sort)" "$(printf '%s\n' "$said" | tr '\t' ' ' | sort)" "takes before up"
+  same "$before" "$(whole_of attic)" "takes changed something"
+  dock up Attic
+  dock takes Attic
+  same "$(printf '%s\n' "$rows" | sed 's/^/did /' | sort)" "$(printf '%s\n' "$said" | tr '\t' ' ' | sort)" "takes after up"
+  dock takes
+  is "$ended" 2 "takes without a computer"
+}
+
+a_link_of_an_old_tool_becomes_our_own_and_its_copy_is_never_touched() { # case
+  tapes
+  mkdir -p "$BED/attic/old" "$BED/attic/.claude/rules" "$BED/attic/.claude/skills"
+  cp -R Plugins/tape-names/tape-names Plugins/tape-names/tape.md "$BED/attic/old/"
+  links() {
+    rm -rf "$BED/attic/.claude/rules/tape.md" "$BED/attic/.claude/skills/tape-names"
+    ln -s "$BED/attic/old/tape.md" "$BED/attic/.claude/rules/tape.md"
+    ln -s "$BED/attic/old/tape-names" "$BED/attic/.claude/skills/tape-names"
+  }
+  links
+  still attic
+  before=$(cd "$BED/attic/old" && ls -linR)
+  dock up Attic
+  has "put a file in place of the link ~/.claude/rules/tape.md"
+  has "put a folder in place of the link ~/.claude/skills/tape-names"
+  [ ! -L "$BED/attic/.claude/skills/tape-names" ] || wrong "the skill is still a link"
+  is "$(cat "$BED/attic/.claude/skills/tape-names/SKILL.md")" "Year, place, number." "the skill"
+  dock up Attic
+  hasnt "tape-names: "
+  # The old tool lays its links again. Nobody complains, and nothing is deleted or written through them.
+  links
+  dock check Attic
+  has "works    tape-names"
+  echo 'Year, then place.' > Plugins/tape-names/tape-names/SKILL.md
+  dock up Attic
+  has "waits    tape-names: On Attic somebody has changed ~/.claude/skills/tape-names/SKILL.md"
+  swap Computers/Attic.json '"tape-names": {}' ''
+  dock up Attic
+  has "tape-names: gone"
+  same "$before" "$(cd "$BED/attic/old" && ls -linR)" "the copy of the old tool"
+  there "$BED/attic/.claude/skills/tape-names/SKILL.md"
+}
+
+a_cut_while_links_are_taken_over_is_mended_by_up() { # case
+  linked() {
+    tapes
+    mkdir -p "$BED/attic/old" "$BED/attic/.claude/rules" "$BED/attic/.claude/skills"
+    cp -R Plugins/tape-names/tape-names Plugins/tape-names/tape.md "$BED/attic/old/"
+    ln -s ../../old/tape.md "$BED/attic/.claude/rules/tape.md"
+    ln -s ../../old/tape-names "$BED/attic/.claude/skills/tape-names"
+  }
+  cuts linked 5
+}
+
+what_changes_the_system_needs_its_yes_also_when_all_is_the_same() { # case
+  tapes
+  old_tapes
+  swap Plugins/tape-names/plugin.json '"what"' '"changes_system": "It hums", "what"'
+  typed up Attic
+  has "* system   It hums"
+  hasnt "works"
+  dock plan Attic
+  has "  takes    tape-names: 4 things stand here already and are the same
+* system   It hums"
+}
+
+a_skill_with_a_further_file_is_other() { # case
+  tapes
+  old_tapes
+  echo mine > "$BED/attic/.codex/skills/tape-names/more.md"
+  dock plan Attic
+  has "other    skill ~/.codex/skills/tape-names
+                        it has a further file, more.md"
+  dock takes Attic
+  is "$said" "" "what a plugin takes while something is other"
+  dock up Attic
+  has "waits    tape-names: On Attic the skill ~/.codex/skills/tape-names is there already"
+}
+
+check_says_when_somebody_changed_a_file() { # case
+  tapes
+  dock up Attic
+  echo mine > "$BED/attic/.claude/rules/tape.md"
+  dock check Attic
+  has "waits    tape-names: On Attic somebody has changed ~/.claude/rules/tape.md since Loading Dock wrote it. When another tool still lays it, stop that first. Then loading-dock plan Attic"
+  # The same change in the repository settles it.
+  echo mine > Plugins/tape-names/tape.md
+  dock up Attic
+  has "works    tape-names"
+}
+
+plan_names_what_a_newer_script_no_longer_makes() { # case
+  tapes
+  dock up Attic
+  swap Plugins/tape-names/linux.sh 'lay [^;]*; ' ''
+  dock plan Attic
+  has "  changes  tape-names
+           its scripts are other ones
+             goes     ~/.claude/rules/tape.md"
+  dock up Attic
+  gone "$BED/attic/.claude/rules/tape.md"
+}
+
+a_command_that_does_the_same_elsewhere_is_named_for_the_old_tool() { # case
+  tapes
+  echo 'up() { launcher reel sh /opt/reel.sh; launcher tape "$HOME/tape.sh"; launcher awl sh /opt/awl.sh; }' > Plugins/tape-names/linux.sh
+  printf 'echo tape\n' > "$BED/attic/tape.sh"
+  chmod +x "$BED/attic/tape.sh"
+  printf "#!/bin/sh\nexec 'sh' '/opt/reel.sh' \"\$@\"\n" | put "$BED/attic/.local/bin/reel"
+  printf 'other\n' | put "$BED/attic/.local/bin/awl"
+  chmod +x "$BED/attic/.local/bin/reel" "$BED/attic/.local/bin/awl"
+  ln -s ../../tape.sh "$BED/attic/.local/bin/tape"
+  dock plan Attic
+  has "same     command ~/.local/bin/reel, command ~/.local/bin/tape"
+  has "new      command ~/.oma/bin/awl (before the one at ~/.local/bin/awl, which stays)"
+  dock up Attic
+  dock takes Attic
+  has "$(printf 'did\tcommand\t~/.local/bin/tape\ttape-names')"
+  swap Computers/Attic.json '"tape-names": {}' ''
+  dock plan Attic
+  has "* goes     tape-names
+"
+  dock up Attic
+  is "$(ls "$BED/attic/.local/bin" | tr '\n' ' ')" "awl reel tape " "the commands of the old tool"
+}
+
+no_difference_shows_a_secret() { # case
+  tapes
+  desk_too
+  swap Computers/Attic.json '"tape-desk": {}' '"tape-desk": { "pass": "velvet" }'
+  long=$(printf 'Ab1%.0s' 1 2 3 4 5 6 7 8 9)
+  hides() {
+    put "$BED/attic/.config/tape/rules.md" < "$BED/rules"
+    dock plan Attic
+    has "other    ~/.config/tape/rules.md"
+    for one in velvet tape4711 "$long"; do hasnt "$one"; done
+  }
+  printf 'the word is velvet\n' > "$BED/rules"; hides
+  printf 'api_token = tape4711\n' > "$BED/rules"; hides
+  printf 'password:\n  tape4711\n' > "$BED/rules"; hides
+  printf 'password:\ntape4711\n' > "$BED/rules"; hides
+  printf 'login:\n  secret:\n    - tape4711\n    - tape4711b\nend\n' > "$BED/rules"; hides
+  has "- end"
+  printf '"env": {\n  "TAPE": "tape4711"\n}\n' > "$BED/rules"; hides
+  printf 'see https://marta:tape4711@example.org/x\n' > "$BED/rules"; hides
+  printf 'the reel %s\n' "$long" > "$BED/rules"; hides
+  printf -- '-----BEGIN OPENSSH PRIVATE'' KEY-----\ntape4711\n' > "$BED/rules"; hides
+  has "what differs is not shown"
+  # Nor one that a field holds, or a line for another tool.
+  echo 'up() { fields .config/tape.json env.TAPE 1 upload.token 2 whole 3 name 4; }' > Plugins/tape-desk/linux.sh
+  echo '{ "env": { "TAPE": "tape4711" }, "upload": { "token": "tape4711" }, "whole": { "x": "tape4711" }, "name": "reel" }' > "$BED/attic/.config/tape.json"
+  dock plan Attic
+  hasnt tape4711
+  is "$(printf '%s\n' "$said" | grep -c 'its value is not shown')" 3 "the values that are not shown"
+  has '- "reel"'
+  # Nor a script that prints one while it looks.
+  echo 'up() { echo "$pass"; echo "$pass" >&2; false; }' > Plugins/tape-desk/linux.sh
+  dock plan Attic
+  hasnt velvet
+  has "unknown  its script did not come to its end while it only looked"
+}
+
+a_script_that_changes_something_by_itself_is_stopped_in_a_look() { # case
+  tapes
+  for line in 'rm -rf "$HOME/tapes"' 'mv "$HOME/tapes" "$CACHE/x"' 'cp "$PLUGIN/tape.md" "$HOME/x"' 'ln -s x "$HOME/x"' \
+    'mkdir -p "$HOME/x"' 'touch "$HOME/x"' 'chmod 700 "$HOME/tapes"' 'rm "$CACHE/../../../tapes/reel"' 'undo'; do
+    echo reel | put "$BED/attic/tapes/reel"
+    echo "up() { $line; }" > Plugins/tape-names/linux.sh
+    still attic
+    before=$(whole_of attic)
+    dock plan Attic
+    same "$before" "$(whole_of attic)" "$line changed something"
+    [ "$line" = undo ] || has "unknown  script "
+  done
+  echo 'up() { mkdir -p "$CACHE/a"; touch "$CACHE/a/b"; chmod +x "$CACHE/a/b"; rm -r "$CACHE/a"; act "a reel" reel; }; reel() { touch "$HOME/reel"; did "put a reel"; }' > Plugins/tape-names/linux.sh
+  dock plan Attic
+  has "new      a reel"
+  gone "$BED/attic/reel"
+  dock up Attic
+  there "$BED/attic/reel"
+}
+
+# A computer that an earlier Loading Dock set up knows nothing of "looks", nor what was taken over.
+an_upgrade_alone_changes_nothing() { # case
+  tapes
+  desk_too
+  echo '{ "sound": { "level": 4 } }' | put "$BED/attic/.config/tape.json"
+  for one in tape-names tape-desk; do swap Plugins/$one/plugin.json '"looks": true, ' ''; done
+  dock up Attic
+  has "works    tape-names, tape-desk"
+  for one in tape-names tape-desk; do swap Plugins/$one/plugin.json '"plugin": 1, ' '"plugin": 1, "looks": true, '; done
+  dock plan Attic
+  has "Attic
+  stays    tape-names, tape-desk
+"
+  before=$(whole_of attic | grep -v cache)
+  dock up Attic
+  is "$(printf '%s\n' "$said" | grep -c '^  [a-z-]*: ')" 0 "lines about changes"
+  dock takes Attic
+  is "$said" "" "what is taken over"
+  # The field that held before is still the person's.
+  swap Computers/Attic.json ', "tape-desk": {}' ''
+  dock up Attic
+  is "$(tr -d ' \n' < "$BED/attic/.config/tape.json")" '{"sound":{"level":4}}' "the field of the person"
+}
+
+# Each public plugin that looks, with settings that make it do the most, on a home where much stands already.
+a_look_of_each_public_plugin_changes_nothing() { # case
+  fleet
+  export SHELL=/bin/bash
+  own_settings
+  printf 'export A=1\n' > "$BED/desk/.bashrc"
+  printf 'export SKILL_CHAR_BUDGET=1\n' > "$BED/desk/.profile"
+  echo '{ "model": "old", "approval_policy": "never" }' | put "$BED/desk/.codex/config.toml"
+  echo '{ "model": "old" }' | put "$BED/desk/.copilot/settings.json"
+  echo '{ "model": "old" }' | put "$BED/desk/.gemini/antigravity-cli/settings.json"
+  echo "'suspend'" | put "$BED/desk/.tools/idle"
+  echo 10 > "$BED/desk/.tools/sleep"
+  for one in uv unzip; do ln -s /bin/true "$BED/tools/$one"; done
+  for system in linux macos; do
+    for one in $(grep -l '"looks": true' "$here"/Plugins/*/plugin.json); do
+      one=${one%/plugin.json}
+      one=${one##*/}
+      case $one in
+        claude-code | codex | grok) given='"ask": false, "model": "new", "effort": "high", "memory": false' ;;
+        copilot) given='"ask": false, "model": "new", "context": "default", "skill_room": 40000' ;;
+        antigravity) given='"ask": false, "model": "new"' ;;
+        git-guard) given='"words": ["velvet"]' ;;
+        tailscale) given='"services": ["speech=Desk:8300 Turns text into speech"]' ;;
+        *) given= ;;
+      esac
+      put Computers/Desk.json <<END
+{ "computer": 1, "name": "Desk", "system": "$system", "plugins": { "$one": { $given } } }
+END
+      still desk
+      before=$(whole_of desk | grep -v fleet)
+      typed takes Desk
+      is "$ended" 0 "the end of takes with $one on $system: $said"
+      same "$before" "$(whole_of desk | grep -v fleet)" "a look of $one on $system changed something"
+      typed plan Desk
+      hasnt "did not come to its end"
+      hasnt "calls "
+      hasnt "does not say"
+      hasnt velvet
+      echo "$one on $system" >> "$BED/looked"
+    done
+  done
+  [ "$(wc -l < "$BED/looked")" -ge 28 ] || wrong "only these looked: $(cat "$BED/looked")"
 }

@@ -11,9 +11,11 @@ up() {
   [ -z "$(ioreg -r -k AppleClamshellState -d 1 2>/dev/null)" ] || return 0
   case $(_minutes) in
     '' | 0) ;;
-    *) _minutes > "$CONFIG/sleep" ;;
+    *) act "a note of the minutes after which this Mac sleeps on its charger now" note_minutes ;;
   esac
 }
+
+note_minutes() { _minutes > "$CONFIG/sleep"; }
 
 # A laptop has a lid, and only its own program as root keeps it awake closed. disablesleep by hand is never asked for:
 # it holds on battery too, also in a closed bag.

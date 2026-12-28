@@ -68,7 +68,7 @@ $releases
 LIST
   for old in "$PROGRAM"/*; do
     [ -d "$old" ] || continue
-    grep -qxF "${old##*/}" "$CACHE/kept" || { rm -rf "${old:?}"; did "deleted an archive that nothing uses"; }
+    grep -qxF "${old##*/}" "$CACHE/kept" || act "an archive in ~/.oma/tools that nothing uses goes" drop_archive
   done
   # Ubuntu calls fd and bat otherwise, and python is often there only as python3.
   while read -r cmd for_apt for_dnf for_pacman for_brew own; do
@@ -78,6 +78,11 @@ LIST
   done <<LIST
 $packages
 LIST
+}
+
+drop_archive() {
+  rm -rf "${old:?}"
+  did "deleted an archive that nothing uses"
 }
 
 _tools() {

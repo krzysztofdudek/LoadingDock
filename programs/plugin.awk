@@ -3,7 +3,7 @@
 #   file     the plugin.json
 #   given    what the sets and the card give, as part.awk wrote it
 #   free     names of settings that need not stand in the plugin.json
-#   out      a folder. Written there: settings, for the shell, and about (what, opens, system, costs, means, needs, secret).
+#   out      a folder. Written there: settings, for the shell, and about (what, opens, system, costs, means, needs, looks, secret).
 # Prints nothing, or one line that begins with "stop".
 
 function stop(why) {
@@ -75,5 +75,6 @@ BEGIN {
     if (VALUE[1, parts[i]] != "") print parts[i] "\t" VALUE[1, parts[i]] > (out "/about")
   }
   if (VALUE[1, "changes_system"] != "") print "system\t" VALUE[1, "changes_system"] > (out "/about")
+  if (VALUE[1, "looks"] == "true") print "looks\ttrue" > (out "/about")
   for (i = 1; i <= COUNT[1, "needs"]; i++) print "needs\t" VALUE[1, "needs." i] > (out "/about")
 }

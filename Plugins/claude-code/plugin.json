@@ -1,5 +1,6 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "Claude Code, the agent program of Anthropic",
   "agent_program": true,
   "needs": ["basics"],

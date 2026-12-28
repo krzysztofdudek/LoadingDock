@@ -27,6 +27,12 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **A set never changes the system.** A plugin that changes limits, the firewall, temporary files or sleep, brings a service of root or touches the files of another user says so in `changes_system`, one sentence for the person. It is set up only where the card of that computer names it itself. A set may still give its settings. So nobody gets such a change because a set grew, and the person reads each one by name. Where a set brought one before, the plan names it as going and says how to keep it. A line that installs ordinary packages is no such change.
 
+**What stands there already is judged on the computer itself.** Few computers are empty. `plan` lets the script of a plugin run with helpers that only look, so `plan` and `up` go through the same lines and cannot disagree. A list of what a plugin lays, written beside its script, would sooner or later say something else than the script.
+
+**What is the same is taken over.** It is not written anew, is looked after from then on, and goes with the plugin. A link that an old tool laid becomes a file or a folder of its own, and what lies behind the link is never written nor deleted. One thing that is other, and the whole plugin waits before its first change.
+
+**A difference never shows a secret.** `plan` prints at most six lines of one, and hides each line that may hold a password or a key. When in doubt it hides too much.
+
 **One computer reaches the others.** The part of Attic is put together on Desk, sent over ssh and run there. Attic needs neither the repository, nor a sign-in to the git host, nor Loading Dock. Booth therefore cannot read what else Marta has.
 
 **A wall around each client.** A computer in a client's folder is put together from that folder and the public list. The person's things are not within its reach, so nothing has to search for them. One plugin of the person crosses when the client's set names it with `"from": "own"`, and `plan` says so in the line of that computer. Nothing is set up where the person sits before somebody has said which computer that is, so a client's part cannot land there by a guess.
@@ -63,7 +69,7 @@ skills/      the agent reads them
 programs/loading-dock
     reads Computers/Attic.json, Sets/, Areas/
     puts the part together            -- tar over ssh -->    run
-                                                                plan  compares, changes nothing
+                                                                plan  runs each script so that it only looks, changes nothing
                                                                 up    off for what goes, up for what comes, then check
                                                                 check looks
     prints what comes back            <-- text ----------
@@ -75,10 +81,62 @@ programs/loading-dock
 | `programs/part.awk` | the card over the sets, the plugins in the order in which they need each other |
 | `programs/plugin.awk` | the settings of one plugin, or why they do not fit |
 | `programs/run` | does the work on each computer |
+| `programs/see.sh` | a look: what the helpers say in place of a change, and what `plan` and `takes` print of it |
+| `programs/difference.awk` | the short difference between two files, without a secret |
 | `programs/look` | what a conversation hears when it starts |
 | `helpers/both.sh` | what the scripts of the plugins may call |
 | `helpers/linux.sh`, `helpers/mac.sh` | what differs: services, sums, Tailscale |
 | `helpers/agents.sh` | the one table of agent programs |
+
+## Taking over
+
+A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless it stands here already as the part has it. Its `up` runs with a throwaway `$CACHE`, and each helper says one of these words:
+
+| | |
+|---|---|
+| `same` | stands here just as it would be laid. When nothing else is to be said, the plugin has one line, `takes` |
+| `other` | stands here, and is not the same. The difference follows |
+| `new` | comes. What comes into the plugin's own folder is not named |
+| `used` | a command of somebody else that the script asked for with `taken` |
+| `unknown` | nobody can tell without changing something: services, ports, agent plugins, what an installer brings, and what would be laid out of a version that is not there yet `(not built yet)` |
+| `goes` | was made here, and is made no longer |
+
+| Kind | The same |
+|---|---|
+| file | the same bytes and the same right to run, also through a link |
+| skill | the same files and no further one, also behind a link at its own folder. A link further up is the person's, and is followed |
+| command | in `~/.oma/bin` as a file. In another folder: our launcher, or a file that it names. Ours is laid beside it. One that does something else is no `other`, because nothing of it changes |
+| field, entry | the same value |
+| block | the same text between our marks. The same lines without the marks stay, and are named |
+
+`up` looks first, too. What it takes over stands on the list of what was made, and beside that in `taken`. Without `looks` a plugin takes nothing over: nobody could have shown it, so it waits at the first thing of somebody else.
+
+A plugin that stands here from before keeps an older rule until it changes: a field that held already is the person's. So a newer Loading Dock alone changes nothing.
+
+In a look `rm`, `mv`, `cp`, `ln`, `mkdir`, `touch` and `chmod` refuse every place but the throwaway one. A `>` elsewhere, or another program that changes something, is not caught. For the public plugins a test compares the whole home. Codex is asked about a copy of its config, because it writes beside the real one.
+
+**For an old tool** that laid the same things, `loading-dock takes <computer>` prints what it can stop laying. Nothing else stands on its output, so another program may read it. Each line has four columns with a tab between: `will` or `did` (taken over before), the kind, the place, the plugin.
+
+```
+will	field	~/.config/tape.json sound.level	tape-desk
+did	skill	~/.claude/skills/tape-names	tape-names
+```
+
+| Kind | Place |
+|---|---|
+| `file` | its path. A link that a file of ours would replace is a `file` too |
+| `command` | its path, in `~/.oma/bin` or in another folder |
+| `skill` | the folder of the skill, one line for each agent program that has it |
+| `field` | `<file> <dotted.key>` |
+| `item` | `<file> <list>`, for an entry of a list in a JSON file |
+| `block` | `<file> <the whole line>`, one line for each line between our marks |
+| `line` | the same, where the lines stand without our marks. The person's file keeps them, so the old tool takes them out |
+| `service` | its name `(not built yet)` |
+| `door` | its port `(not built yet)` |
+| `agent` | `<agent program> <agent plugin>@<marketplace>` `(not built yet)` |
+| `program` | the path where its installer puts it `(not built yet)` |
+
+A path in the home begins with `~/`. A line that may hold a secret is not printed: then the file stands alone. A plugin with one thing that is other has no `will`, because it takes nothing.
 
 **A cut** leaves a plugin marked as unfinished. `up` does it again, and every script has to bear that. Where it was only waiting for the person, `check` asks the plugin anew, and says the old reason only as what the last `up` waited for. There is no way back by itself: the agent writes the old version into the repository and types `up`.
 
@@ -91,7 +149,8 @@ programs/loading-dock
 - Guards on `git`, watching at night, tidying. Each may come as a plugin.
 - Windows.
 - A place for keys.
-- A plan names plugins and settings, and not each file.
+- A sign with which a person lets one thing that is other be replaced, and the way back to what it was `(not built yet)`.
+- `plan` does not look at what makes agents and the person's terminal find `~/.oma/bin`. `up` leaves what somebody set there.
 - Between two looks nobody hears of a fault.
 
 ## What has run, and what has not

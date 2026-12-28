@@ -2,9 +2,9 @@
 # Invented: Codex. Plugins as the other two keep them, and an app-server that keeps the config in a file of its own.
 # Every installed plugin brings one hook, and $BED/hook says which version of it that is.
 . "$BED/tools/count"
-config=$HOME/.codex/fake.json
+config=${CODEX_HOME:-$HOME/.codex}/config.toml
 if [ "$1" = app-server ]; then
-  mkdir -p "$HOME/.codex"
+  mkdir -p "${CODEX_HOME:-$HOME/.codex}"
   while IFS= read -r request; do
     id=$(printf '%s' "$request" | sed -n 's/^{"id":\([0-9]*\),.*/\1/p')
     case $request in

@@ -1,5 +1,6 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "Copilot, the agent program of GitHub",
   "agent_program": true,
   "needs": ["basics"],

@@ -1,5 +1,6 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "The commands that agents look for, such as rg, jq, gh, uv and ffmpeg",
   "needs": ["basics"],
   "settings": {

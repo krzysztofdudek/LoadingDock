@@ -14,7 +14,7 @@ First see whether one is needed. What is done once on the computer where the per
 `Plugins/tape-names/plugin.json`
 
 ```json
-{ "plugin": 1, "what": "How Marta names a recording" }
+{ "plugin": 1, "looks": true, "what": "How Marta names a recording" }
 ```
 
 `Plugins/tape-names/linux.sh`
@@ -38,6 +38,7 @@ A skill is read only when it fits the work. A rule that every agent must keep is
 ```json
 {
   "plugin": 1,
+  "looks": true,
   "what": "What it is, in one line for the person",
   "opens": "What it opens to other computers, when it does. The person is asked before",
   "costs": "What it costs, when it does. The person is asked before",
@@ -54,6 +55,12 @@ A skill is read only when it fits the work. A rule that every agent must keep is
 `changes_system` has to stand there when the plugin, by its scripts or by a line with `sudo` that it gives the person, changes limits, the firewall, temporary files or sleep, brings a service of root, or touches the files of another user. A line that only installs ordinary packages does not count. It is one sentence that says what changes, without a period at its end. Such a plugin is set up only where the card names it itself, never by a set, and `plan` shows the sentence with a `*`. Nothing but this field tells Loading Dock, so look at each script for it before you leave it out.
 
 `is` is the default. A setting without it has to stand in a set or on a card. `"secret": true` keeps its value out of what `plan` prints. `"means": { "false": "…" }` is a sentence that `plan` shows with a `*` when the setting has that value. A name has small letters and `_`. `data` is there for every plugin, and stands in none. A `~` in your own settings stays a `~`.
+
+`"looks": true` is your word that `up` changes nothing except through the helpers. Then `plan` runs `up` so that they only look, and says what stands there already. Without it `plan` says `unknown`, and nothing is taken over. In such a script
+
+- each change without a helper stands in a function, behind `act`;
+- a file that is worked out goes into `$CACHE` first, and from there through `lay`;
+- `rm`, `mv`, `cp`, `ln`, `mkdir`, `touch` and `chmod` are for `$CACHE` alone. In a look they refuse other places. A `>` elsewhere, or a program that changes something, nobody stops.
 
 A plugin that installs an agent program says `"agent_program": true`, and then comes before all that is given to agent programs.
 
@@ -79,7 +86,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `fetch <git address> <commit>` | brings a repository into `$PROGRAM` |
 | `archive <https address of a .tar.gz or .zip> <sha256>` | unpacks it into `$PROGRAM`, without its outermost folder, when it has one |
 | `installer <sh or bash> <https address>` | runs the maker's own installer. `off` has to take away what that made. `brought` says whether this plugin ran it |
-| `lay <file> <where>` | writes a file, as in `lay "$PLUGIN/rules.md" .config/tape/rules.md`. It never writes over one of somebody else |
+| `lay <file> <where>` | writes a file, as in `lay "$PLUGIN/rules.md" .config/tape/rules.md`. It never writes over one of somebody else. With `looks` the same file is taken over |
 | `launcher <name> <words…>` | makes the command `<name>` in `~/.oma/bin`, which comes first in what agents run, also over ssh with bash or zsh. The person's own terminal searches it last, unless their card says `"terminal": false` |
 | `service <name> <words…>` | keeps a program running, also after a restart. With `SERVICE_IN_DESKTOP=yes` before it, a Linux service runs with the person's desktop and sees its screen, and what it opened stays when it ends |
 | `door <port> <local address>` | opens a port with https to the private network. A service that trusts only its own computer may refuse what comes through it, so try a real call |
@@ -90,6 +97,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `block <file> <text>` | puts a marked block at the top of a shell file of the person. One for each plugin and file |
 | `item <file> <key> <value>` | adds one entry to a list in a JSON file |
 | `have <command>` | whether it is there. `taken <command>` says whether it is somebody else's |
+| `act "<what comes>" <function>` | makes a change for which there is no helper: calls the function, and in a look only names it. The function says `did` |
 | `did "<what>"` | says a change that the script made without a helper |
 | `undo` | takes off all that the helpers made |
 
@@ -124,9 +132,10 @@ where `up` never made a thing, and only its `waits` count.
 
 On one computer that can be spared, a virtual machine if there is one. Put the plugin on its card alone.
 
-1. `loading-dock up <computer>`: it says "works".
-2. The same again: not one line about a change.
-3. `false` on the card, `plan` and `up`: nothing is left but `data`.
-4. Back again, and only then into a set. One with `changes_system` stays on the cards.
+1. `loading-dock plan <computer>`: it names all that the plugin lays. A line `unknown  script` names a change that needs `act`.
+2. `loading-dock up <computer>`: it says "works".
+3. The same again: not one line about a change.
+4. `false` on the card, `plan` and `up`: nothing is left but `data`.
+5. Back again, and only then into a set. One with `changes_system` stays on the cards.
 
 The public plugins beside this skill, in `../../Plugins`, are examples: `house-rules` for an agent plugin, `node` for an archive, `claude-code` for an installer, `front-desk` for a service with a page.

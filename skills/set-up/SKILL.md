@@ -16,6 +16,7 @@ The person in front of you may never have programmed. They say what they want, a
 | `loading-dock plan [computer]` | shows what would change, and changes nothing |
 | `loading-dock up [computer]` | does it, and says of each plugin: works, broken or waits |
 | `loading-dock check [computer]` | looks, and changes nothing |
+| `loading-dock takes <computer>` | for a tool that laid the same things there before: what Loading Dock takes over, one thing a line |
 
 ## 1. Look, before you ask
 
@@ -83,7 +84,15 @@ Type `loading-dock plan`, and tell them in plain words what comes on which compu
 
 Their own terminal on each computer will find the commands of Loading Dock too, after their own: say so, and that they can refuse it.
 
-What somebody wrote there before is never overwritten. The plugin waits in front of it. Show the person the file. Take it into the repository, or move it away once they agree.
+What stands there already, `plan` calls `same` or `other`. What is the same is taken over: Loading Dock looks after it, and takes it away with the plugin. Say so. What is other stays, and its whole plugin waits. Show the person the difference. Take the old content into the repository, and `plan` calls it the same. Or move it away once they agree.
+
+**When another tool laid it,** such as a script for dotfiles, two would write the same files. Keep this order for each computer:
+
+1. `loading-dock plan <computer>`, until nothing is `other` that should come over.
+2. `loading-dock takes <computer>`: that is what the other tool has to let go. Each line has `will` or `did`, the kind, the place and the plugin.
+3. Make the other tool stop laying these **without taking them off**. Many delete what they no longer lay: read how it does that before you change it. A `line` is one that it wrote without the marks of Loading Dock, and that one it does take out.
+4. `loading-dock up <computer>`.
+5. One run of the other tool, then `loading-dock check <computer>`. "Somebody has changed" or "is gone" means that it still lays or deletes something.
 
 Cards of areas in `~/.config/areas` move to `~/.oma/areas` when the repository has the same ones. Different ones stay, and `plan` and `up` name them. When the card of the computer names no area, all stay as they are.
 

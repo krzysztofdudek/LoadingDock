@@ -1,5 +1,6 @@
 {
   "plugin": 1,
+  "looks": true,
   "what": "Stops an agent that is about to push a key or something private to a public repository. It guards against mistakes, not against somebody who means to get round it",
   "needs": ["basics"],
   "settings": {
