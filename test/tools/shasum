@@ -1,3 +1,4 @@
 #!/bin/sh
 # The tests and the helpers of a Mac ask for this one.
-sha256sum "$3"
+shift 2
+for file; do sha256sum "$file"; done

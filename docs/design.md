@@ -127,6 +127,8 @@ A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless
 
 **An earlier version is no difference there,** as long as its files are just those of an earlier commit of the one on the card. Then nobody has changed anything that could be lost, and the plugin would renew its own in the same way. It is taken over and renewed in one `up`, and `plan` says from which commit to which, and that its service starts again. Files that no commit up to the card's has are `other`: somebody changed them, or the hand install is newer, and an older version may not read what it has measured. Then `plan` names its commit, for the card. An agent plugin of an earlier commit counts the same way.
 
+**Stenographer is adopted by its release, not by a commit.** It comes as an archive with a list of its files and their sums, `SHA256SUMS`, and its `up` leaves that list out of what it installs. So the archive of the version that stands there is brought once more, also in a look, and only read: the one on the card by its sum there, an earlier one from the same address. The installed program and its app have to hold just the files of that list. The app of a working copy is another one than that of the release, also from the same source, so it is `other`. The service has to start the app in this folder, and run. Its other lines are not compared, because its own `up` writes them anew each time. One of the same version is not touched, not even by its own `up`, which could start it again. One that somebody renewed by hand to a newer version than the card asks for stays, also after it was taken over. Its settings are never compared with the card, which has none of them.
+
 **A program that stood there before stays the person's,** whoever installed it, also where our `installer` would put it. The same holds for apps such as T3 and Tailscale. `off` takes away only what the plugin brought, and `takes` does not name it.
 
 **A T3 server that runs without a service stays,** and no second one is put beside it. The same holds where the T3 app of another computer starts it over ssh: none may run at the moment, and still no service is added. One that the person starts by hand is noted once it was seen, and when it is down `check` says `waits`.
@@ -239,5 +241,5 @@ A path in the home begins with `~/`. A line that may hold a secret is not printe
 | | The program of `awake` for a closed Mac laptop. A Mac that somebody uses, and the windows that macOS opens for a person |
 | | T3's profile of `claudeWorker` and its hook, a link between two of its computers, and notifications on a phone |
 | | A real private network, and so a second computer that asks on Front Desk |
-| | Taking over a Caretaker or Mail Room that somebody installed by hand on a Mac |
+| | Taking over a Caretaker, Mail Room or Stenographer that somebody installed by hand on a Mac |
 | | A conversation that starts with what the daily look found |

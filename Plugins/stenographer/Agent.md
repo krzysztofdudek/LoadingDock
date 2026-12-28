@@ -12,7 +12,9 @@ Settings, Privacy & Security.
 Without Accessibility, in the same place, each meeting is called "Meeting". Tell the person, and let them choose.
 Every agent program gets its skill, or those in `agents`. What an agent reads of a meeting goes to its model.
 The areas and their folders are set in its window, Meetings… in the menu, not here.
-A Stenographer that the person installed by hand stays theirs, and Loading Dock only looks whether it works. To hand it
-over: its own `off` (~/.oma/stenographer/program/current/off), then the line that `loading-dock up` prints for the settings.
+One that the person installed by hand in ~/.oma/stenographer is taken over where it stands, with all its settings, when it is
+the release on the card or an earlier one, which is then renewed. It goes on recording calls by itself, or not, as before.
+One that was built from a working copy, or changed, or is newer stays, and `plan` says what to do.
+One in another folder (STENOGRAPHER_HOME) stays theirs, and Loading Dock only looks whether it works.
 Taken off, ~/.oma/stenographer/data stays with the meetings and the voices, and ~/.oma/stenographer/config-kept with the
 settings. The next `up` takes both. Before the person installs it by hand after that, config-kept has to be called config. Ask before you delete either.

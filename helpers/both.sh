@@ -725,10 +725,16 @@ _fetch_aside() {
   stands_aside
 }
 
+# In a look nothing comes, unless a third word says that the look has to read it.
 archive() {
   [ -n "$2" ] || { broken "nobody wrote down the sum of $1" "add it to the settings of $NAME"; return 1; }
   [ "$(cat "$PROGRAM/.archive" 2>/dev/null)" != "$2" ] || return 0
-  if [ -n "$LOOK" ]; then will_bring; return 0; fi
+  if [ -n "$LOOK" ]; then
+    if [ -z "${3:-}" ]; then will_bring; return 0; fi
+    : > "$WORK/own-copy"
+    mkdir -p "$WORK/aside"
+    stands_aside
+  fi
   _first=
   [ -e "$PROGRAM" ] || _first=yes
   curl -fsSL "$1" -o "$CACHE/archive" </dev/null
@@ -889,7 +895,8 @@ _some_agent() {
   return 1
 }
 
-# With EARLIER=yes before it, one with the files of an earlier commit is the same too, and "up" renews it.
+# With EARLIER=yes before it, one with the files of an earlier commit is the same too, and "up" renews it. With a folder in
+# EARLIER it is one with the files of the release in that folder.
 agent_plugin() {
   _market=
   [ ! -f "$PROGRAM/.claude-plugin/marketplace.json" ] ||
@@ -979,7 +986,8 @@ END
   if [ -n "$_why" ]; then _stands=other
   elif [ -z "$_ours" ]; then :
   elif _file=$(_same_plugin_files "$_ours" "$_at"); then _stands=same
-  elif [ -n "${EARLIER:-}" ] && _commit_with "$_at" "$_ours" HEAD yes >/dev/null; then _stands=same
+  elif [ -d "${EARLIER:-}" ] && _before=$(_plugin_folder "$EARLIER" "$1") && _same_plugin_files "$_before" "$_at" >/dev/null; then _stands=same
+  elif [ "${EARLIER:-}" = yes ] && _commit_with "$_at" "$_ours" HEAD yes >/dev/null; then _stands=same
   else _stands=other _can=yes
   fi
 }

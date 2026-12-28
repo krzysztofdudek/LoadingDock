@@ -4726,7 +4726,11 @@ stenographer_release() {
   mkdir -p "$at/.claude-plugin" "$at/plugin/skills/stenographer" "$BED/web"
   echo '{ "name": "stenographer-marketplace", "plugins": [ { "name": "stenographer", "source": "./plugin" } ] }' > "$at/.claude-plugin/marketplace.json"
   echo "Read what was said." > "$at/plugin/skills/stenographer/SKILL.md"
-  echo "$1" > "$at/version"
+  mkdir -p "$at/src" "$at/speech" "$at/Stenographer.app/Contents/MacOS"
+  printf '{\n  "version": "%s"\n}\n' "$1" > "$at/package.json"
+  echo "$1" > "$at/src/version"
+  echo "print('$1')" > "$at/speech/main.py"
+  echo "app $1" > "$at/Stenographer.app/Contents/MacOS/Stenographer"
   put "$at/up" <<'END'
 #!/bin/sh
 here=$(cd "$(dirname "$0")" && pwd)
@@ -4735,16 +4739,18 @@ plist=$HOME/Library/LaunchAgents/oma.stenographer.plist
 running() { launchctl print "gui/$(id -u)/oma.stenographer" >/dev/null 2>&1; }
 mkdir -p "$base/config" "$base/data/meetings" "$base/cache/models" "$base/program" "$HOME/Library/LaunchAgents"
 : > "$base/.stenographer"
-if cmp -s "$here/version" "$base/program/current/version" && running; then echo "Stenographer is up to date."; exit 0; fi
+if cmp -s "$here/src/version" "$base/program/current/src/version" && running; then echo "Stenographer is up to date."; exit 0; fi
 if [ -f "$HOME/.tools/recording" ]; then echo "Stenographer is left as it is: it is recording. Run up again later."; exit 75; fi
-mkdir -p "$base/program/current" "$base/program/Stenographer.app/Contents/MacOS"
-cp "$here/up" "$here/off" "$here/check" "$here/version" "$base/program/current/"
-: > "$base/program/Stenographer.app/Contents/MacOS/Stenographer"
+rm -rf "$base/program/current" "$base/program/Stenographer.app"
+mkdir -p "$base/program/current"
+cp -R "$here/up" "$here/off" "$here/check" "$here/package.json" "$here/src" "$here/speech" "$base/program/current/"
+cp -R "$here/Stenographer.app" "$base/program/"
 printf '#!/bin/sh\ncase $1 in check|up) exec "%s/$1" ;; esac\n' "$base/program/current" > "$base/program/stenographer"
-chmod +x "$base/program/current/"* "$base/program/stenographer"
+chmod +x "$base/program/current/up" "$base/program/current/off" "$base/program/current/check" "$base/program/stenographer"
 [ -f "$base/config/config.json" ] || [ -f "$base/data/setup-done" ] || echo '{ "you": "Me" }' > "$base/config/config.json"
 : > "$base/cache/models/ready"
 printf '  <key>ProgramArguments</key><array><string>%s</string></array>\n' "$base/program/Stenographer.app/Contents/MacOS/Stenographer" > "$plist"
+echo 1 >> "$base/data/starts"
 running || launchctl bootstrap "gui/$(id -u)" "$plist"
 echo "Stenographer is running."
 END
@@ -4770,6 +4776,8 @@ fi
 rm -rf "$base/program"
 echo "Stenographer is off. Kept: $base/config, $base/data (your meetings), $base/cache (models and logs)."
 END
+  (cd "$at" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | while IFS= read -r one; do sha256sum "$one"; done) > "$BED/sums"
+  mv "$BED/sums" "$at/SHA256SUMS"
   tar -czf "$BED/web/stenographer-$1-macos-arm64.tar.gz" -C "$BED/pack/$1" "stenographer-$1"
 }
 
@@ -4814,11 +4822,11 @@ stenographer_comes_stays_and_goes_without_losing_settings() { # case
   stenographer_card 0.2.0
   dock up Desk
   has "waits    stenographer: On Desk a meeting is being recorded or written down"
-  is "$(cat "$steno/program/current/version")" 0.1.0 "the program while it records"
+  is "$(cat "$steno/program/current/src/version")" 0.1.0 "the program while it records"
   stenographer_card ""
   dock up Desk
   has "it is recording. When the meeting is over, loading-dock up Desk takes it off"
-  there "$steno/program/current/version"
+  there "$steno/program/current/src/version"
   there "$steno/config/config.json"
   there "$BED/desk/.tools/running/oma.stenographer"
   rm "$BED/desk/.tools/recording"
@@ -4846,7 +4854,7 @@ stenographer_comes_stays_and_goes_without_losing_settings() { # case
   HOME=$BED/desk sh "$BED/pack/0.3.0/stenographer-0.3.0/up" >/dev/null
   dock up Desk
   has "waits    stenographer: On Desk, for Stenographer, failed meetings: 2"
-  is "$(cat "$steno/program/current/version")" 0.3.0 "the newer program"
+  is "$(cat "$steno/program/current/src/version")" 0.3.0 "the newer program"
   # One installed by hand in another folder meanwhile: ours goes all the same, and its settings are kept.
   : | put "$BED/desk/Own/program/stenographer"
   echo "<key>ProgramArguments</key><array><string>$BED/desk/Own/program/Stenographer.app/Contents/MacOS/Stenographer</string></array>" > "$BED/desk/Library/LaunchAgents/oma.stenographer.plist"
@@ -4858,33 +4866,187 @@ stenographer_comes_stays_and_goes_without_losing_settings() { # case
   there "$BED/desk/Own/program/stenographer"
 }
 
-stenographer_that_the_person_installed_stays_theirs() { # case
+stenographer_by_hand() { # version, or none for 0.1.0
+  HOME=$BED/desk sh "$BED/pack/${1:-0.1.0}/stenographer-${1:-0.1.0}/up" >/dev/null
+}
+
+# What a take-over leaves as it is: which files these are, what is in them, and how often it was started.
+steno_as_it_runs() {
+  (cd "$BED/desk" && find .oma/stenographer/program .oma/stenographer/config .oma/stenographer/data Library/LaunchAgents .local/bin .tools/running ! -type d -exec ls -i {} + | sort
+    cat .oma/stenographer/config/* .oma/stenographer/data/starts Library/LaunchAgents/*)
+}
+
+stenographer_installed_by_hand_is_taken_over_as_it_runs() { # case
   stenographer_mac
-  hand() { HOME=$BED/desk sh "$BED/pack/0.1.0/stenographer-0.1.0/up" >/dev/null; }
-  mkdir -p "$BED/desk/.tools"
+  mkdir -p "$BED/desk/.tools" "$BED/desk/.local/bin"
   : > "$BED/desk/.tools/no-screen"
   stenographer_card 0.1.0
   dock up Desk
   has "waits    stenographer: Sign in at the screen of Desk"
   rm "$BED/desk/.tools/no-screen"
-  hand
+  stenographer_by_hand
+  ln -s "$steno/program/stenographer" "$BED/desk/.local/bin/stenographer"
+  echo '{ "you": "Marta", "recordCalls": false }' > "$steno/config/config.json"
+  echo "Tallow Street" > "$steno/config/glossary.txt"
+  echo talk > "$steno/data/meetings/first"
+  # Python and the Finder leave these beside what was installed.
+  echo cached | put "$steno/program/current/speech/__pycache__/main.pyc"
+  : > "$steno/program/current/.DS_Store"
+  # It was not taken over, so what goes with a plugin does not take it.
   stenographer_card ""
   dock up Desk
   has "Stenographer was installed by hand on Desk. Take it off the way it came first"
-  there "$steno/program/current/version"
-  stenographer_card 0.2.0
+  there "$steno/program/current/src/version"
+  stenographer_card 0.1.0
+  : > "$BED/desk/.tools/recording"
+  before=$(steno_as_it_runs)
+  dock plan Desk
+  has "same     service oma.stenographer, ~/.oma/stenographer/program, command ~/.local/bin/stenographer"
+  hasnt "other "
+  hasnt "by its own up"
+  # What waits for the person is no reason to start it again.
+  echo 'YOU   microphone: choose it in the menu' > "$BED/desk/.tools/health"
+  dock up Desk
+  has "waits    stenographer: On Desk, for Stenographer, microphone: choose it in the menu"
+  has "Where it names up: loading-dock up Desk"
+  rm "$BED/desk/.tools/health"
   dock up Desk
   has "works    basics, node, tools, stenographer"
-  is "$(cat "$steno/program/current/version")" 0.1.0 "the program of the person"
-  echo 'YOU   microphone: choose it in the menu' > "$BED/desk/.tools/health"
-  dock check Desk
-  has "Where it names up: stenographer up, by its own command at ~/.oma/stenographer/program/stenographer"
-  rm "$BED/desk/.tools/health"
+  same "$before" "$(steno_as_it_runs)" "something was written anew or started again"
+  there "$BED/desk/.oma/bin/stenographer"
+  HOME=$BED/desk sh "$BED/desk/.local/bin/stenographer" check >/dev/null || wrong "the command of the person does not answer"
+  rm "$BED/desk/.tools/recording"
+  stenographer_card 0.2.0
+  dock up Desk
+  has "stenographer: installed Stenographer 0.2.0 and started it"
+  is "$(cat "$steno/program/current/src/version")" 0.2.0 "the program after a new version"
+  is "$(cat "$steno/config/config.json")" '{ "you": "Marta", "recordCalls": false }' "the settings after a new version"
+  stenographer_card ""
+  typed plan Desk
+  has "* goes     stenographer, with"
+  dock up Desk
+  has "kept the settings in ~/.oma/stenographer/config-kept"
+  gone "$steno/program"
+  gone "$BED/desk/.tools/running/oma.stenographer"
+  there "$steno/data/meetings/first"
+  is "$(cat "$steno/config-kept/config.json")" '{ "you": "Marta", "recordCalls": false }' "the settings that were kept"
+  stenographer_card 0.2.0
+  dock up Desk
+  hasnt "installed by hand"
+  has "works    basics, node, tools, stenographer"
+}
+
+stenographer_of_an_older_release_is_renewed_when_no_meeting_runs() { # case
+  stenographer_mac
+  stenographer_by_hand
+  echo '{ "recordCalls": false }' > "$steno/config/config.json"
+  # The person gave its agent plugin of that release to their agent program too.
+  HOME=$BED/desk claude plugin marketplace add "$BED/pack/0.1.0/stenographer-0.1.0"
+  HOME=$BED/desk claude plugin install stenographer@stenographer-marketplace
+  echo "Read what was said, and by whom." > "$BED/pack/0.2.0/stenographer-0.2.0/plugin/skills/stenographer/SKILL.md"
+  (cd "$BED/pack/0.2.0/stenographer-0.2.0" && find . -type f ! -name SHA256SUMS | sed 's|^\./||' | while IFS= read -r one; do sha256sum "$one"; done) > "$BED/sums"
+  mv "$BED/sums" "$BED/pack/0.2.0/stenographer-0.2.0/SHA256SUMS"
+  tar -czf "$BED/web/stenographer-0.2.0-macos-arm64.tar.gz" -C "$BED/pack/0.2.0" stenographer-0.2.0
+  stenographer_card 0.2.0
+  : > "$BED/desk/.tools/recording"
+  before=$(all_of desk)
+  typed plan Desk
+  has "Stenographer 0.2.0 in place of 0.1.0, by its own up, which starts it again"
+  hasnt "other "
+  same "$before" "$(all_of desk)" "a look changed something"
+  dock up Desk
+  has "waits    stenographer: On Desk a meeting is being recorded or written down"
+  is "$(cat "$steno/program/current/src/version")" 0.1.0 "the program while it records"
+  is "$(wc -l < "$steno/data/starts" | tr -d ' ')" 1 "how often it was started while it records"
+  rm "$BED/desk/.tools/recording"
+  dock up Desk
+  hasnt "installed by hand"
+  has "works    basics, node, tools, stenographer"
+  is "$(cat "$steno/program/current/src/version")" 0.2.0 "the program"
+  is "$(cat "$steno/config/config.json")" '{ "recordCalls": false }' "the settings"
+  gone "$steno/cache/before"
+  # Renewed by hand to a newer one than the card asks for next.
+  stenographer_release 0.3.0
+  stenographer_release 0.4.0
+  stenographer_by_hand 0.4.0
+  stenographer_card 0.3.0
+  dock up Desk
+  has "waits    stenographer: On Desk stands Stenographer 0.4.0"
+  is "$(cat "$steno/program/current/src/version")" 0.4.0 "the newer program"
+  stenographer_card 0.4.0
+  dock up Desk
+  has "works    basics, node, tools, stenographer"
+  # The way back to an older version goes through the card.
+  stenographer_card 0.3.0
+  dock up Desk
+  is "$(cat "$steno/program/current/src/version")" 0.3.0 "the older program"
+}
+
+stenographer_that_is_no_release_or_a_newer_one_stays() { # case
+  stenographer_mac
+  stays() { # what plan says
+    before=$(steno_as_it_runs)
+    dock plan Desk
+    has "other    ~/.oma/stenographer/program"
+    has "$1"
+    hasnt "by its own up"
+    dock up Desk
+    has "waits    stenographer: On Desk"
+    same "$before" "$(steno_as_it_runs)" "something changed"
+    gone "$BED/desk/.oma/bin/stenographer"
+  }
+  mkdir -p "$BED/desk/.local/bin"
+  stenographer_by_hand 0.2.0
+  stenographer_card 0.1.0
+  stays "it is at 0.2.0, which is newer than 0.1.0"
+  has "Write for stenographer the version 0.2.0 and the sum that its release names"
+  stenographer_card 0.2.0
+  echo "built here" > "$steno/program/Stenographer.app/Contents/MacOS/Stenographer"
+  stays "Stenographer.app/Contents/MacOS/Stenographer is not as in the release 0.2.0"
+  rm -r "$steno/program"
+  stenographer_by_hand 0.2.0
+  rm "$steno/program/current/speech/main.py"
+  stays "speech/main.py is not as in the release 0.2.0"
+  stenographer_release 0.1.5
+  rm "$BED/web/stenographer-0.1.5-macos-arm64.tar.gz"
+  rm -r "$steno/program"
+  stenographer_by_hand 0.1.5
+  stays "no release 0.1.5 could be brought to compare it with"
+  stenographer_card ""
+  dock up Desk
+  has "stenographer: gone. It had only waited"
+  there "$steno/program/current/src/version"
+  # One that does not run is not started by a take-over.
+  rm -r "$steno/program"
+  stenographer_by_hand
+  rm "$BED/desk/.tools/running/oma.stenographer"
+  stenographer_card 0.1.0
+  dock up Desk
+  has "the Stenographer that was installed by hand does not run. Type there: ~/.oma/stenographer/program/stenographer up"
+  stenographer_by_hand
+  : > "$BED/desk/.tools/running/oma.stenographer"
+  dock up Desk
+  has "works    basics, node, tools, stenographer"
+}
+
+stenographer_in_another_folder_or_taken_off_by_hand() { # case
+  stenographer_mac
+  echo '#!/bin/sh' | put "$BED/desk/Own/program/stenographer"
+  chmod +x "$BED/desk/Own/program/stenographer"
+  mkdir -p "$BED/desk/Library/LaunchAgents"
+  echo "<key>ProgramArguments</key><array><string>$BED/desk/Own/program/Stenographer.app/Contents/MacOS/Stenographer</string></array>" > "$BED/desk/Library/LaunchAgents/oma.stenographer.plist"
+  stenographer_card 0.1.0
+  dock up Desk
+  has "works    basics, node, tools, stenographer"
+  gone "$steno/program"
+  gone "$BED/desk/.oma/bin/stenographer"
   stenographer_card ""
   dock up Desk
   has "What the person installed themselves stays as it is"
-  there "$steno/program/current/version"
+  there "$BED/desk/Own/program/stenographer"
+  rm -r "$BED/desk/Own" "$BED/desk/Library/LaunchAgents/oma.stenographer.plist"
   # Its own "off" leaves settings and models. The line that is printed is typed as it stands.
+  stenographer_by_hand
   HOME=$BED/desk sh "$steno/program/current/off" >/dev/null
   stenographer_card 0.2.0
   dock up Desk
@@ -4894,4 +5056,41 @@ stenographer_that_the_person_installed_stays_theirs() { # case
   dock up Desk
   has "works    basics, node, tools, stenographer"
   is "$(cat "$steno/config/config.json")" '{ "you": "Me" }' "the settings of the hand install"
+}
+
+# Lets the power go at each moment of an "up" that takes over and renews in one. The next one goes on where it was, and calls
+# nothing left behind or installed by hand.
+stenographer_older_by_hand() {
+  one_agent
+  stenographer_mac
+  stenographer_by_hand
+  echo '{ "recordCalls": false }' > "$steno/config/config.json"
+  HOME=$BED/desk claude plugin marketplace add "$BED/pack/0.1.0/stenographer-0.1.0"
+  HOME=$BED/desk claude plugin install stenographer@stenographer-marketplace
+  stenographer_card "$1"
+  typed plan Desk
+}
+
+stenographer_cut() {
+  export CUT=$1
+  typed up Desk
+  unset CUT
+  [ $ended != 0 ] || : > "$all/whole-$1"
+  dock up Desk
+  hasnt "by hand"
+  has "works    basics, node, tools, stenographer"
+  same "$whole" "$(stenographer_left)" "after a cut at $1 it is not whole"
+}
+
+# Each bed packs its own archives, so their sums are other ones.
+stenographer_left() { like desk | grep -v "stenographer/settings:sum="; }
+
+stenographer_taken_over_and_cut_goes_on() { # case
+  whole=$(BED=$BED/cut-0; stenographer_older_by_hand 0.2.0; dock up Desk; stenographer_left)
+  moments stenographer_older_by_hand stenographer_cut 8 0.2.0
+}
+
+stenographer_of_the_same_release_taken_over_and_cut_goes_on() { # case
+  whole=$(BED=$BED/cut-0; stenographer_older_by_hand 0.1.0; dock up Desk; stenographer_left)
+  moments stenographer_older_by_hand stenographer_cut 0 0.1.0
 }

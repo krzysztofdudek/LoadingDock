@@ -93,7 +93,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | | |
 |---|---|
 | `fetch <git address> <commit>` | brings a repository into `$PROGRAM` |
-| `archive <https address of a .tar.gz or .zip> <sha256>` | unpacks it into `$PROGRAM`, without its outermost folder, when it has one |
+| `archive <https address of a .tar.gz or .zip> <sha256>` | unpacks it into `$PROGRAM`, without its outermost folder, when it has one. A look brings nothing, unless `look` stands behind it: then `plan` can read what is in it |
 | `bring <folder>` | copies a folder of the plugin into `$PROGRAM`, or with a `.` behind it only what the folder holds |
 | `installer <sh or bash> <https address> <command>` | runs the maker's own installer when there is no such command. One that the person has already is used and stays. `off` has to take away what that made. `brought` says whether this plugin ran it |
 | `lay <file> <where>` | writes a file, as in `lay "$PLUGIN/rules.md" .config/tape/rules.md`. It never writes over one of somebody else. With `looks` the same file is taken over |
