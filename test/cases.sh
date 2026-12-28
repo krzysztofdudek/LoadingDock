@@ -605,6 +605,18 @@ END
   is "$line" 'ExecStart=/usr/bin/env "lamp" "it'"'"'s $$HOME \"5%%\" \\d & <b>" "a\nb"' "the line for systemd"
 }
 
+a_list_arrives_in_a_script_line_by_line() { # case
+  fleet
+  swap Sets/Everyday.json '"colour": "[^,]*" }' '"colour": ["red", "it'"'"'s green", "blue"] }'
+  put Plugins/lamp/linux.sh <<'END'
+up() { launcher lamp printf '%s|' "$colour" end; }
+END
+  dock up Desk
+  is "$(HOME=$BED/desk "$BED/desk/.local/bin/lamp")" "red
+it's green
+blue|end|" "what the command gets"
+}
+
 a_service_that_dies_at_once_is_broken() { # case
   fleet
   echo lamp | put "$BED/desk/.tools/dies"

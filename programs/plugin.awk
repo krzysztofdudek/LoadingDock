@@ -12,11 +12,13 @@ function stop(why) {
 }
 
 # A value for the shell. Inside of ' ' only the ' itself has a meaning.
-function quoted(text,   parts, n, i, whole) {
-  n = split(text, parts, "'")
-  whole = parts[1]
-  for (i = 2; i <= n; i++) whole = whole "'\\''" parts[i]
-  return "'" whole "'"
+# No split: the awk of a Mac also splits at a line end when the separator is one character.
+function quoted(text,   at, whole) {
+  while ((at = index(text, "'")) > 0) {
+    whole = whole substr(text, 1, at - 1) "'\\''"
+    text = substr(text, at + 1)
+  }
+  return "'" whole text "'"
 }
 
 function write_setting(key, value) {
