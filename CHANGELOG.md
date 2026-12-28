@@ -5,6 +5,7 @@
 ### Before you upgrade
 
 - A set no longer brings a plugin that changes the system: `tailscale`, `docker`, `awake`, `orbstack-machine`, `agent-desktops`, `watched-files`. `loading-dock plan` shows those that a set brought as going. To keep one, write its name on the card of the computer, such as `"tailscale": {}`. Tailscale and Docker themselves stay installed either way.
+- `agent-desktops` opens its page only to the devices that you name in the new setting `for`, such as `["Desk", "Phone"]`. Without it the page closes until you write them down.
 
 ### Added
 
@@ -14,6 +15,10 @@
 ### Changed
 
 - The limit of watched files is no part of `tools` any more. The plugin `watched-files` gives the line for it.
+
+### Fixed
+
+- Every computer in your private network could open the page of the desktops, and only the password stood before them.
 
 ## 0.0.5 (2026-12-28)
 
