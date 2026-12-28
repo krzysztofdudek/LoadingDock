@@ -1,0 +1,10 @@
+{
+  "plugin": 1,
+  "what": "Stops an agent that is about to push a key or something private to a public repository. It guards against mistakes, not against somebody who means to get round it",
+  "needs": ["basics"],
+  "settings": {
+    "words": { "say": "words that never go to a public repository, such as the name of a client", "is": [], "secret": true },
+    "allow": { "say": "exceptions, each as: what was found or its rule | owner/name or * | why", "is": [], "secret": true },
+    "ai_signature": { "say": "false refuses a commit that an AI has signed", "is": true }
+  }
+}

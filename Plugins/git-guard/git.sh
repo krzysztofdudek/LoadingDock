@@ -1,0 +1,326 @@
+# git.sh <config folder> <ai_signature> <arguments of git>   stands before git, and looks only at commit and push
+# git.sh --hook <config folder> <remote> <address>           the same as the pre-push hook of one push
+
+say() { echo "git-guard: $1" >&2; }
+
+# --- the push, asked by git itself ------------------------------------------------------------------------------------
+
+# Whether everybody can read the repository at this address. What cannot be told counts as yes. Sets $repo.
+is_public() {
+  repo=$1
+  case $1 in
+    file://*) return 1 ;;
+    *://*) at=${1#*://}; at=${at#*@}; host=${at%%/*}; repo=${at#*/} ;;
+    /* | .*) return 1 ;;
+    *:*) at=${1%%:*}; [ "$at" = "${at#*/}" ] || return 1; host=${at#*@}; repo=${1#*:} ;;
+    *) return 1 ;;
+  esac
+  repo=${repo#/}; repo=${repo%/}; repo=${repo%.git}
+  case ${host%%:*} in github.com | *.github.com) ;; *) return 0 ;; esac
+  code=$(curl -q -s -o /dev/null -w '%{http_code}' --max-time 10 "https://github.com/$repo.git/info/refs?service=git-upload-pack")
+  case $code in 401 | 404) return 1 ;; esac
+  return 0
+}
+
+# Writes into $work/text all that would be new at the other end.
+gather() {
+  zero='^0*$'
+  : > "$work/tips"
+  : > "$work/text"
+  while read -r _ sha ref old; do
+    ! expr "$sha" : "$zero" >/dev/null || continue
+    ! expr "$old" : "$zero" >/dev/null || printf '\001ref %s\n' "$ref" >> "$work/text"
+    echo "$sha" >> "$work/tips"
+    expr "$old" : "$zero" >/dev/null || echo "$old" >> "$work/there"
+    while [ "$("$GG_REAL" cat-file -t "$sha")" = tag ]; do
+      printf '\001tag %s\n' "$sha" >> "$work/text"
+      "$GG_REAL" cat-file tag "$sha" >> "$work/text" || return 1
+      sha=$("$GG_REAL" cat-file tag "$sha" | sed -n 's/^object //p;q')
+    done
+    case $("$GG_REAL" cat-file -t "$sha") in commit) ;; *) return 1 ;; esac
+  done < "$work/refs"
+  [ -s "$work/tips" ] || return 0
+  # What the other end has now. Branches that track it may be old, or speak of another address.
+  "$GG_REAL" ls-remote "$1" 2>/dev/null | cut -f 1 >> "$work/there"
+  if [ -s "$work/there" ]; then
+    "$GG_REAL" cat-file --batch-check='%(objectname)' < "$work/there" | grep -v missing | sed 's/^/^/' >> "$work/tips"
+  fi
+  # Settings of the person change what a diff looks like, so each one that would is set here.
+  "$GG_REAL" --no-replace-objects -c core.quotepath=false -c diff.noprefix=false -c diff.mnemonicprefix=false \
+    -c diff.interhunkcontext=0 -c log.showroot=true -c log.showsignature=false log --stdin --raw -p -M -U0 --text \
+    --no-textconv --no-ext-diff --no-color --diff-merges=remerge --src-prefix=a/ --dst-prefix=b/ \
+    --format='%x01commit %h%n%x01who %an <%ae>%n%x01who %cn <%ce>%n%B%n%x01diff' < "$work/tips" >> "$work/text"
+}
+
+# Ends with 0 when nothing was found, with 3 after it printed what was, and with anything else when it failed.
+scan() {
+  LC_ALL=C awk -v words="$CONFIG/words" -v allow="$CONFIG/allow" -v repo="$repo" '
+    function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+    function plain(s, humps) {
+      if (humps) while (match(s, /[a-z][A-Z]|[A-Za-z][0-9]|[0-9][A-Za-z]/)) s = substr(s, 1, RSTART) " " substr(s, RSTART + 1)
+      s = tolower(s)
+      gsub(/[[:space:][:punct:]]+/, " ", s)
+      return " " trim(s) " "
+    }
+    function hit(rule, found) {
+      if ((tolower(rule) in ok) || (tolower(found) in ok)) return
+      HIT[++hits] = rule
+    }
+    function valid(kind, m, before,   p, n, name) {
+      if (kind == "key") {
+        if (before ~ /[A-Za-z0-9_-]/ || m ~ /EXAMPLE|FAKE/) return 0
+        if (m ~ /^gh[pousr]_/) return length(m) >= 36
+        if (m ~ /^github_pat_/) return length(m) >= 40
+        if (m ~ /^sk-(proj|svcacct|admin|ant)-/) return length(m) >= 30
+        if (m ~ /^sk-/) return length(m) >= 35 && m !~ /^sk-.*[-_]/
+        if (m ~ /^A[KS]IA/) return length(m) == 20
+        if (m ~ /^AIza/) return length(m) == 39
+        if (m ~ /^npm_/) return length(m) >= 40
+        return length(m) >= 20
+      }
+      if (kind == "name") {
+        split(m, p, ".")
+        return p[1] !~ /^(example|example-tailnet|example-tail|tail0000|your-tailnet)$/
+      }
+      if (kind == "four") {
+        if (before ~ /[0-9.]/) return 0
+        split(m, p, ".")
+        if (p[2] < 64 || p[2] > 127 || p[3] > 255 || p[4] > 255) return 0
+        return m !~ /^100\.64\.0\./ && m !~ /^100\.100\.100\.100$/
+      }
+      if (kind == "six") return tolower(m) !~ /^fd7a:115c:a1e0::[0-9a-f]?[0-9a-f]?$/
+      if (kind == "home") {
+        if (m ~ /^\// && before ~ /[A-Za-z0-9_.~-]/) return 0
+        name = m
+        sub(/.*[\/\\]/, "", name)
+        sub(/[.]+$/, "", name)
+        return length(name) > 1 && !(tolower(name) in madeup)
+      }
+      return 1
+    }
+    function each(s, re, kind, rule,   rest, off, m, before, found) {
+      rest = s
+      while (match(rest, re)) {
+        m = substr(rest, RSTART, RLENGTH)
+        before = off + RSTART > 1 ? substr(s, off + RSTART - 1, 1) : ""
+        off += RSTART + RLENGTH - 1
+        rest = substr(rest, RSTART + RLENGTH)
+        if (!valid(kind, m, before)) continue
+        found = m
+        if (kind == "home") { sub(/.*[\/\\]/, "", found); sub(/[.]+$/, "", found) }
+        hit(rule, found)
+      }
+    }
+    function look(s,   i, a, b) {
+      hits = 0
+      if (s ~ /_|sk-|AKIA|ASIA|AIza|xox|hooks\.slack|AGE-SECRET/) {
+        each(s, "gh[pousr]_[A-Za-z0-9]+", "key", "key")
+        each(s, "github_pat_[A-Za-z0-9_]+", "key", "key")
+        each(s, "sk-[A-Za-z0-9_-]+", "key", "key")
+        each(s, "A[KS]IA[0-9A-Z]+", "key", "key")
+        each(s, "AIza[0-9A-Za-z_-]+", "key", "key")
+        each(s, "npm_[A-Za-z0-9]+", "key", "key")
+        each(s, "xox[abprs]-[0-9A-Za-z-]+", "key", "key")
+        each(s, "hooks\\.slack\\.com/services/T[A-Z0-9]+/B[A-Z0-9]+/[A-Za-z0-9]+", "key", "key")
+        each(s, "AGE-SECRET-KEY-1[0-9A-Z]+", "key", "key")
+      }
+      if (s ~ /-----BEGIN [A-Z0-9 ]*PRIVATE KEY( BLOCK)?-----|PuTTY-User-Key-File-[0-9]/) hit("key", "private key")
+      if (index(s, ".ts.net")) each(tolower(s), "[a-z0-9-]+\\.ts\\.net", "name", "address")
+      if (index(s, "100.")) each(s, "100\\.[0-9]+\\.[0-9]+\\.[0-9]+", "four", "address")
+      if (index(tolower(s), "fd7a:")) each(tolower(s), "fd7a:115c:a1e0:[0-9a-f:]+", "six", "address")
+      if (s ~ /home|Users/) each(s, "(/(home|Users)/|[A-Za-z]:\\\\+Users\\\\+)[A-Za-z0-9_][A-Za-z0-9._-]*", "home", "home")
+      if (count) {
+        a = plain(s, 0); b = plain(s, 1)
+        for (i = 1; i <= count; i++) if (index(a, W0[i]) || index(b, W1[i])) hit("word", WORD[i])
+      }
+      return hits
+    }
+    function tell(s, where,   i) {
+      if (!look(s)) return
+      for (i = 1; i <= hits; i++) if (!((HIT[i] where) in told)) {
+        told[HIT[i] where] = 1
+        if (++total <= 20) print "git-guard:   " TITLE[HIT[i]] " in " where > "/dev/stderr"
+      }
+    }
+    function file_of(path) { return look(path) ? "a file whose name is not shown" : "file " path }
+    BEGIN {
+      TITLE["key"] = "a key or token (rule key)"
+      TITLE["address"] = "an address of a private network (rule address)"
+      TITLE["home"] = "a home folder of somebody (rule home)"
+      TITLE["word"] = "a word of your list (rule word)"
+      split("alice bob carol example user username you yourname name someone shared runner runneradmin other me node ubuntu linuxbrew vscode codespace circleci app dev test pi dashboard john jane johndoe admin ec2-user vagrant docker git www postgres deploy build agent", list, " ")
+      for (i in list) madeup[list[i]] = 1
+      while ((got = (getline line < words)) > 0) if (trim(line) != "") {
+        WORD[++count] = trim(line); W0[count] = plain(trim(line), 0); W1[count] = plain(trim(line), 1)
+      }
+      if (got < 0) { broke = 1; exit 1 }
+      while ((got = (getline line < allow)) > 0) if (split(line, part, "|") >= 3 && trim(part[3]) != "") {
+        if (trim(part[2]) == "*" || tolower(trim(part[2])) == tolower(repo)) ok[tolower(trim(part[1]))] = 1
+      }
+      if (got < 0) { broke = 1; exit 1 }
+    }
+    /^\001ref / { tell(substr($0, 6), "the name of a new branch or tag"); next }
+    /^\001tag / { id = "tag " substr($0, 6, 7); state = "message"; next }
+    /^\001commit / { id = "commit " substr($0, 9); state = "message"; next }
+    /^\001who / { tell(substr($0, 6), id ", its author or committer"); next }
+    /^\001diff$/ { state = "raw"; next }
+    state == "message" { tell($0, id ", its message"); next }
+    /^diff / { state = "head"; next }
+    state == "raw" && /^:/ {
+      n = split($0, f, "\t")
+      split(f[1], g, " ")
+      if (g[5] ~ /^[ACR]/ && look(f[n])) tell(f[n], id ", the name of a file")
+      next
+    }
+    state == "head" && /^\+\+\+ / { path = substr($0, 7); sub(/\t$/, "", path); shown = file_of(path); next }
+    /^@@ / { match($0, /\+[0-9]+/); at = substr($0, RSTART + 1, RLENGTH - 1) + 0; state = "hunk"; next }
+    state == "hunk" && /^\+/ { if (look(substr($0, 2))) tell(substr($0, 2), id ", " shown ", line " at); at++ }
+    END {
+      if (broke) exit 1
+      if (total > 20) print "git-guard:   and " total - 20 " more" > "/dev/stderr"
+      if (total) exit 3
+    }
+  ' "$work/text"
+}
+
+hook() {
+  CONFIG=$1
+  # git added the folder of this hook last. Without that the repository finds its own hooks and settings again.
+  GIT_CONFIG_PARAMETERS=${GIT_CONFIG_PARAMETERS%\'core.hooks*}
+  [ -n "$GIT_CONFIG_PARAMETERS" ] || unset GIT_CONFIG_PARAMETERS
+  work=$GG_WORK
+  cat > "$work/refs" || exit 1
+  if is_public "$3"; then
+    rm -f "$work/there"
+    gather "$3" < /dev/null && scan
+    case $? in
+      0) ;;
+      3)
+        say "not pushed: $repo can be read by everybody, or nobody could tell, and new there would be what stands above."
+        say "Take it out of those commits (git commit --amend, or git rebase -i) and push again. A commit that only removes it is not enough."
+        say "Should it be public after all, ask the person for a line in the setting allow: what | $repo | why"
+        exit 1 ;;
+      *)
+        say "not pushed: the guard itself failed, and $repo may be public. Tell the person, with what stands above."
+        exit 1 ;;
+    esac
+  fi
+  [ -z "$GG_SKIP" ] || exit 0
+  own=$("$GG_REAL" rev-parse --git-path hooks)/pre-push
+  [ ! -x "$own" ] || exec "$own" "$2" "$3" < "$work/refs"
+  exit 0
+}
+
+# --- before git -------------------------------------------------------------------------------------------------------
+
+if [ "$1" = --hook ]; then shift; hook "$@"; fi
+
+CONFIG=$1
+AI=$2
+shift 2
+
+real=
+_ifs=$IFS
+IFS=:
+for dir in $PATH; do
+  if [ -x "${dir:-.}/git" ] && [ ! "${dir:-.}/git" -ef "$HOME/.local/bin/git" ]; then real=${dir:-.}/git; break; fi
+done
+IFS=$_ifs
+[ -n "$real" ] || real=/usr/bin/git
+
+# Finds the command behind the options that git takes before it.
+command= skip=0
+for word; do
+  if [ $skip = 1 ]; then skip=2; fi
+  case $skip$word in
+    2*) skip=0 ;;
+    0-C | 0-c | 0--git-dir | 0--work-tree | 0--namespace | 0--config-env | 0--attr-source) skip=1 ;;
+    0-*) ;;
+    *) command=$word; break ;;
+  esac
+done
+
+case $command in
+  commit) [ "$AI" = false ] || exec "$real" "$@" ;;
+  push) ;;
+  '' | status | diff | log | show | add | branch | checkout | switch | fetch | pull | rev-parse | config | remote | stash | merge | rebase | reset | restore | clone | init | tag | worktree | ls-files)
+    exec "$real" "$@" ;;
+esac
+
+quoted() {
+  _left=$1 _done=
+  while case $_left in *\'*) true ;; *) false ;; esac; do
+    _done=$_done${_left%%\'*}"'\\''"
+    _left=${_left#*\'}
+  done
+  printf "'%s'" "$_done$_left"
+}
+
+# The options before the command, kept as text, so that every git here is asked about the same repository.
+options=
+while [ "$1" != "$command" ]; do
+  case $1 in
+    -C | -c | --git-dir | --work-tree | --namespace | --config-env | --attr-source) options="$options $(quoted "$1") $(quoted "$2")"; shift 2 ;;
+    *) options="$options $(quoted "$1")"; shift ;;
+  esac
+done
+shift
+g() { eval "\"\$real\" $options \"\$@\""; }
+
+case $command in
+  commit | push) ;;
+  *)
+    alias=$(g config --get "alias.$command")
+    case $alias in
+      commit | 'commit '* | push | 'push '*) ;;
+      *) g "$command" "$@"; exit ;;
+    esac
+    set -f
+    set -- $alias "$@"
+    set +f
+    command=$1
+    shift
+    [ "$command" = push ] || [ "$AI" = false ] || { g commit "$@"; exit; } ;;
+esac
+
+if [ "$command" = commit ]; then
+  before=$(g rev-parse -q --verify HEAD)
+  dir=$(g rev-parse --absolute-git-dir 2>/dev/null)
+  merging=$(cat "$dir/MERGE_HEAD" 2>/dev/null)
+  g commit "$@" || exit
+  after=$(g rev-parse -q --verify HEAD)
+  [ "$before" != "$after" ] || exit 0
+  if g log -1 --format='%an <%ae>%n%cn <%ce>%n%B' HEAD | LC_ALL=C awk '
+    { line = tolower($0) }
+    NR < 3 && line ~ /@(anthropic|openai)\.com>|copilot.*@users\.noreply\.github\.com>|^(claude|claude code|github copilot|copilot|chatgpt|codex) </ { found = 1 }
+    NR > 2 && line ~ /^(co-authored-by|generated-by|assisted-by):.*(copilot|claude|anthropic|openai|chatgpt|codex|cursor|gemini)/ { found = 1 }
+    NR > 2 && (line ~ /generated (with|by) .*(claude|copilot|chatgpt|codex|cursor)/ || index($0, "\360\237\244\226")) { found = 1 }
+    END { exit !found }'
+  then
+    if [ -n "$before" ]; then g reset -q --soft "$before"; else g update-ref -d HEAD; fi
+    [ -z "$merging" ] || printf '%s\n' "$merging" > "$dir/MERGE_HEAD"
+    say "not committed: an AI has signed it, in the message, the author or the committer. Your changes are still staged. Commit again without the signature."
+    exit 1
+  fi
+  exit 0
+fi
+
+# --no-verify would skip the guard too. Here it skips only the hook of the repository.
+GG_SKIP= n=$#
+while [ $n -gt 0 ]; do
+  case $1 in
+    --no-veri | --no-verif | --no-verify) GG_SKIP=yes ;;
+    --verify) GG_SKIP=; set -- "$@" "$1" ;;
+    *) set -- "$@" "$1" ;;
+  esac
+  shift
+  n=$((n - 1))
+done
+
+GG_WORK=$(mktemp -d) || { say "not pushed: the guard cannot make a temporary folder."; exit 1; }
+trap 'rm -rf "${GG_WORK:?}"' EXIT
+trap 'exit 1' HUP INT TERM
+export GG_REAL="$real" GG_SKIP GG_WORK
+printf '#!/bin/sh\nexec sh %s --hook %s "$@"\n' "$(quoted "$0")" "$(quoted "$CONFIG")" > "$GG_WORK/pre-push"
+chmod +x "$GG_WORK/pre-push"
+g -c "core.hooksPath=$GG_WORK" push "$@"
