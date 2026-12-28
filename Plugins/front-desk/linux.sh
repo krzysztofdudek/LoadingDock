@@ -15,31 +15,45 @@ up() {
   fetch https://github.com/krzysztofdudek/FrontDesk "$version"
   launcher front-desk node "$PROGRAM/src/programs/front-desk.ts"
   move_old
-  was=$(cksum "$CONFIG/computer.json" 2>/dev/null) || :
+  changed=
   act "" setup_line --desk "$page" --name "$COMPUTER" --area "$AREA"
-  [ "$was" = "$(cksum "$CONFIG/computer.json" 2>/dev/null || :)" ] || did "set up this computer for the desk at $page"
+  [ -z "$changed" ] || did "set up this computer for the desk at $page"
   if [ "$COMPUTER" = "$desk_on" ]; then desk; else service front-desk node "$PROGRAM/src/programs/service.ts"; fi
   agent_plugin front-desk
   [ -z "$held" ]
 }
 
 # A line that front-desk refuses changes nothing. The service still has to run, so up goes on and fails at its end.
+# Sets changed to yes when front-desk says that it wrote something, also when it ends with a failure.
 setup_line() {
-  if said=$(front-desk setup "$@" 2>&1); then return 0; fi
-  waits "On $COMPUTER Front Desk did not take the settings. It says: $(printf '%s\n' "$said" | tr '\n' ' ')"
+  ended=0
+  said=$(front-desk setup "$@" 2>&1) || ended=$?
+  case "
+$said
+" in *"
+Changed: yes
+"*) changed=yes ;; esac
+  if [ $ended != 0 ]; then
+    waits "On $COMPUTER Front Desk did not take the settings. It says: $(printf '%s\n' "$said" | grep -v '^Changed: ' | tr '\n' ' ')"
+  elif ! printf '%s\n' "$said" | grep -q '^Changed: '; then
+    waits "On $COMPUTER Front Desk is older than 0.1.11. Under front-desk write a commit of 0.1.11 or newer as version, or take version away"
+  else
+    return 0
+  fi
   held=yes
 }
 
 desk() {
   file=$DATA/desk/desk.json
   if [ -z "$held" ]; then
-    was=$(cksum "$file" 2>/dev/null) || :
     set --
     while IFS= read -r one; do [ -z "$one" ] || set -- "$@" --computer "$one"; done <<END
 $computers
 END
+    changed=
     act "" setup_line "$DATA/desk" --person "$person" --port "${page##*:}" --exactly "$@"
-    [ "$was" = "$(cksum "$file" 2>/dev/null || :)" ] || did "set up the desk"
+    [ -z "$changed" ] || did "set up the desk"
+    # Not --no-page-for of setup: it writes over a list that somebody changed by hand, and off could not put it back.
     [ -z "$shut" ] || [ ! -f "$file" ] || fields "$file" no_page_for "$shut" || held=yes
   fi
   # The desk reads desk.json only when it starts. What was said above with did has it start again.
@@ -118,22 +132,29 @@ move_files() {
 
 check() {
   if not_asked; then ask; return; fi
-  said=$(front-desk status 2>&1)
-  ended=$?
-  case $said in
-    *"does not know this computer"*)
-      key=$(printf '%s\n' "$said" | sed -n 's/^The key of this computer.*: //p')
-      broken "the desk does not know $COMPUTER" "write \"$COMPUTER=$key@$AREA\" on the card of $desk_on, in the list computers of front-desk. Then loading-dock up $desk_on"
-      return ;;
-    *"The page opens for nobody"*)
-      [ "$COMPUTER" != "$desk_on" ] || ask
-      return ;;
-  esac
-  [ $ended = 0 ] || broken "$(printf '%s\n' "$said" | sed -e '/^The key of this/d' -e '/: questions go to/d' -e '/^The desk answers\.$/d' -e '/^Warning:/d' | head -1)" "front-desk status on $COMPUTER says more"
+  ended=0
+  front-desk status --json > "$WORK/front-desk.json" 2>/dev/null || ended=$?
+  if [ "$(status_field form)" != 1 ]; then
+    broken "front-desk status --json on $COMPUTER gives nothing to read, as with a Front Desk older than 0.1.11" "under front-desk write a commit of 0.1.11 or newer as version, or take version away. front-desk status on $COMPUTER says more"
+    return
+  fi
+  if [ "$(status_field desk.knows_this_computer)" = false ]; then
+    key=$(status_field key.public | tr -d '"')
+    broken "the desk does not know $COMPUTER" "write \"$COMPUTER=$key@$AREA\" on the card of $desk_on, in the list computers of front-desk. Then loading-dock up $desk_on"
+    return
+  fi
+  if [ "$(status_field page.opens_for_nobody)" = '"no-list"' ]; then
+    [ "$COMPUTER" != "$desk_on" ] || ask
+    return
+  fi
+  [ $ended = 0 ] || broken "$(front-desk status 2>&1 | sed -e '/^The key of this/d' -e '/: questions go to/d' -e '/^The desk answers\.$/d' -e '/^Warning:/d' | head -1)" "front-desk status on $COMPUTER says more"
   if shut_for && [ -n "$shut" ] && ! holds_list; then
     broken "a device of the setting no_page_for has another address in the private network now" "loading-dock up $COMPUTER"
   fi
 }
+
+# Nothing for a field that is not there, such as one under a null.
+status_field() { _get field "$WORK/front-desk.json" "$1" 2>/dev/null || :; }
 
 off() {
   # Loading Dock deletes config behind this, and with it the settings of a Front Desk that is not its own.
