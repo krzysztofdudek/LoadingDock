@@ -23,7 +23,7 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **Nothing changes unless the person asks.** There is no timer and no service of Loading Dock. The first conversation of a day where she sits looks at all computers in the background, and the next one begins with what is broken, if anything is.
 
-**A plan before each change.** A yes is needed only where something goes, changes the system, costs money, opens to other computers or lets an agent work without asking. `up` does none of that before a plan has shown it. What somebody else wrote or set up is never overwritten without a yes to exactly that, and never taken off: the plugin waits in front of it.
+**A plan before each change.** A yes is needed only where something goes, changes the system, costs money, opens to other computers or lets an agent work without asking. `up` does none of that before a plan has shown it. A setting that decides who gets in says `"opens": true`, and each change of it counts as one that opens: the program cannot tell a wider list from a narrower one. What somebody else wrote or set up is never overwritten without a yes to exactly that, and never taken off: the plugin waits in front of it.
 
 **A set never changes the system.** A plugin that changes limits, the firewall, temporary files or sleep, brings a service of root or touches the files of another user says so in `changes_system`, one sentence for the person. It is set up only where the card of that computer names it itself. A set may still give its settings. So nobody gets such a change because a set grew, and the person reads each one by name. Where a set brought one before, the plan names it as going and says how to keep it. A line that installs ordinary packages is no such change.
 
@@ -204,6 +204,8 @@ did	skill	~/.claude/skills/tape-names	tape-names
 | `agent` | `<agent program> <agent plugin>@<marketplace>` |
 
 A path in the home begins with `~/`. A line that may hold a secret is not printed: then the file stands alone. A plugin with one thing that is other has no `will`, because it takes nothing. `loading-dock takes <computer> <signs>` prints what it would take with these signs. What a yes replaced is a `did` like all others, a block with its old lines, and an agent plugin of another marketplace under both names.
+
+**What a plugin needs stays as long as the plugin.** When one cannot be taken off, all that it needs, directly or through another, stays too, and `up` names it. The next `up` tries again.
 
 **A cut** leaves a plugin marked as unfinished. `up` does it again, and every script has to bear that. Where it was only waiting for the person, `check` asks the plugin anew, and says the old reason only as what the last `up` waited for. The way back to an older version of a plugin is no command: the agent writes that version into the repository and types `up`.
 

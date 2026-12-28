@@ -8,13 +8,13 @@ sentence="Other agents on this computer can use a sign-in you make here while th
 
 up() {
   orbstack || { not_orbstack; return 1; }
-  number port "$port" || return 1
   if [ -e "${ORB_ROOT:-}/usr/local/bin/t3os-space" ]; then
     waits "$COMPUTER has t3os, which brings desktops of its own. Take agent-desktops off its card"
     return 1
   fi
   # Before all that can wait: the list holds at once, and a page that asks nobody is closed.
   let_in
+  number port "$port" || return 1
   ready || return 1
   # A restart of the service closes every desktop, and whatever was signed in there.
   if [ -f "$PROGRAM/desktops/t3os-space" ]; then
