@@ -4,9 +4,12 @@ computers="field$_tab$CONFIG/config.json${_tab}computers"
 withdraw() {
   _listed "service${_tab}concierge" || _listed "$computers" || return 0
   if unread; then
-    # "serve" goes on with what it read last, and with a mended file it would let in again whoever is out by now.
-    ! _listed "$computers" || act "" _service_off concierge
-    _unreadable "$CONFIG/config.json"
+    # "serve" goes on with what it read last. Where the card names others by now, it would keep in whoever is out.
+    if _listed "$computers" && { ! was hosts >/dev/null || [ "$(was hosts)" != "$hosts" ] || [ "$COMPUTER" != "$laptop" ]; }; then
+      act "" _service_off concierge
+      broken "$(_short "$CONFIG/config.json") cannot be read, and hosts or laptop on the card is another one by now, so concierge serve does not run until the file is mended" "mend the file with the person, then loading-dock up $COMPUTER"
+    else _unreadable "$CONFIG/config.json"
+    fi
     return 1
   fi
   who_may_ask || :

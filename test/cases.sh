@@ -4613,11 +4613,15 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   has "works"
   cp "$config" "$BED/whole.json"
   swap "$config" '"pl",' '"pl",,'
+  # With the same card nobody has to go, so it runs on.
+  dock up Desk
+  has "config.json cannot be read, so nothing in it was changed"
+  there "$BED/desk/.tools/running/concierge"
   swap Sets/Everyday.json ', "hosts": \[[^]]*\]' ''
   cp "$BED/tools/node" "$BED/node"
   swap "$BED/tools/node" v24.0.0 v18.0.0
   dock up Desk
-  has "config.json cannot be read"
+  has "so concierge serve does not run until the file is mended"
   gone "$BED/desk/.tools/running/concierge"
   cp "$BED/node" "$BED/tools/node"
   dock up Desk

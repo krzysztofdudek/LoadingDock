@@ -78,7 +78,7 @@ keep_config() {
 }
 
 # It finishes what was cut, and leaves alone what is up to date. With "again" it is the "up" of what stands here: the person
-# may have a newer one by now, and an older one does not go over it.
+# may have brought a newer one by now, which stays until the card names another version.
 install_it() {
   ended=0
   from=$PROGRAM/up
@@ -95,7 +95,10 @@ install_it() {
       return 1 ;;
   esac
   echo "$sum" > "$stamp"
-  case $said in *"Stenographer is running."*) did "installed Stenographer $version and started it" ;; esac
+  case $said in
+    *"Stenographer is running."*)
+      if [ "$from" = "$PROGRAM/up" ]; then did "installed Stenographer $version and started it"; else did "started Stenographer"; fi ;;
+  esac
 }
 
 # It prints a line for each thing. FAIL is for an agent, YOU for the person.
@@ -127,9 +130,12 @@ off() {
     return 1
   fi
   if [ -e "$place/program/current/off" ]; then
-    if ! said=$(bash "$place/program/current/off" 2>&1 </dev/null); then
-      # 75 while a meeting is recorded: nothing went, and nothing of it is moved.
-      echo "  stenographer: $said When the meeting is over, loading-dock up $COMPUTER takes it off"
+    ended=0
+    said=$(bash "$place/program/current/off" 2>&1 </dev/null) || ended=$?
+    if [ $ended != 0 ]; then
+      # Nothing went, and nothing of it is moved.
+      [ $ended != 75 ] || said="$said When the meeting is over, loading-dock up $COMPUTER takes it off"
+      echo "  stenographer: $said"
       return 1
     fi
     did "stopped Stenographer and took its program away"
