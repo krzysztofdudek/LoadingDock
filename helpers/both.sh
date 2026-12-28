@@ -52,6 +52,8 @@ _there() {
     service) _service_runs "$_thing" ;;
     door) _door_is_open "$_thing" ;;
     agent) ! have "$_thing" || agent "$_thing" there "${_more%"$_tab"*}" "${_more#*"$_tab"}" </dev/null 2>/dev/null ;;
+    field | codex) _field_is_ours "$_kind" "$_thing" "$_more" ;;
+    line) grep -qsxF "$_more" "$_thing" ;;
     *) true ;;
   esac
 }
@@ -73,8 +75,11 @@ _take() {
     door) ! _door_is_open "$_thing" || { _door_off "$_thing"; did "closed port $_thing"; } ;;
     agent)
       have "$_thing" || return 0
+      [ "$_thing" != codex ] || _distrust "${_more#*"$_tab"}@${_more%"$_tab"*}"
       agent "$_thing" off "$PROGRAM" "${_more%"$_tab"*}" "${_more#*"$_tab"}" </dev/null >/dev/null 2>&1 || :
       did "took ${_more#*"$_tab"} out of $_thing" ;;
+    field | codex) _put_back "$_kind" "$_thing" "$_more" ;;
+    line) _take_line "$_thing" "$_more" ;;
   esac
 }
 
@@ -219,10 +224,14 @@ agent_plugin() {
       return 1
     fi
     _note "$_line"
-    if [ -z "$CHANGED" ] && _there "$_line"; then continue; fi
+    if [ -z "$CHANGED" ] && _there "$_line"; then
+      [ "$_agent" != codex ] || _trust "$1@$_market"
+      continue
+    fi
     agent "$_agent" add "$PROGRAM" "$_market" "$1" </dev/null > "$CACHE/$_agent.txt" 2>&1 || :
     if _there "$_line"; then
       did "gave $1 to $_agent"
+      [ "$_agent" != codex ] || _trust "$1@$_market"
     else
       broken "$_agent did not take the agent plugin $1" "read $(_short "$CACHE/$_agent.txt") on $COMPUTER"
     fi
@@ -236,6 +245,298 @@ skill() {
     (cd "$PLUGIN" && find "$1" -type f) > "$CACHE/skill"
     while IFS= read -r _file; do lay "$PLUGIN/$_file" "$(agent "$_agent" skills)/$_file"; done < "$CACHE/skill"
   done
+}
+
+# --- single fields of a file that the program and the person write too ------------------------------------------------
+# fields <file> <key> <value>… sets fields of a JSON file. A key is a path such as permissions.defaultMode, and a value
+# is written as it stands in JSON; "quoted" makes one of a text. A key written as name=value says that the program
+# leaves the field out when it holds that value, so a missing one counts as that. codex_fields does the same with the
+# config of Codex, through Codex itself.
+# On the list stands "field<tab>file<tab>key". Beside the list lies what stood there before, and what was set.
+
+quoted() { printf '"%s"' "$(printf '%s' "$1" | sed 's/[\\"]/\\&/g')"; }
+
+fields()       { _set field "$@"; }
+codex_fields() { _set codex .codex/config.toml "$@"; }
+
+_set() {
+  _how=$1
+  _file=$2
+  case $_file in /*) ;; *) _file=$HOME/$_file ;; esac
+  shift 2
+  _judge "$@" || return 1
+  _write "$@"
+}
+
+# Before anything is written: when one field has to wait, none is set.
+_judge() {
+  while [ $# -ge 2 ]; do
+    _look "$_how" "$_file" "$1" || { _unreadable "$_file"; return 1; }
+    _new=$(_plain "$2")
+    if [ -z "$_now" ] || [ "$_now" = "$_new" ] || [ "$_now" = "$(_plain "$_default")" ]; then
+      :
+    elif ! _listed "$_how$_tab$_file$_tab$_key"; then
+      waits "On $COMPUTER the field $_key in $(_short "$_file") is set already, and Loading Dock did not set it. Take its value into the settings, or remove it"
+      return 1
+    elif ! _was_set; then
+      waits "On $COMPUTER somebody has changed the field $_key in $(_short "$_file"). Take the change in, or remove the field"
+      return 1
+    fi
+    shift 2
+  done
+}
+
+_write() {
+  while [ $# -ge 2 ]; do
+    _look "$_how" "$_file" "$1"
+    _new=$(_plain "$2")
+    _entry="$_how$_tab$_file$_tab$_key"
+    if ! _listed "$_entry"; then
+      # What holds already is somebody else's, and stays when the plugin goes.
+      if [ "$_now" = "$_new" ]; then shift 2; continue; fi
+      mkdir -p "${_record%/*}"
+      printf '%s' "$_raw" > "$_record.before"
+      printf '%s' "$_default" > "$_record.default"
+      [ -e "$_file" ] || : > "${_record%/*}/.new"
+    fi
+    _note "$_entry"
+    if [ "$_now" = "$_new" ]; then
+      [ "$_now" = "$(cat "$_record.ours" 2>/dev/null)" ] || printf '%s' "$_new" > "$_record.ours"
+    else
+      printf '%s' "$_new" > "$_record.next"
+      _put "$_how" "$_file" "$_key" "$2" || return 1
+      mv -f "$_record.next" "$_record.ours"
+      did "set $_key in $(_short "$_file")"
+    fi
+    shift 2
+  done
+}
+
+# Sets _key, _default, _record, _raw (what stands there) and _now (the same on one line, or the default).
+_look() {
+  _key=${3%%=*}
+  _default=
+  case $3 in *=*) _default=${3#*=} ;; esac
+  _record=$ON/fields$2/$_key
+  [ -n "$_default" ] || _default=$(cat "$_record.default" 2>/dev/null || :)
+  _raw=$(_get "$1" "$2" "$_key") || return 1
+  if [ -n "$_raw" ]; then _now=$(_plain "$_raw")
+  else _now=$(_plain "$_default")
+  fi
+}
+
+# Whether what stands there is what was set here. "next" is what a cut may have left.
+_was_set() {
+  [ "$_now" = "$(cat "$_record.ours" 2>/dev/null)" ] || [ "$_now" = "$(cat "$_record.next" 2>/dev/null)" ]
+}
+
+_plain() {
+  [ -n "$1" ] || return 0
+  _VALUE=$1 awk -v op=plain -f "$TOOLS/json.awk" -f "$TOOLS/field.awk"
+}
+
+# The value of a field, or nothing. Fails when the file cannot be read.
+_get() {
+  _source=$2
+  if [ "$1" = codex ]; then
+    _codex_config || return 1
+    _source=$WORK/codex.json
+  fi
+  [ -e "$_source" ] || return 0
+  _FILE=$_source _KEY=$3 LC_ALL=C awk -v op=get -f "$TOOLS/json.awk" -f "$TOOLS/field.awk"
+}
+
+# An empty value takes the field away.
+_put() {
+  if [ "$1" = codex ]; then
+    _codex config/batchWrite "{\"edits\":[{\"keyPath\":\"$3\",\"value\":${4:-null},\"mergeStrategy\":\"replace\"}]}" > "$WORK/codex.said" || {
+      broken "Codex did not take $3" "read what it says: $(cat "$WORK/codex.said" 2>/dev/null)"
+      return 1
+    }
+    rm -f "$WORK/codex.json"
+    return 0
+  fi
+  _real=$(_behind "$2")
+  _op=set
+  [ -n "$4" ] || _op=del
+  _ends=yes
+  [ ! -s "$_real" ] || [ -z "$(tail -c 1 "$_real")" ] || _ends=
+  mkdir -p "$(dirname "$_real")"
+  _FILE=$_real _KEY=$3 _VALUE=$4 _ENDS=$_ends _PARENTS=$ON/fields$2/$3.parents LC_ALL=C \
+    awk -v op=$_op -f "$TOOLS/json.awk" -f "$TOOLS/field.awk" > "$WORK/field" || return 1
+  [ ! -f "$_real" ] || cp -p "$_real" "$_real.new"
+  cat "$WORK/field" > "$_real.new"
+  mv -f "$_real.new" "$_real"
+}
+
+# A link to a file stays a link: what is renamed is the file behind it.
+_behind() {
+  _at=$1
+  while [ -L "$_at" ]; do
+    _next=$(readlink "$_at")
+    case $_next in /*) _at=$_next ;; *) _at=$(dirname "$_at")/$_next ;; esac
+  done
+  printf '%s' "$_at"
+}
+
+_unreadable() {
+  broken "$(_short "$1") cannot be read, so nothing in it was changed" "mend the file with the person, then loading-dock up $COMPUTER"
+}
+
+_field_is_ours() {
+  _look "$1" "$2" "$3" 2>/dev/null || return 1
+  [ -n "$_now" ] && _was_set
+}
+
+# What "check" says of a field that does not hold what was set.
+_field_is_off() {
+  if ! _look "$1" "$2" "$3"; then _unreadable "$2"
+  elif [ -z "$_now" ]; then broken "the field $3 in $(_short "$2") is gone" "loading-dock up $COMPUTER"
+  else waits "On $COMPUTER somebody has changed the field $3 in $(_short "$2"). Take the change in, or remove the field"
+  fi
+}
+
+_put_back() {
+  if ! _look "$1" "$2" "$3"; then
+    did "left $3 in $(_short "$2"), because the file cannot be read"
+    return 0
+  fi
+  _before=$(cat "$_record.before" 2>/dev/null || :)
+  if [ -n "$_now" ] && _was_set; then
+    if [ -n "$_raw$_before" ]; then
+      _put "$1" "$2" "$3" "$_before" || return 0
+      did "put $3 in $(_short "$2") back"
+    fi
+    if [ "$1" = field ] && [ -f "${_record%/*}/.new" ] && [ "$(tr -d ' \t\r\n' < "$2")" = "{}" ]; then rm -f "$2"; fi
+  elif [ -n "$_raw" ] && [ "$_now" != "$(_plain "$_before")" ]; then
+    did "left $3 in $(_short "$2"), because somebody has changed it"
+  fi
+  rm -f "$_record.before" "$_record.default" "$_record.ours" "$_record.next" "$_record.parents"
+}
+
+# --- one line in a file of the person ---------------------------------------------------------------------------------
+# It goes to the top: a shell file may return early, and what the person says further down holds over it.
+
+line() {
+  _to=$1
+  case $_to in /*) ;; *) _to=$HOME/$_to ;; esac
+  _entry="line$_tab$_to$_tab$2"
+  if grep -qsxF "$2" "$_to"; then
+    ! _listed "$_entry" || _note "$_entry"
+    return 0
+  fi
+  _real=$(_behind "$_to")
+  if [ ! -e "$_real" ]; then
+    mkdir -p "$(dirname "$ON/new$_to")" "$(dirname "$_real")"
+    : > "$ON/new$_to"
+  fi
+  _note "$_entry"
+  [ ! -f "$_real" ] || cp -p "$_real" "$_real.new"
+  { printf '%s\n' "$2"; [ ! -f "$_real" ] || cat "$_real"; } > "$_real.new"
+  mv -f "$_real.new" "$_real"
+  did "added a line to $(_short "$_to")"
+}
+
+_take_line() {
+  grep -qsxF "$2" "$1" || return 0
+  _real=$(_behind "$1")
+  cp -p "$_real" "$_real.new"
+  if [ "$(head -n 1 "$_real")" = "$2" ]; then tail -n +2 "$_real" > "$_real.new"
+  else grep -vxF "$2" "$_real" > "$_real.new" || :
+  fi
+  mv -f "$_real.new" "$_real"
+  [ ! -f "$ON/new$1" ] || [ -s "$_real" ] || rm -f "$_real"
+  did "took a line out of $(_short "$1")"
+}
+
+# --- Codex, spoken to as its own window speaks to it ------------------------------------------------------------------
+# "codex app-server" reads and writes its config and keeps what the person wrote there, comments too.
+
+_codex() {
+  have codex || return 1
+  rm -f "$WORK/in" "$WORK/out"
+  mkfifo "$WORK/in" "$WORK/out"
+  (
+    trap '' PIPE
+    cd "$HOME" || exit 1
+    codex app-server < "$WORK/in" > "$WORK/out" 2>/dev/null &
+    _server=$!
+    exec 3> "$WORK/in" 4< "$WORK/out"
+    (sleep 20; kill $_server) >/dev/null 2>&1 3>&- 4<&- &
+    _guard=$!
+    printf '{"id":1,"method":"initialize","params":{"clientInfo":{"name":"loading-dock","version":"1"}}}\n' >&3
+    _answer 1 >/dev/null || exit 1
+    printf '{"method":"initialized"}\n{"id":2,"method":"%s","params":%s}\n' "$1" "$2" >&3
+    _ended=0
+    _answer 2 || _ended=1
+    exec 3>&-
+    kill $_guard 2>/dev/null || :
+    wait $_server 2>/dev/null || :
+    exit $_ended
+  )
+}
+
+# The line with the answer of that number. Fails when it is an error, or none comes.
+_answer() {
+  while IFS= read -r _said <&4; do
+    case $_said in
+      *'"method":'*) ;;
+      *'"id":'"$1"[,}]*)
+        printf '%s\n' "$_said"
+        case $_said in *'"result":'*) return 0 ;; *) return 1 ;; esac ;;
+    esac
+  done
+  return 1
+}
+
+_codex_config() {
+  [ ! -f "$WORK/codex.json" ] || return 0
+  _codex config/read '{"includeLayers":true}' > "$WORK/codex.read" || return 1
+  _FILE=$WORK/codex.read LC_ALL=C awk -v op=layer -f "$TOOLS/json.awk" -f "$TOOLS/codex.awk" > "$WORK/codex.json"
+}
+
+# Codex runs a hook of a plugin only after somebody trusted it, and asks again when the hook changes. What Loading Dock
+# gave it, the person has named already.
+_hooks() {
+  _codex hooks/list "{\"cwds\":[$(quoted "$HOME")]}" > "$WORK/codex.hooks" || return 1
+  _FILE=$WORK/codex.hooks _PLUGIN=$2 LC_ALL=C awk -v op="$1" -f "$TOOLS/json.awk" -f "$TOOLS/codex.awk"
+}
+
+_trust() {
+  if _untrusted=$(_hooks untrusted "$1"); then
+    [ -n "$_untrusted" ] || return 0
+    if _codex config/batchWrite "{\"edits\":[{\"keyPath\":\"hooks.state\",\"value\":{$_untrusted},\"mergeStrategy\":\"upsert\"}]}" >/dev/null; then
+      rm -f "$WORK/codex.json"
+      did "trusted the hooks of ${1%@*} in codex"
+      return 0
+    fi
+  fi
+  waits "On $COMPUTER type /hooks in Codex, and trust the plugin ${1%@*}"
+}
+
+_distrust() {
+  have codex || return 0
+  _edits=$(_hooks forget "$1") || return 0
+  [ -z "$_edits" ] || _codex config/batchWrite "{\"edits\":[$_edits]}" >/dev/null || :
+  rm -f "$WORK/codex.json"
+}
+
+# --- what a setting may say -------------------------------------------------------------------------------------------
+# only <setting> <value> <word>…     the value is empty or one of the words
+# number <setting> <value>           the value is empty or a whole number
+
+only() {
+  _setting=$1
+  _given=$2
+  shift 2
+  [ -n "$_given" ] || return 0
+  for _word; do [ "$_given" != "$_word" ] || return 0; done
+  broken "the setting $_setting cannot be \"$_given\"" "leave it empty, or write one of: $*"
+  return 1
+}
+
+number() {
+  case $2 in *[!0-9]*) broken "the setting $1 cannot be \"$2\"" "write a whole number, or leave it empty"; return 1 ;; esac
 }
 
 # --- the private network ----------------------------------------------------------------------------------------------

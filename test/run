@@ -162,7 +162,7 @@ home() {
   ln -s "$git" "$BED/tools/git"
   mkdir -p "$BED/desk/.oma/loading-dock/config"
   echo Desk > "$BED/desk/.oma/loading-dock/config/name"
-  export BED TMPDIR="$BED/tmp" PATH="$BED/tools:${FIRST:+$FIRST:}/usr/bin:/bin"
+  export BED FIELDS="$here/programs" TMPDIR="$BED/tmp" PATH="$BED/tools:${FIRST:+$FIRST:}/usr/bin:/bin"
 }
 
 . "$here/test/cases.sh"

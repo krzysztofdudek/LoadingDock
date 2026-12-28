@@ -96,7 +96,8 @@ make_part() {
   done < "$work/areas"
 
   printf '%s\n%s\n%s\n' "$computer" "$(value area)" "$system" > "$part/computer"
-  cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$part/"
+  cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$here/programs/field.awk" \
+    "$here/programs/codex.awk" "$part/"
   rm -r "$part/given" "$part/sources"
 }
 

@@ -185,6 +185,8 @@ look_at() (
       service) _service_waits "$_thing" || broken "$_thing does not run" "loading-dock up $COMPUTER, and if that does not help, read why it stopped" ;;
       door) broken "port $_thing is closed to your private network" "loading-dock up $COMPUTER, once it is in that network" ;;
       agent) broken "$_thing no longer has the agent plugin ${_more#*"$_tab"}" "loading-dock up $COMPUTER" ;;
+      field | codex) _field_is_off "$_kind" "$_thing" "$_more" ;;
+      line) broken "$(_short "$_thing") no longer has its line: $_more" "loading-dock up $COMPUTER" ;;
     esac
   done < "$ON/made"
   if [ ! -s "$ANSWER" ] && check; then : > "$WORK/whole"; fi
@@ -262,12 +264,13 @@ plan_one() {
     new)
       echo "  comes    $1: $(about "$_at" what)$_crosses"
       about "$_at" opens | sed 's/^/* opens    /'
-      about "$_at" costs | sed 's/^/* costs    /' ;;
+      about "$_at" costs | sed 's/^/* costs    /'
+      about "$_at" means | sed 's/^/* means    /' ;;
     other)
       echo "  changes  $1$_crosses"
       diff "$OWN/data/$1/settings" "$_at/settings" | sed -n 's/^</           before  /p; s/^>/           after   /p'
       diff -r "$OWN/data/$1/plugin" "$_at/plugin" >/dev/null || echo "           its scripts are other ones"
-      for _word in opens costs; do
+      for _word in opens costs means; do
         about "$_at" $_word > "$WORK/after"
         about "$OWN/data/$1" $_word | cmp -s - "$WORK/after" || sed "s/^/* $_word    /" "$WORK/after"
       done ;;
@@ -288,7 +291,7 @@ show_plan() {
 unseen() {
   touch "$part/shown"
   show_plan | awk -v shown="$part/shown" 'BEGIN { while ((getline line < shown) > 0) has[line] = 1 }
-    /^\* (goes|opens|costs) / && !($0 in has)'
+    /^\* (goes|opens|costs|means) / && !($0 in has)'
   rm -f "$WORK/same"
 }
 
