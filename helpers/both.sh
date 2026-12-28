@@ -389,13 +389,15 @@ launcher() {
     _at=$(command -v "$_name") || _at=
     case $_at in
       /*)
-        if _does_the_same "$_at" "$@"; then
+        _named=
+        ! _is_named command "$(_short "$_at")" || _named=yes
+        if [ -n "$_named" ] || _does_the_same "$_at" "$@"; then
           if [ -n "$LOOK" ]; then
-            see same command "$(_short "$_at")"
+            [ -n "$_named" ] || see same command "$(_short "$_at")"
             _note "file$_tab$OMA/bin/$_name"
             return 0
           fi
-          _take_row "command$_tab$(_short "$_at")$_tab"
+          [ -n "$_named" ] || _take_row "command$_tab$(_short "$_at")$_tab"
         fi
         _beside=" (before the one at $(_short "$_at"), which stays)" ;;
     esac
@@ -429,6 +431,110 @@ taken() {
 # and all of that folder stays when the plugin goes.
 theirs() {
   if [ -n "$LOOK" ]; then : > "$WORK/theirs"; else : > "$ON/theirs"; fi
+}
+
+# --- what the install of a program itself put here --------------------------------------------------------------------
+# Some programs have an install of their own, and a person may have used it by hand. A plugin that finds the same leaves
+# all of it as it stands, says so with these, and later renews it and takes it off with that install.
+
+# stands <kind> <place> [key]: this is the same, and no helper lays it. A look says so, and "up" takes it over.
+stands() {
+  if [ -z "$LOOK" ]; then taken_over "$@"
+  elif ! _is_named "$1" "$2${3:+ $3}"; then see same "$@"
+  fi
+}
+
+# Whether the program's own install put a thing here that is taken over, or in a look is the same.
+_is_named() {
+  grep -qsF "$1$_tab$2$_tab" "$ON/taken" || { [ -n "$LOOK" ] && grep -qsF "same$_tab$1$_tab$2$_tab" "$WORK/seen"; }
+}
+
+# knows <path>: what lies there in the plugin's own folder is answered for, so it does not keep the plugin away.
+knows() {
+  [ -z "$LOOK" ] || find "$1" ! -type d 2>/dev/null | while IFS= read -r _one; do _note "file$_tab$_one"; done
+}
+
+# own_program <what it is called> <path>…: whether $PLACE/program holds just these paths of the repository in $PROGRAM, as
+# they were at the version that lies there or at an earlier one. Sets own_at to that commit.
+own_program() {
+  _called=$1
+  shift
+  for _one; do knows "$PLACE/program/$_one"; done
+  _where=$(_short "$PLACE/program")
+  own_at=$(_commit_with "$PLACE/program" "$PROGRAM" HEAD "" "$@") && return 0
+  own_at=
+  _later=$(_commit_with "$PLACE/program" "$PROGRAM" --all "" "$@") || _later=
+  if [ -n "$_later" ]; then _way="Write that version for $NAME: $_later"
+  else _way="Take it off with its install/off, when the one of Loading Dock may stand in its place"
+  fi
+  in_the_way "On $COMPUTER $_called was installed by hand, and it is not the version $version nor an earlier one. $_way" file "$_where" || return 1
+  if [ -n "$_later" ]; then differs "it is at $_later, which is not part of $version"
+  else
+    differs "$(for _one; do
+      diff -rq "$PLACE/program/$_one" "$PROGRAM/$_one" >/dev/null 2>&1 || { echo "$_one is as in no version up to $version"; break; }
+    done)"
+  fi
+}
+
+# own_command <path> <mark>: whether a command is still the one that the install wrote.
+own_command() {
+  if [ ! -L "$1" ] && [ -x "$1" ] && grep -qs "$2" "$1"; then stands command "$(_short "$1")"; return; fi
+  in_the_way "On $COMPUTER $(_short "$1") is not the command that the install of $NAME put there. Run its install/up again, or take it off with its install/off" \
+    command "$(_short "$1")" || return 1
+  differs "it is gone, or somebody else wrote it"
+}
+
+# own_service <service> <its file> <word>: whether it runs, and its file is as install/up at own_at writes it between the
+# lines with that word. What install/up works out itself, behind a $, may be other.
+own_service() {
+  if ! git -C "$PROGRAM" show "${own_at:-HEAD}:install/up" 2>/dev/null | awk -v word="$3" -v file="$2" '
+    $0 == word { inside = 0 }
+    inside { line[++n] = $0 }
+    $0 ~ "<<" word "$" { inside = 1 }
+    END {
+      while ((getline has < file) > 0) {
+        want = line[++i]
+        at = index(want, "$")
+        if (i > n || (at ? substr(has, 1, at - 1) != substr(want, 1, at - 1) : has != want)) exit 1
+      }
+      exit !(n && i == n)
+    }' || ! grep -qsF "$PLACE/program/" "$2"; then
+    in_the_way "On $COMPUTER the service $1 is not as the install of $NAME writes it. Run its install/up again, or take it off with its install/off" service "$1" || return 1
+    if [ -e "$2" ]; then differs "$(_short "$2") has a line that install/up does not write, or lacks one"
+    else differs "there is no $(_short "$2")"
+    fi
+  elif ! _service_runs "$1"; then
+    in_the_way "On $COMPUTER the service $1 of a $NAME installed by hand does not run. Start it, or take it off with its install/off" service "$1" || return 1
+    differs "it is set up the same, and does not run"
+  else stands service "$1"
+  fi
+}
+
+# _commit_with <folder> <folder in a repository> <which commits> <yes when the first folder may hold more> [path]…
+# Prints the last commit at which the two hold the same files.
+_commit_with() {
+  _here=$1 _there=$2 _which=$3 _more=$4
+  shift 4
+  [ $# != 0 ] || set -- .
+  (
+    cd "$_here" 2>/dev/null || exit 1
+    find "$@" -type f ! -name .DS_Store 2>/dev/null | sed 's|^\./||' > "$WORK/holds.files"
+    # In a folder of a repository git reads a short path from the top of that repository.
+    _HERE=$(pwd) awk '{ print ENVIRON["_HERE"] "/" $0 }' "$WORK/holds.files" | git hash-object --no-filters --stdin-paths |
+      paste - "$WORK/holds.files" > "$WORK/holds"
+  ) 2>/dev/null && [ -s "$WORK/holds" ] || return 1
+  { [ "$_which" != HEAD ] || git -C "$_there" rev-parse HEAD; git -C "$_there" log --format=%H "$_which" -- "$@"; } 2>/dev/null > "$WORK/commits"
+  while IFS= read -r _commit; do
+    if git -C "$_there" -c core.quotePath=off ls-tree -r "$_commit" -- "$@" | sed 's/^[^ ]* [^ ]* //' |
+      awk -v more="$_more" -v holds="$WORK/holds" '
+        BEGIN { while ((getline line < holds) > 0) { has[line] = 1; n++ } }
+        !($0 in has) { wrong = 1 }
+        END { exit wrong || !NR || (NR != n && !more) }'; then
+      printf '%s' "$_commit"
+      return 0
+    fi
+  done < "$WORK/commits"
+  return 1
 }
 
 # --- bringing things --------------------------------------------------------------------------------------------------
@@ -629,6 +735,7 @@ _some_agent() {
   return 1
 }
 
+# With EARLIER=yes before it, one with the files of an earlier commit is the same too, and "up" renews it.
 agent_plugin() {
   _market=
   [ ! -f "$PROGRAM/.claude-plugin/marketplace.json" ] ||
@@ -716,6 +823,7 @@ END
   if [ -n "$_why" ]; then _stands=other
   elif [ -z "$_ours" ]; then :
   elif _file=$(_same_plugin_files "$_ours" "$_at"); then _stands=same
+  elif [ -n "${EARLIER:-}" ] && _commit_with "$_at" "$_ours" HEAD yes >/dev/null; then _stands=same
   else _stands=other _can=yes
   fi
 }

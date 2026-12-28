@@ -1817,6 +1817,33 @@ esac
 MAIL
   echo '#!/bin/sh' > "$BED/mail/bin/mailroom-open"
   chmod +x "$BED/mail/bin/"*
+  mkdir -p "$BED/mail/src"
+  echo first | tee "$BED/mail/src/main.ts" > "$BED/mail/package.json"
+  put "$BED/mail/install/up" <<'MAIL'
+mark="made by Mail Room"
+oma=$HOME/.oma/mail-room
+bin=${2:-$HOME/.local/bin}
+mkdir -p "$bin" "$oma/program" "$oma/config" "$oma/data" "$HOME/.config/systemd/user"
+cp -R "$(dirname "$0")/../bin" "$(dirname "$0")/../src" "$(dirname "$0")/../package.json" "$oma/program/"
+echo "$mark: $bin" > "$oma/program/.mail-room"
+for one in mailroom mailroom-open; do
+  printf '#!/bin/sh\n# %s\nexec "%s" "$@"\n' "$mark" "$oma/program/bin/$one" > "$bin/$one"
+  chmod +x "$bin/$one"
+done
+[ "$1" = laptop ] || exit 0
+echo 1 >> "$oma/data/installs"
+cat > "$HOME/.config/systemd/user/mail-room.service" <<UNIT
+# $mark
+[Service]
+ExecStart="$oma/program/src/main.ts" laptop
+UNIT
+systemctl --user restart mail-room
+MAIL
+  put "$BED/mail/install/off" <<'MAIL'
+rm -f "$HOME/.local/bin/mailroom" "$HOME/.local/bin/mailroom-open" "$HOME/.config/systemd/user/mail-room.service"
+rm -rf "$HOME/.oma/mail-room/program"
+systemctl --user disable --now mail-room
+MAIL
   git -C "$BED/mail" init -q
   git -C "$BED/mail" add -A
   git -C "$BED/mail" -c user.name=Maker -c user.email=maker@example.org commit -q -m first
@@ -1918,12 +1945,47 @@ a_mail_room_installed_by_hand_is_not_deleted() { # case
   put "$BED/desk/.oma/mail-room/program/.mail-room" </dev/null
   put "$BED/desk/.oma/mail-room/config/mine" </dev/null
   dock up Desk
-  has "Mail Room was installed by hand"
+  has "waits    mail-room: On Desk Mail Room was installed by hand, and it is not the version"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   has "mail-room: gone. It had only waited"
   there "$BED/desk/.oma/mail-room/program/.mail-room"
   there "$BED/desk/.oma/mail-room/config/mine"
+}
+
+a_mail_room_installed_by_hand_is_taken_over_on_both_sides() { # case
+  fleet
+  mail_room
+  echo '{ "box": "~/Box", "hosts": [ { "name": "Attic", "ssh": "attic" } ] }' | put "$BED/desk/.oma/mail-room/config/laptop.json"
+  HOME=$BED/desk sh "$BED/mail/install/up" laptop
+  HOME=$BED/attic sh "$BED/mail/install/up" host
+  echo '{ "env": { "BROWSER": "mailroom-open" } }' | put "$BED/attic/.claude/settings.json"
+  dock takes Desk
+  same "$(printf 'will\t%s\tmail-room\n' "command	~/.local/bin/mailroom" "command	~/.local/bin/mailroom-open" "service	mail-room" "file	~/.oma/mail-room/program" \
+    "field	~/.oma/mail-room/config/laptop.json hosts" "field	~/.oma/mail-room/config/laptop.json box")" "$said" "the things"
+  dock plan Desk
+  has "takes    mail-room: 6 things stand here already and are the same"
+  before=$(hand_made mail-room)
+  dock up
+  is "$ended" 0 "the end of up"
+  dock up
+  same "$before" "$(hand_made mail-room)" "something was written anew or started again"
+  said=$(cat "$BED/attic/.claude/settings.json")
+  has '"BROWSER": "mailroom-open"'
+  there "$BED/attic/.oma/mail-room/program/.mail-room"
+  # It reads its settings only when it starts.
+  swap Sets/Everyday.json '"Attic=attic"' '"Attic=attic", "Booth=booth"'
+  dock up Desk
+  is "$(wc -l < "$BED/desk/.oma/mail-room/data/installs" | tr -d ' ')" 2 "how often it was started"
+  said=$(cat "$BED/desk/.oma/mail-room/config/laptop.json") && has Booth
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up
+  for one in desk attic; do
+    gone "$BED/$one/.local/bin/mailroom"
+    gone "$BED/$one/.oma/mail-room/program"
+    gone "$BED/$one/.oma/bin/mailroom"
+  done
+  gone "$BED/desk/.tools/running/mail-room"
 }
 
 each_public_plugin_with_sudo_says_whether_it_changes_the_system() { # case
@@ -1944,19 +2006,30 @@ each_public_plugin_with_sudo_says_whether_it_changes_the_system() { # case
 caretaker_maker() {
   mkdir -p "$BED/maker/.claude-plugin" "$BED/maker/install"
   echo '{ "name": "caretaker-marketplace", "plugins": [ { "name": "caretaker", "source": "./plugin" } ] }' > "$BED/maker/.claude-plugin/marketplace.json"
+  mkdir -p "$BED/maker/src" "$BED/maker/plugin"
+  echo first | tee "$BED/maker/src/caretaker.ts" "$BED/maker/plugin/note.sh" > "$BED/maker/package.json"
   put "$BED/maker/install/up" <<'END'
+mark="made by Caretaker"
 oma=$HOME/.oma/caretaker
-mkdir -p "$1" "$oma/program" "$oma/data" "$HOME/.config/systemd/user" "$HOME/Library/LaunchAgents"
-echo "made by Caretaker: $1/caretaker" > "$oma/program/.caretaker"
-printf '#!/bin/sh\n[ ! -f "%s/.tools/troubles" ] || { cat "%s/.tools/troubles"; exit 1; }\n' "$HOME" "$HOME" > "$1/caretaker"
-chmod +x "$1/caretaker"
+bin=${1:-$HOME/.local/bin}
+mkdir -p "$bin" "$oma/program" "$oma/config" "$oma/data" "$oma/cache" "$HOME/.config/systemd/user" "$HOME/Library/LaunchAgents"
+cp -R "$(dirname "$0")/../src" "$(dirname "$0")/../package.json" "$oma/program/"
+echo "$mark: $bin/caretaker" > "$oma/program/.caretaker"
+printf '#!/bin/sh\n# %s\n[ ! -f "%s/.tools/troubles" ] || { cat "%s/.tools/troubles"; exit 1; }\n' "$mark" "$HOME" "$HOME" > "$bin/caretaker"
+chmod +x "$bin/caretaker"
 echo 1 >> "$oma/data/installs"
-: > "$HOME/.config/systemd/user/caretaker.service"
+cat > "$HOME/.config/systemd/user/caretaker.service" <<UNIT
+# $mark
+[Service]
+ExecStart="$oma/program/src/caretaker.ts" --service
+Restart=always
+UNIT
 : > "$HOME/Library/LaunchAgents/dev.oma.caretaker.plist"
 if command -v launchctl >/dev/null && [ -f "$HOME/.mac" ]; then launchctl bootstrap "gui/1" "$HOME/Library/LaunchAgents/dev.oma.caretaker.plist"
 else systemctl --user restart caretaker; fi
 END
   put "$BED/maker/install/off" <<'END'
+rm -f "$(sed 's/^made by Caretaker: //' "$HOME/.oma/caretaker/program/.caretaker")"
 rm -rf "$HOME/.oma/caretaker/program" "$HOME/.oma/caretaker/cache" "$HOME/.config/systemd/user/caretaker.service"
 systemctl --user disable --now caretaker
 END
@@ -1975,12 +2048,13 @@ END
 
 caretaker_is_set_up_once_and_taken_off() { # case
   fleet
-  caretaker_maker '"then": "thread:Desk notes", "look_at": ["Attic=https://attic.example.net:4747"], "machines": ["Builder=https://builder.example.net:4747=VM Host"], "door": "4747"'
+  caretaker_maker '"then": "thread:Desk notes", "look_at": ["Attic=https://attic.example.net:4747"], "machines": ["Builder=https://builder.example.net:4747=VM Host"], "door": "4747", "for": ["Phone"]'
+  network_of 192.0.2.7
   dock up Desk
   has "works    basics, node, caretaker"
   oma=$BED/desk/.oma/caretaker
   for line in '"name": "Desk"' '"then": { "thread": "Desk notes" }' '"Attic": "https://attic.example.net:4747"' \
-    '"Builder": { "address": "https://builder.example.net:4747", "program": "VM Host" }' '"door": { "port": 4747, "names": false }'; do
+    '"Builder": { "address": "https://builder.example.net:4747", "program": "VM Host" }' '"door": { "port": 4747, "names": false, "for": ["192.0.2.7", "2001:db8::7"] }'; do
     said=$(cat "$oma/config/settings.json") && has "$line"
   done
   there "$BED/desk/.tools/running/caretaker"
@@ -2029,17 +2103,123 @@ caretaker_says_what_waits_for_the_person() { # case
   has "broken   caretaker: The service does not run."
 }
 
-caretaker_installed_by_hand_stays() { # case
+# Caretaker as its own install puts it there by hand, with settings in the words and the order of the person.
+caretaker_by_hand() {
   fleet
-  caretaker_maker
-  echo 'made by Caretaker: ~/.local/bin/caretaker' | put "$BED/desk/.oma/caretaker/program/.caretaker"
+  caretaker_maker '"then": "elsewhere", "door": "4747", "for": ["Phone"]'
+  network_of 192.0.2.7
+  HOME=$BED/desk sh "$BED/maker/install/up"
+  put "$BED/desk/.oma/caretaker/config/settings.json" <<'END'
+{
+    "limits": { "cores": 5 },
+    "door": { "for": ["2001:db8::7", "192.0.2.7"], "port": 4747 },
+    "then": "elsewhere"
+}
+END
+  echo measured > "$BED/desk/.oma/caretaker/data/minutes"
+  HOME=$BED/desk tailscale serve --bg --https=4747 http://127.0.0.1:4747
+  git clone -q "$BED/maker" "$BED/clone"
+  for one in claude codex copilot; do
+    HOME=$BED/desk "$one" plugin marketplace add "$BED/clone"
+    HOME=$BED/desk "$one" plugin install caretaker@caretaker-marketplace
+  done
+}
+
+# What of it runs or was written by the person, and which files these are.
+hand_made() {
+  (cd "$BED/desk" && ls -i .local/bin/* .config/systemd/user/*.service .tools/running/* .oma/"$1"/program/src/* .oma/"$1"/config/* &&
+    cat .oma/"$1"/config/*)
+}
+
+caretaker_installed_by_hand_is_taken_over_as_it_runs() { # case
+  caretaker_by_hand
+  still desk
+  before=$(whole_of desk)
+  typed takes Desk
+  same "$(printf 'will\t%s\tcaretaker\n' "command	~/.local/bin/caretaker" "service	caretaker" "file	~/.oma/caretaker/program" \
+    "field	~/.oma/caretaker/config/settings.json then" "field	~/.oma/caretaker/config/settings.json door" \
+    "agent	claude caretaker@caretaker-marketplace" "agent	codex caretaker@caretaker-marketplace" "agent	copilot caretaker@caretaker-marketplace" "door	4747")" \
+    "$said" "the things"
+  same "$before" "$(whole_of desk)" "a look changed something"
+  dock plan Desk
+  has "  takes    caretaker: 9 things stand here already and are the same. Its own copy comes to ~/.oma/caretaker
+"
+  before=$(hand_made caretaker)
   dock up Desk
-  has "Caretaker is installed already"
-  gone "$BED/desk/.oma/caretaker/data/installs"
+  has "works    basics, node, caretaker"
+  dock up Desk
+  same "$before" "$(hand_made caretaker)" "something was written anew or started again"
+  is "$(wc -l < "$BED/desk/.oma/caretaker/data/installs" | tr -d ' ')" 1 "how often it was installed"
+  there "$BED/desk/.oma/bin/caretaker"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  typed plan Desk
+  has "* goes     caretaker, with 9 things that stood here before Loading Dock"
+  dock up Desk
+  has "caretaker: gone. Its data stays"
+  gone "$BED/desk/.local/bin/caretaker"
+  gone "$BED/desk/.tools/running/caretaker"
+  gone "$BED/desk/.oma/caretaker/program"
+  is "$(cat "$BED/desk/.oma/caretaker/data/minutes")" measured "what it measured"
+  said=$(cat "$BED/desk/.oma/caretaker/data/settings.json")
+  has '"cores": 5'
+  hasnt '"door"'
+}
+
+caretaker_of_an_earlier_commit_is_renewed_where_it_stands() { # case
+  caretaker_by_hand
+  echo second | tee "$BED/maker/src/caretaker.ts" > "$BED/maker/plugin/note.sh"
+  git -C "$BED/maker" -c user.name=Maker -c user.email=maker@example.org commit -q -a -m second
+  swap Sets/Everyday.json '"version": "[0-9a-f]*"' "\"version\": \"$(git -C "$BED/maker" rev-parse HEAD)\""
+  dock plan Desk
+  has "in place of the one at $(git -C "$BED/maker" rev-parse --short=7 HEAD~1), by its own install, which starts its service again"
+  hasnt "other "
+  dock up Desk
+  has "works    basics, node, caretaker"
+  is "$(cat "$BED/desk/.oma/caretaker/program/src/caretaker.ts")" second "the program"
+  is "$(wc -l < "$BED/desk/.oma/caretaker/data/installs" | tr -d ' ')" 2 "how often it was installed"
+  there "$BED/desk/.local/bin/caretaker"
+  gone "$BED/desk/.oma/caretaker/cache/bin"
+  has "installed Caretaker and started it"
+}
+
+caretaker_installed_by_hand_and_not_the_same_stays() { # case
+  caretaker_by_hand
+  echo mine > "$BED/desk/.oma/caretaker/program/src/caretaker.ts"
+  echo Nice=5 >> "$BED/desk/.config/systemd/user/caretaker.service"
+  swap Sets/Everyday.json elsewhere "thread:Desk notes"
+  before=$(hand_made caretaker)
+  dock plan Desk
+  has "other    ~/.oma/caretaker/program"
+  has "src is as in no version up to"
+  has "other    service caretaker"
+  has "other    field then in ~/.oma/caretaker/config/settings.json"
+  dock up Desk
+  has "waits    caretaker: On Desk Caretaker was installed by hand"
+  same "$before" "$(hand_made caretaker)" "something changed"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   has "caretaker: gone. It had only waited"
-  there "$BED/desk/.oma/caretaker/program/.caretaker"
+  same "$before" "$(hand_made caretaker)" "something went"
+}
+
+caretaker_opens_no_port_until_somebody_is_named() { # case
+  fleet
+  caretaker_maker '"door": "4747"'
+  network_of 192.0.2.7
+  dock up Desk
+  has 'waits    caretaker: Caretaker on Desk answers no other computer yet, and opens no port. Under caretaker write "for"'
+  gone "$BED/desk/.tools/doors"
+  said=$(cat "$BED/desk/.oma/caretaker/config/settings.json") && has '"door": null'
+  dock check Desk
+  has 'Under caretaker write "for"'
+  caretaker_maker '"door": "4747", "for": ["Phone"]' >/dev/null 2>&1
+  dock up Desk
+  has "works    basics, node, caretaker"
+  network_of 192.0.2.8
+  dock check Desk
+  has "broken   caretaker: a computer of the setting for has another address"
+  dock up Desk
+  said=$(cat "$BED/desk/.oma/caretaker/config/settings.json") && has '"192.0.2.8"'
 }
 
 caretaker_refuses_a_setting_of_another_form() { # case
@@ -2615,7 +2795,7 @@ a_look_of_each_public_plugin_changes_nothing() { # case
         git-guard) given='"words": ["velvet"]' ;;
         tailscale) given='"services": ["speech=Desk:8300 Turns text into speech"]' ;;
         agent-desktops) given='"for": ["Phone"]' ;;
-        caretaker) given="$(made_at Caretaker), \"door\": \"4747\"" ;;
+        caretaker) given="$(made_at Caretaker), \"door\": \"4747\", \"for\": [\"Phone\"]" ;;
         front-desk) given="$(made_at FrontDesk), \"page\": \"https://desk.example.ts.net:4600\", \"desk_on\": \"Desk\", \"person\": \"Marta Quill\", \"no_page_for\": [\"Phone\"]" ;;
         concierge) given="$(made_at Concierge), \"laptop\": \"Desk\"" ;;
         house-rules) given=$(made_at HouseRules) ;;

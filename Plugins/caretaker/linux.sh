@@ -1,43 +1,116 @@
 # Caretaker installs itself into ~/.oma/caretaker/program, so what is brought lies elsewhere.
 PROGRAM=$CACHE/source
-# Its own command, which the one in ~/.oma/bin calls.
-installed=$PLACE/cache/bin/caretaker
+from=https://github.com/krzysztofdudek/Caretaker
+# Its own command, which the one in ~/.oma/bin calls. One installed by hand has it elsewhere, and there it stays.
+own=$PLACE/cache/bin/caretaker
 stamp=$PLACE/cache/installed
+settings=$CONFIG/settings.json
 unit=caretaker
+unit_file=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/caretaker.service
+unit_word=UNIT
 
 up() {
   if ! works python3; then
     waits "Install Python 3 on $COMPUTER, with which Caretaker reads the disk"
     return 1
   fi
-  by_hand || return 1
+  stood=$(installed_at)
+  installed=${stood:-$own}
+  who_may_ask
   settings_text > "$CACHE/settings.json" || return 1
+  stays_on || return 1
+  fetch "$from" "$version"
+  wanted=$(git -C "$PROGRAM" rev-parse HEAD)
+  now_at=$(cat "$stamp" 2>/dev/null) || now_at=
+  if by_hand && ! is_ours; then take_in || return 1; fi
   # A file that the person changed stays, and Caretaker goes on with it.
   kept=yes
-  lay "$CACHE/settings.json" "$CONFIG/settings.json" || kept=no
-  stays_on || return 1
-  fetch https://github.com/krzysztofdudek/Caretaker "$version"
-  wanted=$(git -C "$PROGRAM" rev-parse HEAD)
-  if [ "$(cat "$stamp" 2>/dev/null)" != "$wanted" ] || [ ! -x "$installed" ] || ! runs "$unit"; then
-    act "Caretaker and its service, by its own install" install_it || return 1
+  lay_settings || kept=no
+  if [ "$now_at" != "$wanted" ] || [ ! -x "$installed" ] || ! runs "$unit"; then
+    comes="Caretaker and its service, by its own install"
+    [ -z "$stood" ] || comes="Caretaker at $(short "$wanted") in place of the one at $(short "${now_at:-an unknown version}"), by its own install, which starts its service again"
+    act "$comes" install_it || return 1
   fi
   launcher caretaker sh "$installed"
+  EARLIER=yes
   agent_plugin caretaker
-  if [ -n "$door" ]; then
+  if [ -n "$shut" ]; then
+    ! _made | grep -q "^door$_tab" || act "the port closed, because nobody is named who may ask" close_door
+  elif [ -n "$door" ]; then
     answers || act "a new start of Caretaker, which opens its door" anew
     door "$door" "http://127.0.0.1:$door"
   fi
-  [ $kept = yes ]
+  [ $kept = yes ] && [ -z "$shut" ]
 }
+
+short() { case $1 in *' '*) echo "$1" ;; *) printf '%.7s' "$1" ;; esac; }
+
+close_door() { _made | grep "^door$_tab" | while IFS= read -r line; do _take "$line"; done; }
 
 install_it() {
   rm -f "$stamp"
-  if ! sh "$PROGRAM/install/up" "$CACHE/bin" </dev/null > "$CACHE/install.txt" 2>&1; then
+  if ! sh "$PROGRAM/install/up" "$(dirname "$installed")" </dev/null > "$CACHE/install.txt" 2>&1; then
     broken "Caretaker did not install: $(grep . "$CACHE/install.txt" | tail -n 1)" "read $(_short "$CACHE/install.txt") on $COMPUTER, then loading-dock up $COMPUTER"
     return 1
   fi
   echo "$wanted" > "$stamp"
   did "installed Caretaker and started it"
+}
+
+# --- one that its own install/up put here by hand ---------------------------------------------------------------------
+# It stays where it stands, with its command and its service, and is renewed and taken off by its own install.
+
+installed_at() { sed -n 's/^made by Caretaker: //p' "$PLACE/program/.caretaker" 2>/dev/null || :; }
+
+by_hand() { stood=$(installed_at); [ -n "$stood" ] && [ "$stood" != "$own" ]; }
+
+is_ours() { grep -qsF "file$_tab$(_short "$PLACE/program")$_tab" "$ON/taken"; }
+
+take_in() {
+  knows "$PLACE/program/.caretaker"
+  knows "$PLACE/cache"
+  own_program Caretaker src package.json || return 1
+  now_at=${own_at:-$wanted}
+  own_command "$stood" "made by Caretaker" || return 1
+  own_service "$unit" "$unit_file" "$unit_word" || return 1
+  [ -n "$LOOK" ] || echo "$now_at" > "$stamp"
+  [ -z "$own_at" ] || stands file "$(_short "$PLACE/program")"
+}
+
+# The settings of one installed by hand stay as they are written. They count as the same when each says what the card says.
+lay_settings() {
+  if ! by_hand || [ ! -e "$settings" ] || _listed "file$_tab$settings"; then
+    lay "$CACHE/settings.json" "$settings"
+    return
+  fi
+  knows "$settings"
+  set -- then=null "$(card then)" machines={} "$(card machines)" host=null "$(card host)" \
+    look_at={} "$(as_there look_at)" 'container_label="caretaker.conversation"' "$(card container_label)" door=null "$(door_there)"
+  # Without a name it is the computer's own.
+  [ -z "$(_get field "$settings" name)" ] || set -- name "$(card name)" "$@"
+  fields "$settings" "$@"
+}
+
+card() { _get field "$CACHE/settings.json" "$1"; }
+
+# Its own text where that holds the same entries in another order.
+as_there() {
+  theirs=$(_get field "$settings" "$1") || theirs=
+  if [ -n "$theirs" ] && [ "$(entries "$theirs")" = "$(entries "$(card "$1")")" ]; then printf '%s' "$theirs"; else card "$1"; fi
+}
+
+entries() { _plain "$1" | tr -d '[]{}' | tr ',' '\n' | sort; }
+
+door_there() {
+  theirs=$(_get field "$settings" door) || theirs=
+  case $theirs in
+    '{'*)
+      if [ -n "$door" ] && [ "$(_get field "$settings" door.port)" = "$door" ] && [ "$(as_there door.for)" = "$(_get field "$settings" door.for)" ]; then
+        names=$(_get field "$settings" door.names)
+        if [ "${names:-false}" = "$door_names" ]; then printf '%s' "$theirs"; return; fi
+      fi ;;
+  esac
+  card door
 }
 
 answers() { curl -fs -o /dev/null "http://127.0.0.1:$door/now"; }
@@ -49,12 +122,30 @@ anew() {
   until answers || [ $tries = 15 ]; do sleep 1; tries=$((tries + 1)); done
 }
 
-# One that somebody installed by hand has its command elsewhere, and stays as it is.
-by_hand() {
-  theirs=$(sed -n 's/^made by Caretaker: //p' "$HOME/.oma/caretaker/program/.caretaker" 2>/dev/null)
-  [ -z "$theirs" ] || [ "$theirs" = "$installed" ] && return 0
-  waits "On $COMPUTER Caretaker is installed already, with its command at $(_short "$theirs"), and Loading Dock did not install it. Take it off with its install/off, when this one may stand in its place"
-  return 1
+# Sets allowed to the addresses that may ask, as a list of JSON, and shut when nobody is named: then no port is opened.
+who_may_ask() {
+  shut=
+  allowed="[]"
+  [ -n "$door" ] || return 0
+  if [ -n "$for" ] && ! in_network; then
+    # Nobody can look the names up, so those from before hold.
+    before=$(_get field "$settings" door.for) || before=
+    [ -z "$before" ] || allowed=$(_plain "$before")
+  elif said=$(addresses); then
+    allowed="[$(printf '%s\n' "$said" | sed 's/.*/"&"/' | paste -s -d , - | sed 's/,/, /g')]"
+  else
+    waits "$said"
+    shut=yes
+  fi
+}
+
+# The addresses of the devices in the setting for, one on each line. Fails with what the person has to hear.
+addresses() {
+  if [ -z "$for" ]; then
+    echo "Caretaker on $COMPUTER answers no other computer yet, and opens no port. Under caretaker write \"for\": the names that tailscale status gives the computers that may ask, such as [\"Desk\"], or take door out"
+    return 1
+  fi
+  addresses_of caretaker for "$for"
 }
 
 stays_on() { _stays_on; }
@@ -74,9 +165,10 @@ settings_text() {
   case $door in
     '') opened=null ;;
     *[!0-9]*) waits "The setting door of caretaker is a port, and \"$door\" is none"; return 1 ;;
-    *) opened="{ \"port\": $door, \"names\": $door_names }" ;;
+    *) opened="{ \"port\": $door, \"names\": $door_names, \"for\": $allowed }" ;;
   esac
   case $door_names in true | false) ;; *) waits "The setting door_names of caretaker is true or false"; return 1 ;; esac
+  [ -z "$shut" ] || opened=null
   inside=$(pairs machines "$machines" three) || { waits "$inside"; return 1; }
   asked=$(pairs look_at "$look_at" two) || { waits "$asked"; return 1; }
   if [ -n "$host" ]; then above=$(quoted "$host"); else above=null; fi
@@ -112,6 +204,12 @@ END
 }
 
 check() {
+  if [ -n "$door" ] && { [ -z "$for" ] || in_network; }; then
+    if ! said=$(addresses); then waits "$said"
+    elif [ "$(printf '%s\n' "$said" | sed 's/.*/"&"/' | sort)" != "$(entries "$(_get field "$settings" door.for)")" ]; then
+      broken "a computer of the setting for has another address in the private network now" "loading-dock up $COMPUTER"
+    fi
+  fi
   # It says what does not work, one sentence a line.
   if said=$("$HOME/.oma/bin/caretaker" check 2>&1); then return 0; fi
   why=$(printf '%s\n' "$said" | head -n 1)
@@ -122,21 +220,21 @@ check() {
 }
 
 off() {
-  # Loading Dock takes the program and the settings of a plugin that goes. Of one installed by hand it takes neither.
-  if ! by_hand 2>/dev/null; then
+  # Loading Dock takes the program and the settings of a plugin that goes. Of one that it did not take over it takes neither.
+  if by_hand && ! is_ours; then
     echo "  caretaker: Caretaker was installed by hand on $COMPUTER. Take it off with its install/off first"
     return 1
   fi
   undo
   # What is left is not from here, and the folder goes.
-  if [ -f "$CONFIG/settings.json" ]; then
+  if [ -f "$settings" ] && [ "$(tr -d ' \t\r\n' < "$settings")" != "{}" ]; then
     mkdir -p "$DATA"
-    mv "$CONFIG/settings.json" "$DATA/settings.json"
-    did "kept settings.json, which somebody else wrote, in $(_short "$DATA")"
+    mv "$settings" "$DATA/settings.json"
+    did "kept in $(_short "$DATA/settings.json") what else stood in settings.json"
   fi
-  # Only what was installed from here is taken off. Its settings go with the plugin, and what it measured stays.
-  [ "$(sed -n 's/^made by Caretaker: //p' "$HOME/.oma/caretaker/program/.caretaker" 2>/dev/null)" = "$installed" ] || return 0
-  fetch https://github.com/krzysztofdudek/Caretaker "$version"
+  # Its own install takes off what it made, and what Caretaker measured stays.
+  [ -n "$(installed_at)" ] || return 0
+  fetch "$from" "$version"
   sh "$PROGRAM/install/off" </dev/null >/dev/null
   did "stopped Caretaker and took its program away"
 }
