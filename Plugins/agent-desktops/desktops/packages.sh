@@ -8,7 +8,8 @@
 # sudo sh packages.sh  installs them. It is all of agent-desktops that needs root.
 
 screen_packages="python3 tigervnc-standalone-server tigervnc-tools websockify openbox tint2 xdotool imagemagick x11-utils
-  x11-xserver-utils fonts-noto-core fonts-noto-mono fonts-noto-color-emoji fonts-liberation2 fonts-dejavu-core"
+  x11-xserver-utils fonts-noto-core fonts-noto-mono fonts-noto-color-emoji fonts-noto-cjk
+  fonts-liberation2 fonts-dejavu-core"
 commands="Xvnc vncpasswd websockify openbox tint2 xdotool import xprop xwininfo xdpyinfo xmodmap google-chrome-stable"
 
 if [ "${1:-}" = look ]; then

@@ -98,7 +98,8 @@ check() {
 }
 ```
 
-`broken` is for an agent, `waits` for the person. `up` may say them too, and then returns 1.
+`broken` is for an agent, `waits` for the person. `up` may say them too, and then returns 1. When it only waited, `check` is asked until the next `up`, also
+where `up` never made a thing, and only its `waits` count.
 
 **It has to**
 

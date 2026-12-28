@@ -194,8 +194,15 @@ look_at() (
   fi
   enter "$1"
   if [ -f "$ON/now" ]; then
-    if [ -s "$ON/why" ]; then cp "$ON/why" "$ANSWER"
-    else broken "it was cut off before its end" "loading-dock up $COMPUTER"
+    if [ ! -s "$ON/why" ]; then broken "it was cut off before its end" "loading-dock up $COMPUTER"
+    elif grep -qv "^waits$_tab" "$ON/why"; then cp "$ON/why" "$ANSWER"
+    else
+      # What the person had to do may be done by now, and only the plugin knows. What its check calls broken here
+      # may be no more than what "up" never came to make.
+      (check) > /dev/null 2>&1
+      grep "^waits$_tab" "$ANSWER" > "$WORK/still"
+      cp "$WORK/still" "$ANSWER"
+      [ -s "$ANSWER" ] || broken "it was not finished" "loading-dock up $COMPUTER, which finishes it or says what still stands in the way"
     fi
     exit
   fi
