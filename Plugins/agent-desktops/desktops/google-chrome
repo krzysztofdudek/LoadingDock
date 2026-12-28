@@ -15,10 +15,14 @@ screen=${DISPLAY%.0}
 case "$screen $*" in
   *" --headless"* | *" --user-data-dir"*) ;;
   :1[0-9][0-9]" "*)
+    # With the bus of the user's systemd, Chrome moves into a scope of its own, out of the desktop's memory limit.
+    export DBUS_SESSION_BUS_ADDRESS=disabled:
     space=$HOME/.oma/agent-desktops/cache/spaces/$((${screen#:} - 100))
     if [ -d "$space" ] && [ -z "$CHROME_USER_DATA_DIR" ] &&
       /usr/bin/python3 "$HOME/.oma/agent-desktops/program/desktops/t3os-space" list 2>/dev/null | grep -q "^${space##*/}[[:space:]]"; then
       # Without --no-first-run, a new profile shows a welcome window and not the page.
+      # A shell beside the desktop has no TMPDIR of its own, and Chrome would leave its folder in /tmp.
+      mkdir -p "$space/tmp" && export TMPDIR="$space/tmp"
       set -- "--user-data-dir=$space/chrome" --no-first-run --no-default-browser-check --password-store=basic "$@"
     fi ;;
 esac

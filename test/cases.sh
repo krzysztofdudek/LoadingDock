@@ -257,6 +257,25 @@ a_script_that_stops_halfway_is_broken() { # case
   has "broken   tape-names: it was cut off before its end"
 }
 
+what_waited_for_the_person_is_asked_anew() { # case
+  fleet
+  put Plugins/tape-names/linux.sh <<'END'
+up() { [ -f "$HOME/tape" ] || { waits "Put a tape in"; return 1; }; }
+check() {
+  [ -f "$HOME/tape" ] || waits "Put a tape in"
+  broken "nothing was made yet" "no matter"
+}
+END
+  dock up Desk
+  dock check Desk
+  has "waits    tape-names: Put a tape in"
+  hasnt "nothing was made yet"
+  : > "$BED/desk/tape"
+  dock check Desk
+  hasnt "nothing was made yet"
+  has "waits    tape-names: It is not finished. The last up waited: Put a tape in. Once that is settled, loading-dock up Desk finishes it"
+}
+
 what_is_needed_comes_first_or_it_waits() { # case
   fleet
   swap Plugins/lamp/plugin.json '"what"' '"needs": ["tape-names"], "what"'
@@ -441,7 +460,7 @@ what_the_person_set_up_before_stays_theirs() { # case
   has "waits    lamp: On Desk claude has the agent plugin lamp already"
   has "waits    lamp: On Attic port 4600 is open already"
   dock check
-  has "waits    lamp: On Desk claude has the agent plugin lamp already"
+  has "waits    lamp: It is not finished. The last up waited: On Desk claude has the agent plugin lamp already"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   swap Computers/Attic.json ', "plugins": {.*} }' ' }'
   swap Computers/Attic.json ' }$' ''
@@ -514,7 +533,7 @@ agent_programs_come_before_what_is_given_to_them() { # case
   dock up Desk
   has "waits    tape-names: There is no agent program on Desk"
   dock check Desk
-  has "waits    tape-names: There is no agent program on Desk"
+  has "waits    tape-names: It is not finished. The last up waited: There is no agent program on Desk"
   echo '{ "plugin": 1, "what": "An agent program", "agent_program": true }' | put Plugins/pen/plugin.json
   echo "up() { launcher claude $BED/away/claude; }" | put Plugins/pen/linux.sh
   echo '{ "plugins": { "tape-names": {}, "pen": {} } }' > Sets/Everyday.json
@@ -1566,6 +1585,8 @@ the_desktops_wait_for_the_password_then_open_one_port_and_leave_nothing() { # ca
   there "$BED/desk/.oma/agent-desktops/program/desktops/desktop_mcp.py"
   is "$(grep -c 'can use a sign-in' "$BED/desk/.oma/agent-desktops/program/vnc.html")" 1 "the sentence beside the password"
   is "$(grep -c '127.0.0.1:6080' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page listens here only"
+  is "$(grep -c 'program/page"' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page gives out its own folder"
+  same vnc.html "$(ls "$BED/desk/.oma/agent-desktops/program/page")" "the folder of the page holds more than noVNC"
   dock up
   hasnt "agent-desktops:"
   # A change waits while a desktop is open.
@@ -1580,6 +1601,7 @@ the_desktops_wait_for_the_password_then_open_one_port_and_leave_nothing() { # ca
   on_desk ''
   dock up
   has "sudo apt-get remove"
+  has "&& sudo apt-get autoremove && sudo rm -f /etc/apt/"
   same "" "$(find "$BED/desk/.oma/agent-desktops" 2>/dev/null)" "something of the desktops is left"
   gone "$BED/desk/.oma/agent-desktops"
   gone "$BED/desk/.config/systemd/user/agent-desktops-page.service"

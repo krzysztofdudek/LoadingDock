@@ -4,7 +4,7 @@
 python=${ORB_ROOT:-}/usr/bin/python3
 novnc=https://github.com/novnc/noVNC/archive/refs/tags/v1.6.0.tar.gz
 novnc_sum=5066103959ef4e9b10f37e5a148627360dd8414e4cf8a7db92bdbd022e728aaa
-sentence="Other agents on this computer can use a sign-in you make here while this desktop is open, and the sign-in goes with the desktop."
+sentence="Other agents on this computer can use a sign-in you make here while this desktop is open, and the sign-in goes with the desktop. After five wrong tries wait a minute."
 
 up() {
   orbstack || { not_orbstack; return 1; }
@@ -38,9 +38,10 @@ up() {
   lay "$PLUGIN/desktops/com.google.Chrome.desktop" .local/share/applications/com.google.Chrome.desktop
   launcher google-chrome sh "$PROGRAM/desktops/google-chrome"
   mkdir -p "$CACHE/tokens"
+  page_folder || return 1
   local_port=${port:-6080}
   service agent-desktops "$python" "$PROGRAM/desktops/t3os-space" daemon
-  service agent-desktops-page websockify --web "$PROGRAM" --file-only --token-plugin TokenFile --token-source "$CACHE/tokens" "127.0.0.1:$local_port"
+  service agent-desktops-page websockify --web "$PROGRAM/page" --file-only --token-plugin TokenFile --token-source "$CACHE/tokens" "127.0.0.1:$local_port"
   # Else the port may be that of another program, and would open to the private network.
   _service_runs agent-desktops-page || return 1
   [ -z "$port" ] || door "$port" "http://127.0.0.1:$port"
@@ -67,7 +68,7 @@ off() {
   undo
   systemctl --user stop t3os.slice 2>/dev/null || :
   rm -rf "${ORB_ROOT:-}/tmp/agent-desktops"
-  did "the packages stay. To remove those that you use for nothing else, type on $COMPUTER: sudo apt-get remove google-chrome-stable tigervnc-standalone-server tigervnc-tools websockify openbox tint2 xdotool imagemagick"
+  did "the packages stay. To remove those that you use for nothing else, type on $COMPUTER: sudo apt-get remove google-chrome-stable tigervnc-standalone-server tigervnc-tools websockify openbox tint2 xdotool imagemagick x11-utils x11-xserver-utils fonts-noto-core fonts-noto-mono fonts-noto-color-emoji fonts-noto-cjk fonts-liberation2 fonts-dejavu-core && sudo apt-get autoremove && sudo rm -f /etc/apt/apt.conf.d/52agent-desktops-chrome /etc/apt/sources.list.d/google-chrome.sources"
 }
 
 orbstack() { case $(uname -r) in *orbstack*) ;; *) return 1 ;; esac; }
@@ -104,6 +105,14 @@ say_on_page() {
     return 1
   fi
   cp "$CACHE/vnc.html" "$PROGRAM/vnc.html"
+}
+
+# The page's port gives out all of its folder without a password, so it holds nothing but noVNC.
+page_folder() {
+  mkdir -p "$PROGRAM/page"
+  for one in vnc.html app core vendor package.json defaults.json mandatory.json; do
+    [ ! -e "$PROGRAM/$one" ] || ln -sfn "../$one" "$PROGRAM/page/$one"
+  done
 }
 
 # The agent plugin names one command, the same for all three agent programs.
