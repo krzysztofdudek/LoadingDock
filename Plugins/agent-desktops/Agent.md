@@ -4,6 +4,11 @@ own, and a link at which the person watches it, and takes over the mouse, in any
 **Before.** The line with `sudo` that `check` gives. Where `sudo -n true` works, say so and type it yourself. Without
 `tailscale` on the card the link needs `ssh -L`.
 
+**Who may open the page** stands in `for`: `"for": ["Desk", "Phone"]`, the names that `tailscale status` shows. Ask the
+person which of their devices these are, and leave out those that others use. Empty opens the page to no device. All
+others are refused, a browser on this computer too when it takes the network's link. When `check` says that a device has
+another address, `up` takes it in.
+
 **The password** is the person's alone: they type `vncpasswd ~/.oma/agent-desktops/config/vncpasswd` on that computer,
 in their own terminal. Never ask for it, type it or read its file.
 

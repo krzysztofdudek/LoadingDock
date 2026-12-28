@@ -13,6 +13,8 @@ up() {
     waits "$COMPUTER has t3os, which brings desktops of its own. Take agent-desktops off its card"
     return 1
   fi
+  # Before all that can wait: the list holds at once, and a page that asks nobody is closed.
+  let_in
   ready || return 1
   # A restart of the service closes every desktop, and whatever was signed in there.
   if [ -f "$PROGRAM/desktops/t3os-space" ]; then
@@ -41,10 +43,11 @@ up() {
   page_folder || return 1
   local_port=${port:-6080}
   service agent-desktops "$python" "$PROGRAM/desktops/t3os-space" daemon
-  service agent-desktops-page websockify --web "$PROGRAM/page" --file-only --token-plugin TokenFile --token-source "$CACHE/tokens" "127.0.0.1:$local_port"
+  service agent-desktops-page PYTHONDONTWRITEBYTECODE=1 "PYTHONPATH=$PROGRAM/desktops" websockify \
+    --web "$PROGRAM/page" --file-only --web-auth --auth-plugin door_for.DoorFor --auth-source "$CONFIG/for" --token-plugin TokenFile --token-source "$CACHE/tokens" "127.0.0.1:$local_port"
   # Else the port may be that of another program, and would open to the private network.
   _service_runs agent-desktops-page || return 1
-  [ -z "$port" ] || door "$port" "http://127.0.0.1:$port"
+  [ -z "$port" ] || [ -n "$shut_out" ] || door "$port" "http://127.0.0.1:$port"
   marketplace
   agent_plugin agent-desktops
 }
@@ -55,6 +58,61 @@ check() {
   open_desktops >/dev/null || broken "the service of the desktops does not answer" "loading-dock up $COMPUTER, and if that does not help, read why as the skill look-after says"
   curl -fs -o /dev/null "http://127.0.0.1:${port:-6080}/vnc.html" </dev/null ||
     broken "the page of the desktops does not answer" "loading-dock up $COMPUTER, and if that does not help, read why as the skill look-after says"
+  [ -n "$port" ] && in_network || return 0
+  if ! now=$(addresses); then waits "$now"
+  elif [ "$now" != "$(cat "$CONFIG/for" 2>/dev/null)" ]; then
+    broken "a device of the setting for has another address in the private network now" "loading-dock up $COMPUTER"
+  fi
+}
+
+# Writes the addresses that may open the page. Sets shut_out when it may not be opened.
+let_in() {
+  shut_out=
+  : > "$CACHE/for"
+  if [ -n "$port" ] && { [ -z "$for" ] || in_network; }; then
+    if said=$(addresses); then printf '%s\n' "$said" > "$CACHE/for"
+    else waits "$said"; shut_out=yes
+    fi
+  fi
+  was=$CHANGED
+  lay "$CACHE/for" "$CONFIG/for" || shut_out=yes
+  # The page reads the list at each call, so a new one is no reason to restart, which would close desktops.
+  CHANGED=$was
+  # A page from before 0.0.6 asks nobody who they are.
+  if [ -n "$shut_out" ] || ! grep -qs -e --auth-plugin "$HOME/.config/systemd/user/agent-desktops-page.service"; then
+    _made | grep "^door$_tab" | while IFS= read -r line; do _take "$line"; done
+  fi
+}
+
+# The addresses of the devices in the setting for, one on each line. Fails with what the person has to hear.
+addresses() {
+  if [ -z "$for" ]; then
+    echo "The page of the desktops on $COMPUTER is open to no other device. Under agent-desktops write \"for\": the names that tailscale status gives the devices that may open it, such as [\"Desk\", \"Phone\"], or an empty port to open nothing"
+    return 1
+  fi
+  # A device that another network shares into this one may have the same name, so only names of this network count.
+  _tailscale status --json 2>/dev/null | _WANT=$for awk -F '"' -v computer="$COMPUTER" '
+    $2 == "DNSName" {
+      dot = index($4, ".")
+      if (domain == "") domain = substr($4, dot)
+      device = dot && substr($4, dot) == domain ? substr($4, 1, dot - 1) : ""
+      if (device != "") there = there (there == "" ? "" : ", ") device
+    }
+    $2 == "TailscaleIPs" && /\[[ \t]*$/ { inside = 1; next }
+    inside && /\]/ { inside = 0; device = "" }
+    inside && device != "" { at[device] = at[device] $2 "\n" }
+    END {
+      count = split(ENVIRON["_WANT"], wanted, "\n")
+      for (i = 1; i <= count; i++) {
+        name = tolower(wanted[i])
+        gsub(/[^a-z0-9]+/, "-", name)
+        if (name in at) out = out at[name]
+        else missing = missing (missing == "" ? "" : ", ") wanted[i]
+      }
+      if (missing == "") { printf "%s", out; exit }
+      printf "The private network of %s has no device %s, which for of agent-desktops names. It has: %s\n", computer, missing, there
+      exit 1
+    }'
 }
 
 off() {

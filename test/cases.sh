@@ -1551,11 +1551,50 @@ where_there_is_no_orbstack_the_machine_stays_as_it_is() { # case
   same "$before" "$(root_of_it)" "something changed"
 }
 
+devices_of() { # the names in for
+  echo "{ \"plugins\": { \"agent-desktops\": { \"for\": [$1] } } }" > Sets/Everyday.json
+}
+
+# Desk, a phone with the address $1, and a device that another network shares in under the same name.
+network_of() {
+  put "$BED/desk/.tools/status.json" <<END
+{
+  "BackendState": "Running",
+  "TailscaleIPs": [
+    "192.0.2.1"
+  ],
+  "Self": {
+    "DNSName": "desk.example.ts.net.",
+    "TailscaleIPs": [
+      "192.0.2.1",
+      "2001:db8::1"
+    ]
+  },
+  "Peer": {
+    "nodekey:1": {
+      "DNSName": "phone.example.ts.net.",
+      "TailscaleIPs": [
+        "$1",
+        "2001:db8::7"
+      ]
+    },
+    "nodekey:2": {
+      "DNSName": "phone.example.net.",
+      "TailscaleIPs": [
+        "192.0.2.99"
+      ]
+    }
+  }
+}
+END
+}
+
 # The same machine with agent-desktops. Its packages are invented, and so are the page of noVNC and its sum.
 desktops_machine() {
   orb_machine "$@"
   cp "$here/test/tools/systemctl" "$BED/tools/systemctl"
-  echo '{ "plugins": { "agent-desktops": {} } }' > Sets/Everyday.json
+  devices_of '"Desk", "Phone"'
+  network_of 192.0.2.7
   echo '{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }' > Computers/Desk.json
   on_desk '"agent-desktops": {}'
   for one in Xvnc vncpasswd websockify openbox tint2 xdotool import xprop xwininfo xdpyinfo xmodmap google-chrome-stable; do
@@ -1605,6 +1644,37 @@ the_desktops_wait_for_the_password_then_open_one_port_and_leave_nothing() { # ca
   same "" "$(find "$BED/desk/.oma/agent-desktops" 2>/dev/null)" "something of the desktops is left"
   gone "$BED/desk/.oma/agent-desktops"
   gone "$BED/desk/.config/systemd/user/agent-desktops-page.service"
+}
+
+the_desktops_open_only_to_the_devices_that_are_named() { # case
+  desktops_machine
+  echo hidden > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
+  list=$BED/desk/.oma/agent-desktops/config/for
+  devices_of ''
+  dock up
+  has 'Under agent-desktops write "for"'
+  hasnt "opened port"
+  devices_of '"Desk", "Tablet"'
+  dock up
+  has "has no device Tablet, which for of agent-desktops names. It has: desk, phone"
+  hasnt "opened port"
+  devices_of '"Desk", "Phone"'
+  dock up
+  has "opened port 6080"
+  same "$(printf '192.0.2.1\n2001:db8::1\n192.0.2.7\n2001:db8::7')" "$(cat "$list")" "the addresses that may ask"
+  is "$(grep -c 'door_for.DoorFor' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page asks who it is"
+  network_of 192.0.2.8
+  dock check
+  has "has another address in the private network now"
+  # The list holds at once, also while a desktop is open.
+  printf '1\t:101\t5911\tClaude\n' > "$BED/desk/.tools/desktops"
+  dock up
+  is "$(grep -c '192.0.2.8' "$list")" 1 "the new address"
+  hasnt "would close them"
+  devices_of ''
+  dock up
+  has "closed port 6080"
+  same "" "$(cat "$list")" "somebody may still ask"
 }
 
 desktops_name_the_line_for_the_packages_and_stay_off_other_machines() { # case
