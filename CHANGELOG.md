@@ -7,6 +7,10 @@
 - A Stenographer that you installed by hand in its usual folder is taken over where it stands. Your meetings, voices and settings stay, and it records calls by itself only if it did before. An older release is renewed, but not while a meeting is being recorded.
 - A Stenographer that was built from a working copy, was changed, or is newer than the card asks for stays as it is. `loading-dock plan` says why.
 
+### Changed
+
+- `front-desk` sets up Front Desk 0.1.17.
+
 ## 0.0.14 (2026-12-29)
 
 ### Before you upgrade
