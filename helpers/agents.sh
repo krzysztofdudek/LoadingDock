@@ -5,8 +5,19 @@
 
 AGENTS='claude codex copilot agy grok'
 
+# "drop", "leave", "market" and "install" take out and put in a plugin and a marketplace alone, for what a yes replaces and
+# for its way back. Only a program whose files tell what it has needs them.
 agent() {
   case $1.$2 in
+    # Without --keep-data it deletes what the plugin has written down for the person.
+    claude.drop)     claude plugin uninstall "$5@$4" --keep-data || claude plugin uninstall "$5@$4" ;;
+    codex.drop)      codex plugin remove "$5@$4" ;;
+    copilot.drop)    copilot plugin uninstall "$5@$4" ;;
+    codex.install)   codex plugin add "$5@$4" ;;
+    *.install)       "$1" plugin install "$5@$4" ;;
+    *.leave)         "$1" plugin marketplace remove "$4" ;;
+    *.market)        "$1" plugin marketplace add "$3" ;;
+
     claude.skills) echo .claude/skills ;;
     claude.add)    claude plugin marketplace add "$3"; claude plugin install "$5@$4" ;;
     claude.there)  claude plugin list --json | grep -q "\"$4@$3\"" ;;
@@ -58,7 +69,7 @@ _plugin_folder() {
 }
 
 _where() {
-  _PROGRAM=$1 _HOME=$HOME _MARKET=$2 _NAME=$3 _OURS=${_ours_there:-} LC_ALL=C awk -f "$TOOLS/json.awk" -f "$TOOLS/where.awk" </dev/null
+  _PROGRAM=$1 _HOME=$HOME _MARKET=$2 _NAME=$3 _OURS=${_ours_there:-} _LEADS=$PLACE/program LC_ALL=C awk -f "$TOOLS/json.awk" -f "$TOOLS/where.awk" </dev/null
 }
 
 # What _where prints, with the folder of the one version in it. Fails when there is not one.

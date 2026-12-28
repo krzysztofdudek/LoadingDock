@@ -41,6 +41,78 @@ in_the_way() { # sentence, and what "see" gets behind "other"
   printf 'waits\t%s\n' "$1" >> "$WORK/look.waits"
   shift
   see other "$@"
+  _other="$1$_tab$2${3:+ $3}"
+}
+
+# --- the yes to one thing that is other -------------------------------------------------------------------------------
+# A sign stands behind it in "plan": the sum over the plugin, the kind, the place, and the old and the new content. So it fits
+# only what "plan" showed, and nothing has to be stored. What is not shown is left out of it. What has none can get no yes.
+
+# _sign <old file> <new file> <its name, which may tell that it is a secret>
+_sign() { { printf '%s\n%s\n' "$NAME" "$_other"; _veiled "$@"; } | _signed; }
+
+_signed() { cksum | awk '{ printf "sign\t%06x\n", $1 % 16777216 }' >> "$WORK/seen"; }
+
+_veiled() {
+  for _one in "$1" "$2"; do
+    readlink "$_one" || :
+    [ ! -x "$_one" ] || echo "may run"
+    # Of what is no text awk may read only the beginning.
+    [ ! -f "$_one" ] || LC_ALL=C tr -d '\000' < "$_one" | cmp -s - "$_one" || cksum < "$_one"
+    echo "and"
+  done
+  _OLD=$1 _NEW=$2 _NAME=$3 _SECRETS=$WORK/secrets LC_ALL=C awk -v op=veil -f "$TOOLS/difference.awk" </dev/null
+}
+
+# The same for two folders. With "ours" what the old one has beside is left out.
+_sign_folder() { # old, new, ours
+  {
+    printf '%s\n%s\n' "$NAME" "$_other"
+    { [ -n "${3:-}" ] || _files_in "$1"; _files_in "$2"; } | grep -v '^\./\.git/' | sort -u | while IFS= read -r _file; do
+      if cmp -s "$1/$_file" "$2/$_file" && _same_right "$1/$_file" "$2/$_file"; then continue; fi
+      echo "$_file"
+      _veiled "$1/$_file" "$2/$_file" "$_file"
+    done
+  } | _signed
+}
+
+# Reads what a look has seen: the things whose sign was given come into $WORK/yes. Fails when one that is other has none.
+agree() {
+  _agree -v waits=/dev/null > "$WORK/yes"
+}
+
+_agree() {
+  awk -F "$_tab" -v signs="$part/signs" "$@" '
+    BEGIN { while ((getline line < signs) > 0) given[line] = 1 }
+    function decide() {
+      if (!open) return
+      sentence = ""
+      getline sentence < waits
+      if (sign != "" && (sign in given)) { if (waits == "/dev/null") print place }
+      else {
+        lacking = 1
+        if (sentence != "") print sentence (sign == "" ? "" : ". Or let the new one stand: plan shows the sign for it")
+      }
+    }
+    $1 == "other" { decide(); open = 1; place = $2 "\t" $3; sign = "" }
+    $1 == "sign" { sign = $2 }
+    END { decide(); exit lacking }' "$WORK/seen"
+}
+
+# Whether the person has said yes to this one. Only "up" asks, after its look.
+_agreed() { [ -z "$LOOK" ] && grep -qsxF "$1$_tab$2${3:+ $3}" "$WORK/yes"; }
+
+# Of the signs that were given those that fit nothing, a line each. Looks at every plugin before anything changes.
+unfitting() {
+  : > "$WORK/signs"
+  rm -f "$WORK/brings"
+  while IFS= read -r name; do
+    into_part "$name" >/dev/null 2>&1 || continue
+    look_through "$name"
+    sed -n "s/^sign$_tab//p" "$WORK/seen" >> "$WORK/signs"
+  done < "$part/order"
+  rm -f "$WORK/brings"
+  awk -v fits="$WORK/signs" 'BEGIN { while ((getline line < fits) > 0) fit[line] = 1 } !($0 in fit)' "$part/signs"
 }
 
 # What was there before Loading Dock and is looked after from now on: the kind and the place as "takes" prints them, and
@@ -49,6 +121,14 @@ taken_over() { # kind, place, key in it
   _say "$1" "$2" "${3:-}"
   _take_row "$1$_tab$2${3:+ $3}$_tab$_words"
 }
+
+# What a yes replaces: "takes" names it for the old tool as well, and "plan" says that it comes back.
+_replaced() { # kind, place, key in it. _lost says that it cannot come back
+  _say "$1" "$2" "${3:-}"
+  _take_row "$1$_tab$2${3:+ $3}$_tab$_words$_tab${_lost:-back}"
+}
+
+_replaced_block() { _take_row "block$_tab$1${_tab}block in $1${_tab}back"; }
 
 _take_row() { grep -qsxF "$1" "$ON/taken" || printf '%s\n' "$1" >> "$ON/taken"; }
 
@@ -87,10 +167,13 @@ differ() {
 differ_value() { # key, what is set, what would be set
   # Under these every name may stand for a secret, and so may what a whole object holds.
   case .$1.$2 in
-    *.env.* | .shell_environment_policy.* | *.headers.* | .*.[{[]*) differs "its value is not shown"; return 0 ;;
+    *.env.* | .shell_environment_policy.* | *.headers.* | .*.[{[]*) differs "its value is not shown"; _named=secret ;;
+    *) _named=$1 ;;
   esac
   printf '%s\n' "$2" > "$WORK/value.old"
   printf '%s\n' "$3" > "$WORK/value.new"
+  _sign "$WORK/value.old" "$WORK/value.new" "$_named"
+  [ "$_named" = "$1" ] || return 0
   _what="its value"
   differ "$WORK/value.old" "$WORK/value.new" "$1"
   _what=
@@ -258,12 +341,17 @@ all_the_same() {
 }
 
 # What was made and is not named any more, when a whole look can tell.
-would_go() {
+_gone() {
   [ -f "$WORK/seen.whole" ] || return 0
   cat "$OWN/data/$1/made" "$OWN/data/$1/now" 2>/dev/null | awk '!seen[$0]++' | while IFS= read -r _line; do
     ! grep -qsxF "$_line" "$WORK/named" || continue
+    grep -q "^unknown$_tab${_line%%"$_tab"*}$_tab" "$WORK/seen" || printf '%s\n' "$_line"
+  done
+}
+
+would_go() {
+  _gone "$1" | while IFS= read -r _line; do
     _split "$_line"
-    ! grep -q "^unknown$_tab$_kind$_tab" "$WORK/seen" || continue
     case $_kind in
       installer) ;;
       field | codex) see goes field "$(_short "$_thing")" "$_more" ;;
@@ -275,32 +363,58 @@ would_go() {
   done
 }
 
-# What stood here before Loading Dock and goes, though its plugin stays: it needs the yes of the person.
+# What stood here before Loading Dock, or took its place, and goes though its plugin stays: it needs the yes of the person.
 show_taken_goes() {
+  _gone "$1" > "$WORK/gone"
+  _of_taken "$1" "$WORK/gone" | awk -F "$_tab" '!said[$1]++ { print $1 }'
+}
+
+# Of a file with lines of the list of what was made: those that stood here before. In front of each the line for "plan" and
+# what a person calls the thing. "taken" has a skill, a command and a service by names of their own, and a block line by line.
+_of_taken() { # plugin, file
   [ -f "$OWN/data/$1/taken" ] || return 0
-  # The list has a skill, a command and a service by names of their own, and a block line by line. What goes has the path.
   awk -F "$_tab" -v name="$1" -v taken="$OWN/data/$1/taken" -v named="$WORK/named" -v home="$HOME" '
     BEGIN {
       while ((getline line < taken) > 0) {
         split(line, row, "\t")
         if (row[3] == "") continue
+        words = row[3]
+        if (row[4] != "" || !(words in back)) back[words] = row[4]
         if (row[1] == "skill") {
           whole = row[2] "/"
           sub(/^~/, "", whole)
-          skill[whole] = row[3]
+          skill[whole] = words
         }
-        else if (row[1] == "block") block[row[3]] = 1
-        else has[(row[1] == "command" ? "file" : row[1]) "\t" row[2]] = row[3]
+        else if (row[1] == "block") has["block\t" words] = words
+        else has[(row[1] == "command" ? "file" : row[1]) "\t" row[2]] = words
       }
       while ((getline line < named) > 0) for (one in skill) if (index(line, "file\t" home one) == 1) stays[one] = 1
     }
-    function say(words) {
-      if (!said[words]++) print "* goes     " words ", which stood here before Loading Dock and is no longer part of " name
+    function say(words, how) {
+      if (how == "") how = ", which stood here before Loading Dock and is no longer part of " name
+      else how = ", which is no longer part of " name ". What stood there before " (how == "back" ? "comes back" : "does not come back")
+      print "* goes     " words how "\t" words "\t" $0
     }
-    $1 != "goes" { next }
-    ($2 "\t" $3) in has { say(has[$2 "\t" $3]); next }
-    $2 == "block" && ($4 in block) { say($4); next }
-    $2 == "file" { for (one in skill) if (index($3, "~" one) == 1) say((one in stays) ? $4 : skill[one]) }' "$WORK/seen"
+    {
+      kind = $1 == "codex" ? "field" : $1 == "end" ? "block" : $1
+      place = index($2, home "/") == 1 ? "~" substr($2, length(home) + 1) : $2
+      if (kind == "agent") place = place " " $4 "@" $3
+      if (kind == "field" || kind == "item") place = place " " $3
+      if (kind == "block") place = "block in " place
+      if (kind == "file" && place ~ /\/(systemd\/user|LaunchAgents)\/[^\/]*$/) {
+        unit = place
+        sub(/^.*\//, "", unit)
+        sub(/\.(service|plist)$/, "", unit)
+        if (("service\t" unit) in has) { kind = "service"; place = unit }
+      }
+      if ((kind "\t" place) in has) { say(has[kind "\t" place], back[has[kind "\t" place]]); next }
+      if (kind != "file") next
+      for (one in skill) if (index(place, "~" one) == 1) {
+        # Of a skill that took the place of another one a single file was never theirs.
+        if (!(one in stays)) say(skill[one], back[skill[one]])
+        else if (back[skill[one]] == "") say(place, "")
+      }
+    }' "$2"
 }
 
 show_seen() {
@@ -308,11 +422,12 @@ show_seen() {
     function say(verdict, words) { printf "             %-8s %s\n", verdict, words }
     $1 == "differs" { sub(/^differs\t/, ""); told[others] = told[others] "                        " $0 "\n"; next }
     $1 == "other" { other[++others] = $4; next }
+    $1 == "sign" { sign[others] = "  [" $2 "]"; next }
     $1 == "row" { next }
     { list[$1] = list[$1] (n[$1]++ ? ", " : "") $4 }
     END {
       if (n["same"]) say("same", list["same"])
-      for (i = 1; i <= others; i++) { say("other", other[i]); printf "%s", told[i] }
+      for (i = 1; i <= others; i++) { say("other", other[i] sign[i]); printf "%s", told[i] }
       if (n["new"]) say("new", list["new"])
       if (n["used"]) say("used", list["used"] (n["used"] == 1 ? ". It stays when the plugin goes" : ". They stay when the plugin goes"))
       if (n["goes"]) say("goes", list["goes"])
@@ -320,6 +435,7 @@ show_seen() {
     }' "$WORK/seen"
   [ ! -s "$WORK/look.answer" ] || sort -u "$WORK/look.answer" | awk -F "$_tab" '{ printf "             %-8s %s\n", $1, $2 }'
   ! grep -q "^other$_tab" "$WORK/seen" || : > "$WORK/some-other"
+  ! grep -q "^sign$_tab" "$WORK/seen" || : > "$WORK/some-sign"
 }
 
 # For an old tool that laid the same: what Loading Dock has taken over or would take over, as kind, place and plugin.
@@ -327,19 +443,21 @@ show_takes() {
   for _list in "$OWN"/data/*/taken; do
     [ -f "$_list" ] || continue
     _name=${_list%/taken}
-    awk -v name="${_name##*/}" -F "$_tab" '{ print "did\t" $1 "\t" $2 "\t" name }' "$_list"
+    # A block that a yes replaced has a row for each of its lines, and one more that only says that it comes back.
+    awk -v name="${_name##*/}" -F "$_tab" '!($1 == "block" && $4 != "") { print "did\t" $1 "\t" $2 "\t" name }' "$_list" | awk '!said[$0]++'
   done > "$WORK/did"
   cat "$WORK/did"
   while IFS= read -r name; do
     into_part "$name" >/dev/null 2>&1 || continue
     [ "$(state "$name")" != same ] || continue
     look_through "$name"
-    # One thing that is other, and the plugin takes nothing.
-    ! grep -q "^other$_tab" "$WORK/seen" || continue
+    # One thing that is other and has no yes, and the plugin takes nothing.
+    agree || continue
     awk -F "$_tab" -v name="$name" -v did="$WORK/did" 'BEGIN { while ((getline line < did) > 0) has[line] = 1 }
       # A block has a row for each of its lines.
-      $1 == "row" || ($1 == "same" && $2 != "block") {
-        row = $2 "\t" $3 "\t" name
+      $1 == "row" || (($1 == "same" || $1 == "other") && $2 != "block") {
+        # One changed file of a skill has no word of its own.
+        row = ($2 == "part" ? "file" : $2) "\t" $3 "\t" name
         if (!(("did\t" row) in has)) print "will\t" row
       }' "$WORK/seen"
   done < "$part/order"
@@ -350,6 +468,16 @@ show_takes() {
 taken_before() {
   [ -f "$OWN/data/$1/taken" ] || return 0
   awk -F "$_tab" '
-    $3 != "" && !($3 in seen) { seen[$3] = 1; list = list (n++ ? ", " : "") $3 }
-    END { if (n) print ", with " n (n == 1 ? " thing" : " things") " that stood here before Loading Dock: " list }' "$OWN/data/$1/taken"
+    $3 == "" { next }
+    !($3 in how) { names[++n] = $3; how[$3] = "" }
+    $4 != "" { how[$3] = $4 }
+    END {
+      for (i = 1; i <= n; i++) {
+        word = how[names[i]]
+        list[word] = list[word] (count[word]++ ? ", " : "") names[i]
+      }
+      if (count[""]) printf ", with %d %s that stood here before Loading Dock: %s", count[""], count[""] == 1 ? "thing" : "things", list[""]
+      if (count["back"]) printf ". It puts back what stood there before: %s", list["back"]
+      if (count["lost"]) printf ". What stood there before does not come back: %s", list["lost"]
+    }' "$OWN/data/$1/taken"
 }

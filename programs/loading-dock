@@ -1,5 +1,5 @@
 #!/bin/sh
-# loading-dock plan|up|check [computer], loading-dock takes <computer>   see the text below
+# loading-dock plan|check [computer], up [computer [signs]], takes <computer> [signs]   see the text below
 
 here=$(cd "$(dirname "$0")/.." && pwd) || exit 1
 OWN=${HOME:?}/.oma/loading-dock
@@ -15,6 +15,9 @@ loading-dock up [computer]      does it, and says of each plugin: works, broken 
 loading-dock check [computer]   looks, and changes nothing
 loading-dock takes <computer>   for another tool that laid the same there: what Loading Dock takes over from it, one a line
 
+loading-dock up <computer> <sign>…      also lets the new one stand for what plan calls "other" with that sign
+loading-dock takes <computer> <sign>…   what it would take over then
+
 Type it in the repository with the folder Computers. Without a computer it takes all of them.
 END
   exit 2
@@ -28,7 +31,16 @@ fail() {
 verb=$1
 wanted=$2
 case $verb in plan | up | check) ;; takes) [ -n "$wanted" ] || usage ;; *) usage ;; esac
-[ $# -le 2 ] || usage
+signs=
+if [ $# -gt 2 ]; then
+  case $verb in up | takes) ;; *) usage ;; esac
+  shift 2
+  for sign; do
+    sign=${sign#[}
+    sign=${sign%]}
+    case $sign in *[!0-9a-f]* | '') usage ;; ??????) signs="$signs $sign" ;; *) usage ;; esac
+  done
+fi
 
 has_cards() { grep -qs '"computer":' Computers/*.json Clients/*/Computers/*.json; }
 if ! has_cards; then
@@ -130,6 +142,7 @@ reach() {
   address=$(value ssh)
   shown=$OWN/cache/shown/$computer
   [ ! -f "$shown" ] || cp "$shown" "$part/shown"
+  [ -z "$signs" ] || printf '%s\n' $signs > "$part/signs"
   if [ "$computer" = "$this" ]; then
     sh "$part/run" "$verb" </dev/null
     ended=$?
@@ -153,6 +166,7 @@ reach() {
     3) echo "that computer is set up under another name" > "$why" ;;
     4) echo "an \"up\" is still at work there, maybe one that was cut off here. Wait a minute, then type it again" > "$why" ;;
     5) echo "no plan has shown what stands above with *, and it needs the person's yes. Nothing was done there. Type loading-dock plan first" > "$why" ;;
+    6) echo "what a sign was given for is not there, or has changed since. Nothing was done there. Type loading-dock plan for the signs of now" > "$why" ;;
     255)
       if [ "$(value always_on)" = true ] && [ "$verb" = check ]; then
         echo "  broken   it is always on, and it does not answer. To mend it: see whether it runs and is in the network"

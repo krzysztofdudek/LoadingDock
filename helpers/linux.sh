@@ -53,6 +53,23 @@ _stays_on() {
 
 _linger() { loginctl enable-linger 2>/dev/null || waits "Type on $COMPUTER: sudo loginctl enable-linger $(id -un)"; }
 
+# What a unit file is called is the name of its service.
+_is_unit() { :; }
+
+# How a service of somebody else stands, and that again.
+_service_state() {
+  ! systemctl --user is-enabled -q "$1" 2>/dev/null || printf 'on '
+  ! _service_runs "$1" || printf runs
+}
+
+_start_again() {
+  systemctl --user daemon-reload || :
+  case $2 in *on*) systemctl --user enable -q "$1" 2>/dev/null || : ;; esac
+  case $2 in *runs*) ;; *) return 0 ;; esac
+  systemctl --user restart "$1" 2>/dev/null || :
+  if _service_runs "$1"; then did "started $1 again as it was"; else did "could not start $1 again as it was"; fi
+}
+
 _service_waits() { false; }
 _service_runs() { systemctl --user is-active -q "$1"; }
 _service_off()  { systemctl --user disable -q --now "$1" 2>/dev/null || :; }

@@ -2,7 +2,7 @@
 #   op      get, set, del or plain; and for one entry of a list: has, append or drop
 # and in the environment, where awk does not read a \ anew:
 #   _FILE      the file
-#   _KEY       the field, names with a . between
+#   _KEY       the field, names with a . between. A name that holds a . itself stands in "", as in models."x-5.6".effort
 #   _VALUE     the new value, as it stands in JSON
 #   _ENDS      "yes" when the file ends with a new line
 #   _PARENTS   a file that says how many objects around the field were made for it
@@ -20,6 +20,21 @@ function plain(value,   i, sign, inside, out) {
     if (inside || sign !~ /[ \t\r\n]/) out = out sign
   }
   return out
+}
+
+function names_of(key,   n, ends) {
+  while (key != "") {
+    if (substr(key, 1, 1) == "\"" && (ends = index(substr(key, 2), "\""))) {
+      NAME[++n] = substr(key, 2, ends - 1)
+      key = substr(key, ends + 3)
+      continue
+    }
+    ends = index(key, ".")
+    if (!ends) ends = length(key) + 1
+    NAME[++n] = substr(key, 1, ends - 1)
+    key = substr(key, ends + 1)
+  }
+  return n
 }
 
 function parse(   i) {
@@ -169,7 +184,7 @@ BEGIN {
   file = ENVIRON["_FILE"]
   while ((getline line < file) > 0) TEXT = TEXT (lines++ ? "\n" : "") line
   if (TEXT ~ /^[ \t\r\n]*$/) TEXT = "{}"
-  NAMES = split(ENVIRON["_KEY"], NAME, ".")
+  NAMES = names_of(ENVIRON["_KEY"])
   parse()
   if (op == "get") {
     if (reach() == NAMES) print substr(TEXT, FROM[1, AT_PATH], UPTO[1, AT_PATH] - FROM[1, AT_PATH])

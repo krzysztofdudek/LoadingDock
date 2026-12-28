@@ -60,6 +60,7 @@ write_down() {
       mkdir -p "$own"
       touch "$own/config.toml"
       sed '/^\[/,$d' "$own/config.toml" > "$own/config.new"
+      while IFS=$tab read -r market folder; do printf '[marketplaces.%s]\nsource_type = "local"\nsource = "%s"\n' "$market" "$folder"; done < "$has.markets" >> "$own/config.new"
       while IFS= read -r one; do printf '[plugins."%s"]\nenabled = true\n' "$one"; done < "$has.real" >> "$own/config.new"
       /bin/mv "$own/config.new" "$own/config.toml"
       [ -s "$own/config.toml" ] || /bin/rm "$own/config.toml" ;;

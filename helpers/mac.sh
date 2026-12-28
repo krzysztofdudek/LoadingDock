@@ -32,13 +32,29 @@ service() {
   if _goes_on; then return 0; fi
   ! _service_waits "$_unit" || return 0
   _service_off "$_unit"
-  # Shortly after the end of the old one launchd may still refuse the new one.
+  _bootstrap "$_unit"
+  _look_again "$_unit"
+}
+
+# Shortly after the end of the old one launchd may still refuse the new one.
+_bootstrap() {
   _tries=0
-  until launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/$_unit.plist" 2>/dev/null || [ $_tries = 5 ]; do
+  until launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/$1.plist" 2>/dev/null || [ $_tries = 5 ]; do
     sleep 1
     _tries=$((_tries + 1))
   done
-  _look_again "$_unit"
+}
+
+# A Mac calls a service by its label, and under another one the old one would go on beside ours.
+_is_unit() { tr -d ' \t\n' < "$1" 2>/dev/null | grep -qF "<key>Label</key><string>$2</string>"; }
+
+# How a service of somebody else stands, and that again.
+_service_state() { ! launchctl print "gui/$(id -u)/$1" >/dev/null 2>&1 || printf runs; }
+
+_start_again() {
+  [ "$2" = runs ] || return 0
+  _bootstrap "$1"
+  if launchctl print "gui/$(id -u)/$1" >/dev/null 2>&1; then did "started $1 again as it was"; else did "could not start $1 again as it was"; fi
 }
 
 # Without somebody at the screen there is no gui domain, and nothing can be started in it.

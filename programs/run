@@ -7,7 +7,8 @@
 # What stands on this computer lies in ~/.oma/loading-dock/data/<name>/ in the same form, with the list of what was made.
 #
 # Ends with 0, or with 3 when this is another computer, with 4 when somebody else is at work here, or with 5 when "up" would do
-# what needs a yes and stands in no plan. Then the part lacks it in "shown", the lines with * that the last plan printed.
+# what needs a yes and stands in no plan. Then the part lacks it in "shown", the lines with * that the last plan printed. With 6
+# when a sign in "signs", the yes to single things that are other, fits nothing. In both nothing has changed.
 
 part=$(cd "$(dirname "$0")" && pwd) || exit 1
 verb=$1
@@ -48,7 +49,7 @@ enter() {
   ANSWER=$WORK/answers/$NAME
   PLACE=$OMA/$NAME
   CONFIG=$PLACE/config DATA=$PLACE/data CACHE=$PLACE/cache PROGRAM=$PLACE/program
-  CHANGED=
+  CHANGED= _passed=
   _stored=$ON
   if [ -n "$LOOK" ]; then
     _stored=$part/plugins/$NAME PLUGIN=$part/plugins/$NAME/plugin ANSWER=$WORK/look.answer CACHE=$WORK/look
@@ -158,18 +159,34 @@ lacks() {
 take_left() {
   [ -f "$ON/made" ] || return 0
   awk -v now="$ON/now" 'BEGIN { while ((getline line < now) > 0) has[line] = 1 } !($0 in has)' "$ON/made" > "$WORK/left"
-  while IFS= read -r _line; do _take "$_line"; done < "$WORK/left"
+  _of_taken "${ON##*/}" "$WORK/left" > "$WORK/left.taken"
+  rm -f "$ON/kept"
+  while IFS= read -r _line; do
+    _asked=$(_LINE=$_line awk 'BEGIN { ends = "\t" ENVIRON["_LINE"] }
+      length($0) > length(ends) && substr($0, length($0) - length(ends) + 1) == ends { print; exit }' "$WORK/left.taken")
+    if [ -n "$_asked" ] && ! grep -qsxF "${_asked%%"$_tab"*}" "$part/shown"; then
+      # No plan could tell that it goes, so nobody has said yes to that.
+      printf '%s\n' "$_line" >> "$ON/now"
+      _asked=${_asked#*"$_tab"}
+      _asked=${_asked%%"$_tab"*}
+      grep -qsxF "$_asked" "$ON/kept" || _told "kept $_asked, which it no longer makes. It stood here before Loading Dock, and no plan has shown that it goes"
+      printf '%s\n' "$_asked" >> "$ON/kept"
+    else _take "$_line"
+    fi
+  done < "$WORK/left"
+  give_back "$ON/now"
 }
 
 set_up() (
   _on=$OWN/data/${1:?}
   _state=$(state "$1")
+  rm -f "$WORK/named" "$WORK/yes"
   if looks "$1"; then
     TAKES=all
     [ "$_state" != same ] || TAKES=files
     rm -f "$WORK/brings"
     look_through "$1"
-    if grep -q "^other$_tab" "$WORK/seen"; then
+    if ! agree; then
       wait_before_it "$1"
       exit
     fi
@@ -191,7 +208,7 @@ set_up() (
   if [ $_ended = 0 ]; then
     take_left
     mv -f "$ON/now" "$ON/made"
-    rm -f "$ON/as-it-ran"
+    rm -f "$ON/as-it-ran" "$ON/owes"
   elif [ -s "$ANSWER" ]; then
     cp "$ANSWER" "$ON/why"
   else
@@ -209,7 +226,7 @@ wait_before_it() {
   [ -f "$_on/settings" ] || cp "$part/plugins/$1/settings" "$part/plugins/$1/about" "$_on/"
   [ -f "$_on/now" ] || grep -sxF installer "$_on/made" | head -1 > "$_on/now"
   # What the script itself said comes first: it knows its program.
-  { grep "^waits$_tab" "$WORK/look.answer"; cat "$WORK/look.waits"; } > "$_on/why"
+  { grep "^waits$_tab" "$WORK/look.answer"; _agree -v waits="$WORK/look.waits"; } > "$_on/why"
   cp "$_on/why" "$WORK/answers/$1"
 }
 
@@ -287,6 +304,7 @@ take_off() (
     remains > "$WORK/remains"
     cat "$WORK/remains"
     if [ $_ended != 0 ] || [ -s "$WORK/remains" ]; then exit; fi
+    give_back /dev/null
     say_farewell
   fi
   rm -rf "${OWN:?}/data/${1:?}"
@@ -372,6 +390,18 @@ pick() {
     { gsub(/\\\047/, ""); if (gsub(/\047/, "") % 2) open = !open }' "$2"
 }
 
+# Whether a plugin that stands here as the part has it still has something to be told of: a file that somebody changed, or
+# what was kept, because no plan had shown that it goes.
+disturbed() {
+  [ ! -f "$OWN/data/$1/kept" ] || return 0
+  [ "$verb" = plan ] || return 1
+  sed -n "s/^file$_tab//p" "$OWN/data/$1/made" > "$WORK/files"
+  while IFS= read -r _file; do
+    [ ! -e "$_file" ] || cmp -s "$_file" "$OWN/data/$1/files$_file" || return 0
+  done < "$WORK/files"
+  return 1
+}
+
 plan_one() {
   _at=$part/plugins/$1
   if ! _why=$(into_part "$1"); then
@@ -382,6 +412,7 @@ plan_one() {
   [ ! -f "$_at/crosses" ] || _crosses=" (one of your own plugins, which crosses to this client's computer)"
   _state=$(state "$1")
   : > "$WORK/seen"
+  [ "$_state" != same ] || ! disturbed "$1" || _state=touched
   # For "unseen" only the lines with * count, and a look changes those only where something was taken over.
   _looked=
   if [ "$_state" != same ] && { [ "$verb" != up ] || [ -f "$OWN/data/$1/taken" ]; }; then
@@ -392,6 +423,7 @@ plan_one() {
   case $_state in
     same)
       if [ -z "$_crosses" ]; then echo "$1" >> "$WORK/same"; else echo "  stays    $1$_crosses"; fi ;;
+    touched) echo "  again    $1: not all of it stands here as it was written$_crosses" ;;
     unfinished) echo "  again    $1: it was not finished$_crosses" ;;
     new)
       if _same=$(all_the_same); then
@@ -442,8 +474,10 @@ show_plan() {
   show_left_out
   plan_terminal
   in_one_line stays "$WORK/same"
-  [ ! -f "$WORK/some-other" ] ||
-    echo 'What is "other" stays, and its plugin waits. Take the old content into the repository, or move it away'
+  [ -f "$WORK/some-other" ] || return 0
+  echo 'What is "other" stays, and its plugin waits. Take the old content into the repository, or move it away'
+  [ ! -f "$WORK/some-sign" ] ||
+    echo "Or let the new one stand, where the person says yes to it: loading-dock up $COMPUTER <the signs in [ ] behind these>. What stands there now is kept, and comes back when the plugin goes, unless a line above says that it does not"
 }
 
 # What needs a yes and was in no plan.
@@ -576,17 +610,30 @@ answer_all() {
   cat "$WORK/rest"
 }
 
+# A sign that fits nothing was given for something that has changed since, and nobody has said yes to what stands there now.
+stop_at_wrong_signs() {
+  [ -s "$part/signs" ] || return 0
+  unfitting > "$WORK/unfitting"
+  [ -s "$WORK/unfitting" ] || return 0
+  echo "  stopped  nothing here has the sign $(paste -s -d , "$WORK/unfitting" | sed 's/,/, /g')"
+  exit 6
+}
+
 [ "$verb" = takes ] || echo "$COMPUTER"
+touch "$part/signs"
 leave_out
 case $verb in
   plan) show_plan ;;
   up)
     unseen > "$WORK/unseen"
     if [ -s "$WORK/unseen" ]; then cat "$WORK/unseen"; exit 5; fi
+    stop_at_wrong_signs
     prepare
     answer_all
     # What was made for plugins that are gone now, and holds nothing.
     rmdir "$OWN/data" "$OWN/cache/from" "$OWN/cache" "$OMA/areas" 2>/dev/null || : ;;
   check) answer_all ;;
-  takes) show_takes ;;
+  takes)
+    stop_at_wrong_signs
+    show_takes ;;
 esac

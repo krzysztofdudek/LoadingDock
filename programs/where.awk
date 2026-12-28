@@ -1,8 +1,9 @@
 # Prints where an agent program has an agent plugin: the folder that it reads, the marketplace, and why it cannot be taken
-# over as it is, or nothing, a line each. Prints nothing when it has none, and ends with 1 when its files do not tell.
-# When it has none, and others of the same marketplace, the first line is empty.
-# Runs behind json.awk. In the environment: _PROGRAM, _HOME, _NAME, _MARKET, the marketplace that would bring it, and _OURS,
-# what Loading Dock itself gave the program out of that marketplace, a name a line.
+# over as it is, or nothing, and the folder that the marketplace leads to, or nothing, a line each. Prints nothing when it has
+# none, and ends with 1 when its files do not tell.
+# When it has none, but something else of the same marketplace, or knows the marketplace from elsewhere, the first line is empty.
+# Runs behind json.awk. In the environment: _PROGRAM, _HOME, _NAME, _MARKET, the marketplace that would bring it, _LEADS, its
+# folder, and _OURS, what Loading Dock itself gave the program out of that marketplace, a name a line.
 # For codex the folder holds one more for each version.
 
 BEGIN {
@@ -15,11 +16,13 @@ BEGIN {
   choose()
   why = beside()
   if (Best != "" && Folder[Best] != "") {
-    print Folder[Best] "\n" From "\n" (On[Best] ? why : "it is switched off")
+    if (!On[Best]) why = "it is switched off"
+    else if (why == "" && From != ENVIRON["_MARKET"] && elsewhere(ENVIRON["_MARKET"])) why = "it has the marketplace " ENVIRON["_MARKET"] " from elsewhere too"
+    print Folder[Best] "\n" From "\n" why "\n" Leads[From]
     exit 0
   }
-  if (why != "") {
-    print "\n" ENVIRON["_MARKET"] "\n" why
+  if (why != "" || (Best == "" && elsewhere(ENVIRON["_MARKET"]))) {
+    print "\n" ENVIRON["_MARKET"] "\n" why "\n" Leads[ENVIRON["_MARKET"]]
     exit 0
   }
   exit (Best != "" || Untold)
@@ -68,6 +71,20 @@ function beside(   key, name, n, i, ours) {
   return name == "" ? "" : "its marketplace has brought " name (name == ENVIRON["_NAME"] ? " for a project" : "") " too, which would go with it"
 }
 
+# Whether the program knows a marketplace of that name that is not our folder.
+function elsewhere(market) { return market != "" && (market in Leads) && (Leads[market] == "" || Leads[market] != ENVIRON["_LEADS"]) }
+
+# The marketplaces that the file number n names under a path, with their folder when they are one.
+function markets(n, path,   i, part, deep) {
+  deep = split(path, part, SEP) + 1
+  if (path == "") deep = 1
+  for (i = 1; i <= PATHS[n]; i++) {
+    if (split(PATH_AT[n, i], part, SEP) != deep || KIND[n, PATH_AT[n, i]] != "object") continue
+    if (path != "" && index(PATH_AT[n, i], path SEP) != 1) continue
+    Leads[part[deep]] = VALUE[n, PATH_AT[n, i] SEP "source" SEP "source"] == "directory" ? VALUE[n, PATH_AT[n, i] SEP "source" SEP "path"] : ""
+  }
+}
+
 # A marketplace that is a folder of this computer is read where it lies.
 function in_market(folder, name,   i, at) {
   if (!load(folder "/.claude-plugin/marketplace.json", 9)) return ""
@@ -79,8 +96,8 @@ function in_market(folder, name,   i, at) {
 }
 
 function claude(   n, i, at, key, part) {
+  if (load(HOME "/.claude/plugins/known_marketplaces.json", 2)) markets(2, "")
   if (!load(HOME "/.claude/plugins/installed_plugins.json", 1)) return
-  load(HOME "/.claude/plugins/known_marketplaces.json", 2)
   load(HOME "/.claude/settings.json", 3)
   for (n = 1; n <= PATHS[1]; n++) {
     at = PATH_AT[1, n]
@@ -103,7 +120,7 @@ function claude(   n, i, at, key, part) {
 }
 
 function copilot(   n, i, at, key, part) {
-  load(HOME "/.copilot/settings.json", 1)
+  if (load(HOME "/.copilot/settings.json", 1)) markets(1, "extraKnownMarketplaces")
   load(HOME "/.copilot/config.json", 2)
   for (i = 1; i <= COUNT[2, "installedPlugins"]; i++) {
     at = "installedPlugins" SEP i SEP
@@ -117,16 +134,22 @@ function copilot(   n, i, at, key, part) {
     key = part[2]
     parted(key)
     On[key] = VALUE[1, PATH_AT[1, n]] == "true"
-    if (Named != ENVIRON["_NAME"]) Brought[key]
+    # One that was taken out stays there as false, also after its marketplace has gone.
+    if (Named != ENVIRON["_NAME"] && (On[key] || (From in Leads))) Brought[key]
     at = "extraKnownMarketplaces" SEP From SEP "source" SEP
     if (Named == ENVIRON["_NAME"] && VALUE[1, at "source"] == "directory") Folder[key] = in_market(VALUE[1, at "path"], Named)
   }
 }
 
-function codex(   line, key) {
+function codex(   line, key, market) {
   while ((getline line < (HOME "/.codex/config.toml")) > 0) {
     if (line ~ /^[ \t]*\[/) {
-      key = ""
+      key = market = ""
+      if (line ~ /^[ \t]*\[marketplaces\./) {
+        market = line
+        gsub(/^[ \t]*\[marketplaces\.["']?|["']?\].*$/, "", market)
+        Leads[market] = ""
+      }
       if (line !~ /^[ \t]*\[plugins\.["'][^"']+["']\]/) continue
       key = line
       gsub(/^[^"']*["']|["'].*$/, "", key)
@@ -134,6 +157,11 @@ function codex(   line, key) {
       On[key] = 1
       if (Named != ENVIRON["_NAME"]) Brought[key]
       Folder[key] = HOME "/.codex/plugins/cache/" From "/" Named
+    }
+    else if (market != "" && line ~ /^[ \t]*source[ \t]*=[ \t]*["']\//) {
+      sub(/^[^"']*["']/, "", line)
+      sub(/["'][ \t]*$/, "", line)
+      Leads[market] = line
     }
     else if (key != "" && line ~ /^[ \t]*enabled[ \t]*=[ \t]*false/) On[key] = 0
   }

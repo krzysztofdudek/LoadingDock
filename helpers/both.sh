@@ -9,10 +9,22 @@ _tab=$(printf '\t')
 
 # CHANGED has a service start again. It is "before" when "up" did not end the last time or has another version now, and
 # "yes" when this run has changed something. What a running service cannot have read yet is only told.
-did()    { CHANGED=yes; _told "$1"; }
+did()    { CHANGED=yes; _owe; _told "$1"; }
 _told()  { [ -n "$LOOK" ] || printf '  %s: %s\n' "$NAME" "$1"; }
 broken() { printf 'broken\t%s. To mend it: %s\n' "$1" "$2" >> "$ANSWER"; }
 waits()  { printf 'waits\t%s\n' "$1" >> "$ANSWER"; }
+
+# A service that was taken over goes on as it runs, so a change before it has to be remembered when "up" is cut in between.
+# "owes" stands beside the list until "up" comes to its end, with the services that have read all of it by now.
+_owe() {
+  [ -z "$LOOK" ] || return 0
+  [ ! -f "$ON/now" ] || printf '%s\n' ${_passed:-} > "$ON/owes"
+}
+_owed() { [ -f "$ON/owes" ] && ! grep -qxF "$1" "$ON/owes"; }
+_pass() {
+  _passed="${_passed:-} $1"
+  [ ! -f "$ON/owes" ] || echo "$1" >> "$ON/owes"
+}
 
 # In a look also what an earlier plugin, or this one, would bring. An installer brings what was just looked for in vain.
 have() {
@@ -103,7 +115,11 @@ _take() {
     agent)
       have "$_thing" || return 0
       [ "$_thing" != codex ] || _distrust "${_more#*"$_tab"}@${_more%"$_tab"*}"
-      agent "$_thing" off "$PROGRAM" "${_more%"$_tab"*}" "${_more#*"$_tab"}" </dev/null >/dev/null 2>&1 || :
+      if [ -f "$ON/before/agents/$_thing" ] && grep -qxF "name$_tab$_more" "$ON/before/agents/$_thing"; then
+        # What the plugin that stood there before has written down is still in its place.
+        for _word in drop leave; do agent "$_thing" $_word "" "${_more%"$_tab"*}" "${_more#*"$_tab"}" </dev/null >/dev/null 2>&1 || :; done
+      else agent "$_thing" off "$PROGRAM" "${_more%"$_tab"*}" "${_more#*"$_tab"}" </dev/null >/dev/null 2>&1 || :
+      fi
       did "took ${_more#*"$_tab"} out of $_thing" ;;
     field | codex) _put_back "$_kind" "$_thing" "$_more" ;;
     block | end) _which "$_kind"; _take_block "$_thing" ;;
@@ -114,6 +130,100 @@ _take() {
 undo() {
   _made > "$CACHE/undo"
   while IFS= read -r _line; do _take "$_line"; done < "$CACHE/undo"
+}
+
+# --- what a yes replaces ----------------------------------------------------------------------------------------------
+# It is kept in $ON/before first, and comes back when the thing of ours goes. What stood there first is what comes back. What
+# a later yes replaces is only kept, in before/later. A field has its old value beside its record, as every field has.
+
+# _keep <path>: a file, a link or a folder, with its times and its right to run.
+_keep() {
+  grep -qsxF "$1" "$ON/before/list" || { mkdir -p "$ON/before"; printf '%s\n' "$1" >> "$ON/before/list"; }
+  _hold "$1" "files$1"
+}
+
+_hold() { # what stands there, its name in before
+  _held=$ON/before/$2
+  if [ -e "$_held" ] || [ -L "$_held" ]; then
+    if [ "$(readlink "$1")" = "$(readlink "$_held")" ] && { [ -L "$1" ] || diff -r "$1" "$_held" >/dev/null 2>&1; }; then return 0; fi
+    _held=$ON/before/later/$2
+  fi
+  mkdir -p "$(dirname "$_held")"
+  rm -rf "${_held:?}" "${_held:?}.new"
+  cp -pPR "$1" "$_held.new"
+  mv "$_held.new" "$_held"
+}
+
+# In a look: when a thing stood here before ours, that one comes back, and not what stands here now.
+_not_this_one() {
+  if [ -e "$ON/before/$1" ] || [ -L "$ON/before/$1" ]; then
+    differs "when $NAME goes, what stood here before Loading Dock comes back, and not this"
+  fi
+}
+
+# give_back <list>   puts back what stood there before a yes, unless the thing of ours is on that list.
+give_back() {
+  _kept_list=$1
+  if [ -f "$ON/before/list" ]; then
+    while IFS= read -r _path; do _give_back_file "$_path"; done < "$ON/before/list"
+  fi
+  for _held in "$ON/before/doors"/*; do
+    [ -f "$_held" ] || continue
+    _port=${_held##*/}
+    ! grep -qsxF "door$_tab$_port" "$_kept_list" || continue
+    if _door_is_open "$_port"; then did "left port $_port, because somebody has opened it"
+    elif _open_door "$_port" "$(cat "$_held")"; then did "opened port $_port again, to $(cat "$_held")"
+    else did "could not open port $_port again. It led to $(cat "$_held")"
+    fi
+    rm -f "$_held"
+  done
+  for _held in "$ON/before/agents"/*; do
+    [ ! -f "$_held" ] || _give_back_agent "${_held##*/}"
+  done
+}
+
+_give_back_file() {
+  _held=$ON/before/files$1
+  [ -e "$_held" ] || [ -L "$_held" ] || return 0
+  ! _FILE="file$_tab$1" awk '$0 == ENVIRON["_FILE"] || index($0, ENVIRON["_FILE"] "/") == 1 { found = 1 } END { exit !found }' "$_kept_list" || return 0
+  if [ ! -e "$1" ] && [ ! -L "$1" ] && ! _link_above "$1" >/dev/null; then
+    mkdir -p "$(dirname "$1")"
+    rm -rf "${1:?}.new"
+    cp -pPR "$_held" "$1.new"
+    mv "$1.new" "$1"
+    did "put $(_short "$1") back as it was before"
+    _unit=${1##*/}
+    _unit=${_unit%.*}
+    if [ "$(sed -n 1p "$ON/before/services/$_unit" 2>/dev/null)" = "$1" ]; then _start_again "$_unit" "$(sed -n 2p "$ON/before/services/$_unit")"; fi
+  else
+    _beside=$PLACE/data/before$1
+    while [ -e "$_beside" ] || [ -L "$_beside" ]; do _beside=$_beside.before; done
+    mkdir -p "$(dirname "$_beside")"
+    cp -pPR "$_held" "$_beside"
+    did "left $(_short "$1") as somebody has made it. What stood there before lies in $(_short "$_beside")"
+  fi
+  rm -rf "${_held:?}"
+}
+
+# A line "name" for each plugin of ours, then what stood there: its marketplace, the folder of that, and its name or nothing.
+_give_back_agent() {
+  _agent=$1
+  cp "$ON/before/agents/$_agent" "$WORK/agents"
+  while IFS=$_tab read -r _word _mine _our_name _whose _from _name; do
+    [ "$_word" = back ] || continue
+    ! grep -qsxF "agent$_tab$_agent$_tab$_mine$_tab$_our_name" "$_kept_list" || continue
+    [ "$_from" = - ] || agent "$_agent" market "$_from" </dev/null >/dev/null 2>&1 || :
+    [ "$_name" = - ] || agent "$_agent" install "" "$_whose" "$_name" </dev/null >/dev/null 2>&1 || :
+    if [ "$_name" = - ]; then did "gave $_agent the marketplace $_whose back"
+    elif agent "$_agent" there "$_whose" "$_name" </dev/null 2>/dev/null; then did "gave $_agent its own $_name back"
+    else did "could not give $_agent its own $_name back. It came from the marketplace $_whose"
+    fi
+  done < "$WORK/agents"
+  # Both lines of one that is back go. With several plugins of ours the others stay.
+  while IFS=$_tab read -r _word _mine _our_name _more; do
+    ! grep -qsxF "agent$_tab$_agent$_tab$_mine$_tab$_our_name" "$_kept_list" || printf '%s\t%s\t%s%s\n' "$_word" "$_mine" "$_our_name" "${_more:+$_tab$_more}"
+  done < "$WORK/agents" > "$ON/before/agents/$_agent"
+  [ -s "$ON/before/agents/$_agent" ] || rm -f "$ON/before/agents/$_agent"
 }
 
 # --- files ------------------------------------------------------------------------------------------------------------
@@ -178,6 +288,9 @@ _behind_a_link() { # kind, path, and the place when it is another
   differs "it is the same, and lies behind the link $(_short "$_above"), which leads to $(_short "$(readlink "$_above")")"
 }
 
+# There a yes would write into the copy of another tool, so there is none.
+_no_yes_behind_a_link() { differs "it lies behind the link $(_short "$_above"), so only the person can take it away"; }
+
 lay() { _lay file "$1" "$2"; }
 
 # _lay <kind> <file> <where> [name]. The kind is what a person calls it: file, command, part, for a file of a skill, or
@@ -193,15 +306,27 @@ _lay() {
   fi
   _stand "$_from" "$_to"
   [ -z "$LOOK" ] || _note "file$_tab$_to"
+  _yes=
   case $_stands in
-    changed)
-      in_the_way "On $COMPUTER somebody has changed $(_short "$_to"). Take the change in, or move the file away" "$1" "$_place" || return 1
-      differ "$_to" "$_from" "$(_short "$_to")"
-      return 0 ;;
-    other)
-      _not_ours "$1" || return 1
-      differ "$_to" "$_from" "$(_short "$_to")"
-      return 0 ;;
+    changed | other)
+      if _agreed "$1" "$_place"; then
+        _yes=yes
+        [ "$1" != service ] || _keep_service "$_to"
+        _keep "$_to"
+        if [ "$1" = part ]; then _replaced file "$_place"; else _replaced "$1" "$_place"; fi
+      else
+        if [ $_stands = other ]; then _not_ours "$1" || return 1
+        else in_the_way "On $COMPUTER somebody has changed $(_short "$_to"). Take the change in, or move the file away" "$1" "$_place" || return 1
+        fi
+        differ "$_to" "$_from" "$(_short "$_to")"
+        if _above=$(_link_above "$_to"); then _no_yes_behind_a_link
+        elif [ "$1" = service ] && ! _is_unit "$_to" "$_unit"; then differs "it is a service of another name, so only the person can take it away"
+        elif [ ! -d "$_to" ] && { [ -r "$_to" ] || [ ! -e "$_to" ]; }; then
+          _not_this_one "files$_to"
+          _sign "$_to" "$_from" "$(_short "$_to")"
+        fi
+        return 0
+      fi ;;
     same)
       if _above=$(_link_above "$_to"); then _behind_a_link "$1" "$_to" "$_place"; return; fi
       if [ -n "$LOOK" ]; then see same "$1" "$_place"; return 0; fi
@@ -215,7 +340,7 @@ _lay() {
   fi
   _note "file$_tab$_to"
   _copy=$ON/files$_to
-  if [ -f "$_to" ] && cmp -s "$2" "$_to"; then
+  if [ -z "$_yes" ] && [ -f "$_to" ] && cmp -s "$2" "$_to"; then
     cmp -s "$2" "$_copy" || { mkdir -p "$(dirname "$_copy")"; cp "$2" "$_copy"; }
     rm -f "$_copy.next"
     return 0
@@ -434,7 +559,9 @@ _lay_unit() {
   _was_theirs=
   ! grep -qsxF "$_unit" "$ON/as-it-ran" || _was_theirs=yes
   if ! _listed "service$_tab$_unit" && ! _listed "file$_tab$HOME/$2"; then
-    if [ ! -e "$HOME/$2" ] && [ ! -L "$HOME/$2" ]; then
+    # A yes sees what stands there written anew and started, as with one that is not the same.
+    if _agreed service "$_unit" && cmp -s "$1" "$HOME/$2"; then _keep_service "$HOME/$2"; _keep "$HOME/$2"; _replaced service "$_unit"
+    elif [ ! -e "$HOME/$2" ] && [ ! -L "$HOME/$2" ]; then
       if _service_runs "$_unit"; then
         in_the_way "On $COMPUTER a service $_unit runs already, and Loading Dock did not start it. Take it off, or give this one another name" service "$_unit" || return 1
         differs "it runs, and not out of $(_short "$HOME/$2")"
@@ -445,6 +572,7 @@ _lay_unit() {
       if ! _service_runs "$_unit" && ! _service_waits "$_unit"; then
         in_the_way "On $COMPUTER the service $_unit is there already and does not run, and Loading Dock did not write it. Start it, or take it off" service "$_unit" || return 1
         differs "it is set up the same, and does not run"
+        if _above=$(_link_above "$HOME/$2"); then _no_yes_behind_a_link; else _sign "$HOME/$2" "$_from" "$_unit"; fi
         return 0
       fi
       # Until an "up" comes to its end the next one has to know this too, or it starts the service again each time.
@@ -456,8 +584,17 @@ _lay_unit() {
 
 # Whether a service may go on as it runs.
 _goes_on() {
-  if [ -n "$_was_theirs" ]; then [ "$CHANGED" != yes ] || return 1; else [ -z "$CHANGED" ] || return 1; fi
-  _service_runs "$_unit"
+  if [ -n "$_was_theirs" ]; then { [ "$CHANGED" != yes ] && ! _owed "$_unit"; } || return 1; else [ -z "$CHANGED" ] || return 1; fi
+  _service_runs "$_unit" || return 1
+  _pass "$_unit"
+}
+
+# How the service that a yes replaces stands, before anything of it is touched.
+_keep_service() {
+  [ ! -f "$ON/before/services/$_unit" ] || return 0
+  mkdir -p "$ON/before/services"
+  printf '%s\n%s\n' "$1" "$(_service_state "$_unit")" > "$ON/before/services/$_unit.new"
+  mv -f "$ON/before/services/$_unit.new" "$ON/before/services/$_unit"
 }
 
 # runs <service> [address]   whether it runs, and answers at that address within 15 seconds. A look says yes.
@@ -476,7 +613,7 @@ runs() {
 # One that dies at once runs for a moment too, and its system starts it again and again.
 _look_again() {
   sleep 3
-  if _service_runs "$1"; then did "started $1"
+  if _service_runs "$1"; then _pass "$1"; _told "started $1"; CHANGED=yes
   else broken "$1 stopped right after its start" "read why, as the skill look-after says"
   fi
 }
@@ -503,9 +640,11 @@ agent_plugin() {
     _was_theirs=
     if ! _listed "$_line"; then
       _agent_stands "$1"
-      if [ $_stands = other ]; then
+      if [ $_stands = other ] && _agreed agent "$_agent $1@$_market"; then _give_way "$1"
+      elif [ $_stands = other ]; then
         _has_plugin || return 1
         _show_agent "$1"
+        [ "$_whose" = "$_market" ] || printf 'row\tagent\t%s\n' "$_agent $1@$_whose" >> "$WORK/seen"
       elif [ -n "$LOOK" ]; then see $_stands agent "$_agent $1${_market:+@$_market}"
       elif [ $_stands = same ]; then
         [ -n "$TAKES" ] || _has_plugin || return 1
@@ -540,36 +679,66 @@ agent_plugin() {
 
 _has_plugin() {
   _way="On $COMPUTER $_agent has the agent plugin ${_line##*"$_tab"} already, and Loading Dock did not put it there. Take it out of $_agent, when this one may stand in its place"
-  [ -n "${_at:-}" ] || [ -z "${_why:-}" ] ||
+  if [ -z "${_at:-}" ] && [ -n "${_can:-}" ]; then
+    _way="On $COMPUTER $_agent has a marketplace $_market already, and it is not the one of ${_line##*"$_tab"}. Take it out of $_agent, or leave ${_line##*"$_tab"} out"
+  elif [ -z "${_at:-}" ] && [ -n "${_why:-}" ]; then
     _way="On $COMPUTER $_agent has something else from the marketplace $_market, and it would go when ${_line##*"$_tab"} goes. Take it out of $_agent, or leave ${_line##*"$_tab"} out"
+  fi
   in_the_way "$_way" agent "$_agent ${_line##*"$_tab"}@$_market"
 }
 
 # How the agent plugin $1 stands in $_agent, into _stands: new, same, other, or unknown. Where it lies comes into _at, its
-# marketplace into _whose, and why it is other into _why, when it is not for its files.
+# marketplace into _whose, the folder of that into _source, and why it is other into _why, when it is not for its files. With
+# _can a yes may take it out: all that goes with it is seen.
 _agent_stands() {
   _stands=unknown
-  _at= _why=
+  _at= _why= _can= _source=
   _ours_there=$(cat "$ON/made" "$ON/now" 2>/dev/null | awk -F "$_tab" -v agent="$_agent" '$1 == "agent" && $2 == agent { print $4 }')
   _found=$(agent "$_agent" where "$_market" "$1" 2>/dev/null) || return 0
   if [ -z "$_found" ]; then _stands=new; return 0; fi
-  { IFS= read -r _at; IFS= read -r _whose || :; IFS= read -r _why || :; } <<END
+  { IFS= read -r _at; IFS= read -r _whose || :; IFS= read -r _why || :; IFS= read -r _source || :; } <<END
 $_found
 END
   _ours=
   if [ -n "$_market" ] && ! _is_stale "$PROGRAM/."; then _ours=$(_plugin_folder "$PROGRAM" "$1") || _ours=; fi
-  if [ -n "$_market" ] && [ "$_whose" != "$_market" ]; then _why="it comes from the marketplace ${_whose:-of nobody}"
+  if [ -z "$_at" ]; then
+    [ -n "$_why" ] || { _can=yes _why="nothing of its marketplace is there, and that leads to $(_short "${_source:-something that is no folder of this computer}")"; }
   elif [ -z "$_why" ]; then
     # What the program copied into its own folder it deletes there.
     case $_at in
       "$HOME/$(dirname "$(agent "$_agent" skills)")"/*) ! _above=$(_link_above "$_at") || _why="it lies behind the link $(_short "$_above")" ;;
     esac
+    if [ -z "$_why" ] && [ -n "$_market" ] && [ "$_whose" != "$_market" ]; then
+      _why="it comes from the marketplace ${_whose:-of nobody}"
+      [ -z "$_whose" ] || _can=yes
+    fi
   fi
   if [ -n "$_why" ]; then _stands=other
   elif [ -z "$_ours" ]; then :
   elif _file=$(_same_plugin_files "$_ours" "$_at"); then _stands=same
-  else _stands=other
+  else _stands=other _can=yes
   fi
+}
+
+# Takes what stands in the place of the agent plugin $1 out of $_agent, and writes down how it comes back. Its own marketplace
+# stays when it is another one: more may have come from it.
+_give_way() {
+  mkdir -p "$ON/before/agents"
+  _from=$_source _name=$1 _lost=
+  if [ -z "$_at" ]; then _name=-; fi
+  if [ "$_whose" = "$_market" ]; then [ -n "$_source" ] || _lost=lost; else _from=; fi
+  _held=$ON/before/agents/$_agent
+  _line_of="$_market$_tab$1"
+  if ! grep -qsxF "name$_tab$_line_of" "$_held"; then
+    [ -n "$_lost" ] || printf 'back\t%s\t%s\t%s\t%s\n' "$_line_of" "$_whose" "${_from:--}" "$_name" >> "$_held"
+    printf 'name\t%s\n' "$_line_of" >> "$_held"
+  fi
+  _replaced agent "$_agent $1@$_market"
+  [ "$_whose" = "$_market" ] || _take_row "agent$_tab$_agent $1@$_whose$_tab"
+  _lost=
+  [ "$_name" = - ] || agent "$_agent" drop "" "$_whose" "$1" </dev/null >/dev/null 2>&1 || :
+  [ "$_whose" != "$_market" ] || agent "$_agent" leave "" "$_whose" </dev/null >/dev/null 2>&1 || :
+  did "took $([ "$_name" = - ] && echo "the marketplace $_whose" || echo "its own $1") out of $_agent"
 }
 
 # Fails with the first of our files that is not there as it is here. The programs lay some of their own beside them.
@@ -586,6 +755,10 @@ _show_agent() {
     _show_skill "$_ours" "$_at"
     _theirs=
   fi
+  [ -n "$_can" ] || return 0
+  [ "$_whose" != "$_market" ] || [ -n "$_source" ] ||
+    differs "it does not come back when $NAME goes: its marketplace is no folder of this computer"
+  if [ -n "$_why" ]; then { printf '%s\n%s\n%s\n' "$NAME" "$_other" "$_why"; } | _signed; else _sign_folder "$_at" "$_ours" ours; fi
 }
 
 skill() {
@@ -604,20 +777,30 @@ _skill() {
   if ! cat "$ON/made" "$ON/now" 2>/dev/null | grep -qF "file$_tab$_folder/"; then
     _as=part
     if [ -L "$_folder" ] || { [ -e "$_folder" ] && [ -n "$(_files_in "$_folder")" ]; }; then
-      _theirs=$(_same_skill "$PLUGIN/$1" "$_folder") || {
-        in_the_way "On $COMPUTER the skill $(_short "$_folder") is there already, and Loading Dock did not write it. Take it in, or move it away" \
-          skill "$(_short "$_folder")" || return 1
-        _show_skill "$PLUGIN/$1" "$_folder"
-        return 0
-      }
-      if _above=$(_link_above "$_folder"); then _behind_a_link skill "$_folder"; return; fi
-      if [ -n "$LOOK" ]; then see same skill "$(_short "$_folder")"; _note_skill "${2%"$1"}"; return 0; fi
-      if [ -z "$TAKES" ]; then
+      if ! _theirs=$(_same_skill "$PLUGIN/$1" "$_folder"); then
+        if ! _agreed skill "$(_short "$_folder")"; then
+          in_the_way "On $COMPUTER the skill $(_short "$_folder") is there already, and Loading Dock did not write it. Take it in, or move it away" \
+            skill "$(_short "$_folder")" || return 1
+          _show_skill "$PLUGIN/$1" "$_folder"
+          if _above=$(_link_above "$_folder"); then _no_yes_behind_a_link
+          else
+            _not_this_one "files$_folder"
+            _sign_folder "$_folder" "$PLUGIN/$1"
+          fi
+          return 0
+        fi
+        _keep "$_folder"
+        _replaced skill "$(_short "$_folder")"
+        rm -rf "${_folder:?}"
+      elif _above=$(_link_above "$_folder"); then _behind_a_link skill "$_folder"; return
+      elif [ -n "$LOOK" ]; then see same skill "$(_short "$_folder")"; _note_skill "${2%"$1"}"; return 0
+      elif [ -z "$TAKES" ]; then
         waits "On $COMPUTER the skill $(_short "$_folder") is there already, and Loading Dock did not write it. Take it in, or move it away"
         return 1
+      else
+        taken_over skill "$(_short "$_folder")"
+        [ ! -L "$_folder" ] || _no_link "${2%"$1"}"
       fi
-      taken_over skill "$(_short "$_folder")"
-      [ ! -L "$_folder" ] || _no_link "${2%"$1"}"
     elif [ -n "$LOOK" ]; then see new skill "$(_short "$_folder")"; _note_skill "${2%"$1"}"; return 0
     fi
   fi
@@ -664,7 +847,8 @@ _no_link() {
 # --- single fields of a file that the program and the person write too ------------------------------------------------
 # fields <file> <key> <value>… sets fields of a JSON file. A key is a path such as permissions.defaultMode, and a value
 # is written as it stands in JSON; "quoted" makes one of a text. A key written as name=value says that the program
-# leaves the field out when it holds that value, so a missing one counts as that. codex_fields does the same with the
+# leaves the field out when it holds that value, so a missing one counts as that. A name in the path that holds a . itself
+# stands in "", as in models."x-5.6".effort. codex_fields does the same with the
 # config of Codex, through Codex itself.
 # On the list stands "field<tab>file<tab>key". Beside the list lies what stood there before, and what was set.
 
@@ -701,6 +885,7 @@ _judge() {
     elif [ "$_now" = "$_new" ]; then :
     elif [ -z "$_now" ] || [ "$_now" = "$(_plain "$_default")" ]; then
       [ -z "$LOOK" ] || see new field "$(_short "$_file")" "$_key"
+    elif _agreed field "$(_short "$_file")" "$_key"; then :
     elif [ -z "$_known" ]; then
       in_the_way "On $COMPUTER the field $_key in $(_short "$_file") is set already, and Loading Dock did not set it. Take its value into the settings, or remove it" \
         field "$(_short "$_file")" "$_key" || return 1
@@ -733,6 +918,15 @@ _write() {
       [ "$_how" != codex ] || _no_tables "$_file" "$_key" > "$_record.tables"
       [ -e "$_file" ] || : > "${_record%/*}/.new"
     fi
+    if [ "$_now" != "$_new" ] && _agreed field "$(_short "$_file")" "$_key"; then
+      if [ ! -s "$_record.before" ]; then printf '%s' "$_raw" > "$_record.before"
+      elif [ "$_raw" != "$(cat "$_record.before")" ]; then
+        printf '%s' "$_raw" > "$WORK/field.later"
+        mkdir -p "$ON/before/later/fields$_file"
+        cp "$WORK/field.later" "$ON/before/later/fields$_file/$(printf '%s' "$_key" | tr / _)"
+      fi
+      _replaced field "$(_short "$_file")" "$_key"
+    fi
     _note "$_entry"
     if [ "$_now" = "$_new" ]; then
       [ "$_now" = "$(cat "$_record.ours" 2>/dev/null)" ] || printf '%s' "$_new" > "$_record.ours"
@@ -750,7 +944,7 @@ _write() {
 _no_tables() {
   _around=$2
   while :; do
-    case $_around in *.*) _around=${_around%.*} ;; *) return 0 ;; esac
+    case $_around in *.\"*\") _around=${_around%.\"*} ;; *.*\") return 0 ;; *.*) _around=${_around%.*} ;; *) return 0 ;; esac
     [ -n "$(_get codex "$1" "$_around")" ] || echo "$_around"
   done
 }
@@ -794,7 +988,7 @@ _get() {
 # An empty value takes the field away.
 _put() {
   if [ "$1" = codex ]; then
-    _codex config/batchWrite "{\"edits\":[{\"keyPath\":\"$3\",\"value\":${4:-null},\"mergeStrategy\":\"replace\"}]}" > "$WORK/codex.said" || {
+    _codex config/batchWrite "{\"edits\":[{\"keyPath\":\"$(printf '%s' "$3" | sed 's/"/\\"/g')\",\"value\":${4:-null},\"mergeStrategy\":\"replace\"}]}" > "$WORK/codex.said" || {
       broken "Codex did not take $3" "read what it says: $(cat "$WORK/codex.said" 2>/dev/null)"
       return 1
     }
@@ -924,10 +1118,19 @@ block() {
         if [ -n "$LOOK" ]; then see same block "$(_short "$_to")"; return 0; fi
         mkdir -p "$(dirname "$_store")"
       fi
+    elif { [ -z "$_known" ] || ! _block_is_ours "$_to"; } && _agreed block "$(_short "$_to")"; then
+      _hold "$WORK/block.old" "${_copies##*/}$_to"
+      _held=$ON/before/${_copies##*/}$_to
+      [ -f "$_held.at" ] || sed "/^# >>> loading-dock: $_mark >>>\$/,\$d" "$_to" | wc -l | tr -d ' ' > "$_held.at"
+      rows block "$(_short "$_to")" "$(sed '1d; $d' "$WORK/block.old")"
+      _replaced_block "$(_short "$_to")"
     elif [ -z "$_known" ] || ! _block_is_ours "$_to"; then
       in_the_way "On $COMPUTER somebody has changed the block of $NAME in $(_short "$_to"). Take the change in, or remove the block" \
         block "$(_short "$_to")" || return 1
       differ "$WORK/block.old" "$WORK/block" "$(_short "$_to")"
+      _not_this_one "${_copies##*/}$_to"
+      _sign "$WORK/block.old" "$WORK/block" "$(_short "$_to")"
+      rows block "$(_short "$_to")" "$(sed '1d; $d' "$WORK/block.old")"
     fi
     [ -z "$LOOK" ] || return 0
     _old=yes
@@ -984,6 +1187,19 @@ _take_block() {
       return 0
     fi
     cp -p "$_real" "$_real.new"
+    _held=$ON/before/${_copies##*/}$1
+    if [ -f "$_held" ]; then
+      # Ours stands at one end of the file. The old one goes back behind as many lines as it had above it.
+      _without_block "$_real" | _HELD=$_held awk -v lines="$(cat "$_held.at" 2>/dev/null || echo 0)" '
+        function held(   line) { while ((getline line < ENVIRON["_HELD"]) > 0) print line; done = 1 }
+        NR == lines + 1 { held() }
+        { print }
+        END { if (!done) held() }' > "$_real.new"
+      mv -f "$_real.new" "$_real"
+      rm -f "$_held" "$_held.at" "$_copies$1" "$_copies$1.next" "$_copies$1.new" "$_copies$1.open"
+      did "put the block in $(_short "$1") back as it was before"
+      return 0
+    fi
     _without_block "$_real" > "$_real.new"
     if [ -f "$_copies$1.open" ] && _ends_with_block "$_real"; then
       _all=$(cat "$_real.new")
@@ -1198,12 +1414,22 @@ door() {
   fi
   if ! _listed "door$_tab$1" && _has_door "$1" < "$WORK/doors"; then
     _leads=$(_door_leads "$1" < "$WORK/doors") || :
-    if [ "$_leads" != "$2" ] || [ -z "$LOOK$TAKES" ]; then
+    if [ -n "$_leads" ] && _agreed door "$1"; then
+      mkdir -p "$ON/before/doors"
+      echo "$_leads" > "$ON/before/doors/$1"
+      _replaced door "$1"
+      _door_off "$1" || :
+      did "closed port $1, which led to $_leads"
+      _tailscale serve status > "$WORK/doors" 2>/dev/null || :
+    elif [ "$_leads" != "$2" ] || [ -z "$LOOK$TAKES" ]; then
       in_the_way "On $COMPUTER port $1 is open already, and Loading Dock did not open it. Close it, or choose another one" door "$1" || return 1
       differs "it leads to ${_leads:-something else}, and would lead to $2"
+      # When more or less than one address stands behind it, or the internet comes in, nobody could put it back.
+      [ -z "$_leads" ] || printf '%s\n%s\n%s\n%s\n' "$NAME" "$_other" "$_leads" "$2" | _signed
       return 0
+    elif [ -n "$LOOK" ]; then see same door "$1"
+    else taken_over door "$1"
     fi
-    if [ -n "$LOOK" ]; then see same door "$1"; else taken_over door "$1"; fi
   elif [ -n "$LOOK" ] && ! _listed "door$_tab$1"; then see new door "$1"
   fi
   _note "door$_tab$1"
@@ -1213,16 +1439,20 @@ door() {
     waits "$COMPUTER is not in the private network yet, so nobody else reaches port $1"
     return 0
   fi
-  # Where the network does not allow this yet, Tailscale shows a link and waits for good.
+  if _open_door "$1" "$2"; then did "opened port $1 to the private network. Its first visit can take a minute, for the certificate"
+  elif _may_not_open; then :
+  else waits "Tailscale has not opened port $1 on $COMPUTER. It says: $(tr -s '\n\t ' ' ' < "$CACHE/door.txt")"
+  fi
+}
+
+# Where the network does not allow this yet, Tailscale shows a link and waits for good.
+_open_door() {
   _tailscale serve --bg --https="$1" "$2" </dev/null > "$CACHE/door.txt" 2>&1 &
   _number=$!
   (sleep 20; kill $_number) >/dev/null 2>&1 &
   wait $_number 2>/dev/null || :
   kill $! 2>/dev/null || :
-  if _door_is_open "$1"; then did "opened port $1 to the private network. Its first visit can take a minute, for the certificate"
-  elif _may_not_open; then :
-  else waits "Tailscale has not opened port $1 on $COMPUTER. It says: $(tr -s '\n\t ' ' ' < "$CACHE/door.txt")"
-  fi
+  _door_is_open "$1"
 }
 
 # Only the lines that begin a share: what stands under them names the local port. The usual port of https is not written.

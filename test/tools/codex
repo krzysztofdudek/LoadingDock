@@ -18,7 +18,7 @@ if [ "$1" = app-server ]; then
           *'"keyPath":"hooks.state.'*) rm -f "$HOME/.codex/trusted" ;;
           *)
             json > "$config.json"
-            key=$(printf '%s' "$request" | sed 's/.*"keyPath":"\([^"]*\)".*/\1/')
+            key=$(printf '%s' "$request" | sed 's/.*"keyPath":"\(.*\)","value":.*/\1/; s/\\"/"/g')
             value=$(printf '%s' "$request" | sed 's/.*"value":\(.*\),"mergeStrategy".*/\1/')
             op=set
             [ "$value" != null ] || { op=del; value=; }

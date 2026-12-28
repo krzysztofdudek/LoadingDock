@@ -4,6 +4,8 @@
 #   _NAME        the path or the field that they are the content of
 #   _WHAT        what to call it when nothing of it is shown
 #   _SECRETS     a file with the values of secret settings, one a line
+# With op=veil it prints both files whole, and a word in place of each line that is hidden: what a sign is made of, so that
+# nobody can try out secrets on it.
 # With op=lines it prints the lines of _NEW instead, and an empty one for each that may hold a secret.
 # A line that may hold a secret is only called other. When in doubt it is hidden: nobody can take a printed one back.
 
@@ -50,6 +52,11 @@ function mark(file, into,   line, n, deep, at, open, below) {
   close(file)
 }
 
+function veil(file, hides,   line, n) {
+  while ((getline line < file) > 0) print (all || (++n in hides)) ? "hidden" : line
+  print "end of " file_word[++files]
+}
+
 function shown(text) {
   gsub(/[[:cntrl:]]/, " ", text)
   if (length(text) <= 98) return text
@@ -72,6 +79,16 @@ BEGIN {
   close(ENVIRON["_NEW"])
   mark(ENVIRON["_OLD"], OLD)
   mark(ENVIRON["_NEW"], NEW)
+  if (op == "veil") {
+    file_word[1] = "the old one"
+    file_word[2] = "the new one"
+    # "mark" has read them to their end.
+    close(ENVIRON["_OLD"])
+    close(ENVIRON["_NEW"])
+    veil(ENVIRON["_OLD"], OLD)
+    veil(ENVIRON["_NEW"], NEW)
+    exit
+  }
   if (op == "lines") {
     while ((getline line < ENVIRON["_NEW"]) > 0) if (++at_line && line != "") print (all || (at_line in NEW)) ? "" : line
     exit
@@ -87,7 +104,7 @@ BEGIN {
 /^>/ { say((new++ in NEW) ? "+ a line that is not shown" : "+ " shown(substr($0, 3))) }
 
 END {
-  if (op == "lines") exit
+  if (op != "") exit
   if (all) print (ENVIRON["_WHAT"] == "" ? "what differs" : ENVIRON["_WHAT"]) " is not shown"
   else if (!count) print "it is no text"
   else for (i = 1; i <= count; i++) {
