@@ -1919,6 +1919,27 @@ the_desktops_open_only_to_the_devices_that_are_named() { # case
   has "opened port 6080"
   same "$(printf '192.0.2.1\n2001:db8::1\n192.0.2.7\n2001:db8::7')" "$(cat "$list")" "the addresses that may ask"
   is "$(grep -c 'door_for.DoorFor' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page asks who it is"
+  # Out of the private network the addresses from before stay, for the same names.
+  before=$(cat "$list")
+  : > "$BED/desk/.tools/away"
+  dock up
+  has "works    basics, agent-desktops"
+  same "$before" "$(cat "$list")" "the addresses from before"
+  # For other names the page closes, and so it stays for the first ones again.
+  devices_of '"Desk"'
+  dock up
+  has "waits    agent-desktops: The page of the desktops on Desk is closed for now"
+  has "closed port 6080"
+  same "" "$(cat "$list")" "somebody may still ask out of the network"
+  devices_of '"Desk", "Phone"'
+  dock up
+  has "is closed for now"
+  hasnt "opened port"
+  same "" "$(cat "$list")" "somebody may ask by names that nobody looked up"
+  rm "$BED/desk/.tools/away"
+  dock up
+  has "opened port 6080"
+  same "$before" "$(cat "$list")" "the addresses, back in the network"
   network_of 192.0.2.8
   dock check
   has "has another address in the private network now"
