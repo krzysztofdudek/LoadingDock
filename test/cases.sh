@@ -1374,6 +1374,16 @@ END
   echo '{ "linked": false, "desired": false, "authenticated": false, "publishAgentActivity": false }' > "$BED/connect.json"
 }
 
+an_app_with_another_name_counts_as_there() { # case
+  fleet macos
+  echo '{ "plugins": { "t3-code": {} } }' > Sets/Everyday.json
+  swap Computers/Attic.json ', "plugins": { "lamp": { "port": 4600 } }' ''
+  mkdir -p "$BED/desk/Applications/T3 Code (Beta).app"
+  printf '#!/bin/sh\n' > "$BED/tools/xcode-select"; chmod +x "$BED/tools/xcode-select"
+  dock up Desk
+  has "works    basics, t3-code"
+}
+
 a_second_claude_profile_and_its_hook_come_and_go() { # case
   t3_bed
   echo '{ "defaultAutoPull": true }' > "$BED/desk/.t3/userdata/settings.json"
