@@ -5,7 +5,7 @@
   "opens": "The pages that your signed-in browser shows, to read, to the computers that hosts names, in the profiles written there",
   "needs": ["basics", "node"],
   "settings": {
-    "version": { "say": "a commit of Concierge", "is": "5e73454d5ac9f6244402e34bb5f056fa95933078" },
+    "version": { "say": "a commit of Concierge", "is": "82b773e3db4e627e5a3cfb219d6fae17a8b27ed3" },
     "laptop":  { "say": "the computer where you sit and sign in" },
     "hosts":   { "say": "for that computer: the others that may use its browser, each as name=the word you type after ssh: profiles, such as Attic=attic: garden, studio", "is": [] }
   }
