@@ -2,6 +2,7 @@
   "plugin": 1,
   "looks": true,
   "what": "Records your meetings on the Mac where you hold them and writes down who said what. No sound and no text leaves it by itself",
+  "opens": "What an agent reads of your meetings goes to the company whose model it uses. The others in a talk have to be told that it is recorded",
   "needs": ["node", "tools"],
   "settings": {
     "version": { "say": "a release of Stenographer", "is": "0.1.0" },

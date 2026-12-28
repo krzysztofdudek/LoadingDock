@@ -34,7 +34,7 @@ up() {
   if [ "$(cat "$stamp" 2>/dev/null)" != "$sum" ]; then
     act "Stenographer $version, its models and its service, by its own up" install_it || return 1
   elif ! "$own" check >/dev/null 2>&1; then
-    act "" install_it || return 1
+    act "" install_it again || return 1
   fi
   agent_plugin stenographer
 }
@@ -77,10 +77,13 @@ keep_config() {
   did "kept the settings in $(_short "$kept")"
 }
 
-# It finishes what was cut, and leaves alone what is up to date.
+# It finishes what was cut, and leaves alone what is up to date. With "again" it is the "up" of what stands here: the person
+# may have a newer one by now, and an older one does not go over it.
 install_it() {
   ended=0
-  said=$(bash "$PROGRAM/up" 2>&1 </dev/null) || ended=$?
+  from=$PROGRAM/up
+  [ -z "${1:-}" ] || [ ! -e "$place/program/current/up" ] || [ ! -e "$place/program/Stenographer.app/Contents/MacOS/Stenographer" ] || from=$place/program/current/up
+  said=$(bash "$from" 2>&1 </dev/null) || ended=$?
   last=$(printf '%s\n' "$said" | awk 'NF { line = $0 } END { print line }')
   case $ended in
     0) ;;
@@ -108,6 +111,8 @@ check() {
   fi
   printf '%s\n' "$said" | while IFS= read -r line; do
     case $line in
+      # Only the person can do that, in its window.
+      "FAIL  failed meetings"*) waits "On $COMPUTER, for Stenographer, ${line#FAIL  }" ;;
       "FAIL  "*) broken "${line#FAIL  }" "stenographer check on $COMPUTER says it again. Where it names up: $mend" ;;
       "YOU   "*) waits "On $COMPUTER, for Stenographer, ${line#YOU   }. Where it names up: $mend" ;;
     esac
@@ -124,7 +129,7 @@ off() {
   if [ -e "$place/program/current/off" ]; then
     if ! said=$(bash "$place/program/current/off" 2>&1 </dev/null); then
       # 75 while a meeting is recorded: nothing went, and nothing of it is moved.
-      echo "  stenographer: $said"
+      echo "  stenographer: $said When the meeting is over, loading-dock up $COMPUTER takes it off"
       return 1
     fi
     did "stopped Stenographer and took its program away"

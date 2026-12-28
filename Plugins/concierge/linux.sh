@@ -3,9 +3,17 @@ computers="field$_tab$CONFIG/config.json${_tab}computers"
 # "serve" reads from config.json who may ask, so whoever is no longer in "hosts" loses the browser at once.
 withdraw() {
   _listed "service${_tab}concierge" || _listed "$computers" || return 0
+  if unread; then
+    # "serve" goes on with what it read last, and with a mended file it would let in again whoever is out by now.
+    ! _listed "$computers" || act "" _service_off concierge
+    _unreadable "$CONFIG/config.json"
+    return 1
+  fi
   who_may_ask || :
   if [ -n "$allowed" ]; then fields "$CONFIG/config.json" computers "{$allowed}"; else act "" nobody_asks; fi
 }
+
+unread() { ! _get field "$CONFIG/config.json" computers >/dev/null 2>&1; }
 
 up() {
   refused=
@@ -13,6 +21,7 @@ up() {
   if taken concierge; then theirs; return 0; fi
   # What "off" put aside, since the config folder goes with the plugin.
   if [ -f "$DATA/config.json" ] && [ ! -f "$CONFIG/config.json" ]; then act "" config_back; fi
+  if [ -z "$LOOK" ] && unread; then _unreadable "$CONFIG/config.json"; return 1; fi
   who_may_ask || refused=yes
   [ -z "$allowed" ] || fields "$CONFIG/config.json" computers "{$allowed}" || return 1
   [ -z "$refused" ] || return 1
@@ -61,13 +70,16 @@ nobody_asks() {
 # "serve" connects out to the others and runs the person's schedules. It runs without either, because they may name a
 # schedule in config.json at any time. "schedules" and "alarm" there are theirs.
 on_laptop() {
-  if [ -z "$allowed" ] && [ -n "$(_get field "$CONFIG/config.json" computers)" ] && ! _there "$computers"; then
-    waits "On $COMPUTER the field computers in $(_short "$CONFIG/config.json") names who may use the browser, and Loading Dock did not write it. Name them in hosts on the card, or take the field out. Until then concierge serve does not run"
-    return 0
-  fi
+  if [ -z "$allowed" ] && named_by_hand; then return 0; fi
   # A window to sign in needs the desktop, and a browser goes on when the service ends.
   SERVICE_IN_DESKTOP=yes
   service concierge node "$PROGRAM/bin/concierge.mjs" serve
+}
+
+# Whether somebody else wrote who may ask into config.json, and says so.
+named_by_hand() {
+  [ -n "$(_get field "$CONFIG/config.json" computers)" ] && ! _there "$computers" || return 1
+  waits "On $COMPUTER the field computers in $(_short "$CONFIG/config.json") names who may use the browser, and Loading Dock did not write it. Name them in hosts on the card, or take the field out. Until then concierge serve does not run"
 }
 
 config_back() {
@@ -126,6 +138,7 @@ system_has_it() {
 # On another computer "status" says whether the one with the browser answers. One that sleeps only waits.
 check() {
   [ "$COMPUTER" != "$laptop" ] || system_has_it || return 0
+  if [ "$COMPUTER" = "$laptop" ] && [ -z "$hosts" ] && ! taken concierge && named_by_hand; then return 0; fi
   ended=0
   said=$(concierge status 2>&1) || ended=$?
   case $ended in

@@ -2897,6 +2897,19 @@ the_page_talks_with_agents_only_while_the_card_says_so() { # case
   rm "$BED/desk/no-node"
   dock up Desk
   has "works    basics, node, front-desk"
+  # Nor is the field forgotten in a file that nobody can read.
+  asked ', "no_page_for": [], "talks": "true"'
+  dock plan Desk
+  dock up Desk
+  cp "$file" "$BED/whole.json"
+  echo ',' >> "$file"
+  asked ', "no_page_for": []'
+  dock up Desk
+  has "computer.json cannot be read"
+  cp "$BED/whole.json" "$file"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(grep -c talks "$file")" 0 "the field talks after the mend"
   # What somebody wrote by hand is neither written over nor taken out.
   swap "$file" '"form": 1,' '"form": 1, "talks": true,'
   dock up Desk
@@ -4547,6 +4560,8 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   dock up Desk
   has "and Loading Dock did not write it"
   gone "$BED/desk/.tools/running/concierge"
+  dock check Desk
+  has "waits    concierge: On Desk the field computers in ~/.oma/concierge/config/config.json names who may use the browser"
   echo '{ "language": "pl" }' > "$config"
   swap Sets/Everyday.json '"laptop": "Desk"' '"laptop": "Desk", "hosts": ["Attic=attic"]'
   dock up Desk
@@ -4592,6 +4607,26 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   swap Sets/Everyday.json ', "hosts": \[[^]]*\]' ''
   dock up Desk
   there "$BED/desk/.config/systemd/user/concierge.service"
+  # Nor does a config.json that nobody can read: the service ends until it is mended, and then nobody is let in again.
+  swap Sets/Everyday.json '"laptop": "Desk"' '"laptop": "Desk", "hosts": ["Attic=attic: garden"]'
+  dock up Desk
+  has "works"
+  cp "$config" "$BED/whole.json"
+  swap "$config" '"pl",' '"pl",,'
+  swap Sets/Everyday.json ', "hosts": \[[^]]*\]' ''
+  cp "$BED/tools/node" "$BED/node"
+  swap "$BED/tools/node" v24.0.0 v18.0.0
+  dock up Desk
+  has "config.json cannot be read"
+  gone "$BED/desk/.tools/running/concierge"
+  cp "$BED/node" "$BED/tools/node"
+  dock up Desk
+  has "config.json cannot be read"
+  gone "$BED/desk/.tools/running/concierge"
+  cp "$BED/whole.json" "$config"
+  dock up Desk
+  is "$(cat "$config")" '{ "language": "pl" }' "the mended config"
+  there "$BED/desk/.tools/running/concierge"
 }
 
 a_plugin_reaches_only_the_agent_programs_that_its_card_names() { # case
@@ -4778,7 +4813,7 @@ stenographer_comes_stays_and_goes_without_losing_settings() { # case
   is "$(cat "$steno/program/current/version")" 0.1.0 "the program while it records"
   stenographer_card ""
   dock up Desk
-  has "it is recording"
+  has "it is recording. When the meeting is over, loading-dock up Desk takes it off"
   there "$steno/program/current/version"
   there "$steno/config/config.json"
   there "$BED/desk/.tools/running/oma.stenographer"
@@ -4801,6 +4836,13 @@ stenographer_comes_stays_and_goes_without_losing_settings() { # case
   dock check Desk
   has "broken   stenographer: app running: run it anew. To mend it: stenographer check on Desk says it again. Where it names up: loading-dock up Desk"
   has "waits    stenographer: On Desk, for Stenographer, microphone: choose it in the menu"
+  # A newer one that the person brought with its own "up" stays, also while something waits.
+  echo 'FAIL  failed meetings: 2; see them in the window and try again' > "$BED/desk/.tools/health"
+  stenographer_release 0.3.0
+  HOME=$BED/desk sh "$BED/pack/0.3.0/stenographer-0.3.0/up" >/dev/null
+  dock up Desk
+  has "waits    stenographer: On Desk, for Stenographer, failed meetings: 2"
+  is "$(cat "$steno/program/current/version")" 0.3.0 "the newer program"
   # One installed by hand in another folder meanwhile: ours goes all the same, and its settings are kept.
   : | put "$BED/desk/Own/program/stenographer"
   echo "<key>ProgramArguments</key><array><string>$BED/desk/Own/program/Stenographer.app/Contents/MacOS/Stenographer</string></array>" > "$BED/desk/Library/LaunchAgents/oma.stenographer.plist"

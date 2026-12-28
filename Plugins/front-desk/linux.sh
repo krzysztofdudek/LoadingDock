@@ -4,7 +4,13 @@ old=$HOME/.config/front-desk
 # The page has no login, so it is open only while desk.json keeps out everybody that the card keeps out. A computer that the
 # card no longer has reaches the desk through the same port, and the desk forgets it only when "up" sets it up anew.
 withdraw() {
-  [ "$talks" = true ] || stop_talks
+  left=
+  [ "$talks" = true ] || stop_talks || left=yes
+  shut_page
+  [ -z "$left" ]
+}
+
+shut_page() {
   _made | grep -q "^door$_tab" || return 0
   if [ "$COMPUTER" = "$desk_on" ] && _listed "door$_tab${page##*:}" && ! dropped computers; then
     if shut_for; then
@@ -19,7 +25,10 @@ withdraw() {
 # The field by which the page talks with the agents here. The service reads computer.json before each round, so it needs no
 # new start. One that somebody wrote by hand is not on the list, and stays.
 stop_talks() {
-  if _listed "$talks_field"; then act "" _take "$talks_field"; fi
+  _listed "$talks_field" || return 0
+  # Front Desk talks with nobody while it cannot read the file, but would again once that is mended.
+  if ! says_what >/dev/null 2>&1; then _unreadable "$CONFIG/computer.json"; return 1; fi
+  act "" _take "$talks_field"
 }
 
 up() {
@@ -52,7 +61,8 @@ up() {
 
 talks_field="field$_tab$CONFIG/computer.json${_tab}talks"
 
-says_talks() { [ "$(_get field "$CONFIG/computer.json" talks 2>/dev/null)" = true ]; }
+says_what() { _get field "$CONFIG/computer.json" talks; }
+says_talks() { [ "$(says_what 2>/dev/null)" = true ]; }
 
 by_hand_talks() { printf '%s' "On $COMPUTER the page of Front Desk may talk with the agents, because somebody wrote \"talks\": true into $(_short "$CONFIG/computer.json"), and the card does not say so. Remove it there, or write \"talks\": \"true\" under front-desk"; }
 
