@@ -1,0 +1,14 @@
+**Only in a machine of OrbStack**, beside `orbstack-machine`. An agent there gets the tools `desktop`: a window of its
+own, and a link at which the person watches it, and takes over the mouse, in any browser. Claude Code only, for now.
+
+**Before.** The line with `sudo` that `check` gives. Where `sudo -n true` works, say so and type it yourself. Without
+`tailscale` in the sets the link needs `ssh -L`.
+
+**The password** is the person's alone: they type `vncpasswd ~/.oma/agent-desktops/config/vncpasswd` on that computer,
+in their own terminal. Never ask for it, type it or read its file.
+
+**It is no wall.** All agents on a computer run as the same user: each can read the password file, and see and use every
+open desktop. So a sign-in that the person makes is given to all agents of that computer. Say so before the first one.
+
+**When a desktop goes:** 30 minutes after its conversation ended, or after 2 hours without a desktop tool call. With it
+go its programs, its browser profile and every sign-in made there. Downloads and other files stay.

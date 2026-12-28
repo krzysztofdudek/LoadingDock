@@ -1,0 +1,12 @@
+# Taken from t3os (MIT, Copyright (c) 2026 T3 Tools Inc., see ../LICENSE.t3os):
+# stick/root/usr/local/share/applications/com.google.Chrome.desktop, github.com/pingdotgg/t3os. Changed for Loading Dock.
+#
+# xdg-open finds this file before the one with the same name from Google's package, which skips the google-chrome in
+# ~/.oma/bin. Do not list file types here: Chrome would then come before other browsers.
+[Desktop Entry]
+Type=Application
+Name=Google Chrome
+Exec=google-chrome --force-dark-mode --ozone-platform=x11 --password-store=basic --no-first-run --no-default-browser-check %U
+Icon=google-chrome
+Terminal=false
+NoDisplay=true

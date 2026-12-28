@@ -1,0 +1,129 @@
+# Only a machine of OrbStack. desktops/packages.sh holds all that needs root, and the person, or their agent, types its
+# line. The programs in desktops/ are taken from t3os (MIT, see LICENSE.t3os) and are for Linux alone.
+# ORB_ROOT is empty on a real machine. The tests put their throwaway folder there.
+python=${ORB_ROOT:-}/usr/bin/python3
+novnc=https://github.com/novnc/noVNC/archive/refs/tags/v1.6.0.tar.gz
+novnc_sum=5066103959ef4e9b10f37e5a148627360dd8414e4cf8a7db92bdbd022e728aaa
+sentence="Other agents on this computer can use a sign-in you make here while this desktop is open, and the sign-in goes with the desktop."
+
+up() {
+  orbstack || { not_orbstack; return 1; }
+  number port "$port" || return 1
+  if [ -e "${ORB_ROOT:-}/usr/local/bin/t3os-space" ]; then
+    waits "$COMPUTER has t3os, which brings desktops of its own. Take agent-desktops off its card"
+    return 1
+  fi
+  ready || return 1
+  # A restart of the service closes every desktop, and whatever was signed in there.
+  if [ -f "$PROGRAM/desktops/t3os-space" ]; then
+    open=$(open_desktops) || open=
+    if [ -n "$open" ] && { [ -n "$CHANGED" ] || ! diff -r "$PLUGIN/desktops" "$PROGRAM/desktops" >/dev/null 2>&1; }; then
+      waits "Desktops are open on $COMPUTER, and a change now would close them: $open. When they are gone, loading-dock up $COMPUTER"
+      return 1
+    fi
+  fi
+  archive "$novnc" "$novnc_sum"
+  if ! diff -r "$PLUGIN/desktops" "$PROGRAM/desktops" >/dev/null 2>&1; then
+    rm -rf "${PROGRAM:?}/desktops"
+    cp -R "$PLUGIN/desktops" "$PROGRAM/desktops"
+    did "brought the programs of the desktops"
+  fi
+  say_on_page || return 1
+  # One desktop in place of four, so that the bar shows every window.
+  sed 's|<number>4</number>|<number>1</number>|' "${ORB_ROOT:-}/etc/xdg/openbox/rc.xml" > "$CACHE/openbox-rc.xml"
+  lay "$CACHE/openbox-rc.xml" "$CONFIG/openbox-rc.xml"
+  printf '%s\n' "$port" > "$CACHE/port"
+  lay "$CACHE/port" "$CONFIG/port"
+  lay "$PLUGIN/desktops/90-limit.conf" .config/systemd/user/t3os-space-.slice.d/90-limit.conf
+  lay "$PLUGIN/desktops/com.google.Chrome.desktop" .local/share/applications/com.google.Chrome.desktop
+  launcher google-chrome sh "$PROGRAM/desktops/google-chrome"
+  mkdir -p "$CACHE/tokens"
+  local_port=${port:-6080}
+  service agent-desktops "$python" "$PROGRAM/desktops/t3os-space" daemon
+  service agent-desktops-page websockify --web "$PROGRAM" --file-only --token-plugin TokenFile --token-source "$CACHE/tokens" "127.0.0.1:$local_port"
+  [ -z "$port" ] || door "$port" "http://127.0.0.1:$port"
+  marketplace
+  agent_plugin agent-desktops
+}
+
+check() {
+  orbstack || { not_orbstack; return 0; }
+  ready || return 0
+  open_desktops >/dev/null || broken "the service of the desktops does not answer" "loading-dock up $COMPUTER, and if that does not help, read why as the skill look-after says"
+  curl -fs -o /dev/null "http://127.0.0.1:${port:-6080}/vnc.html" </dev/null ||
+    broken "the page of the desktops does not answer" "loading-dock up $COMPUTER, and if that does not help, read why as the skill look-after says"
+}
+
+off() {
+  if [ -f "$PROGRAM/desktops/t3os-space" ]; then
+    open=$(open_desktops) || open=
+    [ -z "$open" ] || did "these desktops close, with their sign-ins: $open"
+  fi
+  # The desktops outlive their service, so they are stopped on their own, after it.
+  systemctl --user stop agent-desktops 2>/dev/null || :
+  systemctl --user stop 't3os-space-*.slice' 2>/dev/null || :
+  undo
+  systemctl --user stop t3os.slice 2>/dev/null || :
+  rm -rf "${ORB_ROOT:-}/tmp/agent-desktops"
+  did "the packages stay. To remove them, type on $COMPUTER: sudo apt-get remove google-chrome-stable tigervnc-standalone-server tigervnc-tools websockify openbox tint2 xdotool imagemagick"
+}
+
+orbstack() { case $(uname -r) in *orbstack*) ;; *) return 1 ;; esac; }
+
+not_orbstack() { broken "$COMPUTER is not a machine of OrbStack, so nothing was changed" "take agent-desktops off its card"; }
+
+# Says what only the person, or their agent, can do first.
+ready() {
+  missing=$(sh "$PLUGIN/desktops/packages.sh" look | tr '\n' ' ' | sed 's/ $//')
+  [ -x "$python" ] || missing="python3 $missing"
+  if [ -n "$missing" ]; then
+    waits "$COMPUTER lacks programs for the desktops ($missing). Type on $COMPUTER: sudo sh '$PLUGIN/desktops/packages.sh'"
+    return 1
+  fi
+  if [ ! -s "$CONFIG/vncpasswd" ]; then
+    waits "Choose the password of the desktops. Type on $COMPUTER: vncpasswd ~/.oma/agent-desktops/config/vncpasswd (6 to 8 characters, and n to its last question)"
+    return 1
+  fi
+}
+
+# One line for each open desktop. Fails when the service does not answer.
+open_desktops() {
+  list=$("$python" "$PROGRAM/desktops/t3os-space" list 2>/dev/null) || return 1
+  printf '%s\n' "$list" | awk -F '\t' 'NF > 3 { printf "%s%s (DISPLAY=%s)", sep, $4, $2; sep = ", " }'
+}
+
+# noVNC as it comes, with one sentence for the person beside the password.
+say_on_page() {
+  if grep -q 'id="loading_dock_note"' "$PROGRAM/vnc.html"; then return 0; fi
+  awk -v said="$sentence" '/id="noVNC_password_block"/ && !done { print "        <p id=\"loading_dock_note\" style=\"max-width: 22em\">" said "</p>"; done = 1 } { print }' \
+    "$PROGRAM/vnc.html" > "$CACHE/vnc.html"
+  if ! grep -q 'id="loading_dock_note"' "$CACHE/vnc.html"; then
+    broken "the page of noVNC has no field for the password where it was" "tell the person that agent-desktops does not fit this noVNC"
+    return 1
+  fi
+  cp "$CACHE/vnc.html" "$PROGRAM/vnc.html"
+}
+
+# The agent plugin names one command, the same for all three agent programs.
+marketplace() {
+  mkdir -p "$PROGRAM/.claude-plugin"
+  cat > "$PROGRAM/.claude-plugin/marketplace.json" <<'END'
+{
+  "name": "loading-dock-desktops",
+  "owner": { "name": "Krzysztof Dudek" },
+  "plugins": [ { "name": "agent-desktops", "source": "./", "description": "A desktop for each agent." } ]
+}
+END
+  cat > "$PROGRAM/.claude-plugin/plugin.json" <<'END'
+{
+  "name": "agent-desktops",
+  "version": "0.0.1",
+  "description": "A desktop for each agent.",
+  "author": { "name": "Krzysztof Dudek", "url": "https://github.com/krzysztofdudek" },
+  "license": "MIT",
+  "mcpServers": {
+    "desktop": { "command": "sh", "args": ["-c", "exec /usr/bin/python3 \"$HOME/.oma/agent-desktops/program/desktops/desktop_mcp.py\""] }
+  }
+}
+END
+}
