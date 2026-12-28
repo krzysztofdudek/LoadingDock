@@ -53,7 +53,7 @@ _there() {
     door) _door_is_open "$_thing" ;;
     agent) ! have "$_thing" || agent "$_thing" there "${_more%"$_tab"*}" "${_more#*"$_tab"}" </dev/null 2>/dev/null ;;
     field | codex) _field_is_ours "$_kind" "$_thing" "$_more" ;;
-    block) _block_is_ours "$_thing" ;;
+    block | end) _which "$_kind"; _block_is_ours "$_thing" ;;
     item) [ -e "$_thing" ] && _has_item "$_thing" "${_more%%"$_tab"*}" "${_more#*"$_tab"}" ;;
     *) true ;;
   esac
@@ -80,7 +80,7 @@ _take() {
       agent "$_thing" off "$PROGRAM" "${_more%"$_tab"*}" "${_more#*"$_tab"}" </dev/null >/dev/null 2>&1 || :
       did "took ${_more#*"$_tab"} out of $_thing" ;;
     field | codex) _put_back "$_kind" "$_thing" "$_more" ;;
-    block) _take_block "$_thing" ;;
+    block | end) _which "$_kind"; _take_block "$_thing" ;;
     item) _take_item "$_thing" "$_more" ;;
   esac
 }
@@ -429,29 +429,47 @@ _put_back() {
   rm -f "$_record.before" "$_record.default" "$_record.ours" "$_record.next" "$_record.parents"
 }
 
-# --- one marked block in a shell file of the person -------------------------------------------------------------------
-# It goes to the top: a shell file may return early, and what the person says further down holds over it. Each plugin
-# has its own marks, and nothing outside of them is touched. Beside the list lies the block as it was written.
+# --- marked blocks in a shell file of the person ----------------------------------------------------------------------
+# block <file> <text> puts it at the top: a shell file may return early, and what the person says further down holds over
+# it. With "end" behind the text it goes to the end, for what has to come after all that the person says. Each plugin has
+# its own marks, and nothing outside of them is touched. Beside the list lies the block as it was written.
 
-_block() { sed -n "/^# >>> loading-dock: $NAME >>>\$/,/^# <<< loading-dock: $NAME <<<\$/p" "$1" 2>/dev/null; }
+# Sets _mark and _copies for the kind "block" or "end".
+_which() {
+  case $1 in
+    end) _mark="$NAME, at the end" _copies=$ON/ends ;;
+    *) _mark=$NAME _copies=$ON/blocks ;;
+  esac
+}
+
+_block() { sed -n "/^# >>> loading-dock: $_mark >>>\$/,/^# <<< loading-dock: $_mark <<<\$/p" "$1" 2>/dev/null; }
+
+_without_block() { sed "/^# >>> loading-dock: $_mark >>>\$/,/^# <<< loading-dock: $_mark <<<\$/d" "$1"; }
+
+_ends_with_block() { [ "$(tail -n 1 "$1")" = "# <<< loading-dock: $_mark <<<" ]; }
 
 _block_is_ours() {
-  _block "$1" | cmp -s - "$ON/blocks$1" || _block "$1" | cmp -s - "$ON/blocks$1.next"
+  _block "$1" | cmp -s - "$_copies$1" || _block "$1" | cmp -s - "$_copies$1.next"
 }
 
 block() {
   _to=$1
   case $_to in /*) ;; *) _to=$HOME/$_to ;; esac
-  _entry="block$_tab$_to"
-  _store=$ON/blocks$_to
-  printf '# >>> loading-dock: %s >>>\n%s\n# <<< loading-dock: %s <<<\n' "$NAME" "$2" "$NAME" > "$WORK/block"
+  _where=block
+  [ "${3:-}" != end ] || _where=end
+  _which $_where
+  _entry="$_where$_tab$_to"
+  _store=$_copies$_to
+  printf '# >>> loading-dock: %s >>>\n%s\n# <<< loading-dock: %s <<<\n' "$_mark" "$2" "$_mark" > "$WORK/block"
+  _old=
   if [ -n "$(_block "$_to")" ]; then
     if ! _listed "$_entry" || ! _block_is_ours "$_to"; then
       waits "On $COMPUTER somebody has changed the block of $NAME in $(_short "$_to"). Take the change in, or remove the block"
       return 1
     fi
+    _old=yes
     _note "$_entry"
-    if _block "$_to" | cmp -s - "$WORK/block"; then
+    if _block "$_to" | cmp -s - "$WORK/block" && { [ $_where = block ] || _ends_with_block "$_to"; }; then
       cmp -s "$WORK/block" "$_store" || cp "$WORK/block" "$_store"
       rm -f "$_store.next"
       return 0
@@ -462,8 +480,23 @@ block() {
   [ -e "$_real" ] || : > "$_store.new"
   cp "$WORK/block" "$_store.next"
   _note "$_entry"
+  # A file without a block of ours is not put through sed: the sed of a Mac would end its last line.
+  : > "$WORK/without"
+  if [ -n "$_old" ]; then
+    _ends_with_block "$_real" || rm -f "$_store.open"
+    _without_block "$_real" > "$WORK/without"
+  elif [ -f "$_real" ]; then
+    rm -f "$_store.open"
+    cat "$_real" > "$WORK/without"
+  fi
   [ ! -f "$_real" ] || cp -p "$_real" "$_real.new"
-  { cat "$WORK/block"; [ ! -f "$_real" ] || sed "/^# >>> loading-dock: $NAME >>>\$/,/^# <<< loading-dock: $NAME <<<\$/d" "$_real"; } > "$_real.new"
+  if [ $_where = block ]; then
+    cat "$WORK/block" "$WORK/without" > "$_real.new"
+  else
+    # A last line without its end gets one, and the note "open" takes it back.
+    [ -z "$(tail -c 1 "$WORK/without")" ] || { : > "$_store.open"; echo >> "$WORK/without"; }
+    cat "$WORK/without" "$WORK/block" > "$_real.new"
+  fi
   mv -f "$_real.new" "$_real"
   mv -f "$_store.next" "$_store"
   did "wrote its block into $(_short "$_to")"
@@ -477,12 +510,16 @@ _take_block() {
       return 0
     fi
     cp -p "$_real" "$_real.new"
-    sed "/^# >>> loading-dock: $NAME >>>\$/,/^# <<< loading-dock: $NAME <<<\$/d" "$_real" > "$_real.new"
+    _without_block "$_real" > "$_real.new"
+    if [ -f "$_copies$1.open" ] && _ends_with_block "$_real"; then
+      _all=$(cat "$_real.new")
+      printf '%s' "$_all" > "$_real.new"
+    fi
     mv -f "$_real.new" "$_real"
     did "took its block out of $(_short "$1")"
   fi
-  [ ! -f "$ON/blocks$1.new" ] || [ -s "$_real" ] || rm -f "$_real"
-  rm -f "$ON/blocks$1" "$ON/blocks$1.next" "$ON/blocks$1.new"
+  [ ! -f "$_copies$1.new" ] || [ -s "$_real" ] || rm -f "$_real"
+  rm -f "$_copies$1" "$_copies$1.next" "$_copies$1.new" "$_copies$1.open"
 }
 
 # --- one entry of a list in a file that others write too --------------------------------------------------------------

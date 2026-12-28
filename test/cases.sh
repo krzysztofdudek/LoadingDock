@@ -1013,7 +1013,10 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   said=$(cat "$BED/desk/.claude/settings.json")
   has '"command": "echo \"mine\""'
   has 'CLAUDE_ENV_FILE'
-  is "$(tail -n 1 "$BED/desk/.bashrc")" 'alias ll="ls -l"' "the last line of .bashrc"
+  said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin bash -ic 'echo "$PATH"' 2>/dev/null)
+  is "$said" "/usr/bin:/bin:$BED/desk/.oma/bin" "the PATH of their own terminal"
+  said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin bash -lic 'echo "$PATH"' 2>/dev/null)
+  case $said in *.oma/bin:*) wrong "a sign-in has the folder before others: $said" ;; *".oma/bin") ;; *) wrong "a sign-in does not find the folder: $said" ;; esac
   said=$(env -i HOME="$BED/desk" SSH_CLIENT=x PATH=/usr/bin:/bin bash -c 'echo "$PATH"')
   has "$BED/desk/.oma/bin:"
   before=$(all_of desk)
@@ -1025,5 +1028,27 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   is "$(cat "$BED/desk/.bashrc")" 'alias ll="ls -l"' ".bashrc"
   is "$(cat "$BED/desk/.local/bin/mine")" "echo old" "a command of the person"
   gone "$BED/desk/.oma/loading-dock/env.sh"
+  gone "$BED/desk/.profile"
   gone "$BED/desk/.copilot/settings.json"
+}
+
+the_own_terminal_gets_the_folder_last_unless_the_card_refuses() { # case
+  fleet
+  export SHELL=/bin/zsh
+  printf 'alias ll="ls -l"' > "$BED/desk/.zshrc"
+  dock plan Desk
+  has "  comes    terminal: your own terminal finds the commands in ~/.oma/bin too, after all of yours"
+  dock up Desk
+  is "$(tail -n 2 "$BED/desk/.zshrc" | sed -n 1p | grep -c 'PATH="$PATH:$HOME/.oma/bin"')" 1 "the line at the end of .zshrc"
+  dock plan Desk
+  hasnt "terminal:"
+  swap Computers/Desk.json '"sets"' '"terminal": false, "sets"'
+  dock plan Desk
+  has "  goes     terminal: your own terminal no longer searches ~/.oma/bin"
+  dock up Desk
+  has "works    lamp, tape-names"
+  is "$(cat "$BED/desk/.zshrc"; echo .)" 'alias ll="ls -l".' ".zshrc as it was"
+  there "$BED/desk/.oma/bin/lamp"
+  dock plan Desk
+  hasnt "terminal:"
 }

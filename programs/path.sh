@@ -1,9 +1,41 @@
-# One folder of commands, ~/.oma/bin, comes first in what agents run here, also over ssh. In the person's own terminal
-# nothing changes. It belongs to Loading Dock itself and to no plugin: it is laid with the first command in that folder,
-# and goes with the last one. It has a list of its own, as a plugin has, in ~/.oma/loading-dock/shell.
+# One folder of commands, ~/.oma/bin. It comes first in what agents run here, also over ssh, and last in the person's own
+# terminal, so that nothing of theirs is shadowed there. A card with "terminal": false leaves their terminal as it is. It
+# belongs to Loading Dock itself and to no plugin: it is laid with the first command in that folder, and goes with the
+# last one. It has a list of its own, as a plugin has, in ~/.oma/loading-dock/shell.
 
 _has_commands() {
   cat "$OWN"/data/*/made "$OWN"/data/*/now 2>/dev/null | grep -qF "file$_tab$OMA/bin/"
+}
+
+# What the person's own terminal reads, with bash or zsh. A Mac opens it as a sign-in, and then bash reads the first of
+# these three that is there, and not .bashrc.
+_terminal_files() {
+  case ${SHELL:-} in
+    */zsh) echo .zshrc ;;
+    */bash)
+      echo .bashrc
+      if [ -f "$HOME/.bash_profile" ]; then echo .bash_profile
+      elif [ -f "$HOME/.bash_login" ]; then echo .bash_login
+      else echo .profile
+      fi ;;
+  esac
+}
+
+# The line of "plan". A plugin whose scripts call "launcher" will have a command.
+plan_terminal() {
+  _will=
+  if [ "$TERMINAL" != false ] && [ -n "$(_terminal_files)" ]; then
+    while IFS= read -r _name; do
+      _folder=$part/plugins/$_name/plugin
+      [ -d "$_folder" ] || _folder=$OWN/data/$_name/plugin
+      ! cat "$_folder"/*.sh 2>/dev/null | grep -qE '(^|[;&| ])launcher ' || _will=yes
+    done < "$part/order"
+  fi
+  if grep -qs "^end$_tab" "$OWN/shell/made"; then
+    [ -n "$_will" ] || echo "  goes     terminal: your own terminal no longer searches ~/.oma/bin"
+  elif [ -n "$_will" ]; then
+    echo "  comes    terminal: your own terminal finds the commands in ~/.oma/bin too, after all of yours"
+  fi
 }
 
 # Each program's own way. A new agent program gets its lines here.
@@ -32,6 +64,12 @@ END
     */zsh) block .zshenv '[[ -o interactive ]] || [[ -z $SSH_CONNECTION$SSH_CLIENT ]] || path=($HOME/.oma/bin $path)' ;;
     */bash) block .bashrc 'case $- in *i*) ;; *) [ -z "$SSH_CONNECTION$SSH_CLIENT" ] || PATH="$HOME/.oma/bin:$PATH" ;; esac' ;;
   esac
+  # In the person's own terminal the folder comes last. .profile is read by a dash too.
+  if [ "$TERMINAL" != false ]; then
+    for _rc in $(_terminal_files); do
+      block "$_rc" 'case $- in *i*) case ":$PATH:" in *":$HOME/.oma/bin:"*) ;; *) PATH="$PATH:$HOME/.oma/bin" ;; esac ;; esac' end || :
+    done
+  fi
 }
 
 # Asks a shell that is started as ssh starts it. The bash of a Mac cannot be asked like this.

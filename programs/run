@@ -1,7 +1,7 @@
 #!/bin/sh
 # run plan|up|check   does the work on the computer itself, out of the part that lies beside this file
 #
-# The part: computer (its name, area and system), order, areas/, helpers/, and for each plugin
+# The part: computer (its name, area and system, and what its card says of "terminal"), order, areas/, helpers/, and for each plugin
 # plugins/<name>/ with plugin/ (its folder), settings and about. One from an address has "address" instead, and is brought here.
 # What stands on this computer lies in ~/.oma/loading-dock/data/<name>/ in the same form, with the list of what was made.
 #
@@ -17,7 +17,7 @@ umask 077
 # The person sees one text, in the order in which it happened, also from another computer.
 exec 2>&1
 
-{ IFS= read -r COMPUTER; IFS= read -r AREA; IFS= read -r SYSTEM; } < "$part/computer"
+{ IFS= read -r COMPUTER; IFS= read -r AREA; IFS= read -r SYSTEM; IFS= read -r TERMINAL; } < "$part/computer"
 . "$part/helpers/agents.sh"
 . "$part/helpers/both.sh"
 . "$part/helpers/$SYSTEM.sh"
@@ -180,7 +180,7 @@ look_at_list() {
       door) broken "port $_thing is closed to your private network" "loading-dock up $COMPUTER, once it is in that network" ;;
       agent) broken "$_thing no longer has the agent plugin ${_more#*"$_tab"}" "loading-dock up $COMPUTER" ;;
       field | codex) _field_is_off "$_kind" "$_thing" "$_more" ;;
-      block) broken "$(_short "$_thing") no longer has the block of $NAME as it was written" "loading-dock up $COMPUTER" ;;
+      block | end) broken "$(_short "$_thing") no longer has the block of $NAME as it was written" "loading-dock up $COMPUTER" ;;
       item) broken "$(_short "$_thing") no longer has the entry of $NAME" "loading-dock up $COMPUTER" ;;
     esac
   done < "$ON/made"
@@ -310,6 +310,7 @@ show_plan() {
     case $card in "$OMA"/*) ;; *) echo "  moves    areas: $(_short "$card") to ~/.oma/areas" ;; esac
   done
   while IFS= read -r name; do plan_one "$name"; done < "$part/order"
+  plan_terminal
   in_one_line stays "$WORK/same"
 }
 
