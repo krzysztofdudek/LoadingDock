@@ -2,7 +2,7 @@
   "plugin": 1,
   "what": "A desktop for each agent, in a separate Linux machine of OrbStack, that you watch and use in your browser",
   "opens": "With a port set, the devices that you name can open the desktops of the agents over your private network, and whoever has the password on one of them can do there what you can, where you signed in. With an empty port, nothing",
-  "changes_system": "With one line with sudo it installs about 190 packages with Google Chrome, 1 GB, adds Google's package source and lets the daily updates renew Chrome",
+  "changes_system": "With one line with sudo it installs up to about 190 packages with Google Chrome, 1 GB, adds Google's package source and lets the daily updates renew Chrome",
   "needs": ["basics"],
   "settings": {
     "port": { "say": "the https port of the desktops in your private network, or nothing to open none", "is": "6080" },
