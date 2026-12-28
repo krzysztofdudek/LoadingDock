@@ -21,6 +21,9 @@
 - `t3-code` would have started a second T3 server beside one that the T3 app of another computer had started over ssh. Now it leaves that server alone and adds no service.
 - `t3-code` called notifications on your phone a tunnel, and told you to type a line that ends them. Now it speaks only of a real tunnel.
 - When nobody could look at a plugin, `loading-dock up` could take off something that it had taken over before, without your yes. Now it keeps it and says so.
+- On a full disk, `loading-dock up` could leave half of a settings file or a shell file of yours. Now it replaces a file only when the new one is written whole.
+- When a new version of an agent plugin came, or one was taken over, a conversation of Codex or Copilot that was running lost the plugin's old folder. Now it finds it for at least 7 days.
+- When Tailscale gave no answer, a port that had to be closed stayed open, and `loading-dock up` counted it as closed.
 
 ## 0.0.8 (2026-12-28)
 
