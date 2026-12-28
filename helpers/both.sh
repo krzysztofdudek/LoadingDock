@@ -104,6 +104,7 @@ _there() {
   _split "$1"
   case $_kind in
     file) [ -e "$_thing" ] ;;
+    link) _is_our_link "$_thing" ;;
     service) _service_runs "$_thing" ;;
     door) _door_is_open "$_thing" ;;
     agent) ! have "$_thing" || agent "$_thing" there "${_more%"$_tab"*}" "${_more#*"$_tab"}" </dev/null 2>/dev/null ;;
@@ -135,6 +136,18 @@ _take() {
       else
         did "left $(_short "$_thing"), because somebody has changed it"
       fi ;;
+    link)
+      [ -e "$_thing" ] || [ -L "$_thing" ] || return 0
+      if ! _is_our_link "$_thing"; then did "left $(_short "$_thing"), because somebody has changed it"
+      elif _led_elsewhere "$_thing"; then
+        did "left $(_short "$_thing"), because a link that somebody laid leads there now"
+        return 0
+      else
+        # Never with a slash behind it, and never rm -r: what the link leads to is not ours.
+        rm -f "$_thing"
+        did "deleted the link $(_short "$_thing")"
+      fi
+      rm -f "$ON/links$_thing" "$ON/links$_thing.next" ;;
     service) _service_off "$_thing"; did "stopped $_thing" ;;
     door)
       # No answer does not say that it is closed.
@@ -261,7 +274,7 @@ _clear_empty() {
 _give_back_file() {
   _held=$ON/before/files$1
   [ -e "$_held" ] || [ -L "$_held" ] || return 0
-  ! _FILE="file$_tab$1" awk '$0 == ENVIRON["_FILE"] || index($0, ENVIRON["_FILE"] "/") == 1 { found = 1 } END { exit !found }' "$_kept_list" || return 0
+  ! _FILE="file$_tab$1" _LINK="link$_tab$1" awk '$0 == ENVIRON["_LINK"] || $0 == ENVIRON["_FILE"] || index($0, ENVIRON["_FILE"] "/") == 1 { found = 1 } END { exit !found }' "$_kept_list" || return 0
   _clear_empty "$1"
   if [ ! -e "$1" ] && [ ! -L "$1" ] && ! _link_above "$1" >/dev/null; then
     _whole_copy "$_held" "$1" || {
@@ -498,6 +511,122 @@ _take_over() {
   [ -L "$_to" ] || return 0
   cp -p "$_to" "$_to.new" && mv -f "$_to.new" "$_to" || { _not_written "$_to"; return 1; }
   _told "put a file in place of the link $(_short "$_to")"
+}
+
+# --- links ------------------------------------------------------------------------------------------------------------
+# link <target> <where>: a symbolic link in the home. A target that is not there yet is no reason to wait: the link is right
+# as soon as the thing comes, such as a disk that is connected, and nothing is written through it before. Beside the list lies
+# the target of each link as it was laid.
+
+_is_our_link() {
+  [ -L "$1" ] || return 1
+  _reads=$(readlink "$1")
+  [ "$_reads" = "$(cat "$ON/links$1" 2>/dev/null)" ] || [ "$_reads" = "$(cat "$ON/links$1.next" 2>/dev/null)" ]
+}
+
+# A path from the home, without a slash at its end: with one, the shell would look behind a link and not at it.
+_from_home() {
+  _path=$1
+  case $_path in
+    '') return ;;
+    '~/'*) _path=$HOME/${_path#'~/'} ;;
+    /*) ;;
+    *) _path=$HOME/$_path ;;
+  esac
+  while case $_path in ?*/) true ;; *) false ;; esac; do _path=${_path%/}; done
+  printf '%s' "$_path"
+}
+
+# Over all that a yes would replace, without following a link, and over the target.
+_sign_link() { # what stands there, target
+  {
+    printf '%s\n%s\n%s\n' "$NAME" "$_other" "$2"
+    if [ -L "$1" ]; then readlink "$1"
+    elif [ -d "$1" ]; then
+      (cd "$1" && find . | sort | while IFS= read -r _file; do
+        echo "$_file"
+        if [ -L "$_file" ]; then readlink "$_file"; elif [ -f "$_file" ]; then cksum < "$_file"; fi
+      done)
+    else cksum < "$1"
+    fi
+  } | _signed
+}
+
+_row_folder() {
+  _row="$1$_tab$(_folder_of "$1")"
+  [ "$(_FILE=$1 awk -F "$_tab" '$1 == ENVIRON["_FILE"] { was = $0 } END { print was }' "$ON/folders" 2>/dev/null)" = "$_row" ] ||
+    printf '%s\n' "$_row" >> "$ON/folders"
+}
+
+link() {
+  _target=$(_from_home "$(as_said "$1")")
+  _to=$(_from_home "$2")
+  case $_target/ in "$_to"/*) _to= ;; esac
+  case $HOME/ in "$_to"/*) _to= ;; esac
+  case $_to/ in */./* | */../*) _to= ;; esac
+  if [ -z "$_target" ] || [ -z "$_to" ]; then
+    broken "no link can be laid from \"$2\" to \"$1\"" "name a target, and a place of its own in the home that does not hold the target"
+    return 1
+  fi
+  _place=$(_short "$_to")
+  _entry="link$_tab$_to"
+  if [ ! -e "$_to" ] && [ ! -L "$_to" ]; then _stands=new
+  elif [ -L "$_to" ] && [ "$(readlink "$_to")" = "$_target" ]; then
+    if _listed "$_entry"; then _stands=ours; else _stands=same; fi
+  elif ! _listed "$_entry"; then _stands=other
+  elif _is_our_link "$_to" && ! _led_elsewhere "$_to"; then _stands=old
+  else _stands=changed
+  fi
+  [ -z "$LOOK" ] || _note "$_entry"
+  case $_stands in
+    changed | other)
+      if _agreed link "$_place"; then
+        _keep "$_to" && _replaced link "$_place" || return 1
+        # In one step: a folder half deleted would be another one after a cut.
+        if [ -d "$_to" ] && [ ! -L "$_to" ]; then _let_go "$_to"; fi
+      else
+        if [ $_stands = other ]; then _not_ours link || return 1
+        else in_the_way "On $COMPUTER somebody has put something else at $_place, where Loading Dock laid a link. Move it away" link "$_place" || return 1
+        fi
+        if [ -L "$_to" ]; then differs "it leads to $(_short "$(readlink "$_to")"), and would lead to $(_short "$_target")"
+        elif [ -d "$_to" ]; then differs "a folder stands there"
+        else differs "a file stands there"
+        fi
+        if _above=$(_link_above "$_to"); then _no_yes_behind_a_link
+        elif [ -L "$_to" ] || [ -r "$_to" ]; then
+          _not_this_one "files$_to"
+          _sign_link "$_to" "$_target"
+        fi
+        return 0
+      fi ;;
+    same)
+      if _above=$(_link_above "$_to"); then _behind_a_link link "$_to" "$_place"; return; fi
+      if [ -n "$LOOK" ]; then see same link "$_place"; return 0; fi
+      [ -n "$TAKES" ] || _not_ours link || return 1
+      taken_over link "$_place" ;;
+  esac
+  if [ -n "$LOOK" ]; then
+    case $_stands.$_to in new."$PLACE"/*) ;; new.*) see new link "$_place" ;; esac
+    return 0
+  fi
+  _note "$_entry" || return 1
+  _record=$ON/links$_to
+  case $_stands in
+    ours | same)
+      [ "$_target" = "$(cat "$_record" 2>/dev/null)" ] || { mkdir -p "${_record%/*}" && printf '%s' "$_target" > "$_record"; } || return 1
+      rm -f "$_record.next"
+      _row_folder "$_to"
+      return 0 ;;
+  esac
+  # The target is written down first, so that a cut leaves a link that is known as ours.
+  mkdir -p "${_to%/*}" "${_record%/*}" && printf '%s' "$_target" > "$_record.next" &&
+    { [ -d "$_to" ] && [ ! -L "$_to" ] || rm -f "$_to"; } &&
+    [ ! -e "$_to" ] && [ ! -L "$_to" ] && ln -s "$_target" "$_to" && mv -f "$_record.next" "$_record" || {
+    broken "the link $_place could not be laid" "make room on the disk of $COMPUTER and see that its folder can be written, then loading-dock up $COMPUTER"
+    return 1
+  }
+  _row_folder "$_to"
+  did "laid the link $_place to $(_short "$_target")"
 }
 
 launcher() {
