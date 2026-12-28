@@ -90,5 +90,6 @@ programs/loading-dock
 | **With invented tools** | `test/run`: everything else, on dash, bash, and the awk of BSD and of busybox |
 | **For real, on GitHub's Macs** | `test/mac`: the same between two users of one Mac, with launchd in place of systemd, and without T3, a client's computer, a cut and a restart |
 | **Never** | The program of `awake` for a closed Mac laptop. A Mac that somebody uses, and the windows that macOS opens for a person |
+| | T3's profile of `claudeWorker` and its hook, a link between two of its computers, and notifications on a phone |
 | | A real private network, and so a second computer that asks on Front Desk |
 | | A conversation that starts with what the daily look found |

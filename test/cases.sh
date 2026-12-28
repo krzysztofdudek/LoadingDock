@@ -1269,3 +1269,62 @@ END
   said=$(cat "$BED/desk/.codex/fake.json")
   has "\"$BED/desk/.oma/bin:/opt/nvm/bin:/usr/bin:/bin\""
 }
+
+# A T3 that answers from two files of the bed. $1 is what it lists as links.
+t3_bed() {
+  fleet
+  cat > "$BED/tools/t3" <<'END'
+#!/bin/sh
+# Invented: T3 as far as the plugin asks it.
+case "$1 $2" in
+  "environment list") cat "$BED/links.json" ;;
+  "connect status") cat "$BED/connect.json" ;;
+esac
+END
+  chmod +x "$BED/tools/t3"
+  mkdir -p "$BED/desk/.t3/userdata" "$BED/desk/.config/systemd/user" "$BED/desk/.tools/running"
+  : > "$BED/desk/.tools/running/t3code"
+  echo "${1:-[]}" > "$BED/links.json"
+  echo '{ "linked": false, "desired": false, "authenticated": false, "publishAgentActivity": false }' > "$BED/connect.json"
+}
+
+a_second_claude_profile_and_its_hook_come_and_go() { # case
+  t3_bed
+  echo '{ "defaultAutoPull": true }' > "$BED/desk/.t3/userdata/settings.json"
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000, "route": true } }'
+  dock up Desk
+  said=$(cat "$BED/desk/.t3/userdata/settings.json")
+  has '"autoCompactWindow": "400000"'
+  has '"driver": "claudeAgent"'
+  hook=$BED/desk/.oma/t3-code/program/route.sh
+  said=$(echo '{"tool_name":"x","tool_input":{"task":"say \"hello\"","target":{"model":"opus"}}}' | HOME=$BED/desk sh "$hook")
+  has '"updatedInput":{"task":"say \"hello\"","target":{"model":"opus",'
+  has '"providerInstanceId": "claudeWorker"}}}}'
+  hasnt permissionDecision
+  is "$(echo '{"tool_input":{"task":"a","target":{"providerInstanceId":"codex"}}}' | sh "$hook")" "" "a named provider"
+  is "$(echo '{"tool_input":{"task":"a","target":{"model":"gpt"}}}' | sh "$hook")" "" "a model of another maker"
+  is "$(echo 'not json' | sh "$hook" 2>&1; echo $?)" 0 "broken input"
+  # As T3 does it: a field of its own in the profile.
+  swap "$BED/desk/.t3/userdata/settings.json" '"driver": "claudeAgent"' '"usageAccess": "allowed", "driver": "claudeAgent"'
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  is "$(tr -d ' \n' < "$BED/desk/.t3/userdata/settings.json")" '{"defaultAutoPull":true}' "what is left"
+  gone "$hook"
+}
+
+check_says_which_link_and_which_notifications_are_missing() { # case
+  t3_bed '[{"label":"attic","urls":["https://attic.example.ts.net/"],"status":"reachable","expiresAt":"2999-01-01T00:00:00.000Z"},
+    {"label":"Cellar","urls":[],"status":"reachable","expiresAt":"2000-01-01T00:00:00.000Z"}]'
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "phone": true, "links": ["Desk=https://desk.example.ts.net", "Attic=https://attic.example.ts.net", "Cellar=https://cellar.example.ts.net", "Loft=https://loft.example.ts.net"] } }'
+  dock up Desk
+  has "Desk has no link to Loft at https://loft.example.ts.net"
+  has "the link from Desk to Cellar ends on 2000-01-01"
+  hasnt "link to Attic"
+  hasnt "to Desk at"
+  has "Notifications to the phone are off on Desk"
+  hasnt "A tunnel"
+  echo '{ "linked": true, "desired": true, "authenticated": true, "publishAgentActivity": true }' > "$BED/connect.json"
+  dock check Desk
+  has "A tunnel of T3 Connect is on for Desk"
+  hasnt "Notifications to the phone"
+}
