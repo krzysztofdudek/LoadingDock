@@ -14,16 +14,26 @@ orb create --isolated --isolate-network --memory 8G --cpus 4 --disk 64G --mount 
   stopped, so never call it only to look.
 - `orb delete booth` deletes everything on it. Only after a yes to exactly that.
 
+**A new machine has no git.** Type first, on the Mac: `orb -m booth sudo apt-get update`, then
+`orb -m booth sudo apt-get install -y git`. With an agent program in its sets one `up` then does the rest.
+
 **The line with `sudo`.** `check` gives it. Where `sudo -n true` works on the machine, say so and type it yourself. A
 restart that it asks for stops all work there, so ask first.
 
 **What is only inside is no wall.** Agents in the machine have `sudo` and can undo all of it. What keeps them away from
-the Mac is what the Mac holds: isolation, folders, network. All machines share one kernel.
+the Mac is what the Mac holds: its folders, and that its own `localhost` stays closed. All machines share one kernel.
+
+**The person's private network is closed only from inside.** OrbStack lets a machine reach the other computers in it as
+the Mac does, also with `--isolate-network`. The line with `sudo` closes that, and an agent with `sudo` can open it
+again. Say so before a machine for a client's work is made.
 
 **`docker build` fails at `RUN`** with "operation not permitted": Loading Dock does not set Docker's storage. Try again
 with the newest OrbStack. If it still fails, and the machine has no `/etc/docker/daemon.json` and no image, ask the
 person, then write `{ "features": { "containerd-snapshotter": true }, "storage-driver": "native" }` there and restart
 Docker. It copies the whole image at each start of a container. With a file or an image there, tell the person instead.
+
+**`systemctl --failed` is not empty** on a new machine, because OrbStack allows no `sys-kernel-config.mount`,
+`sys-kernel-debug.mount` and `netplan-configure.service`. That is no fault.
 
 **Back again.** `off` takes the note and the hook away, and names `sudo sh /usr/local/lib/loading-dock/ready.sh off`.
 Packages and the machine stay.

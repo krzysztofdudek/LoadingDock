@@ -219,7 +219,7 @@ _some_agent() {
   for _agent in $AGENTS; do
     if have "$_agent"; then return 0; fi
   done
-  waits "There is no agent program on $COMPUTER that could take $1. Name one in its sets, such as claude-code"
+  waits "There is no agent program on $COMPUTER yet that could take $1. When its sets name one, see first what that waits for. Else name one, such as claude-code"
   return 1
 }
 

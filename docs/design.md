@@ -43,7 +43,7 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **Root only where nothing else does it.** Loading Dock itself asks for no right of an administrator: it gives the person the line to type. A closed Mac laptop stays awake only by a program that runs as root, so `awake` brings one. The person types one line, what runs from then on is a copy that only root can write, and a second job gives sleep back when the program is silent. To stay awake on battery is not offered.
 
-**A closed machine in OrbStack is one plugin.** `orbstack-machine` stands in the machine and nothing stands on the Mac: making the machine is one command, which the agent types by hand. All that needs root is in `ready.sh`, typed once. Since `sudo` there asks for no password, only what the Mac holds is a wall: isolation, folders, network. All machines share one kernel, so it never sets a `sysctl`. It does not set Docker's storage.
+**A closed machine in OrbStack is one plugin.** `orbstack-machine` stands in the machine and nothing stands on the Mac: making the machine is one command, which the agent types by hand. All that needs root is in `ready.sh`, typed once. Since `sudo` there asks for no password, only what the Mac holds is a wall: its folders and its own `localhost`. The private network is closed from inside. All machines share one kernel, so it never sets a `sysctl`. It does not set Docker's storage.
 
 ## How it runs
 
@@ -91,7 +91,8 @@ programs/loading-dock
 | **For real, on Linux** | `test/real`: ssh between three users of one container, systemd, the makers' installers, Claude Code, Codex, Copilot, T3, House Rules, Front Desk with a page on its own computer, a cut, another version and back, a restart |
 | **With invented tools** | `test/run`: everything else, on dash, bash, and the awk of BSD and of busybox |
 | **For real, on GitHub's Macs** | `test/mac`: the same between two users of one Mac, with launchd in place of systemd, and without T3, a client's computer, a cut and a restart |
-| **Never** | `orbstack-machine` on a new machine of OrbStack. The program of `awake` for a closed Mac laptop. A Mac that somebody uses, and the windows that macOS opens for a person |
+| **By hand, on a throwaway machine** | `orbstack-machine` in OrbStack 2.3: a new machine, a restart, a build with Docker, and all of it off again |
+| **Never** | The program of `awake` for a closed Mac laptop. A Mac that somebody uses, and the windows that macOS opens for a person |
 | | T3's profile of `claudeWorker` and its hook, a link between two of its computers, and notifications on a phone |
 | | A real private network, and so a second computer that asks on Front Desk |
 | | A conversation that starts with what the daily look found |
