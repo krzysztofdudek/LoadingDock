@@ -2274,6 +2274,34 @@ a_link_of_an_old_tool_becomes_our_own_and_its_copy_is_never_touched() { # case
   there "$BED/attic/.claude/skills/tape-names/SKILL.md"
 }
 
+what_lies_behind_a_linked_folder_is_not_taken_over() { # case
+  tapes
+  mkdir -p "$BED/attic/old/rules" "$BED/attic/.claude"
+  cp Plugins/tape-names/tape.md "$BED/attic/old/rules/"
+  ln -s "$BED/attic/old/rules" "$BED/attic/.claude/rules"
+  dock plan Attic
+  has "it is the same, and lies behind the link ~/.claude/rules, which leads to ~/old/rules"
+  dock up Attic
+  has "is the same already, but lies behind the link ~/.claude/rules"
+  gone "$BED/attic/.claude/skills/tape-names"
+  swap Computers/Attic.json '"tape-names": {}' ''
+  dock up Attic
+  there "$BED/attic/old/rules/tape.md"
+}
+
+a_plugin_that_only_waited_deletes_nothing_when_it_goes() { # case
+  tapes
+  put "$BED/attic/.oma/tape-names/config/theirs" </dev/null
+  echo 'Say nothing.' | put "$BED/attic/.claude/rules/tape.md"
+  dock up Attic
+  has "waits    tape-names:"
+  swap Computers/Attic.json '"tape-names": {}' ''
+  dock up Attic
+  has "tape-names: gone. It had only waited"
+  there "$BED/attic/.oma/tape-names/config/theirs"
+  is "$(cat "$BED/attic/.claude/rules/tape.md")" "Say nothing." "their rule"
+}
+
 a_cut_while_links_are_taken_over_is_mended_by_up() { # case
   linked() {
     tapes
@@ -2376,6 +2404,9 @@ no_difference_shows_a_secret() { # case
   has "- end"
   printf '"env": {\n  "TAPE": "tape4711"\n}\n' > "$BED/rules"; hides
   printf 'see https://marta:tape4711@example.org/x\n' > "$BED/rules"; hides
+  for one in 'DB_PASS=tape4711' 'PGPASS=x tape4711' 'curl -u marta:tape4711 x' 'pin: tape4711'; do
+    echo "$one" > "$BED/rules"; hides
+  done
   printf 'the reel %s\n' "$long" > "$BED/rules"; hides
   printf -- '-----BEGIN OPENSSH PRIVATE'' KEY-----\ntape4711\n' > "$BED/rules"; hides
   has "what differs is not shown"

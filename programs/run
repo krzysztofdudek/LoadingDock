@@ -175,6 +175,7 @@ set_up() (
     fi
   fi
   mkdir -p "$_on"
+  rm -f "$_on/never"
   # From here to the end of "up" there is a list "now", and it says that this plugin is not finished.
   [ ! -f "$_on/now" ] || cat "$_on/now" >> "$_on/made"
   # An installer runs once, and that it ran counts until the plugin goes.
@@ -201,6 +202,8 @@ set_up() (
 # of it stays whole.
 wait_before_it() {
   mkdir -p "$_on"
+  # Then nothing of it was ever laid here, and nothing in its folder is its own.
+  [ -f "$_on/made" ] || [ -f "$_on/now" ] || : > "$_on/never"
   [ -d "$_on/plugin" ] || cp -R "$part/plugins/$1/plugin" "$_on/plugin"
   [ -f "$_on/settings" ] || cp "$part/plugins/$1/settings" "$part/plugins/$1/about" "$_on/"
   [ -f "$_on/now" ] || grep -sxF installer "$_on/made" | head -1 > "$_on/now"
@@ -270,7 +273,8 @@ remains() {
 
 # When something of the plugin stays, so does the file "whole" stay away.
 take_off() (
-  if [ -f "$OWN/data/${1:?}/settings" ] && [ -d "$OWN/data/$1/plugin" ]; then
+  if [ -f "$OWN/data/${1:?}/never" ]; then echo "  $1: gone. It had only waited, and nothing of it was here"
+  elif [ -f "$OWN/data/$1/settings" ] && [ -d "$OWN/data/$1/plugin" ]; then
     enter "$1"
     mkdir -p "$CACHE"
     [ "$1" != codex ] || forget_codex

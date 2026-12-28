@@ -8,7 +8,7 @@
 # A line that may hold a secret is only called other. When in doubt it is hidden: nobody can take a printed one back.
 
 function named(text) {
-  return tolower(text) ~ /token|secret|passw|pwd|passphrase|key|auth|credential|cookie|bearer/
+  return tolower(text) ~ /token|secret|pass|pwd|key|auth|credential|cookie|bearer|(^|[^a-z])pin([^a-z]|$)/
 }
 
 # Without {n}, which an older awk of a Mac does not know.
@@ -26,7 +26,7 @@ function holds_secret_setting(text,   i) {
 }
 
 function hidden(text) {
-  return named(text) || holds_secret_setting(text) || text ~ /:\/\/[^\/" ]*@/ ||
+  return named(text) || holds_secret_setting(text) || text ~ /:\/\/[^\/" ]*@/ || text ~ /(^|[ \t])(-u|--user)[ \t=]*[^ \t]*:/ ||
     run_of(text, "(gh[pousr]_|github_pat_|glpat-|sk-|xox[abprs]-|tskey-|AKIA)[A-Za-z0-9_-]+", 16) ||
     run_of(text, "[A-Za-z0-9_+=-]*[A-Za-z0-9][A-Za-z0-9_+=-]*", 24) || run_of(text, "[A-Za-z0-9_+=\\/-]*[A-Za-z0-9][A-Za-z0-9_+=\\/-]*", 40)
 }

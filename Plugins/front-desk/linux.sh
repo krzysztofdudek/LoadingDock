@@ -8,6 +8,9 @@ up() {
     waits "On $COMPUTER there is a Front Desk already, which Loading Dock did not set up. Ask whether it stays or goes"
     return 1
   fi
+  # The page has no login. So it is open to the private network only while desk.json holds the list of who must not see
+  # it, and is closed before the new version starts.
+  [ "$COMPUTER" != "$desk_on" ] || holds_list || close_page
   fetch https://github.com/krzysztofdudek/FrontDesk "$version"
   launcher front-desk node "$PROGRAM/src/programs/front-desk.ts"
   move_old
@@ -43,10 +46,15 @@ END
   # It runs a moment before it answers.
   tries=0
   until curl -s -o /dev/null "http://127.0.0.1:${page##*:}" || [ $tries = 15 ]; do sleep 1; tries=$((tries + 1)); done
-  # The page has no login, so it opens for nobody before the person was asked who must not see it.
-  if not_asked; then return 0; fi
-  case $page in https:*) door "${page##*:}" "http://127.0.0.1:${page##*:}" ;; esac
+  if holds_list; then door "${page##*:}" "http://127.0.0.1:${page##*:}"; fi
 }
+
+holds_list() {
+  [ -n "$shut" ] && [ -f "$DATA/desk/desk.json" ] &&
+    [ "$(_plain "$shut")" = "$(_plain "$(_get field "$DATA/desk/desk.json" no_page_for)")" ]
+}
+
+close_page() { _made | grep "^door$_tab" | while IFS= read -r line; do _take "$line"; done; }
 
 not_asked() { [ "$COMPUTER" = "$desk_on" ] && [ "$no_page_for" = "not asked" ] && case $page in https:*) ;; *) false ;; esac; }
 
@@ -116,7 +124,7 @@ check() {
       return ;;
   esac
   [ $ended = 0 ] || broken "$(printf '%s\n' "$said" | sed -e '/^The key of this/d' -e '/: questions go to/d' -e '/^The desk answers\.$/d' -e '/^Warning:/d' | head -1)" "front-desk status on $COMPUTER says more"
-  if shut_for && [ -n "$shut" ] && [ "$(_plain "$shut")" != "$(_plain "$(_get field "$DATA/desk/desk.json" no_page_for)")" ]; then
+  if shut_for && [ -n "$shut" ] && ! holds_list; then
     broken "a device of the setting no_page_for has another address in the private network now" "loading-dock up $COMPUTER"
   fi
 }

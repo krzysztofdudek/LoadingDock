@@ -154,6 +154,23 @@ _stand() {
   fi
 }
 
+# Prints the link on the way from the home to a thing, when there is one. What lies behind it is another tool's or the
+# person's own copy, so it is never taken over: a newer version would write there, and "off" would delete there.
+_link_above() {
+  _up=$(dirname "$1")
+  while case $_up in "$HOME"/*) true ;; *) false ;; esac; do
+    if [ -L "$_up" ]; then printf '%s' "$_up"; return 0; fi
+    _up=$(dirname "$_up")
+  done
+  return 1
+}
+
+_behind_a_link() { # kind, place
+  in_the_way "On $COMPUTER $(_short "$2") is the same already, but lies behind the link $(_short "$_above"), so it is not taken over. Make $(_short "$_above") a folder of its own, or take the thing away behind it" \
+    "$1" "$(_short "$2")" || return 1
+  differs "it is the same, and lies behind the link $(_short "$_above"), which leads to $(_short "$(readlink "$_above")")"
+}
+
 lay() { _lay file "$1" "$2"; }
 
 # _lay <kind> <file> <where>. The kind is what a person calls it: file, command, or part, for a file of a skill.
@@ -177,6 +194,7 @@ _lay() {
       differ "$_to" "$_from" "$(_short "$_to")"
       return 0 ;;
     same)
+      if _above=$(_link_above "$_to"); then _behind_a_link "$1" "$_to"; return; fi
       if [ -n "$LOOK" ]; then see same "$1" "$(_short "$_to")"; return 0; fi
       [ -n "$TAKES" ] || _not_ours "$1" || return 1
       _take_over "$1" ;;
@@ -407,6 +425,7 @@ _skill() {
         _show_skill "$PLUGIN/$1" "$_folder"
         return 0
       }
+      if _above=$(_link_above "$_folder"); then _behind_a_link skill "$_folder"; return; fi
       if [ -n "$LOOK" ]; then see same skill "$(_short "$_folder")"; _note_skill "${2%"$1"}"; return 0; fi
       if [ -z "$TAKES" ]; then
         waits "On $COMPUTER the skill $(_short "$_folder") is there already, and Loading Dock did not write it. Take it in, or move it away"

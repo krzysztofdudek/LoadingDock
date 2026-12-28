@@ -104,7 +104,7 @@ A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless
 | Kind | The same |
 |---|---|
 | file | the same bytes and the same right to run, also through a link |
-| skill | the same files and no further one, also behind a link at its own folder. A link further up is the person's, and is followed |
+| skill | the same files and no further one, also behind a link at its own folder. What is the same behind a link further up is `other`, so that nothing there is written or deleted later |
 | command | in `~/.oma/bin` as a file. In another folder: our launcher, or a file that it names. Ours is laid beside it. One that does something else is no `other`, because nothing of it changes |
 | field, entry | the same value |
 | block | the same text between our marks. The same lines without the marks stay, and are named |
