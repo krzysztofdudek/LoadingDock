@@ -1,0 +1,66 @@
+{
+  "plugin": 1,
+  "what": "The commands that agents look for, such as rg, jq, gh, uv and ffmpeg",
+  "needs": ["basics"],
+  "settings": {
+    "packages": {
+      "say": "one line for each command of the system's packages: command, then the package for apt, dnf, pacman and Homebrew, - where there is none, and last another name it goes by, or program:module for a module",
+      "is": [
+        "rg ripgrep ripgrep ripgrep ripgrep",
+        "fd fd-find fd-find fd fd fdfind",
+        "bat bat bat bat bat batcat",
+        "jq jq jq jq jq",
+        "sqlite3 sqlite3 sqlite sqlite sqlite",
+        "python python3 python3 python python python3",
+        "pip python3-pip python3-pip python-pip python pip3",
+        "venv python3-venv python3 python python python3:ensurepip",
+        "tree tree tree tree tree",
+        "tmux tmux tmux tmux tmux",
+        "zstd zstd zstd zstd zstd",
+        "git-lfs git-lfs git-lfs git-lfs git-lfs",
+        "ffmpeg ffmpeg ffmpeg-free ffmpeg ffmpeg",
+        "convert imagemagick ImageMagick imagemagick imagemagick",
+        "shellcheck shellcheck ShellCheck shellcheck shellcheck",
+        "just just just just just",
+        "file file file file -",
+        "unzip unzip unzip unzip -",
+        "rsync rsync rsync rsync rsync"
+      ]
+    },
+    "releases": {
+      "say": "one line for each command and system that comes from its maker: command, system, sha256 and address of the archive, the file in it, and words that go before those of the person",
+      "is": [
+        "yq linux-x64 9712220c831772cd6f82598900dafb30542ba525d0345d8b0b7eda5fe7bd12ee https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64.tar.gz yq_linux_amd64",
+        "pnpm linux-x64 d944b01e5fd762fef32b70e8ffcfbf52ff59d3c4d68f3c0b0122a4d24ca07c6a https://github.com/pnpm/pnpm/releases/download/v12.31.0/pnpm-linux-x64.tar.gz pnpm",
+        "bun linux-x64 a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64.zip bun",
+        "bunx linux-x64 a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64.zip bun x",
+        "uv linux-x64 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz uv",
+        "uvx linux-x64 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz uvx",
+        "gh linux-x64 09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz bin/gh",
+        "yq linux-arm64 8c6ab9c3986a59dc25ae18ae26218e06f8195539879057cc1455acaaf197e9c0 https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_arm64.tar.gz yq_linux_arm64",
+        "pnpm linux-arm64 5bc2b54b4840527a9490445953c73c15613042f90a17a046aa80d01ea7677327 https://github.com/pnpm/pnpm/releases/download/v12.31.0/pnpm-linux-arm64.tar.gz pnpm",
+        "bun linux-arm64 24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159 https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip bun",
+        "bunx linux-arm64 24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159 https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip bun x",
+        "uv linux-arm64 8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-unknown-linux-gnu.tar.gz uv",
+        "uvx linux-arm64 8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-unknown-linux-gnu.tar.gz uvx",
+        "gh linux-arm64 46bb1b078dc84ce817b6a14dc1eeb3e1d7c7e6c16f61a84b73ed8a2f4466df02 https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_arm64.tar.gz bin/gh",
+        "yq darwin-x64 bbf90c418e1cbcb4cae793e4d9f8cbb2848c38e140a2bedc59fbeb7e396dce84 https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_darwin_amd64.tar.gz yq_darwin_amd64",
+        "pnpm darwin-x64 5d79d902e4c188b9ad5aec43287bb732681180c3c2a12ef962ca98d1a9d99698 https://github.com/pnpm/pnpm/releases/download/v12.31.0/pnpm-darwin-x64.tar.gz pnpm",
+        "bun darwin-x64 02fc11bf84ae4fc0ff8b63e744f4e25599a277109e144f65b0e2f491bc9e29d5 https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-x64.zip bun",
+        "bunx darwin-x64 02fc11bf84ae4fc0ff8b63e744f4e25599a277109e144f65b0e2f491bc9e29d5 https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-x64.zip bun x",
+        "uv darwin-x64 07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-apple-darwin.tar.gz uv",
+        "uvx darwin-x64 07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-apple-darwin.tar.gz uvx",
+        "gh darwin-x64 6cbee34b495083414c5d24539741b1cd0628ac96f8ee1007ca205f1a4a3f50c4 https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_macOS_amd64.zip bin/gh",
+        "yq darwin-arm64 b8c0e95c66cded646e0134db292be83b7b2f065478d19247eedc7352aaa20b0a https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_darwin_arm64.tar.gz yq_darwin_arm64",
+        "pnpm darwin-arm64 c8163d4856716a7bd40c0048901d6203e139da62bc113339182fdfdeed9270f9 https://github.com/pnpm/pnpm/releases/download/v12.31.0/pnpm-darwin-arm64.tar.gz pnpm",
+        "bun darwin-arm64 f194c2c97c18cf3b1e55b5be86bcc6f31d8fb614e196da266986df44027e6e67 https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-aarch64.zip bun",
+        "bunx darwin-arm64 f194c2c97c18cf3b1e55b5be86bcc6f31d8fb614e196da266986df44027e6e67 https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-aarch64.zip bun x",
+        "uv darwin-arm64 9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz uv",
+        "uvx darwin-arm64 9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz uvx",
+        "gh darwin-arm64 1d64e18a3b08c9c22109179b4c7e71efee59851afdcf36a67f0dbedbb77dc509 https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_macOS_arm64.zip bin/gh"
+      ]
+    },
+    "without": { "say": "commands of the two lists that this computer shall not get", "is": [] },
+    "with":    { "say": "further packages, by the names of this computer's package manager", "is": [] }
+  }
+}

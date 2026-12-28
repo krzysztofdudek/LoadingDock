@@ -617,6 +617,73 @@ it's green
 blue|end|" "what the command gets"
 }
 
+# The real lists name what this computer has, so these two cases give their own.
+only_tools() { # packages releases
+  put Sets/Everyday.json <<SET
+{ "plugins": { "tools": { "packages": [$1], "releases": [$2], "with": ["glue"] } } }
+SET
+  swap Computers/Attic.json '"lamp": {[^}]*}' ''
+}
+
+each_package_manager_gets_its_own_line() { # case
+  fleet
+  only_tools '"saw sawapt sawdnf sawpac sawbrew", "plane - planednf planepac planebrew"' ''
+  # The managers of this computer are out of reach.
+  mkdir "$BED/system"
+  ln -sf /bin/* /usr/bin/* "$BED/system/"
+  rm -f "$BED/system/apt-get" "$BED/system/dnf" "$BED/system/pacman" "$BED/system/brew"
+  PATH=$BED/tools:$BED/system
+  dock up Desk
+  has "Install on Desk with what this system uses to install: saw plane glue"
+  for one in "apt-get:sudo apt-get update && sudo apt-get install -y sawapt glue" \
+    "dnf:sudo dnf install -y sawdnf planednf glue" "pacman:sudo pacman -S --needed sawpac planepac glue"; do
+    printf '#!/bin/sh\nexit 1\n' > "$BED/tools/${one%%:*}"
+    chmod +x "$BED/tools/${one%%:*}"
+    dock check Desk
+    has "waits    tools: Type on Desk: ${one#*:}"
+    rm "$BED/tools/${one%%:*}"
+  done
+
+  swap Computers/Desk.json '"linux"' '"macos"'
+  printf '#!/bin/sh\nexit 0\n' | put "$BED/tools/xcode-select"
+  # A Mac searches the folders of Homebrew first, so the invented one lies before them.
+  printf '#!/bin/sh\nexit 1\n' | put "$BED/desk/.local/bin/brew"
+  chmod +x "$BED/tools/xcode-select" "$BED/desk/.local/bin/brew"
+  dock up Desk
+  has "waits    tools: Type on Desk: brew install sawbrew planebrew glue"
+}
+
+a_command_of_somebody_stays_and_off_takes_only_what_it_brought() { # case
+  fleet
+  mkdir -p "$BED/web" "$BED/pack/lathe-1/bin"
+  printf '#!/bin/sh\necho turned "$@"\n' > "$BED/pack/lathe-1/bin/lathe"
+  chmod +x "$BED/pack/lathe-1/bin/lathe"
+  tar -czf "$BED/web/lathe.tar.gz" -C "$BED/pack" lathe-1
+  sum=$(shasum -a 256 "$BED/web/lathe.tar.gz" | cut -d ' ' -f 1)
+  releases=
+  for one in lathe awl; do
+    for system in "$(uname -s | tr 'A-Z' 'a-z')-x64" "$(uname -s | tr 'A-Z' 'a-z')-arm64"; do
+      releases="$releases\"$one $system $sum https://lathe.example/lathe.tar.gz bin/lathe $one\","
+    done
+  done
+  only_tools '"chisel - - - - oldchisel"' "${releases%,}"
+  for one in awl oldchisel; do
+    printf '#!/bin/sh\necho mine\n' | put "$BED/desk/.local/bin/$one"
+    chmod +x "$BED/desk/.local/bin/$one"
+  done
+  dock up Desk
+  is "$("$BED/desk/.local/bin/lathe" wood)" "turned lathe wood" "the command that came"
+  is "$("$BED/desk/.local/bin/chisel")" mine "the other name"
+  is "$("$BED/desk/.local/bin/awl")" mine "the command of somebody"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "tools: gone"
+  is "$(ls "$BED/desk/.local/bin" | tr '\n' ' ')" "awl oldchisel " "the commands that stay"
+}
+
 a_service_that_dies_at_once_is_broken() { # case
   fleet
   echo lamp | put "$BED/desk/.tools/dies"
