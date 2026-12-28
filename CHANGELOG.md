@@ -2,12 +2,15 @@
 
 ## Unreleased
 
+## 0.0.14 (unreleased)
+
 ### Before you upgrade
 
 - **`concierge`** needs Concierge 0.3.0 or newer. If your set names a `version` of its own, take it out or name a newer commit.
 
 ### Added
 
+- **`stenographer`** sets up [Stenographer](https://github.com/krzysztofdudek/Stenographer), which records your meetings on the Mac where you hold them and writes down who said what. Name it on the card of that Mac. The others in a talk have to be told that it is recorded. Nobody has tried it through Loading Dock on a real Mac yet.
 - **`concierge`:** scripts that you name under `schedules` in its `config.json` run by themselves on the computer where you sit. `check` tells when one has an open fault.
 
 ### Changed

@@ -99,6 +99,7 @@ It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of 
 | `caretaker` | sees which conversation takes too much of a computer, and tells its agent to end what it no longer needs |
 | `mail-room` | pages and sign-ins that agents open on other computers come up where the person sits, and files go both ways |
 | `concierge` | a signed-in browser for agents, for pages without an API. Signing in is on the computer where the person sits; the others in `hosts` use that browser to read |
+| `stenographer` | records the person's meetings on the Mac where they hold them, and writes down who said what |
 | `tailscale` | the private network, and `address <name>`, which finds a service in it. Changes the system |
 | `docker` | says whether Docker works, and gives the line that brings it. Changes the system |
 | `watched-files` | on Linux, browsers and dev servers can watch enough files. Changes the system |

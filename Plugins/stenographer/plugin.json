@@ -1,0 +1,10 @@
+{
+  "plugin": 1,
+  "looks": true,
+  "what": "Records your meetings on the Mac where you hold them and writes down who said what. No sound and no text leaves it by itself",
+  "needs": ["node", "tools"],
+  "settings": {
+    "version": { "say": "a release of Stenographer", "is": "0.1.0" },
+    "sum":     { "say": "the sha256 of its archive for a Mac with Apple silicon, as the release names it", "is": "d40c02f862d936eb7d031f9428238dc7aaf0f868f2ee56996e0507e62b45167d" }
+  }
+}
