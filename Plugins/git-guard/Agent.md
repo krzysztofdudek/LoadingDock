@@ -5,3 +5,5 @@ It reads text only: nothing packed, no picture, no UTF-16. A private JWK it sees
 are added together.
 An exception is for the person to decide. Ask, and write it into `allow` only on their word.
 Whether an agent gets it, its own shell says: `command -v git` has to print `~/.oma/bin/git` with the whole path.
+With `before`, a command of the person is asked first and may refuse any git command you type. What it prints says why:
+keep to it, and do not go round it.

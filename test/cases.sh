@@ -5357,3 +5357,55 @@ a_cut_while_a_link_is_laid_is_mended_by_up() { # case
   linking() { shelf; films; }
   cuts linking 3
 }
+
+# The command of Marta that is asked before git. It refuses a word, and asks git itself, which must not ask it again.
+asking() {
+  guarded
+  put "$BED/desk/ask" <<END
+#!/bin/sh
+git rev-parse --git-dir > /dev/null
+echo "\$*" >> "$BED/asked"
+case " \$* " in *" forbidden "*) echo "Marta says no to that"; exit 1 ;; esac
+echo "nobody sees this"
+END
+  chmod +x "$BED/desk/ask"
+  cd "$BED/desk/fleet" || exit 1
+  swap Sets/Everyday.json '"ai_signature": false' '"ai_signature": false, "before": "~/ask"'
+  dock up Desk
+  has "works    basics, git-guard"
+  cd "$BED/work" || exit 1
+}
+
+the_command_before_git_is_asked_and_may_refuse() { # case
+  asking
+  guard status --porcelain
+  is "$ended" 0 "status: $said"
+  is "$said" "" "what status prints"
+  guard branch forbidden
+  is "$ended" 1 "a refused branch"
+  has "Marta says no to that"
+  has "git-guard: not run"
+  [ -z "$(git branch --list forbidden)" ] || wrong "git ran"
+  printf '#!/bin/sh\ngit status > /dev/null\n' > .git/hooks/pre-commit
+  chmod +x .git/hooks/pre-commit
+  : > "$BED/asked"
+  guard add-and-commit notes "one"
+  is "$ended" 0 "a commit with a hook: $said"
+  is "$(cat "$BED/asked")" "commit -q -m add notes" "what was asked, and not what the hook ran"
+  guard -C "$BED/work" log -1 --format=%s
+  is "$said" "add notes" "the same words and folder"
+  echo body | (guard hash-object --stdin; is "$said" "$(echo body | git hash-object --stdin)" "the input of git")
+  rm "$BED/desk/ask"
+  guard status
+  is "$ended" 1 "without the command"
+  has "is not there or may not run"
+  dock check Desk
+  has "the command of the setting before, ~/ask, is not there or may not run"
+  cd "$BED/desk/fleet" || exit 1
+  swap Sets/Everyday.json ', "before": "~/ask"' ''
+  dock up Desk
+  gone "$BED/desk/.oma/git-guard/config/before"
+  cd "$BED/work" || exit 1
+  guard status --porcelain
+  is "$ended" 0 "without the setting: $said"
+}
