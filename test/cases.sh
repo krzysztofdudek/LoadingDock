@@ -2739,7 +2739,12 @@ asked() {
 the_page_of_questions_is_shut_to_the_named_devices() { # case
   desk_of_questions ''
   json=$BED/desk/.oma/front-desk/data/desk/desk.json
+  asked ', "no_page_for": []'
   dock plan Desk
+  has "* opens    front-desk: no_page_for is nothing"
+  asked ''
+  dock plan Desk
+  hasnt "computers is nothing"
   has "can open the page and answer in your name"
   dock up Desk
   has "set up the desk"
@@ -2821,6 +2826,16 @@ the_page_of_questions_is_shut_to_the_named_devices() { # case
   dock up Desk
   hasnt "closed port"
   is "$(grep -c ^http "$BED/desk/.tools/doors")" 1 "the open ports out of the network"
+  # A port that Tailscale does not close is named.
+  rm "$BED/desk/.tools/away"
+  : > "$BED/desk/.tools/no-network"
+  asked ', "no_page_for": ["Phone", "Desk"], "computers": ["Attic=Akey@Own work"]'
+  dock up Desk
+  has "waits    front-desk: Port 4600 on Desk may still be open to somebody whom the card no longer lets in"
+  rm "$BED/desk/.tools/no-network"
+  dock up Desk
+  has "closed port 4600"
+  has "works    basics, node, front-desk"
 }
 
 an_older_front_desk_keeps_its_files_and_one_installed_by_hand_stays() { # case

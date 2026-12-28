@@ -1825,6 +1825,16 @@ _door_leads() {
 
 # close_doors "<why>"   closes each port that this plugin has opened. For "withdraw". No service starts again for that.
 close_doors() { ! _made | grep -q "^door$_tab" || act "$1" _close_doors; }
-_close_doors() { _made | grep "^door$_tab" | while IFS= read -r _line; do _take "$_line"; done; }
+_close_doors() {
+  _made | grep "^door$_tab" > "$WORK/closing"
+  while IFS= read -r _line; do
+    _take "$_line"
+    # Without Tailscale no port of it is open. One that is there and gives no answer may open it again when it runs.
+    if { have tailscale || [ -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]; } && { ! _tailscale serve status > "$WORK/doors" 2>/dev/null || _has_door "$_thing" < "$WORK/doors"; }; then
+      waits "Port $_thing on $COMPUTER may still be open to somebody whom the card no longer lets in, because Tailscale did not close it. See that Tailscale runs there, then loading-dock up $COMPUTER"
+      return 1
+    fi
+  done < "$WORK/closing"
+}
 
 _door_off()     { _tailscale serve --https="$1" off </dev/null >/dev/null 2>&1; }
