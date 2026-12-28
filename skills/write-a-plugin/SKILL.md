@@ -74,7 +74,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | | |
 |---|---|
 | `fetch <git address> <commit>` | brings a repository into `$PROGRAM` |
-| `archive <https address of a .tar.gz> <sha256>` | unpacks it into `$PROGRAM`, without its outermost folder |
+| `archive <https address of a .tar.gz or .zip> <sha256>` | unpacks it into `$PROGRAM`, without its outermost folder, when it has one |
 | `installer <sh or bash> <https address>` | runs the maker's own installer. `off` has to take away what that made. `brought` says whether this plugin ran it |
 | `lay <file> <where>` | writes a file, as in `lay "$PLUGIN/rules.md" .config/tape/rules.md`. It never writes over one of somebody else |
 | `launcher <name> <words…>` | makes the command `<name>` in `~/.local/bin` |

@@ -166,9 +166,17 @@ archive() {
     broken "$1 is not the file it should be" "leave it, and tell the person that this address gives out something else than before"
     return 1
   fi
-  rm -rf "$PROGRAM.new"
-  mkdir -p "$PROGRAM.new"
-  tar -xzf "$CACHE/archive" -C "$PROGRAM.new" --strip-components 1
+  rm -rf "$PROGRAM.new" "$PROGRAM.open"
+  mkdir -p "$PROGRAM.open"
+  case $1 in
+    *.zip) unzip -q "$CACHE/archive" -d "$PROGRAM.open" </dev/null ;;
+    *) tar -xzf "$CACHE/archive" -C "$PROGRAM.open" ;;
+  esac
+  # Some makers put all into one folder, and some do not.
+  _only=$(ls -A "$PROGRAM.open")
+  if [ -d "$PROGRAM.open/$_only" ]; then mv "$PROGRAM.open/$_only" "$PROGRAM.new"; rmdir "$PROGRAM.open"
+  else mv "$PROGRAM.open" "$PROGRAM.new"
+  fi
   echo "$2" > "$PROGRAM.new/.archive"
   rm -rf "$PROGRAM" "$CACHE/archive"
   mv "$PROGRAM.new" "$PROGRAM"
