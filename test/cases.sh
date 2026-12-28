@@ -2759,3 +2759,28 @@ what_somebody_put_into_the_folder_of_a_plugin_stays() { # case
   dock up Attic
   is "$(cat "$BED/attic/.oma/tape-press/program/notes")" mine "their notes"
 }
+
+a_running_service_of_a_mac_is_taken_over_as_it_runs() { # case
+  press
+  swap Computers/Attic.json linux macos
+  echo '. "$PLUGIN/linux.sh"' > Plugins/tape-press/mac.sh
+  unit=$BED/attic/Library/LaunchAgents/tape-press.plist
+  dock up Attic
+  cp "$unit" "$BED/unit"
+  swap Computers/Attic.json '"tape-press": {}' ''
+  dock up Attic
+  gone "$unit"
+  # Now it is somebody's, and set up the same.
+  put "$unit" < "$BED/unit"
+  rm -f "$BED/attic/.tools/running/tape-press.ending"
+  put "$BED/attic/.tools/running/tape-press" </dev/null
+  swap Computers/Attic.json 'plugins": {  }' 'plugins": { "tape-press": {} }'
+  still attic
+  before=$(cd "$BED/attic" && ls -lin .tools/running/tape-press Library/LaunchAgents/tape-press.plist)
+  dock plan Attic
+  has "same     service tape-press"
+  dock up Attic
+  has "works    tape-press"
+  hasnt "started"
+  same "$before" "$(cd "$BED/attic" && ls -lin .tools/running/tape-press Library/LaunchAgents/tape-press.plist)" "the service was started again"
+}
