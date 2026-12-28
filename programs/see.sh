@@ -476,7 +476,7 @@ taken_before() {
         word = how[names[i]]
         list[word] = list[word] (count[word]++ ? ", " : "") names[i]
       }
-      if (count[""]) printf ", with %d %s that stood here before Loading Dock: %s", count[""], count[""] == 1 ? "thing" : "things", list[""]
+      if (count[""]) printf ", with %d %s that stood here before Loading Dock: %s", count[""], (count[""] == 1 ? "thing" : "things"), list[""]
       if (count["back"]) printf ". It puts back what stood there before: %s", list["back"]
       if (count["lost"]) printf ". What stood there before does not come back: %s", list["lost"]
     }' "$OWN/data/$1/taken"
