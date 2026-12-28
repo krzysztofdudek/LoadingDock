@@ -1,0 +1,8 @@
+{
+  "form": 1,
+  "title": "Proving Ground",
+  "files": { "git": "https://github.com/krzysztofdudek/ProvingGround", "commit": "ee0d58181e9cf95533e48fefeee24c8138acd44b" },
+  "everywhere": {
+    "plugin": { "folder": ".", "into": ["claude-code", "codex", "copilot", "cursor", "antigravity"] }
+  }
+}

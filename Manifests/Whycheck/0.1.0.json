@@ -1,0 +1,16 @@
+{
+  "form": 1,
+  "title": "Whycheck",
+  "files": {
+    "npm": "whycheck", "sum": "sha512-hpqiVEh7x+8CZ/3qnpO0Dv0Q3sumjmY/ZrgGSNI7EiGx9hCjIiT+kuO6qiZJ5n7fDITdEpIJUdbjn/f5hceOag==", "before": "2026-12-27T14:00:00Z",
+    "git": "https://github.com/krzysztofdudek/Whycheck", "commit": "6f32ec7a9a9317e3d20be6c3ef5b03a8ac71f827"
+  },
+  "programs": {
+    "whycheck": ["node", "node_modules/whycheck/dist/cli.js"]
+  },
+  "everywhere": {
+    "commands": ["whycheck"],
+    "plugin": { "folder": "plugin", "into": ["claude-code", "codex", "copilot", "antigravity"] },
+    "check": ["whycheck", "prime"]
+  }
+}

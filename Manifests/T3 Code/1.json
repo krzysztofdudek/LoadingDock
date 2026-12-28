@@ -1,0 +1,16 @@
+{
+  "form": 1,
+  "title": "T3 Code",
+  "everywhere": {
+    "needs": ["curl", "tailscale"],
+    "doors": { "443": { "to": "http://127.0.0.1:3773", "stranger": { "/": 200 } } },
+    "steps": [
+      {
+        "line": "curl -fsSL https://t3.codes/install.sh | sh && t3 service install",
+        "until": ["t3", "--version"],
+        "back": "t3 uninstall"
+      },
+      { "say": "Link T3 on {computer} with T3 on your other computers.", "back": "Take {computer} out of the links of T3 on your other computers." }
+    ]
+  }
+}
