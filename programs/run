@@ -247,6 +247,14 @@ in_one_line() {
   [ ! -s "$2" ] || printf '  %-8s %s\n' "$1" "$(paste -s -d , "$2" | sed 's/,/, /g')"
 }
 
+# The settings file $2 with, or without, the settings named in $1. A value may go over several lines.
+pick() {
+  awk -v keys="$1" -v wanted="$3" 'BEGIN { split(keys, k, " "); for (i in k) secret[k[i]] = 1 }
+    !open { key = $0; sub(/=.*/, "", key) }
+    (key in secret) == wanted
+    { gsub(/\\\047/, ""); if (gsub(/\047/, "") % 2) open = !open }' "$2"
+}
+
 plan_one() {
   _at=$part/plugins/$1
   if ! _why=$(bring "$1"); then
@@ -265,7 +273,14 @@ plan_one() {
       about "$_at" costs | sed 's/^/* costs    /' ;;
     other)
       echo "  changes  $1$_crosses"
-      diff "$OWN/data/$1/settings" "$_at/settings" | sed -n 's/^</           before  /p; s/^>/           after   /p'
+      _secret=$({ about "$OWN/data/$1" secret; about "$_at" secret; } | sort -u | paste -s -d ' ' -)
+      pick "$_secret" "$OWN/data/$1/settings" 0 > "$WORK/before"
+      pick "$_secret" "$_at/settings" 0 > "$WORK/after"
+      diff "$WORK/before" "$WORK/after" | sed -n 's/^</           before  /p; s/^>/           after   /p'
+      for _word in $_secret; do
+        [ "$(pick "$_word" "$OWN/data/$1/settings" 1)" = "$(pick "$_word" "$_at/settings" 1)" ] ||
+          echo "           $_word is other, and is not shown"
+      done
       diff -r "$OWN/data/$1/plugin" "$_at/plugin" >/dev/null || echo "           its scripts are other ones"
       for _word in opens costs; do
         about "$_at" $_word > "$WORK/after"

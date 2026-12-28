@@ -3,7 +3,7 @@
 #   file     the plugin.json
 #   given    what the sets and the card give, as part.awk wrote it
 #   free     names of settings that need not stand in the plugin.json
-#   out      a folder. Written there: settings, for the shell, and about (what, opens, costs, needs).
+#   out      a folder. Written there: settings, for the shell, and about (what, opens, costs, needs, secret).
 # Prints nothing, or one line that begins with "stop".
 
 function stop(why) {
@@ -63,6 +63,7 @@ BEGIN {
     else if (KIND[1, path ".is"] != "") value = VALUE[1, path ".is"]
     else stop("wants the setting " key ": " VALUE[1, path ".say"])
     write_setting(key, value)
+    if (VALUE[1, path ".secret"] == "true") print "secret\t" key > (out "/about")
   }
   for (i = 1; i <= keys; i++) {
     if (index(known, " " KEY[i] " ") == 0) stop("knows no setting " KEY[i])

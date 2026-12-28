@@ -852,3 +852,13 @@ an_ordinary_git_passes_unchanged_and_off_leaves_the_real_one() { # case
   gone "$BED/desk/.local/bin/git"
   gone "$BED/desk/.oma/git-guard"
 }
+
+plan_does_not_show_a_secret_setting() { # case
+  guarded
+  cd "$BED/desk/fleet" || exit 1
+  swap Sets/Everyday.json '"Tallow Street"' '"Tallow Street", "Quill'"'"'s reels"'
+  dock plan Desk
+  has "words is other, and is not shown"
+  hasnt "Tallow"
+  hasnt "reels"
+}

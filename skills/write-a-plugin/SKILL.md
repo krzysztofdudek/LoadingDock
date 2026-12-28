@@ -50,7 +50,7 @@ A skill is read only when it fits the work. A rule that every agent must keep is
 }
 ```
 
-`is` is the default. A setting without it has to stand in a set or on a card. A name has small letters and `_`. `data` is there for every plugin, and stands in none. A `~` in your own settings stays a `~`.
+`"secret": true` on a setting keeps its value out of what `plan` prints. `is` is the default. A setting without it has to stand in a set or on a card. A name has small letters and `_`. `data` is there for every plugin, and stands in none. A `~` in your own settings stays a `~`.
 
 A plugin that installs an agent program says `"agent_program": true`, and then comes before all that is given to agent programs.
 
