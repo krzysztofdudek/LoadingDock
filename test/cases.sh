@@ -1144,8 +1144,8 @@ codex_under_zsh_gets_what_an_interactive_zsh_has() { # case
   put "$BED/zsh" <<'END'
 #!/bin/sh
 case $1 in
-  -lic) echo noise; echo "/opt/nvm/bin:/usr/bin:/bin:$HOME/.oma/bin" ;;
-  *) echo /usr/bin:/bin ;;
+  -lic) echo "PATH is /opt/nvm/bin:/usr/bin:/bin:$HOME/.oma/bin"; echo noise ;;
+  *) echo "PATH is /usr/bin:/bin" ;;
 esac
 END
   chmod +x "$BED/zsh"

@@ -38,6 +38,16 @@ plan_terminal() {
   fi
 }
 
+# The PATH of a zsh that is started like this, or nothing. What stands in .zshrc may print, end early, or never end.
+_zsh_path() {
+  env -i HOME="$HOME" PATH=/usr/bin:/bin "$SHELL" "$1" 'print -r -- "PATH is $PATH"' > "$WORK/zsh" 2>/dev/null </dev/null &
+  _number=$!
+  (sleep 20; kill -9 $_number) >/dev/null 2>&1 &
+  wait $_number 2>/dev/null || :
+  kill $! 2>/dev/null || :
+  sed -n 's/^PATH is //p' "$WORK/zsh" | tail -n 1
+}
+
 # Each program's own way. A new agent program gets its lines here.
 _lay_ways() {
   # Once for each shell of an agent: a bash that it starts, in a venv for one, keeps the PATH that it was given.
@@ -61,7 +71,8 @@ END
       # zsh reads no BASH_ENV, so Codex gets the whole PATH as a zsh that signs in has it now.
       */zsh)
         # With -i it reads .zshrc too, where many tools add their folder. The line of Loading Dock there is taken out.
-        _path=$(env -i HOME="$HOME" PATH=/usr/bin:/bin "$SHELL" -lic 'print -r -- $PATH' 2>/dev/null </dev/null | tail -n 1)
+        _path=$(_zsh_path -lic)
+        [ -n "$_path" ] || _path=$(_zsh_path -lc)
         _path=${_path%":$OMA/bin"}
         codex_fields shell_environment_policy.set.PATH "$(quoted "$OMA/bin:${_path:-/usr/bin:/bin}")" || : ;;
       *) codex_fields shell_environment_policy.set.BASH_ENV "$_env" || : ;;

@@ -212,7 +212,7 @@ remains() {
       installer) continue ;;
       file) _is_ours "$_thing" || continue ;;
       # In a file that nobody can read it may well stand.
-      field) ! _field_is_unread "$_thing" "$_more" || { printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing $_more"; continue; } ;;
+      field | codex) ! _field_is_unread "$_kind" "$_thing" "$_more" || { printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing $_more"; continue; } ;;
       agent) have "$_thing" || continue ;;
     esac
     ! _there "$_line" || printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing"
