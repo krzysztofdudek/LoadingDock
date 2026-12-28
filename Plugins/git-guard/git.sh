@@ -1,5 +1,5 @@
 # git.sh <config folder> <ai_signature> <arguments of git>   stands before git, and looks only at commit and push
-# git.sh --hook <first|again> <folder of this push> <config folder> <remote> <address>   the same as its pre-push hook
+# git.sh --hook <first|again> <folder of this push> <ai_signature> <config folder> <remote> <address>   its pre-push hook
 
 say() { echo "git-guard: $1" >&2; }
 
@@ -20,6 +20,33 @@ is_public() {
   code=$(curl -q -s -o /dev/null -w '%{http_code}' --max-time 10 "https://github.com/$repo.git/info/refs?service=git-upload-pack")
   case $code in 401 | 404) return 1 ;; esac
   return 0
+}
+
+# Reads commits, each as "\1<hash>", author, committer and message, and prints the hashes of those that an AI has signed.
+signed() {
+  LC_ALL=C awk '
+    /^\001/ { id = substr($0, 2); n = 0; next }
+    { line = tolower($0); n++; found = 0 }
+    n < 3 && line ~ /@(anthropic|openai)\.com>|copilot.*@users\.noreply\.github\.com>|^(claude|claude code|github copilot|copilot|chatgpt|codex) <|\[bot\] </ { found = 1 }
+    n > 2 && line ~ /^(co-authored-by|generated-by|assisted-by):.*(copilot|claude|anthropic|openai|chatgpt|codex|cursor|gemini)/ { found = 1 }
+    n > 2 && line ~ /^[a-z-]+-by:[ \t]*ai[ \t]*(<|$)/ { found = 1 }
+    n > 2 && (line ~ /generated (with|by) .*(claude|copilot|chatgpt|codex|cursor)/ || index($0, "\360\237\244\226")) { found = 1 }
+    n > 2 && line ~ /^[^a-z0-9]*generated (with|by):?[ \t]+\[?ai(\]|[ \t]*([.!]?$|\(|<))/ { found = 1 }
+    found && !(id in told) { told[id] = 1; print id }
+  '
+}
+
+# Ends with 1 when a commit that no remote has, as far as is known here, is signed by an AI. Sets $by to their hashes.
+unsigned() {
+  awk '$2 !~ /^0+$/ { print $2 }' "$work/refs" > "$work/revs"
+  [ -s "$work/revs" ] || return 0
+  { awk '$4 !~ /^0+$/ { print $4 }' "$work/refs"; [ ! -f "$work/there" ] || cat "$work/there"; } |
+    "$GG_REAL" cat-file --batch-check='%(objectname)' | grep -v missing | sed 's/^/^/' >> "$work/revs"
+  "$GG_REAL" for-each-ref --format='^%(objectname)' refs/remotes >> "$work/revs" || return 2
+  "$GG_REAL" --no-replace-objects -c log.showsignature=false log --stdin --format='%x01%h%n%an <%ae>%n%cn <%ce>%n%B' \
+    < "$work/revs" > "$work/log" || return 2
+  by=$(signed < "$work/log") || return 2
+  [ -z "$by" ]
 }
 
 # Writes into $work/text all that would be new at the other end.
@@ -59,9 +86,21 @@ gather() {
 scan() {
   LC_ALL=C awk -v words="$CONFIG/words" -v allow="$CONFIG/allow" -v repo="$repo" '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+    # A letter beyond ASCII is made here by its number, because the law lets none of some languages stand in this file.
+    function chr(c) {
+      if (wide) return sprintf("%c", c)
+      if (c < 2048) return sprintf("%c%c", 192 + int(c / 64), 128 + c % 64)
+      return sprintf("%c%c%c", 224 + int(c / 4096), 128 + int(c / 64) % 64, 128 + c % 64)
+    }
+    function pair(u, l) { UP[++folds] = chr(u); LOW[folds] = l == 32 ? " " : chr(l) }
+    function pairs(from, to, step, add,   c) { for (c = from; c <= to; c += step) if (c != 215 && c != 304 && c != 930) pair(c, c + add) }
+    function fold(s,   i) {
+      if (s ~ /[^\t -~]/) for (i = 1; i <= folds; i++) if (index(s, UP[i])) gsub(UP[i], LOW[i], s)
+      return s
+    }
     function plain(s, humps) {
       if (humps) while (match(s, /[a-z][A-Z]|[A-Za-z][0-9]|[0-9][A-Za-z]/)) s = substr(s, 1, RSTART) " " substr(s, RSTART + 1)
-      s = tolower(s)
+      s = tolower(fold(s))
       gsub(/[[:space:][:punct:]]+/, " ", s)
       return " " trim(s) " "
     }
@@ -101,6 +140,28 @@ scan() {
       }
       return 1
     }
+    function member(s, name,   v) {
+      while (match(s, "\"" name "\"[ \t]*:[ \t]*\"[A-Za-z0-9_-]+")) {
+        v = substr(s, RSTART, RLENGTH)
+        sub(/.*"/, "", v)
+        if (length(v) >= 16) return 1
+        s = substr(s, RSTART + RLENGTH)
+      }
+      return 0
+    }
+    # A private JWK may stand on several lines, so what one hunk or message has shown is kept until the next one.
+    function jwk(s,   type, d, k) {
+      gsub(/\\/, "", s)
+      type = s ~ /"kty"[ \t]*:/
+      d = member(s, "d")
+      k = member(s, "k")
+      if (type) KTY = 1
+      if (s ~ /"kty"[ \t]*:[ \t]*"oct"/) OCT = 1
+      if (d) D = 1
+      if (k) K = 1
+      if ((type || d || k) && ((KTY && D) || (OCT && K))) hit("key", "private key")
+    }
+    function fresh() { KTY = OCT = D = K = 0 }
     function each(s, re, kind, rule,   rest, off, m, before, found) {
       rest = s
       while (match(rest, re)) {
@@ -128,13 +189,14 @@ scan() {
         each(s, "AGE-SECRET-KEY-1[0-9A-Z]+", "key", "key")
       }
       if (s ~ /-----BEGIN [A-Z0-9 ]*PRIVATE KEY( BLOCK)?-----|PuTTY-User-Key-File-[0-9]/) hit("key", "private key")
+      if (s ~ /kty|"[dk]\\*"/) jwk(s)
       if (index(s, ".ts.net")) each(tolower(s), "[a-z0-9-]+\\.ts\\.net", "name", "address")
       if (index(s, "100.")) each(s, "100\\.[0-9]+\\.[0-9]+\\.[0-9]+", "four", "address")
       if (index(tolower(s), "fd7a:")) each(tolower(s), "fd7a:115c:a1e0:[0-9a-f:]+", "six", "address")
       if (s ~ /home|Users/) each(s, "(/(home|Users)/|[A-Za-z]:\\\\+Users\\\\+)[A-Za-z0-9_][A-Za-z0-9._-]*", "home", "home")
       if (count) {
         a = plain(s, 0); b = plain(s, 1)
-        for (i = 1; i <= count; i++) if (index(a, W0[i]) || index(b, W1[i])) hit("word", WORD[i])
+        for (i = 1; i <= count; i++) if (index(a, W0[i]) || (!EXACT[i] && index(b, W1[i]))) hit("word", WORD[i])
       }
       return hits
     }
@@ -151,17 +213,37 @@ scan() {
       TITLE["address"] = "an address of a private network (rule address)"
       TITLE["home"] = "a home folder of somebody (rule home)"
       TITLE["word"] = "a word of your list (rule word)"
-      split("alice bob carol example user username you yourname name someone shared runner runneradmin other me node ubuntu linuxbrew vscode codespace circleci app dev test pi dashboard john jane johndoe admin ec2-user vagrant docker git www postgres deploy build agent", list, " ")
+      split("alice bob carol example user username you yourname name someone shared runner runneradmin other me node ubuntu linuxbrew vscode codespace circleci app dev test pi dashboard john jane johndoe lena tomasz admin ec2-user vagrant docker git www postgres deploy build agent", list, " ")
       for (i in list) madeup[list[i]] = 1
-      while ((got = (getline line < words)) > 0) if (trim(line) != "") {
-        WORD[++count] = trim(line); W0[count] = plain(trim(line), 0); W1[count] = plain(trim(line), 1)
+      wide = sprintf("%c", 260) == "\304\204"
+      # Western and Central European Latin, Greek and Cyrillic capitals, then spaces and marks that are no ASCII.
+      pairs(192, 222, 1, 32); pairs(256, 310, 2, 1); pairs(313, 327, 2, 1); pairs(330, 374, 2, 1); pairs(377, 381, 2, 1)
+      pair(376, 255); pair(536, 537); pair(538, 539); pair(7838, 223)
+      pairs(913, 939, 1, 32); pair(902, 940); pairs(904, 906, 1, 37); pair(908, 972); pairs(910, 911, 1, 63); pair(962, 963)
+      pairs(1024, 1039, 1, 80); pairs(1040, 1071, 1, 32); pair(1168, 1169)
+      pair(160, 32); pair(171, 32); pair(187, 32); pair(8239, 32)
+      for (c = 8208; c <= 8231; c++) pair(c, 32)
+      while ((got = (getline line < words)) > 0) {
+        w = line = trim(line)
+        exact = sub(/^=/, "", w)
+        start = !exact && sub(/[*]+$/, "", w)
+        a = plain(w, 0); b = plain(w, 1)
+        if (a == "  ") continue
+        if (start) { sub(/ $/, "", a); sub(/ $/, "", b) }
+        WORD[++count] = line; EXACT[count] = exact; W0[count] = a; W1[count] = b
+        used = used a
       }
       if (got < 0) { broke = 1; exit 1 }
+      # Only what a word of the list can need is folded in the text, which is much less work.
+      all = folds
+      folds = 0
+      for (i = 1; i <= all; i++) if (LOW[i] == " " || index(used, LOW[i])) { UP[++folds] = UP[i]; LOW[folds] = LOW[i] }
       while ((got = (getline line < allow)) > 0) if (split(line, part, "|") >= 3 && trim(part[3]) != "") {
         if (trim(part[2]) == "*" || tolower(trim(part[2])) == tolower(repo)) ok[tolower(trim(part[1]))] = 1
       }
       if (got < 0) { broke = 1; exit 1 }
     }
+    /^\001(ref|tag|commit) |^@@ / { fresh() }
     /^\001ref / { tell(substr($0, 6), "the name of a new branch or tag"); next }
     /^\001tag / { id = "tag " substr($0, 6, 7); state = "message"; next }
     /^\001commit / { id = "commit " substr($0, 9); state = "message"; next }
@@ -190,13 +272,36 @@ hook() {
   place=$1
   work=$2
   shift 2
-  CONFIG=$1
+  AI=$1
+  CONFIG=$2
+  shift
   # git added the folder of this hook last. Without that the repository finds its own hooks and settings again.
   GIT_CONFIG_PARAMETERS=${GIT_CONFIG_PARAMETERS%\'core.hooks*}
   [ -n "$GIT_CONFIG_PARAMETERS" ] || unset GIT_CONFIG_PARAMETERS
   cat > "$work/refs" || exit 1
+  rm -f "$work/there"
+  if [ -z "$GG_LOOKED" ] && [ "$AI" = false ]; then
+    unsigned
+    status=$?
+    # A branch that tracks the other end may be missing or old, so it is asked itself before anything is refused.
+    if [ $status = 1 ]; then
+      "$GG_REAL" ls-remote "$3" < /dev/null 2>/dev/null | cut -f 1 > "$work/there"
+      unsigned
+      status=$?
+      rm -f "$work/there"
+    fi
+    case $status in
+      0) ;;
+      1)
+        say "not pushed: an AI or a bot has signed, as author, committer or in the message: $(echo $by)"
+        say "Take the signature out of those commits (git commit --amend --reset-author, or git rebase -i) and push again."
+        exit 1 ;;
+      *)
+        say "not pushed: the guard itself failed. Tell the person, with what stands above."
+        exit 1 ;;
+    esac
+  fi
   if [ -z "$GG_LOOKED" ] && is_public "$3"; then
-    rm -f "$work/there"
     gather "$3" < /dev/null && scan
     case $? in
       0) ;;
@@ -308,12 +413,7 @@ if [ "$command" = commit ]; then
   g "$typed" "$@" || exit
   after=$(g rev-parse -q --verify HEAD)
   [ "$before" != "$after" ] || exit 0
-  if g log -1 --format='%an <%ae>%n%cn <%ce>%n%B' HEAD | LC_ALL=C awk '
-    { line = tolower($0) }
-    NR < 3 && line ~ /@(anthropic|openai)\.com>|copilot.*@users\.noreply\.github\.com>|^(claude|claude code|github copilot|copilot|chatgpt|codex) </ { found = 1 }
-    NR > 2 && line ~ /^(co-authored-by|generated-by|assisted-by):.*(copilot|claude|anthropic|openai|chatgpt|codex|cursor|gemini)/ { found = 1 }
-    NR > 2 && (line ~ /generated (with|by) .*(claude|copilot|chatgpt|codex|cursor)/ || index($0, "\360\237\244\226")) { found = 1 }
-    END { exit !found }'
+  if [ -n "$(g -c log.showsignature=false log -1 --format='%x01%h%n%an <%ae>%n%cn <%ce>%n%B' HEAD | signed)" ]
   then
     if [ -n "$before" ]; then g reset -q --soft "$before"; else g update-ref -d HEAD; fi
     [ -z "$merging" ] || printf '%s\n' "$merging" > "$dir/MERGE_HEAD"
@@ -343,7 +443,7 @@ export GG_REAL="$real" GG_SKIP
 # "first" is the call that the person or the agent typed. Its hook runs last of the ones here.
 place=first
 [ -z "$again" ] || place=again
-printf '#!/bin/sh\nexec sh %s --hook %s %s %s "$@"\n' "$(quoted "$0")" "$place" "$(quoted "$GG_WORK")" "$(quoted "$CONFIG")" > "$GG_WORK/pre-push"
+printf '#!/bin/sh\nexec sh %s --hook %s %s %s %s "$@"\n' "$(quoted "$0")" "$place" "$(quoted "$GG_WORK")" "$(quoted "$AI")" "$(quoted "$CONFIG")" > "$GG_WORK/pre-push"
 chmod +x "$GG_WORK/pre-push"
 case " $alias " in
   *' --no-veri'*) GG_SKIP=yes; set -- --verify "$@" ;;
