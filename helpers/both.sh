@@ -53,7 +53,8 @@ _there() {
     door) _door_is_open "$_thing" ;;
     agent) ! have "$_thing" || agent "$_thing" there "${_more%"$_tab"*}" "${_more#*"$_tab"}" </dev/null 2>/dev/null ;;
     field | codex) _field_is_ours "$_kind" "$_thing" "$_more" ;;
-    line) grep -qsxF "$_more" "$_thing" ;;
+    block) _block_is_ours "$_thing" ;;
+    item) [ -e "$_thing" ] && _has_item "$_thing" "${_more%%"$_tab"*}" "${_more#*"$_tab"}" ;;
     *) true ;;
   esac
 }
@@ -79,7 +80,8 @@ _take() {
       agent "$_thing" off "$PROGRAM" "${_more%"$_tab"*}" "${_more#*"$_tab"}" </dev/null >/dev/null 2>&1 || :
       did "took ${_more#*"$_tab"} out of $_thing" ;;
     field | codex) _put_back "$_kind" "$_thing" "$_more" ;;
-    line) _take_line "$_thing" "$_more" ;;
+    block) _take_block "$_thing" ;;
+    item) _take_item "$_thing" "$_more" ;;
   esac
 }
 
@@ -133,7 +135,7 @@ launcher() {
     printf ' "$@"\n'
   } > "$CACHE/$_name.launcher"
   chmod +x "$CACHE/$_name.launcher"
-  lay "$CACHE/$_name.launcher" ".local/bin/$_name"
+  lay "$CACHE/$_name.launcher" ".oma/bin/$_name"
 }
 
 # Whether this computer has a command of that name from somebody else.
@@ -356,14 +358,19 @@ _put() {
     rm -f "$WORK/codex.json"
     return 0
   fi
-  _real=$(_behind "$2")
   _op=set
   [ -n "$4" ] || _op=del
+  _edit $_op "$2" "$3" "$4" "$ON/fields$2/$3.parents"
+}
+
+# _edit <op> <file> <key> <value> <where it says what was made around it>
+_edit() {
+  _real=$(_behind "$2")
   _ends=yes
   [ ! -s "$_real" ] || [ -z "$(tail -c 1 "$_real")" ] || _ends=
   mkdir -p "$(dirname "$_real")"
-  _FILE=$_real _KEY=$3 _VALUE=$4 _ENDS=$_ends _PARENTS=$ON/fields$2/$3.parents LC_ALL=C \
-    awk -v op=$_op -f "$TOOLS/json.awk" -f "$TOOLS/field.awk" > "$WORK/field" || return 1
+  _FILE=$_real _KEY=$3 _VALUE=$4 _ENDS=$_ends _PARENTS=$5 LC_ALL=C \
+    awk -v op="$1" -f "$TOOLS/json.awk" -f "$TOOLS/field.awk" > "$WORK/field" || return 1
   [ ! -f "$_real" ] || cp -p "$_real" "$_real.new"
   cat "$WORK/field" > "$_real.new"
   mv -f "$_real.new" "$_real"
@@ -407,46 +414,106 @@ _put_back() {
       _put "$1" "$2" "$3" "$_before" || return 0
       did "put $3 in $(_short "$2") back"
     fi
-    if [ "$1" = field ] && [ -f "${_record%/*}/.new" ] && [ "$(tr -d ' \t\r\n' < "$2")" = "{}" ]; then rm -f "$2"; fi
   elif [ -n "$_raw" ] && [ "$_now" != "$(_plain "$_before")" ]; then
     did "left $3 in $(_short "$2"), because somebody has changed it"
   fi
+  [ "$1" != field ] || _drop_new "$2" "${_record%/*}/.new"
   rm -f "$_record.before" "$_record.default" "$_record.ours" "$_record.next" "$_record.parents"
 }
 
-# --- one line in a file of the person ---------------------------------------------------------------------------------
-# It goes to the top: a shell file may return early, and what the person says further down holds over it.
+# --- one marked block in a shell file of the person -------------------------------------------------------------------
+# It goes to the top: a shell file may return early, and what the person says further down holds over it. Each plugin
+# has its own marks, and nothing outside of them is touched. Beside the list lies the block as it was written.
 
-line() {
-  _to=$1
-  case $_to in /*) ;; *) _to=$HOME/$_to ;; esac
-  _entry="line$_tab$_to$_tab$2"
-  if grep -qsxF "$2" "$_to"; then
-    ! _listed "$_entry" || _note "$_entry"
-    return 0
-  fi
-  _real=$(_behind "$_to")
-  if [ ! -e "$_real" ]; then
-    mkdir -p "$(dirname "$ON/new$_to")" "$(dirname "$_real")"
-    : > "$ON/new$_to"
-  fi
-  _note "$_entry"
-  [ ! -f "$_real" ] || cp -p "$_real" "$_real.new"
-  { printf '%s\n' "$2"; [ ! -f "$_real" ] || cat "$_real"; } > "$_real.new"
-  mv -f "$_real.new" "$_real"
-  did "added a line to $(_short "$_to")"
+_block() { sed -n "/^# >>> loading-dock: $NAME >>>\$/,/^# <<< loading-dock: $NAME <<<\$/p" "$1" 2>/dev/null; }
+
+_block_is_ours() {
+  _block "$1" | cmp -s - "$ON/blocks$1" || _block "$1" | cmp -s - "$ON/blocks$1.next"
 }
 
-_take_line() {
-  grep -qsxF "$2" "$1" || return 0
-  _real=$(_behind "$1")
-  cp -p "$_real" "$_real.new"
-  if [ "$(head -n 1 "$_real")" = "$2" ]; then tail -n +2 "$_real" > "$_real.new"
-  else grep -vxF "$2" "$_real" > "$_real.new" || :
+block() {
+  _to=$1
+  case $_to in /*) ;; *) _to=$HOME/$_to ;; esac
+  _entry="block$_tab$_to"
+  _store=$ON/blocks$_to
+  printf '# >>> loading-dock: %s >>>\n%s\n# <<< loading-dock: %s <<<\n' "$NAME" "$2" "$NAME" > "$WORK/block"
+  if [ -n "$(_block "$_to")" ]; then
+    if ! _listed "$_entry" || ! _block_is_ours "$_to"; then
+      waits "On $COMPUTER somebody has changed the block of $NAME in $(_short "$_to"). Take the change in, or remove the block"
+      return 1
+    fi
+    _note "$_entry"
+    if _block "$_to" | cmp -s - "$WORK/block"; then
+      cmp -s "$WORK/block" "$_store" || cp "$WORK/block" "$_store"
+      rm -f "$_store.next"
+      return 0
+    fi
   fi
+  _real=$(_behind "$_to")
+  mkdir -p "$(dirname "$_store")" "$(dirname "$_real")"
+  [ -e "$_real" ] || : > "$_store.new"
+  cp "$WORK/block" "$_store.next"
+  _note "$_entry"
+  [ ! -f "$_real" ] || cp -p "$_real" "$_real.new"
+  { cat "$WORK/block"; [ ! -f "$_real" ] || sed "/^# >>> loading-dock: $NAME >>>\$/,/^# <<< loading-dock: $NAME <<<\$/d" "$_real"; } > "$_real.new"
   mv -f "$_real.new" "$_real"
-  [ ! -f "$ON/new$1" ] || [ -s "$_real" ] || rm -f "$_real"
-  did "took a line out of $(_short "$1")"
+  mv -f "$_store.next" "$_store"
+  did "wrote its block into $(_short "$_to")"
+}
+
+_take_block() {
+  _real=$(_behind "$1")
+  if [ -n "$(_block "$1")" ]; then
+    if ! _block_is_ours "$1"; then
+      did "left its block in $(_short "$1"), because somebody has changed it"
+      return 0
+    fi
+    cp -p "$_real" "$_real.new"
+    sed "/^# >>> loading-dock: $NAME >>>\$/,/^# <<< loading-dock: $NAME <<<\$/d" "$_real" > "$_real.new"
+    mv -f "$_real.new" "$_real"
+    did "took its block out of $(_short "$1")"
+  fi
+  [ ! -f "$ON/blocks$1.new" ] || [ -s "$_real" ] || rm -f "$_real"
+  rm -f "$ON/blocks$1" "$ON/blocks$1.next" "$ON/blocks$1.new"
+}
+
+# --- one entry of a list in a file that others write too --------------------------------------------------------------
+# item <file> <key> <value>: the list under that key holds this value too. What else it holds stays.
+
+_has_item() { _FILE=$1 _KEY=$2 _VALUE=$3 LC_ALL=C awk -v op=has -f "$TOOLS/json.awk" -f "$TOOLS/field.awk"; }
+
+item() {
+  _file=$1
+  case $_file in /*) ;; *) _file=$HOME/$_file ;; esac
+  _entry="item$_tab$_file$_tab$2$_tab$3"
+  _found=0
+  [ ! -e "$_file" ] && _found=1 || _has_item "$_file" "$2" "$3" || _found=$?
+  case $_found in
+    0) ! _listed "$_entry" || _note "$_entry"; return 0 ;;
+    1) ;;
+    *) _unreadable "$_file"; return 1 ;;
+  esac
+  mkdir -p "$ON/items$_file"
+  [ -e "$_file" ] || : > "$ON/items$_file/.new"
+  _note "$_entry"
+  _edit append "$_file" "$2" "$3" "$ON/items$_file/$2.parents" || return 1
+  did "added to $2 in $(_short "$_file")"
+}
+
+# $2 is the key and the value, with a tab between.
+_take_item() {
+  _list=${2%%"$_tab"*}
+  _value=${2#*"$_tab"}
+  if [ -e "$1" ] && _has_item "$1" "$_list" "$_value"; then
+    _edit drop "$1" "$_list" "$_value" "$ON/items$1/$_list.parents" || return 0
+    did "took its entry out of $_list in $(_short "$1")"
+  fi
+  _drop_new "$1" "$ON/items$1/.new"
+}
+
+# A file that was made for what is now gone again, and holds nothing else.
+_drop_new() {
+  [ ! -f "$2" ] || [ ! -f "$1" ] || [ "$(tr -d ' \t\r\n' < "$1")" != "{}" ] || rm -f "$1"
 }
 
 # --- Codex, spoken to as its own window speaks to it ------------------------------------------------------------------

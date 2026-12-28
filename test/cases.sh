@@ -7,7 +7,7 @@ what_stands_there_is_the_right_thing() { # case
   has "Reached: Attic, Desk"
   for one in desk attic; do
     is "$(cat "$BED/$one/.config/lamp/colour")" "it's \"warm\"" "the colour on $one"
-    is "$(HOME=$BED/$one "$BED/$one/.local/bin/lamp")" "" "what the lamp says on $one"
+    is "$(HOME=$BED/$one "$BED/$one/.oma/bin/lamp")" "" "what the lamp says on $one"
     there "$BED/$one/.tools/running/lamp"
     there "$BED/$one/.claude/skills/tape-names/SKILL.md"
     is "$(cat "$BED/$one/.tools/claude" "$BED/$one/.tools/codex" "$BED/$one/.tools/copilot" | sort | uniq -c | tr -s ' ')" " 3 lamp@lamp-market" "the agent plugins on $one"
@@ -235,12 +235,12 @@ another_computer_and_a_silent_one_are_named() { # case
 check_sees_what_is_missing() { # case
   fleet
   dock up Attic
-  rm "$BED/attic/.tools/running/lamp" "$BED/attic/.local/bin/lamp"
+  rm "$BED/attic/.tools/running/lamp" "$BED/attic/.oma/bin/lamp"
   : > "$BED/attic/.tools/doors"
   : > "$BED/attic/.tools/codex"
   dock check Attic
   has "broken   lamp: lamp does not run"
-  has "broken   lamp: ~/.local/bin/lamp is gone"
+  has "broken   lamp: ~/.oma/bin/lamp is gone"
   has "broken   lamp: port 4600 is closed"
   has "broken   lamp: codex no longer has the agent plugin lamp"
   dock up Attic
@@ -264,7 +264,7 @@ what_is_needed_comes_first_or_it_waits() { # case
   dock up Desk
   has "waits    lamp: It needs tape-names first"
   has "waits    tape-names: Put a tape in"
-  gone "$BED/desk/.local/bin/lamp"
+  gone "$BED/desk/.oma/bin/lamp"
 }
 
 a_plugin_comes_from_the_repository_it_names() { # case
@@ -600,7 +600,7 @@ b"
 }
 END
   dock up Desk
-  is "$(HOME=$BED/desk "$BED/desk/.local/bin/lamp")" "$odd|end|" "what the command gets"
+  is "$(HOME=$BED/desk "$BED/desk/.oma/bin/lamp")" "$odd|end|" "what the command gets"
   line=$(grep ExecStart= "$BED/desk/.config/systemd/user/lamp.service")
   is "$line" 'ExecStart=/usr/bin/env "lamp" "it'"'"'s $$HOME \"5%%\" \\d & <b>" "a\nb"' "the line for systemd"
 }
@@ -612,7 +612,7 @@ a_list_arrives_in_a_script_line_by_line() { # case
 up() { launcher lamp printf '%s|' "$colour" end; }
 END
   dock up Desk
-  is "$(HOME=$BED/desk "$BED/desk/.local/bin/lamp")" "red
+  is "$(HOME=$BED/desk "$BED/desk/.oma/bin/lamp")" "red
 it's green
 blue|end|" "what the command gets"
 }
@@ -662,7 +662,7 @@ fields_are_set_beside_those_of_the_person_and_off_puts_back() { # case
   has '"autoMemoryEnabled": false'
   said=$(cat "$BED/desk/.codex/fake.json")
   has '"approval_policy": "never"'
-  is "$(head -n 1 "$BED/desk/.profile")" "export SKILL_CHAR_BUDGET=40000" "the first line of .profile"
+  is "$(sed -n 2p "$BED/desk/.profile")" "export SKILL_CHAR_BUDGET=40000" "the line in .profile"
   before=$(all_of desk)
   dock up Desk
   same "$before" "$(all_of desk)" "the second up changed something"
@@ -670,7 +670,7 @@ fields_are_set_beside_those_of_the_person_and_off_puts_back() { # case
   dock up Desk
   same "$(cat "$BED/before")" "$(cat "$BED/desk/.claude/settings.json")" "the settings of the person are not as before"
   is "$(cat "$BED/desk/.profile")" 'alias ll="ls -l"' ".profile"
-  is "$(tr -d ' \n' < "$BED/desk/.codex/fake.json")" "{}" "the config of codex"
+  gone "$BED/desk/.codex/fake.json"
   gone "$BED/desk/.copilot/settings.json"
 }
 
@@ -680,7 +680,9 @@ a_field_of_the_person_waits_and_a_changed_one_is_not_put_back() { # case
   agent_settings
   dock up Desk
   has "waits    claude-code: On Desk the field model in ~/.claude/settings.json is set already"
-  is "$(cat "$BED/desk/.claude/settings.json")" '{ "model": "opus" }' "the file that waits"
+  said=$(cat "$BED/desk/.claude/settings.json")
+  has '{ "model": "opus",'
+  hasnt "autoMemoryEnabled"
   echo '{}' > "$BED/desk/.claude/settings.json"
   dock up Desk
   swap "$BED/desk/.claude/settings.json" '"fable"' '"haiku"'
@@ -710,4 +712,31 @@ codex_trusts_the_hooks_of_what_it_was_given_and_again_after_a_change() { # case
   echo two > "$BED/hook"
   dock up Desk
   has "trusted the hooks of lamp in codex"
+}
+
+the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() { # case
+  fleet
+  export SHELL=/bin/bash
+  own_settings
+  cp "$BED/desk/.claude/settings.json" "$BED/before"
+  echo 'alias ll="ls -l"' > "$BED/desk/.bashrc"
+  echo 'echo old' | put "$BED/desk/.local/bin/mine"
+  dock up Desk
+  has "works    lamp, tape-names"
+  said=$(cat "$BED/desk/.claude/settings.json")
+  has '"command": "echo \"mine\""'
+  has 'CLAUDE_ENV_FILE'
+  is "$(tail -n 1 "$BED/desk/.bashrc")" 'alias ll="ls -l"' "the last line of .bashrc"
+  said=$(env -i HOME="$BED/desk" SSH_CLIENT=x PATH=/usr/bin:/bin bash -c 'echo "$PATH"')
+  has "$BED/desk/.oma/bin:"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  same "$(cat "$BED/before")" "$(cat "$BED/desk/.claude/settings.json")" "the settings of the person are not as before"
+  is "$(cat "$BED/desk/.bashrc")" 'alias ll="ls -l"' ".bashrc"
+  is "$(cat "$BED/desk/.local/bin/mine")" "echo old" "a command of the person"
+  gone "$BED/desk/.oma/loading-dock/env.sh"
+  gone "$BED/desk/.copilot/settings.json"
 }

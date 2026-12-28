@@ -91,7 +91,7 @@ attic 'mkdir -p tapes; sh .oma/house-rules/program/programs/whose tapes'
 case $said in *"does not say that agents may work"*) wrong "House Rules lets no agent work on Attic" ;; *"Own work: "*) good "House Rules knows the area and the computer" ;; *) wrong "House Rules knows no area" ;; esac
 
 odd='it'\''s "5%" $HOME \d'
-desk 'cat .oma/odd-words/data/heard; .local/bin/odd-words'
+desk 'cat .oma/odd-words/data/heard; .oma/bin/odd-words'
 [ "$said" = "$odd
 $odd" ] && good "a service and a command get odd words as they are" || wrong "odd words arrive as others"
 desk_card "$more, $front"

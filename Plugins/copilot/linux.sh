@@ -17,8 +17,8 @@ up() {
 
 # Copilot takes this from its environment alone, so it stands where a shell and a service of the person read theirs.
 room() {
-  line .profile "export SKILL_CHAR_BUDGET=$skill_room"
-  line .bashrc "export SKILL_CHAR_BUDGET=$skill_room"
+  block .profile "export SKILL_CHAR_BUDGET=$skill_room"
+  block .bashrc "export SKILL_CHAR_BUDGET=$skill_room"
   echo "SKILL_CHAR_BUDGET=$skill_room" > "$CACHE/room"
   lay "$CACHE/room" .config/environment.d/loading-dock-copilot.conf
 }

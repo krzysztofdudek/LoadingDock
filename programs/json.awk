@@ -83,6 +83,7 @@ function read_list(file, path, depth) {
   while (!WRONG) {
     COUNT[file, path]++
     read_value(file, path SEP COUNT[file, path], depth + 1)
+    KEYAT[file, path SEP COUNT[file, path]] = FROM[file, path SEP COUNT[file, path]]
     if (is_last("]")) return
   }
 }

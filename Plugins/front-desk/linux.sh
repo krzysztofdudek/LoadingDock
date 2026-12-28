@@ -40,7 +40,7 @@ check() {
       broken "the desk does not know $COMPUTER" "write \"$COMPUTER=$key@$AREA\" on the card of $desk_on, in the list computers of front-desk. Then loading-dock up $desk_on"
       return ;;
     *"No key of a person counts here"*)
-      waits "Type front-desk trust on $COMPUTER, with --person \"$person\" and the 20 digits that $page shows under More, Your keys. The first time, front-desk first-key on $desk_on lets your phone in" ;;
+      waits "Type ~/.oma/bin/front-desk trust on $COMPUTER, with --person \"$person\" and the 20 digits that $page shows under More, Your keys. The first time, ~/.oma/bin/front-desk first-key on $desk_on lets your phone in" ;;
   esac
   [ $ended = 0 ] || broken "$(printf '%s\n' "$said" | sed -e '/^The key of this/d' -e '/: questions go to/d' | head -1)" "front-desk status on $COMPUTER says more"
 }

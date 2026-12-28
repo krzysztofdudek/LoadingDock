@@ -1,5 +1,5 @@
 # Reads and changes single fields of one JSON file and leaves every other byte as it was. Runs behind json.awk.
-#   op      get, set, del or plain
+#   op      get, set, del or plain; and for one entry of a list: has, append or drop
 # and in the environment, where awk does not read a \ anew:
 #   _FILE      the file
 #   _KEY       the field, names with a . between
@@ -60,7 +60,7 @@ function indent_at(at,   from, to) {
 }
 
 function nested(deep, indent, wide) {
-  if (deep == NAMES) return ENVIRON["_VALUE"]
+  if (deep == NAMES) return NEW
   if (!wide) return "{\"" NAME[deep + 1] "\": " nested(deep + 1, indent, wide) "}"
   return "{\n" indent "  \"" NAME[deep + 1] "\": " nested(deep + 1, indent "  ", wide) "\n" indent "}"
 }
@@ -68,7 +68,7 @@ function nested(deep, indent, wide) {
 function set_field(   deep, n, indent, outer, wide, member, from, to) {
   deep = reach()
   if (deep == NAMES) {
-    TEXT = substr(TEXT, 1, FROM[1, AT_PATH] - 1) ENVIRON["_VALUE"] substr(TEXT, UPTO[1, AT_PATH])
+    TEXT = substr(TEXT, 1, FROM[1, AT_PATH] - 1) NEW substr(TEXT, UPTO[1, AT_PATH])
     return
   }
   n = children(AT_PATH)
@@ -86,7 +86,7 @@ function set_field(   deep, n, indent, outer, wide, member, from, to) {
   member = "\"" NAME[deep + 1] "\": " nested(deep + 1, indent, wide)
   if (n) TEXT = substr(TEXT, 1, UPTO[1, CHILD[n]] - 1) (wide ? ",\n" indent : ", ") member substr(TEXT, UPTO[1, CHILD[n]])
   else TEXT = substr(TEXT, 1, from - 1) (wide ? "{\n" indent member "\n" outer "}" : "{" member "}") substr(TEXT, to)
-  if (NAMES - 1 - deep > 0) print NAMES - 1 - deep > ENVIRON["_PARENTS"]
+  MADE = NAMES - 1 - deep
 }
 
 # Takes the member at a path out, with its comma.
@@ -103,10 +103,39 @@ function outer_of(path,   at) {
   return ""
 }
 
-function delete_field(   path, outer, parents, line) {
-  if (reach() != NAMES) return
-  if ((getline line < ENVIRON["_PARENTS"]) > 0) parents = line + 0
-  path = AT_PATH
+function delete_field() {
+  if (reach() == NAMES) remove(AT_PATH, made())
+}
+
+# Where in the list under the field the value stands, or 0.
+function place(   n, i) {
+  if (reach() != NAMES) return 0
+  if (KIND[1, AT_PATH] != "list") exit 2
+  n = children(AT_PATH)
+  for (i = 1; i <= n; i++) if (plain(substr(TEXT, FROM[1, CHILD[i]], UPTO[1, CHILD[i]] - FROM[1, CHILD[i]])) == plain(NEW)) return i
+  return 0
+}
+
+function append_item(   deep, n, wide) {
+  deep = reach()
+  if (deep < NAMES) {
+    NEW = "[" NEW "]"
+    set_field()
+    MADE = NAMES - deep
+    return
+  }
+  if (KIND[1, AT_PATH] != "list") exit 2
+  n = children(AT_PATH)
+  if (!n) {
+    TEXT = substr(TEXT, 1, FROM[1, AT_PATH] - 1) "[" NEW "]" substr(TEXT, UPTO[1, AT_PATH])
+    return
+  }
+  wide = index(substr(TEXT, FROM[1, AT_PATH], FROM[1, CHILD[1]] - FROM[1, AT_PATH]), "\n")
+  TEXT = substr(TEXT, 1, UPTO[1, CHILD[n]] - 1) (wide ? ",\n" indent_at(FROM[1, CHILD[1]]) : ", ") NEW substr(TEXT, UPTO[1, CHILD[n]])
+}
+
+# Takes a member out, and as many objects and lists around it as were made for it and are empty now.
+function remove(path, parents,   outer) {
   while (1) {
     outer = outer_of(path)
     cut_out(path, outer)
@@ -116,7 +145,22 @@ function delete_field(   path, outer, parents, line) {
   }
 }
 
+function made(   line) {
+  return (getline line < ENVIRON["_PARENTS"]) > 0 ? line + 0 : 0
+}
+
+function drop_item(   i, list, parents) {
+  i = place()
+  if (!i) return
+  list = AT_PATH
+  parents = made()
+  cut_out(CHILD[i], list)
+  parse()
+  if (parents > 0 && !children(list)) remove(list, parents - 1)
+}
+
 BEGIN {
+  NEW = ENVIRON["_VALUE"]
   if (op == "plain") {
     print plain(ENVIRON["_VALUE"])
     exit
@@ -131,7 +175,11 @@ BEGIN {
     if (reach() == NAMES) print substr(TEXT, FROM[1, AT_PATH], UPTO[1, AT_PATH] - FROM[1, AT_PATH])
     exit
   }
+  if (op == "has") exit (place() ? 0 : 1)
   if (op == "set") set_field()
+  else if (op == "append") append_item()
+  else if (op == "drop") drop_item()
   else delete_field()
+  if (MADE > 0) print MADE > ENVIRON["_PARENTS"]
   printf "%s%s", TEXT, (ENVIRON["_ENDS"] == "yes" ? "\n" : "")
 }

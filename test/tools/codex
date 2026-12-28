@@ -20,9 +20,10 @@ if [ "$1" = app-server ]; then
             value=$(printf '%s' "$request" | sed 's/.*"value":\(.*\),"mergeStrategy".*/\1/')
             op=set
             [ "$value" != null ] || { op=del; value=; }
-            _FILE=$config _KEY=$key _VALUE=$value _ENDS=yes _PARENTS=$HOME/.codex/parents \
+            _FILE=$config _KEY=$key _VALUE=$value _ENDS=yes _PARENTS=/dev/null \
               awk -v op=$op -f "$FIELDS/json.awk" -f "$FIELDS/field.awk" > "$config.new"
-            /bin/mv "$config.new" "$config" ;;
+            /bin/mv "$config.new" "$config"
+            case $(tr -d ' \n' < "$config") in '{}' | '{"shell_environment_policy":{"set":{}}}' | '{"shell_environment_policy":{}}') rm -f "$config" ;; esac ;;
         esac
         echo "{\"id\":$id,\"result\":{}}" ;;
       *'"hooks/list"'*)

@@ -1,3 +1,3 @@
 . "$PLUGIN/linux.sh"
 
-room() { line .zshenv "export SKILL_CHAR_BUDGET=$skill_room"; }
+room() { block .zshenv "export SKILL_CHAR_BUDGET=$skill_room"; }

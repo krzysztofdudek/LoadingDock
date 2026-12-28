@@ -37,6 +37,8 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **Everything in one folder.** `~/.oma/<plugin>/` with `config`, `data`, `cache` and `program`, the same on both systems. A backup is `config` and `data`.
 
+**One folder of commands.** What a plugin makes a command lies in `~/.oma/bin`. It comes first in what agents run, also over ssh with bash or zsh, and in the person's own terminal nothing changes. Each agent program is told in its own way. A dash reads nothing for a command over ssh, so there the whole path is typed.
+
 **Three answers.** A plugin works, is broken, or waits. Broken comes with what mends it, and is for the agent. Waits comes with what to do, and is for the person. A computer that was not reached is named, and never counts as working. Neither does a script that did not come to its end.
 
 ## How it runs
