@@ -53,7 +53,10 @@ enter() {
   _stored=$ON
   if [ -n "$LOOK" ]; then
     _stored=$part/plugins/$NAME PLUGIN=$part/plugins/$NAME/plugin ANSWER=$WORK/look.answer CACHE=$WORK/look
+    # A look changes nothing, so it passes over the notes of an install that is off.
+    [ ! -f "$ON/gone" ] || ON=$WORK/none
   fi
+  agents=all
   . "$_stored/settings"
   case $data in
     '') ;;
@@ -72,8 +75,12 @@ can_read() {
   for _script in "$1"/*.sh; do sh -n "$_script" || return 1; done
 }
 
+# Without a program of its own: it is asked many times for each plugin. Each answer stands behind $3.
 about() {
-  sed -n "s/^$2$_tab//p" "$1/about"
+  [ -f "$1/about" ] || { sed -n p "$1/about"; return; }
+  while IFS= read -r _said_of; do
+    case $_said_of in "$2$_tab"*) printf '%s%s\n' "${3:-}" "${_said_of#*"$_tab"}" ;; esac
+  done < "$1/about"
 }
 
 # Makes sure that a plugin lies in the part and that this computer can read its scripts. Prints an answer, when it does not.
@@ -98,7 +105,7 @@ from_address() {
   if ! git -C "$_clone" cat-file -e "$_version^{commit}" 2>/dev/null; then
     [ "$verb" = up ] || _clone=$WORK/clone-$1
     rm -rf "${_clone:?}"
-    mkdir -p "$(dirname "$_clone")"
+    mkdir -p "${_clone%/*}"
     if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes' git clone -q "$_from" "$_clone" </dev/null 2> "$WORK/git"; then
       echo "git on $COMPUTER cannot read $_from: $(grep . "$WORK/git" | tail -1)"
       return 1
@@ -133,7 +140,7 @@ without_looks() { tr -d ' \t\r\n' < "$1/plugin.json" | sed 's/"looks":true,//; s
 # How a plugin of the part stands here: new, unfinished, same or other. One that only waited is new.
 state() {
   _on=$OWN/data/$1
-  if [ ! -d "$_on" ] || [ -f "$_on/never" ]; then echo new
+  if [ ! -d "$_on" ] || [ -f "$_on/never" ] || [ -f "$_on/gone" ]; then echo new
   elif [ -f "$_on/now" ] || [ ! -f "$_on/made" ]; then echo unfinished
   elif same_plugin "$part/plugins/$1/plugin" "$_on/plugin" && cmp -s "$part/plugins/$1/settings" "$_on/settings"; then echo same
   else echo other
@@ -161,6 +168,7 @@ take_left() {
   awk -v now="$ON/now" 'BEGIN { while ((getline line < now) > 0) has[line] = 1 } !($0 in has)' "$ON/made" > "$WORK/left"
   _of_taken "${ON##*/}" "$WORK/left" > "$WORK/left.taken"
   rm -f "$ON/kept"
+  _stuck=
   while IFS= read -r _line; do
     _asked=$(_LINE=$_line awk 'BEGIN { ends = "\t" ENVIRON["_LINE"] }
       length($0) > length(ends) && substr($0, length($0) - length(ends) + 1) == ends { print; exit }' "$WORK/left.taken")
@@ -171,10 +179,19 @@ take_left() {
       _asked=${_asked%%"$_tab"*}
       grep -qsxF "$_asked" "$ON/kept" || _told "kept $_asked, which it no longer makes. It stood here before Loading Dock, and no plan has shown that it goes"
       printf '%s\n' "$_asked" >> "$ON/kept"
-    else _take "$_line"
+    elif ! _take "$_line" || _still_there "$_line"; then
+      printf '%s\n' "$_line" >> "$ON/now"
+      _stuck=yes
     fi
   done < "$WORK/left"
-  give_back "$ON/now"
+  # What is taken off is on no list any more, before anything comes back in its place. A cut would have it taken off again.
+  cp "$ON/now" "$ON/made.new" && mv -f "$ON/made.new" "$ON/made" || return 1
+  give_back "$ON/now" && [ -z "$_stuck" ]
+}
+
+# Of a file that others write too: ours stands in it still, so it could not be written.
+_still_there() {
+  case $1 in field"$_tab"* | codex"$_tab"* | block"$_tab"* | end"$_tab"* | item"$_tab"*) _there "$1" ;; *) return 1 ;; esac
 }
 
 set_up() (
@@ -192,9 +209,13 @@ set_up() (
     fi
   fi
   mkdir -p "$_on"
-  rm -f "$_on/never" "$_on/theirs"
+  [ ! -f "$_on/gone" ] || forget_old "$_on" || exit
+  rm -f "$_on/never" "$_on/theirs" "$_on/gone"
   # From here to the end of "up" there is a list "now", and it says that this plugin is not finished.
-  [ ! -f "$_on/now" ] || cat "$_on/now" >> "$_on/made"
+  [ ! -f "$_on/now" ] || cat "$_on/now" >> "$_on/made" || {
+    printf 'broken\tIts list could not be written, so nothing was done. To mend it: make room on the disk of %s, then loading-dock up %s\n' "$COMPUTER" "$COMPUTER" > "$WORK/answers/$1"
+    exit
+  }
   # An installer runs once, and that it ran counts until the plugin goes.
   grep -sxF installer "$_on/made" | head -1 > "$_on/now"
   rm -rf "${_on:?}/plugin" "${_on:?}/why"
@@ -205,8 +226,10 @@ set_up() (
   mkdir -p "$CONFIG" "$DATA" "$CACHE"
   whole up
   _ended=$?
-  if [ $_ended = 0 ]; then
-    take_left
+  if [ $_ended = 0 ] && ! take_left; then
+    broken "what it no longer makes is not taken off whole, or what stood there before is not back" "read what stands above, then loading-dock up $COMPUTER"
+    cp "$ANSWER" "$ON/why"
+  elif [ $_ended = 0 ]; then
     mv -f "$ON/now" "$ON/made"
     rm -f "$ON/as-it-ran" "$ON/owes"
   elif [ -s "$ANSWER" ]; then
@@ -284,10 +307,15 @@ remains() {
       file) _is_ours "$_thing" && ! _came_back "$_thing" || continue ;;
       # In a file that nobody can read it may well stand.
       field | codex) ! _field_is_unread "$_kind" "$_thing" "$_more" || { printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing $_more"; continue; } ;;
-      agent) have "$_thing" || continue ;;
+      agent) have "$_thing" && ! _agent_is_theirs "$_thing" "${_more%"$_tab"*}" "${_more#*"$_tab"}" || continue ;;
     esac
     ! _there "$_line" || printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing"
   done < "$WORK/made"
+}
+
+# What is noted of an install that is off counts for no later one. What waits in "before" does.
+forget_old() {
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" && : > "$1/made"
 }
 
 # When something of the plugin stays, so does the file "whole" stay away.
@@ -297,17 +325,26 @@ take_off() (
   elif [ -f "$OWN/data/$1/settings" ] && [ -d "$OWN/data/$1/plugin" ]; then
     enter "$1"
     mkdir -p "$CACHE"
-    [ "$1" != codex ] || forget_codex
-    whole off
-    _ended=$?
-    rm -f "$WORK/whole"
-    remains > "$WORK/remains"
-    cat "$WORK/remains"
-    if [ $_ended != 0 ] || [ -s "$WORK/remains" ]; then exit; fi
-    give_back /dev/null
+    # Once all of it is off, "gone" says so. A cut behind that must not take off what has come back.
+    if [ ! -f "$ON/gone" ]; then
+      [ "$1" != codex ] || forget_codex
+      whole off
+      _ended=$?
+      rm -f "$WORK/whole"
+      remains > "$WORK/remains"
+      cat "$WORK/remains"
+      if [ $_ended != 0 ] || [ -s "$WORK/remains" ]; then exit; fi
+      : > "$ON/gone" || exit
+    fi
+    forget_old "$ON" || exit
+    give_back /dev/null || exit
     say_farewell
   fi
-  rm -rf "${OWN:?}/data/${1:?}"
+  # In one step, or a cut would leave half of it to be taken off again.
+  rm -rf "${OWN:?}/cache/gone-$1"
+  mkdir -p "$OWN/cache"
+  [ ! -d "$OWN/data/$1" ] || mv "$OWN/data/$1" "$OWN/cache/gone-$1"
+  rm -rf "${OWN:?}/cache/gone-$1"
   : > "$WORK/whole"
 )
 
@@ -437,11 +474,11 @@ plan_one() {
       fi
       # A computer that is in the private network already has nothing to join.
       if [ "$1" != tailscale ] || ! in_network; then
-        about "$_at" opens | sed 's/^/* opens    /'
-        about "$_at" system | sed 's/^/* system   /'
+        about "$_at" opens '* opens    '
+        about "$_at" system '* system   '
       fi
-      about "$_at" costs | sed 's/^/* costs    /'
-      about "$_at" means | sed 's/^/* means    /' ;;
+      about "$_at" costs '* costs    '
+      about "$_at" means '* means    ' ;;
     other)
       echo "  changes  $1$_crosses"
       _secret=$({ about "$OWN/data/$1" secret; about "$_at" secret; } | sort -u | paste -s -d ' ' -)
@@ -511,14 +548,14 @@ others() {
   for _card in "$OMA/areas"/*.json "$HOME/.config/areas"/*.json "$OMA/areas/This computer.txt" "$HOME/.config/areas/This computer.txt"; do
     [ -f "$_card" ] || continue
     case $_card in "$OMA"/*) ! grep -q '"here":' "$_card" || continue ;; esac
-    _ours=$part/areas/$(basename "$_card")
+    _ours=$part/areas/${_card##*/}
     if [ -f "$_ours" ] && [ "$(bare "$_card")" = "$(bare "$_ours")" ]; then echo "same$_tab$_card"; else echo "other$_tab$_card"; fi
   done
 }
 
 lay_areas() {
   for card in "$OMA/areas"/*.json; do
-    if grep -qs '"here":' "$card" && [ ! -f "$part/areas/$(basename "$card")" ]; then
+    if grep -qs '"here":' "$card" && [ ! -f "$part/areas/${card##*/}" ]; then
       rm "$card"
       echo "  areas: deleted $(_short "$card")"
     fi
@@ -526,7 +563,7 @@ lay_areas() {
   others > "$WORK/others"
   for card in "$part/areas"/*; do
     [ -f "$card" ] || continue
-    name=$(basename "$card")
+    name=${card##*/}
     there=$OMA/areas/$name
     # Where the old card differs from the new one, nobody could tell which of the two holds.
     if grep -q "^other$_tab.*/$name\$" "$WORK/others" || cmp -s "$card" "$there"; then continue; fi
@@ -546,7 +583,7 @@ look_at_areas() {
     case $card in
       *.txt) echo "$(_short "$card") does not call this computer $COMPUTER. Mend it, or delete it" ;;
       *)
-        if [ -f "$part/areas/$(basename "$card")" ]; then echo "$(_short "$card") is not the card that the repository has. Take it in, or delete it"
+        if [ -f "$part/areas/${card##*/}" ]; then echo "$(_short "$card") is not the card that the repository has. Take it in, or delete it"
         else echo "$(_short "$card") is of an area that this computer does not work for in the repository. Take it in, or delete it"
         fi ;;
     esac
@@ -557,6 +594,8 @@ prepare() {
   lock
   echo "$COMPUTER" > "$OWN/config/name"
   cp "$part/version" "$OWN/config/version"
+  rm -rf "${OWN:?}/cache"/gone-*
+  clear_told
   leaving > "$WORK/leaving"
   while IFS= read -r name; do
     rm -f "$WORK/whole"

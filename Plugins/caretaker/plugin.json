@@ -5,7 +5,7 @@
   "opens": "The figures of this computer, and what waits for the next in line, to the computers of your private network that you name, when door is set",
   "needs": ["basics", "node"],
   "settings": {
-    "version":         { "say": "a commit of Caretaker, 0.1.2 or newer", "is": "406a7258d7955d7c68b9de5ee9c5de16d177eae5" },
+    "version":         { "say": "a commit of Caretaker, 0.1.3 or newer", "is": "256703caa080a99333c2e54fe7226422dcc327b6" },
     "then":            { "say": "who hears when the agent did not help: nothing for a notification, thread:<title of a T3 thread>, command:<a command that reads the text>, or elsewhere", "is": "" },
     "machines":        { "say": "the virtual machines of this computer, each as <name>=<address of its door>=<the program it runs in>", "is": [] },
     "host":            { "say": "for a virtual machine: the address of the door of the computer it runs on", "is": "" },

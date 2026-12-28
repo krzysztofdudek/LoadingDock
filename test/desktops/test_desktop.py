@@ -88,12 +88,10 @@ class SpaceDaemonTests(unittest.TestCase):
         self.home = Path(tmp.name)
         self.space.x_socket = lambda n: f"{tmp.name}/X{100 + n}"
         self.by_key = self.home / "by-key"
-        self.password = self.home / "vncpasswd"
-        self.password.write_bytes(bytes(8))
         mocks = mock.patch.multiple(space, DIR=tmp.name, SOCK=f"{tmp.name}/ctl.sock", BY_KEY=str(self.by_key),
                                     HOME=tmp.name, PLACE=tmp.name, SPACE_FILES=f"{tmp.name}/.oma/agent-desktops/cache/spaces",
-                                    TOKENS=f"{tmp.name}/tokens",
-                                    PASSWORD=str(self.password), sweep=mock.DEFAULT, in_space=mock.DEFAULT, subprocess=mock.DEFAULT,
+                                    TOKENS=f"{tmp.name}/tokens", LINKS=f"{tmp.name}/links",
+                                    des=mock.MagicMock(return_value=bytes(8)), sweep=mock.DEFAULT, in_space=mock.DEFAULT, subprocess=mock.DEFAULT,
                                     time=mock.DEFAULT, keep_awake=mock.DEFAULT, on_display=mock.DEFAULT)
         self.mocks = mocks.start()
         self.mocks["on_display"].return_value = {}
@@ -114,14 +112,17 @@ class SpaceDaemonTests(unittest.TestCase):
         with mock.patch.object(self.space, "DIR", str(self.home / "link")), self.assertRaises(SystemExit):
             self.space.own_dir()
 
-    def test_no_screen_opens_before_the_person_has_chosen_the_password(self):
+    def test_each_screen_asks_for_its_own_password_which_goes_with_it(self):
         spaces = self.space.Spaces()
-        self.password.unlink()
-        with self.assertRaisesRegex(RuntimeError, "type on .*vncpasswd"):
-            spaces.create("Claude", "session")
-        self.mocks["in_space"].assert_not_called()
-        self.password.write_bytes(bytes(8))
-        self.assertIn(spaces.create("Claude", "session"), spaces.live)
+        a, b = spaces.create("Claude"), spaces.create("Codex")
+        self.assertNotEqual(spaces.passwords[a], spaces.passwords[b])
+        self.assertEqual(len(spaces.passwords[a]), 8)
+        hidden = self.home / f".oma/agent-desktops/cache/spaces/{a}/vncpasswd"
+        self.assertEqual(hidden.stat().st_mode & 0o777, 0o600)
+        self.assertIn(str(hidden), self.mocks["in_space"].call_args_list[0][0])
+        spaces.destroy(a)
+        self.assertFalse(hidden.exists())
+        self.assertNotIn(a, spaces.passwords)
 
     def test_a_screen_that_fails_to_start_frees_its_number(self):
         spaces = self.space.Spaces()
@@ -186,7 +187,7 @@ class SpaceDaemonTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 spaces.create("Codex")
         self.assertEqual(spaces.create("Codex"), n)
-        self.assertEqual(list(folder.iterdir()), [folder / "tmp"])
+        self.assertCountEqual(folder.iterdir(), [folder / "tmp", folder / "vncpasswd"])
 
     def test_closing_an_old_screen_keeps_the_new_one_of_the_same_session(self):
         spaces = self.space.Spaces()
@@ -223,7 +224,7 @@ class SpaceDaemonTests(unittest.TestCase):
         def start(key=""):
             conn = space.connect()
             self.addCleanup(conn.close)
-            return space.request(conn, {"op": "create", "key": key})["n"], conn
+            return space.request(conn, {"op": "create", "link": "short", "key": key})["n"], conn
 
         def end(conn, live, waiting):
             conn.close()
@@ -262,9 +263,13 @@ class SpaceDaemonTests(unittest.TestCase):
         file = self.home / "tokens/1"
         spaces.create("first")
         first = file.read_text()
+        link = self.home / "links" / spaces.tokens[1]
+        self.assertEqual(link.read_text(), spaces.passwords[1])
+        self.assertEqual(link.stat().st_mode & 0o777, 0o600)
         self.assertEqual(first, f"{spaces.tokens[1]}: 127.0.0.1:5911\n")
         spaces.destroy(1)
         self.assertFalse(file.exists())
+        self.assertFalse(link.exists())
         spaces.create("second")
         self.assertNotEqual(file.read_text(), first)
 
@@ -278,7 +283,11 @@ class SpaceDaemonTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         conn = space.connect()
         self.addCleanup(conn.close)
-        n = space.request(conn, {"op": "create", "key": "session"})["n"]
+        # Tools of an older version, in a conversation that goes on, know of no password.
+        for older in ({}, {"link": "whole"}):
+            said = space.request(conn, {"op": "create", "key": "session", **older})["error"]
+            self.assertIn("Start a new conversation", said)
+        n = space.request(conn, {"op": "create", "link": "short", "key": "session"})["n"]
         for _ in range(4):  # a call holds it open longer than the limit
             threading.Event().wait(0.2)
             self.assertEqual(space.request(conn, {"op": "use"}), {"ok": True})
@@ -402,20 +411,16 @@ class SilentViewerTests(unittest.TestCase):
 
     def setUp(self):
         self.space = load_space()
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.password = Path(tmp.name, "vncpasswd")
-        self.password.write_bytes(bytes.fromhex("dbd83cfd727a1458"))  # vncpasswd -f <<<password
         self.server = socket.create_server(("127.0.0.1", 0))
         self.addCleanup(self.server.close)
         self.server.settimeout(10)
-        for patch in (mock.patch.object(self.space, "PASSWORD", str(self.password)), mock.patch.object(self.space.time, "sleep")):
-            patch.start()
-            self.addCleanup(patch.stop)
+        patch = mock.patch.object(self.space.time, "sleep")
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def start(self):
         port = self.server.getsockname()[1]
-        viewer = threading.Thread(target=self.space.keep_awake, args=(port,), daemon=True)
+        viewer = threading.Thread(target=self.space.keep_awake, args=(port, "password"), daemon=True)
         viewer.start()
         return viewer
 
@@ -431,6 +436,10 @@ class SilentViewerTests(unittest.TestCase):
         self.assertEqual(conn.recv(16), self.ANSWER)
         conn.sendall(result.to_bytes(4, "big"))
         return conn
+
+    def test_a_password_is_hidden_as_vncpasswd_hides_it(self):
+        self.assertEqual(self.space.des(self.space.VNC_KEY, b"password", encrypt=True),
+                         bytes.fromhex("dbd83cfd727a1458"))  # vncpasswd -f <<<password
 
     def test_it_logs_in_shares_the_screen_and_never_asks_for_a_picture(self):
         viewer = self.start()

@@ -110,7 +110,7 @@ off_leaves_only_data() { # case
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   has "lamp: gone. Its data stays"
-  left=$(cd "$BED/desk" && find . -name fleet -prune -o -name .tools -prune -o -path ./.oma/loading-dock -prune -o -path ./.oma/areas -prune -o -type f -print)
+  left=$(cd "$BED/desk" && find . -name fleet -prune -o -name .tools -prune -o -path ./.oma/loading-dock -prune -o -path ./.oma/areas -prune -o -path ./.copilot/settings.json -o -type f -print)
   is "$left" "./.oma/lamp/data/evenings" "what is left"
   is "$(cat "$BED/desk/.tools/claude" "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot")" "" "the agent plugins"
   gone "$BED/desk/.tools/running/lamp"
@@ -1085,7 +1085,8 @@ fields_are_set_beside_those_of_the_person_and_off_puts_back() { # case
   same "$(cat "$BED/before")" "$(cat "$BED/desk/.claude/settings.json")" "the settings of the person are not as before"
   is "$(cat "$BED/desk/.profile")" 'alias ll="ls -l"' ".profile"
   gone "$BED/desk/.codex/config.toml"
-  gone "$BED/desk/.copilot/settings.json"
+  # Copilot has its marketplaces in there, so the file was not made for this, and stays.
+  is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" "{}" "the settings of Copilot"
 }
 
 a_field_of_the_person_waits_and_a_changed_one_is_not_put_back() { # case
@@ -1166,7 +1167,8 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   is "$(cat "$BED/desk/.local/bin/mine")" "echo old" "a command of the person"
   gone "$BED/desk/.oma/loading-dock/env.sh"
   gone "$BED/desk/.profile"
-  gone "$BED/desk/.copilot/settings.json"
+  # Copilot has its marketplaces in there, so the file was not made for this, and stays.
+  is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" "{}" "the settings of Copilot"
   gone "$BED/desk/.codex/config.toml"
   is "$(cd "$BED/desk/.oma" && find . -type d -empty)" "" "empty folders of Loading Dock"
 }
@@ -1461,10 +1463,12 @@ check_says_which_link_and_which_notifications_are_missing() { # case
 }
 
 a_t3_server_from_elsewhere_stays_alone_and_none_is_put_beside_it() { # case
+  # A Linux shows there which files a program has open, and a Mac runs the plugin's other script.
+  [ -d /proc/self/fd ] || return 0
   t3_bed
   rm "$BED/desk/.tools/running/t3code"
   : > "$BED/desk/.t3/userdata/statev2.sqlite"
-  sleep 60 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
+  /bin/sleep 60 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
   server=$!
   echo "{\"pid\":$server}" > "$BED/desk/.t3/userdata/server-runtime.json"
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
@@ -1472,7 +1476,7 @@ a_t3_server_from_elsewhere_stays_alone_and_none_is_put_beside_it() { # case
   has "T3 that was started from elsewhere"
   hasnt "T3 as a service"
   dock up Desk
-  has "works    basics, t3-code"
+  has "works    lamp, tape-names, basics, t3-code"
   has "a T3 server that was started from elsewhere runs here"
   hasnt "started T3 as a service"
   said=$(cat "$BED/desk/.t3/userdata/settings.json")
@@ -1482,9 +1486,18 @@ a_t3_server_from_elsewhere_stays_alone_and_none_is_put_beside_it() { # case
   mkdir -p "$BED/desk/.t3/ssh-launch/1a2b"
   : > "$BED/desk/.t3/ssh-launch/1a2b/run-t3.sh"
   dock check Desk
-  has "works    basics, t3-code"
+  has "works    lamp, tape-names, basics, t3-code"
   has "by the T3 app of another computer"
   rm -r "$BED/desk/.t3/ssh-launch"
+  # The person starts it by hand, and has not done so yet.
+  dock check Desk
+  has "waits    t3-code: T3 does not run on Desk. It was started there from elsewhere, so it has no service. Start it as you did before"
+  dock plan Desk
+  hasnt "T3 as a service"
+  swap Sets/Everyday.json 400000 300000
+  dock up Desk
+  hasnt "started T3 as a service"
+  : > "$BED/desk/.config/systemd/user/t3code.service"
   dock check Desk
   has "the service of T3 does not run"
 }
@@ -1631,7 +1644,7 @@ desktops_machine() {
   network_of 192.0.2.7
   echo '{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }' > Computers/Desk.json
   on_desk '"agent-desktops": {}'
-  for one in Xvnc vncpasswd websockify openbox tint2 xdotool import xprop xwininfo xdpyinfo xmodmap google-chrome-stable; do
+  for one in Xvnc websockify openbox tint2 xdotool import xprop xwininfo xdpyinfo xmodmap google-chrome-stable; do
     printf '#!/bin/sh\n' > "$BED/tools/$one"; chmod +x "$BED/tools/$one"
   done
   mkdir -p "$ORB_ROOT/usr/bin" "$ORB_ROOT/etc/xdg/openbox" "$BED/web" "$BED/pack/noVNC-1"
@@ -1639,32 +1652,34 @@ desktops_machine() {
   # Invented: the service of the desktops lists what lies in ~/.tools/desktops.
   printf '#!/bin/sh\ncat "$HOME/.tools/desktops" 2>/dev/null || :\n' > "$ORB_ROOT/usr/bin/python3"
   chmod +x "$ORB_ROOT/usr/bin/python3"
-  echo '        <div id="noVNC_password_block">' > "$BED/pack/noVNC-1/vnc.html"
+  printf '%s\n' '<p id="loading_dock_note">of an earlier version</p>' '    <audio id="noVNC_bell">' > "$BED/pack/noVNC-1/vnc.html"
   tar -czf "$BED/web/v1.6.0.tar.gz" -C "$BED/pack" noVNC-1
   cp "$BED/pack/noVNC-1/vnc.html" "$BED/web/vnc.html"
   printf '#!/bin/sh\necho "5066103959ef4e9b10f37e5a148627360dd8414e4cf8a7db92bdbd022e728aaa  $1"\n' > "$BED/tools/sha256sum"
 }
 
-the_desktops_wait_only_for_the_password_and_leave_nothing() { # case
+the_desktops_ask_nobody_for_a_password_and_leave_nothing() { # case
   desktops_machine
   dock up
-  has "waits    agent-desktops: Choose the password"
+  hasnt "password"
   has "opened port 6080"
   has "gave agent-desktops to claude"
   there "$BED/desk/.config/systemd/user/agent-desktops.service"
   dock check
-  has "waits    agent-desktops: Choose the password"
-  hasnt "broken"
-  echo password > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
-  dock check
   has "works    basics, agent-desktops"
   there "$BED/desk/.oma/agent-desktops/program/desktops/desktop_mcp.py"
-  is "$(grep -c 'can use a sign-in' "$BED/desk/.oma/agent-desktops/program/vnc.html")" 1 "the sentence beside the password"
+  is "$(grep -c 'can use a sign-in' "$BED/desk/.oma/agent-desktops/program/vnc.html")" 1 "the sentence on the page"
+  is "$(grep -c 'of an earlier version' "$BED/desk/.oma/agent-desktops/program/vnc.html")" 0 "the sentence of an earlier version is gone"
   is "$(grep -c '127.0.0.1:6080' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page listens here only"
   is "$(grep -c 'program/page"' "$BED/desk/.config/systemd/user/agent-desktops-page.service")" 1 "the page gives out its own folder"
   same vnc.html "$(ls "$BED/desk/.oma/agent-desktops/program/page")" "the folder of the page holds more than noVNC"
   dock up
   hasnt "agent-desktops:"
+  # The file of a password that the person typed for an earlier version.
+  echo hidden > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
+  dock up
+  has "took the old password file of the desktops away"
+  gone "$BED/desk/.oma/agent-desktops/config/vncpasswd"
   # A change waits while a desktop is open.
   printf '1\t:101\t5911\tClaude\n' > "$BED/desk/.tools/desktops"
   echo '{ "plugins": { "agent-desktops": { "port": "" } } }' > Sets/Everyday.json
@@ -1688,7 +1703,6 @@ the_desktops_open_only_to_the_devices_that_are_named() { # case
   list=$BED/desk/.oma/agent-desktops/config/for
   devices_of ''
   dock up
-  echo hidden > "$BED/desk/.oma/agent-desktops/config/vncpasswd"
   has 'Under agent-desktops write "for"'
   hasnt "opened port"
   devices_of '"Desk", "Tablet"'
@@ -1975,6 +1989,8 @@ a_mail_room_installed_by_hand_is_taken_over_on_both_sides() { # case
   there "$BED/attic/.oma/mail-room/program/.mail-room"
   # It reads its settings only when it starts.
   swap Sets/Everyday.json '"Attic=attic"' '"Attic=attic", "Booth=booth"'
+  dock plan Desk
+  has "a new start of Mail Room, which reads its settings only then"
   dock up Desk
   is "$(wc -l < "$BED/desk/.oma/mail-room/data/installs" | tr -d ' ')" 2 "how often it was started"
   said=$(cat "$BED/desk/.oma/mail-room/config/laptop.json") && has Booth
@@ -2241,12 +2257,26 @@ exec sh "$@"' > "$BED/tools/node"
   chmod +x "$BED/tools/node"
   program=$BED/desk/.oma/front-desk/program
   cat > "$program/src/programs/front-desk.ts" <<'END'
+older=$HOME/.tools/older
+said() { [ -f "$older" ] || echo "Changed: $1"; }
+# Writes what comes in to the file, when that is another thing than it holds.
+keep() { new=$(cat); if [ "$new" = "$(cat "$1" 2>/dev/null)" ]; then said no; else echo "$new" > "$1"; said yes; fi; }
 case $1 in
   status) json=$HOME/.oma/front-desk/data/desk/desk.json
-    grep -q no_page_for "$json" || { echo "The page opens for nobody: this desk has 2 areas."; exit 5; } ;;
+    [ "$2" != --json ] || [ ! -f "$older" ] || { echo 'front-desk status takes no --json.'; exit 2; }
+    knows=true shut=no ends=0 page=null
+    if [ -f "$HOME/.tools/stranger" ]; then knows=false ends=3
+    elif ! grep -q no_page_for "$json"; then shut=yes ends=5 page='{"opens_for_nobody":"no-list","not_listed":[]}'
+    fi
+    if [ "$2" = --json ]; then
+      printf '{"form":1,"key":{"public":"Bkey"},"desk":{"answers":true,"knows_this_computer":%s},"page":%s}\n' $knows "$page"
+    elif [ $shut = yes ]; then echo "The page opens for nobody: this desk has 2 areas."
+    fi
+    exit $ends ;;
   setup) if [ "$2" = --desk ]; then
-      mkdir -p "$HOME/.oma/front-desk/config"; echo "$*" > "$HOME/.oma/front-desk/config/computer.json"
-    else mkdir -p "$2"; [ -f "$2/desk.json" ] || printf '{\n  "port": 4600\n}\n' > "$2/desk.json"
+      mkdir -p "$HOME/.oma/front-desk/config"; echo "$*" | keep "$HOME/.oma/front-desk/config/computer.json"
+    else mkdir -p "$2"
+      if [ -f "$2/desk.json" ]; then said no; else printf '{\n  "port": 4600\n}\n' > "$2/desk.json"; said yes; fi
     fi ;;
 esac
 END
@@ -2271,8 +2301,11 @@ the_page_of_questions_is_shut_to_the_named_devices() { # case
   dock plan Desk
   has "can open the page and answer in your name"
   dock up Desk
+  has "set up the desk"
   has 'Under front-desk write "no_page_for"'
   is "$(grep -c no_page_for "$json")" 0 "a list that nobody wrote"
+  dock check Desk
+  has 'Under front-desk write "no_page_for"'
   asked ', "no_page_for": ["Phone"]'
   dock up Desk
   has "works    basics, node, front-desk"
@@ -2280,6 +2313,24 @@ the_page_of_questions_is_shut_to_the_named_devices() { # case
   before=$(all_of desk)
   dock up Desk
   same "$before" "$(all_of desk)" "the second up changed something"
+  hasnt "set up"
+  : > "$BED/desk/.tools/stranger"
+  dock check Desk
+  has 'the desk does not know Desk. To mend it: write "Desk=Bkey@Own work" on the card of Desk'
+  rm "$BED/desk/.tools/stranger"
+  : > "$BED/desk/.tools/older"
+  dock check Desk
+  has "as with a Front Desk older than 0.1.11"
+  dock up Desk
+  has "waits    front-desk: On Desk Front Desk is older than 0.1.11. Under front-desk write a commit of 0.1.11 or newer"
+  rm "$BED/desk/.tools/older"
+  swap "$json" '"192.0.2.7", ' ''
+  dock up Desk
+  has "somebody has changed the field no_page_for"
+  is "$(grep -c '"no_page_for": \["2001:db8::7"\]' "$json")" 1 "the list changed by hand"
+  swap "$json" '\["2001:db8::7"\]' '["192.0.2.7", "2001:db8::7"]'
+  dock up Desk
+  has "works    basics, node, front-desk"
   network_of 192.0.2.8
   dock check Desk
   has "a device of the setting no_page_for has another address"
@@ -3198,33 +3249,28 @@ a_yes_to_each_thing_lets_the_new_one_stand_and_off_puts_the_old_one_back() { # c
 }
 
 a_cut_after_a_yes_is_mended_and_loses_nothing() { # case
-  until ls "$BED"/cut-*/whole >/dev/null 2>&1 || [ -f "$BED/wrong" ]; do
-    for more in 1 2 3 4 5 6 7 8; do (cut_yes $((${last:-0} + more))) & done
-    wait
-    last=$((${last:-0} + 8))
-  done
-  [ $last -gt 20 ] || [ -f "$BED/wrong" ] || wrong "only $last moments were tried"
+  moments before_a_yes cut_yes 20
 }
 
-cut_yes() {
-  all=$BED
-  BED=$all/cut-$1
+before_a_yes() {
   one_agent
   other_tapes
   still attic
   before=$(stands | grep -v '^-')
   typed plan Attic
+}
+
+cut_yes() {
   export CUT=$1
   typed up Attic $(signs)
   unset CUT
-  [ $ended != 0 ] || : > "$BED/whole"
+  [ $ended != 0 ] || : > "$all/whole-$1"
   typed plan Attic
   typed up Attic $(signs)
   has "works    tape-names, tape-desk"
   swap Computers/Attic.json '"plugins": {.*}' '"plugins": {} }'
   dock up Attic
   same "$before" "$(stands | grep -v '^-')" "after a cut at $1 not all came back"
-  [ ! -f "$BED/wrong" ] || : > "$all/wrong"
 }
 
 a_sign_says_nothing_of_a_secret() { # case
@@ -3500,6 +3546,284 @@ a_service_of_a_mac_makes_way_and_comes_back() { # case
   is "$(signs)" "" "the signs"
 }
 
+# --- the way back when something goes wrong ---------------------------------------------------------------------------
+
+everything_goes() { swap Computers/Attic.json '"plugins": {.*}' '"plugins": {} }'; }
+scripts_make_nothing() { for one in Plugins/tape-*/linux.sh; do echo 'up() { :; }' > "$one"; done; }
+
+# Lets the power go at each moment of the "up" that puts things back. $1 sets attic up, $2 is the change behind the yes.
+cuts_back() {
+  moments before_a_way_back one_cut_back 16 "$1" "$2"
+}
+
+before_a_way_back() {
+  one_agent
+  $1
+  before=$(runs_and_opens)
+  typed plan Attic
+  typed up Attic $(signs)
+  hasnt "waits "
+  $2
+  typed plan Attic
+}
+
+runs_and_opens() { (cd "$BED/attic/.tools" && ls running 2>/dev/null; cat doors claude claude.markets 2>/dev/null); stands | grep -v '^-\| \./\.oma/'; }
+
+one_cut_back() {
+  export CUT=$1
+  typed up Attic
+  unset CUT
+  [ $ended != 0 ] || : > "$all/whole-$1"
+  dock up Attic
+  is "$ended" 0 "the end of up after a cut at $1"
+  same "$before" "$(runs_and_opens)" "after a cut at $1 not all is back"
+  gone "$BED/attic/.oma/tape-names/data"
+  gone "$BED/attic/.oma/tape-desk/data"
+}
+
+a_cut_while_a_service_a_port_and_an_agent_plugin_come_back_is_mended() { # case
+  cuts_back other_press_all everything_goes
+}
+
+a_cut_while_files_come_back_is_mended() { # case
+  cuts_back other_tapes everything_goes
+}
+
+a_cut_while_a_newer_script_gives_back_is_mended() { # case
+  cuts_back other_press_all scripts_make_nothing
+}
+
+a_plugin_that_was_cut_while_it_went_can_come_again() { # case
+  other_press_all
+  dock plan Attic
+  typed up Attic $(signs)
+  cp Computers/Attic.json "$BED/card"
+  everything_goes
+  # As far as a cut behind "off" leaves it.
+  noted=$BED/attic/.oma/loading-dock/data/tape-press
+  : > "$noted/gone"
+  for one in taken folders as-it-ran owes; do echo old > "$noted/$one"; done
+  cp "$BED/card" Computers/Attic.json
+  dock plan Attic
+  hasnt "stays    tape-press"
+  dock up Attic
+  has "works    tape-press"
+  for one in taken folders as-it-ran owes; do ! grep -qsx old "$noted/$one" || wrong "$one of the old one still counts"; done
+}
+
+# There is room on attic for all that Loading Dock brings, and none for the long files of the person.
+limited() {
+  export ROOM=200
+  typed "$@"
+  unset ROOM
+}
+
+long_text() { awk 'BEGIN { for (i = 0; i < 9000; i++) print "Say the month, and then number " i "." }'; }
+
+what_cannot_be_kept_whole_is_not_replaced() { # case
+  tapes
+  long_text | put "$BED/attic/.claude/rules/tape.md"
+  before=$(cksum < "$BED/attic/.claude/rules/tape.md")
+  dock plan Attic
+  given=$(signs)
+  limited up Attic $given
+  has "~/.claude/rules/tape.md could not be kept, so nothing was put in its place"
+  is "$(cksum < "$BED/attic/.claude/rules/tape.md")" "$before" "the file of the person"
+  dock plan Attic
+  typed up Attic $(signs)
+  has "works    tape-names"
+  # Nor does the only copy go when it cannot be put back.
+  everything_goes
+  dock plan Attic
+  limited up Attic
+  has "could not put ~/.claude/rules/tape.md back"
+  has "broken   tape-names: it had to go, and is not taken off whole"
+  dock up Attic
+  has "tape-names: gone"
+  is "$(cksum < "$BED/attic/.claude/rules/tape.md")" "$before" "the file that came back"
+}
+
+a_settings_file_that_cannot_be_written_whole_stays_as_it_is() { # case
+  tapes
+  echo 'up() { fields .config/tape.json sound.level 4; block .profile "export TAPE=1"; }' > Plugins/tape-names/linux.sh
+  { printf '{ "sound": { "last": 1 }, "long": "'; long_text | tr -d '\n'; echo '" }'; } | put "$BED/attic/.config/tape.json"
+  long_text | sed 's/^/# /' > "$BED/attic/.profile"
+  before=$(cat "$BED/attic/.config/tape.json" "$BED/attic/.profile" | cksum)
+  dock plan Attic
+  limited up Attic
+  hasnt "works    tape-names"
+  has "could not be written, and stays as it was"
+  is "$(cat "$BED/attic/.config/tape.json" "$BED/attic/.profile" | cksum)" "$before" "the files of the person"
+  is "$(find "$BED/attic" -name '*.new' -size +1)" "" "half a file"
+}
+
+a_skill_comes_back_after_one_of_ours_with_folders_in_it() { # case
+  tapes
+  echo 'Deep.' | put Plugins/tape-names/tape-names/more/deep/one.md
+  echo 'Other.' | put "$BED/attic/.claude/skills/tape-names/SKILL.md"
+  dock plan Attic
+  typed up Attic $(signs)
+  there "$BED/attic/.claude/skills/tape-names/more/deep/one.md"
+  everything_goes
+  dock up Attic
+  has "put ~/.claude/skills/tape-names back as it was before"
+  is "$(cd "$BED/attic" && find .claude/skills/tape-names | sort | paste -s -d ' ' -)" ".claude/skills/tape-names .claude/skills/tape-names/SKILL.md" "the skill"
+  is "$(cat "$BED/attic/.claude/skills/tape-names/SKILL.md")" "Other." "what the skill says"
+}
+
+the_old_value_of_what_somebody_changed_later_lies_with_the_data() { # case
+  other_tapes
+  swap Plugins/tape-desk/linux.sh 'sound.level "$level"' 'sound.level "$level" upload.word 5'
+  echo '{ "sound": { "level": 7 }, "upload": { "word": "velvet" } }' > "$BED/attic/.config/tape.json"
+  dock plan Attic
+  typed up Attic $(signs)
+  has "works    tape-names, tape-desk"
+  swap "$BED/attic/.config/tape.json" '"word": 5' '"word": 6'
+  swap "$BED/attic/.profile" TAPE=1 TAPE=3
+  everything_goes
+  dock up Attic
+  has "What it was before lies in ~/.oma/tape-desk/data/before/fields"
+  has "What the block was before lies in ~/.oma/tape-desk/data/before/blocks"
+  hasnt velvet
+  is "$(cat "$BED/attic/.oma/tape-desk/data/before/fields$BED/attic/.config/tape.json/upload.word")" '"velvet"' "the old value"
+  is "$(grep -c TAPE=0 "$BED/attic/.oma/tape-desk/data/before/blocks$BED/attic/.profile")" 1 "the old block"
+  is "$(find "$BED/attic/.oma/tape-desk/data/before" -type f -perm -040)" "" "what others may read"
+  is "$(grep -c TAPE=3 "$BED/attic/.profile")" 1 "the block of somebody"
+}
+
+an_agent_plugin_that_somebody_chose_later_stays() { # case
+  other_press_all
+  dock plan Attic
+  typed up Attic $(signs)
+  cp -R "$BED/lamp" "$BED/third-lamp"
+  HOME=$BED/attic claude plugin marketplace add "$BED/third-lamp"
+  everything_goes
+  dock up Attic
+  has "left lamp in claude, because its marketplace leads to $BED/third-lamp now"
+  has "The one before came from the marketplace lamp-market in $BED/old-lamp"
+  has "tape-press: gone"
+  is "$(cat "$BED/attic/.tools/claude")" "lamp@lamp-market" "the plugin"
+  is "$(cat "$BED/attic/.tools/claude.markets")" "lamp-market	$BED/third-lamp" "the marketplace"
+}
+
+a_running_conversation_finds_the_folder_that_it_was_told_of() { # case
+  old_press
+  echo old > "$BED/attic/note"
+  told=$BED/attic/.codex/plugins/cache/lamp-market/lamp
+  copilot=$BED/attic/.copilot/installed-plugins/lamp-market/lamp
+  echo 2.0 > "$BED/version"
+  dock up Attic
+  has "works    tape-press"
+  is "$(cat "$told/1.0/lamp.sh" "$copilot/lamp.sh")" "first
+first" "the folders after the taking over"
+  is "$(cat "$BED/attic/.tools/copilot.markets")" "lamp-market	$BED/attic/.oma/tape-press/program" "the marketplace of Copilot"
+  # A newer version of ours.
+  echo second > "$BED/lamp/lamp.sh"
+  newer=$(commit_lamp)
+  swap Plugins/tape-press/linux.sh "$first" "$newer"
+  echo 3.0 > "$BED/version"
+  dock up Attic
+  has "works    tape-press"
+  is "$(cat "$told/1.0/lamp.sh" "$told/2.0/lamp.sh" "$told/3.0/lamp.sh")" "first
+first
+second" "the folders after a newer version"
+  # Back at an old version and away from it again: its path is told of anew, and has one line.
+  swap Plugins/tape-press/linux.sh "$newer" "$first"
+  echo 2.0 > "$BED/version"
+  dock up Attic
+  swap Plugins/tape-press/linux.sh "$first" "$newer"
+  echo 3.0 > "$BED/version"
+  dock up Attic
+  is "$(cut -f 5 "$BED/attic/.oma/loading-dock/told/list" | sort | uniq -d)" "" "paths with two lines"
+  there "$told/2.0/lamp.sh"
+  # They go after 7 days, unless a conversation is older than that.
+  list=$BED/attic/.oma/loading-dock/told/list
+  awk -F '\t' -v OFS='\t' '{ $1 -= 8 * 86400; print }' "$list" > "$BED/list" && cp "$BED/list" "$list"
+  echo '9-01:02:03 node /opt/bin/codex app-server' > "$BED/processes"
+  dock up Attic
+  there "$told/1.0/lamp.sh"
+  echo '7-01:02:03 node /opt/bin/codex app-server' > "$BED/processes"
+  dock up Attic
+  has "works    tape-press"
+  gone "$told/1.0"
+  gone "$told/2.0"
+  there "$told/3.0/lamp.sh"
+  gone "$BED/attic/.oma/loading-dock/told"
+}
+
+copilot_lets_go_of_ours_and_gets_its_own_back() { # case
+  old_press
+  rm "$BED/tools/copilot" "$BED/tools/codex"
+  mv "$BED/tools/claude" "$BED/tools/copilot"
+  echo old | tee "$BED/old-lamp/lamp.sh" > "$BED/attic/.copilot/installed-plugins/lamp-market/lamp/lamp.sh"
+  dock plan Attic
+  typed up Attic $(signs)
+  has "works    tape-press"
+  is "$(cat "$BED/attic/.tools/copilot.markets")" "lamp-market	$BED/attic/.oma/tape-press/program" "the marketplace of ours"
+  everything_goes
+  dock up Attic
+  has "gave copilot its own lamp back"
+  is "$(cat "$BED/attic/.tools/copilot.markets")" "lamp-market	$BED/old-lamp" "the marketplace that came back"
+  is "$(cat "$BED/attic/.copilot/installed-plugins/lamp-market/lamp/lamp.sh")" old "the plugin that came back"
+}
+
+one_that_is_switched_off_does_not_hide_another_of_its_marketplace() { # case
+  old_press
+  rm "$BED/tools/copilot" "$BED/tools/codex"
+  mv "$BED/tools/claude" "$BED/tools/copilot"
+  cat > "$BED/attic/.copilot/settings.json" <<END
+{ "extraKnownMarketplaces": { "lamp-market": { "source": { "source": "directory", "path": "$BED/old-lamp" } } },
+  "enabledPlugins": { "lamp@lamp-market": false, "shade@lamp-market": true } }
+END
+  dock plan Attic
+  has "its marketplace has brought shade too"
+  hasnt "it is switched off"
+}
+
+caretaker_that_somebody_renewed_by_hand_is_not_put_back() { # case
+  caretaker_by_hand
+  dock up Desk
+  has "works    basics, node, caretaker"
+  for one in second third; do
+    echo $one | tee "$BED/maker/src/caretaker.ts" > "$BED/maker/plugin/note.sh"
+    git -C "$BED/maker" -c user.name=Maker -c user.email=maker@example.org commit -q -a -m $one
+  done
+  third=$(git -C "$BED/maker" rev-parse HEAD)
+  HOME=$BED/desk sh "$BED/maker/install/up"
+  card_at() { swap Sets/Everyday.json '"version": "[0-9a-f]*"' "\"version\": \"$(git -C "$BED/maker" rev-parse "$1")\""; }
+  card_at HEAD~1
+  dock plan Desk
+  hasnt "in place of the one"
+  dock up Desk
+  has "waits    caretaker: On Desk Caretaker was installed by hand, and it is not the version"
+  has "Write that version for caretaker: $third"
+  is "$(cat "$BED/desk/.oma/caretaker/program/src/caretaker.ts")" third "the program"
+  card_at HEAD
+  dock up Desk
+  has "works    basics, node, caretaker"
+  is "$(wc -l < "$BED/desk/.oma/caretaker/data/installs" | tr -d ' ')" 2 "how often it was installed"
+  # The way back to an older version goes through the card.
+  card_at HEAD~2
+  dock plan Desk
+  has "in place of the one at $(git -C "$BED/maker" rev-parse --short=7 HEAD)"
+  dock up Desk
+  is "$(cat "$BED/desk/.oma/caretaker/program/src/caretaker.ts")" first "the older program"
+}
+
+mail_room_that_somebody_renewed_by_hand_is_not_put_back() { # case
+  fleet
+  mail_room
+  HOME=$BED/desk sh "$BED/mail/install/up" laptop
+  dock up Desk
+  echo second > "$BED/mail/src/main.ts"
+  git -C "$BED/mail" -c user.name=Maker -c user.email=maker@example.org commit -q -a -m second
+  HOME=$BED/desk sh "$BED/mail/install/up" laptop
+  dock up Desk
+  dock up Desk
+  is "$(cat "$BED/desk/.oma/mail-room/program/src/main.ts")" second "the program"
+  has "Write that version for mail-room: $(git -C "$BED/mail" rev-parse HEAD)"
+}
+
 # An invented Concierge, with an invented node and npm that bring what the real ones bring, in small.
 concierge_maker() {
   mkdir -p "$BED/concierge/bin" "$BED/concierge/plugin" "$BED/concierge/.claude-plugin"
@@ -3633,4 +3957,90 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   dock up Desk
   has 'the setting hosts cannot be "Attic=attic"'
   is "$(cat "$config")" '{ "language": "pl" }' "the config after a line without profiles"
+}
+
+a_plugin_reaches_only_the_agent_programs_that_its_card_names() { # case
+  fleet
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "agents": ["claude-code", "codex"] }'
+  swap Sets/Everyday.json '"colour"' '"agents": [], "colour"'
+  # One of the same name, and other, in a program that is shut out: nobody looks at it.
+  echo theirs | put "$BED/desk/.copilot/skills/tape-names/SKILL.md"
+  dock up Desk
+  has "works    lamp, tape-names"
+  there "$BED/desk/.claude/skills/tape-names/SKILL.md"
+  there "$BED/desk/.codex/skills/tape-names/SKILL.md"
+  is "$(cat "$BED/desk/.copilot/skills/tape-names/SKILL.md")" theirs "the skill of the program that is shut out"
+  is "$(cat "$BED/desk/.tools/claude" "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot" 2>/dev/null)" "" "the agent plugins when nobody is named"
+  there "$BED/desk/.tools/running/lamp"
+  dock check Desk
+  has "works    lamp, tape-names"
+  swap Sets/Everyday.json '"codex"' '"cursor"'
+  dock plan Desk
+  has 'tape-names knows no agent program "cursor" in agents. There are claude-code, codex, copilot, antigravity and grok'
+}
+
+what_a_program_is_shut_out_of_later_goes_and_what_others_put_there_stays() { # case
+  fleet
+  for one in lamp tape-names; do swap Plugins/$one/plugin.json '"plugin": 1,' '"plugin": 1, "looks": true,'; done
+  dock up Desk
+  echo mine | put "$BED/desk/.copilot/skills/mine/SKILL.md"
+  HOME=$BED/desk copilot plugin install mine@elsewhere
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "agents": ["claude-code", "codex"] }'
+  swap Sets/Everyday.json '"colour"' '"agents": ["claude-code", "codex"], "colour"'
+  before=$(all_of desk)
+  dock plan Desk
+  has "goes     agent plugin lamp@lamp-market in copilot"
+  has "goes     ~/.copilot/skills/tape-names/SKILL.md"
+  hasnt ".claude/skills"
+  same "$before" "$(all_of desk)" "plan changed something"
+  dock up Desk
+  has "works    lamp, tape-names"
+  gone "$BED/desk/.copilot/skills/tape-names"
+  there "$BED/desk/.claude/skills/tape-names/SKILL.md"
+  there "$BED/desk/.copilot/skills/mine/SKILL.md"
+  is "$(cat "$BED/desk/.tools/copilot")" mine@elsewhere "the agent plugins of the program that is shut out"
+  is "$(cat "$BED/desk/.tools/codex")" lamp@lamp-market "the agent plugins of one that is named"
+}
+
+a_plugin_whose_agent_programs_are_not_here_leaves_the_others_and_works() { # case
+  fleet
+  for one in lamp tape-names; do swap Plugins/$one/plugin.json '"plugin": 1,' '"plugin": 1, "looks": true,'; done
+  dock up Desk
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "agents": ["grok"] }'
+  swap Sets/Everyday.json '"colour"' '"agents": ["grok"], "colour"'
+  dock plan Desk
+  has "goes     ~/.claude/skills/tape-names/SKILL.md"
+  dock up Desk
+  has "tape-names: no agent program got tape-names, because Desk has none of those that agents names: grok"
+  has "works    lamp, tape-names"
+  gone "$BED/desk/.claude/skills/tape-names"
+  is "$(cat "$BED/desk/.tools/claude" "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot")" "" "the agent plugins of the programs that are shut out"
+  there "$BED/desk/.tools/running/lamp"
+  dock check Desk
+  has "works    lamp, tape-names"
+}
+
+mail_room_sets_its_browser_only_in_the_programs_that_are_named() { # case
+  fleet
+  mail_room
+  swap Sets/Everyday.json '"laptop"' '"agents": ["claude-code"], "laptop"'
+  dock up
+  has "works    basics, node, mail-room"
+  said=$(cat "$BED/attic/.claude/settings.json") && has '"BROWSER"'
+  is "$(grep -l BROWSER "$BED/attic/.codex/config.toml" "$BED/attic/.copilot/settings.json" 2>/dev/null)" "" "BROWSER in programs that are shut out"
+  is "$(cat "$BED/attic/.tools/codex" "$BED/attic/.tools/copilot" 2>/dev/null)" "" "the agent plugins of programs that are shut out"
+}
+
+caretaker_writes_only_to_the_agents_that_it_reaches() { # case
+  fleet
+  caretaker_maker '"agents": ["claude-code", "grok"]'
+  dock up Desk
+  has "works    basics, node, caretaker"
+  settings=$BED/desk/.oma/caretaker/config/settings.json
+  said=$(cat "$settings") && has '"tell": { "agent": ["claude", "cursor"] },'
+  is "$(cat "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot" 2>/dev/null)" "" "the hook of programs that are shut out"
+  caretaker_maker >/dev/null 2>&1
+  dock up Desk
+  said=$(cat "$settings") && hasnt '"tell"'
+  is "$(cat "$BED/desk/.tools/codex")" caretaker@caretaker-marketplace "the hook when all are reached again"
 }

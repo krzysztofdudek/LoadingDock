@@ -43,11 +43,17 @@ take_in() {
     [ $side = host ] || own_service "$unit" "$unit_file" "$unit_word" || return 1
     [ -n "$LOOK" ] || { settings_now > "$read_as"; echo "$now_at" > "$stamp"; }
     [ -z "$own_at" ] || stands file "$(_short "$program")"
+  # Without a note its own install was cut off, and runs again.
+  elif [ -n "$now_at" ]; then
+    own_since "$now_at" "Mail Room" bin src package.json || return 1
+    now_at=${own_at:-$wanted}
+    [ -n "$LOOK" ] || echo "$now_at" > "$stamp"
   fi
   again=
   if [ $side = laptop ]; then
     lay_settings || return 1
-    if [ -n "$LOOK" ]; then ! grep -q "^new${_tab}field$_tab" "$WORK/seen" || again=yes
+    if [ -n "$LOOK" ]; then
+      if grep -q "^new${_tab}field$_tab" "$WORK/seen" || would_change; then again=yes; fi
     elif [ "$(settings_now)" != "$(cat "$read_as" 2>/dev/null)" ] || ! runs "$unit"; then again=yes
     fi
   fi
@@ -58,6 +64,16 @@ take_in() {
   launcher mailroom "$program/bin/mailroom"
   launcher mailroom-open "$program/bin/mailroom-open"
   [ $side = laptop ] || on_host
+}
+
+# Whether laptop.json says something else than the card. A field that is not on the list is told of by itself.
+would_change() {
+  if _listed "file$_tab$CONFIG/laptop.json"; then ! cmp -s "$CACHE/laptop.json" "$CONFIG/laptop.json"; return; fi
+  for one in hosts box; do
+    _listed "field$_tab$CONFIG/laptop.json$_tab$one" || continue
+    [ "$(_plain "$(_get field "$CONFIG/laptop.json" $one)")" = "$(_plain "$(_get field "$CACHE/laptop.json" $one)")" ] || return 0
+  done
+  return 1
 }
 
 settings_now() { [ ! -f "$CONFIG/laptop.json" ] || cksum < "$CONFIG/laptop.json"; }
@@ -128,9 +144,9 @@ on_host() {
   EARLIER=
   ! by_hand || EARLIER=yes
   agent_plugin mail-room
-  ! have claude || fields .claude/settings.json env.BROWSER "$(opener field .claude/settings.json env.BROWSER)" || :
-  ! have copilot || fields .copilot/settings.json env.BROWSER "$(opener field .copilot/settings.json env.BROWSER)" || :
-  ! have codex || codex_fields shell_environment_policy.set.BROWSER "$(opener codex .codex/config.toml shell_environment_policy.set.BROWSER)" || :
+  ! reaches claude || ! have claude || fields .claude/settings.json env.BROWSER "$(opener field .claude/settings.json env.BROWSER)" || :
+  ! reaches copilot || ! have copilot || fields .copilot/settings.json env.BROWSER "$(opener field .copilot/settings.json env.BROWSER)" || :
+  ! reaches codex || ! have codex || codex_fields shell_environment_policy.set.BROWSER "$(opener codex .codex/config.toml shell_environment_policy.set.BROWSER)" || :
 }
 
 # What BROWSER has to be: where Mail Room was installed by hand, the command of that install does as well.

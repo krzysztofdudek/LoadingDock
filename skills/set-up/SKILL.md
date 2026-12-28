@@ -41,6 +41,8 @@ Two rounds, each one message with at most two questions, and with what you would
      - the commands that agents look for, on each computer, with PDF and Office files as text and a look at Docker. Advise it
      - a private network between their computers and phone (Tailscale)
 
+Every plugin takes `agents`, the agent programs it reaches. Offer it when one of their programs is in daily use and a plugin was never tried in it, or when they want something in one program only.
+
 The agent programs can also be set: work without asking, model, effort, conversation length, memory. Ask only when the person says what they want of them, or a computer is to work with nobody at it.
 
 "I left out", said after a plan, never takes the place of asking. A question that they pass over is named at the end, with what you left out for it.

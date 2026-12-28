@@ -8,12 +8,31 @@ tab=$(printf '\t')
 mkdir -p "$HOME/.tools"
 touch "$has" "$has.markets"
 
+# Copilot has its marketplaces in its settings, where the person may write too.
+settings=$own/settings.json
+in_settings() { # op, field, value
+  _FILE=$settings _KEY=$2 _VALUE=$3 _ENDS=yes _PARENTS=$has.made awk -v op="$1" -f "$FIELDS/json.awk" -f "$FIELDS/field.awk" > "$settings.new"
+  /bin/mv "$settings.new" "$settings"
+}
+if [ "$program" = copilot ]; then
+  awk -v file="$settings" -f "$FIELDS/json.awk" -f - > "$has.markets" <<'END'
+BEGIN {
+  SEP = "\n"
+  while ((getline line < file) > 0) text = text line "\n"
+  if (text == "" || !read_json(text, 1)) exit
+  for (i = 1; i <= PATHS[1]; i++)
+    if (split(PATH_AT[1, i], part, SEP) == 2 && part[1] == "extraKnownMarketplaces")
+      print part[2] "\t" VALUE[1, PATH_AT[1, i] SEP "source" SEP "path"]
+}
+END
+fi
+
 without() { grep -vxF "$1" "$2" > "$2.new"; /bin/mv "$2.new" "$2"; }
 
 copy_of() {
   case $program in
     copilot) echo "$own/installed-plugins/${1#*@}/${1%@*}" ;;
-    *) echo "$own/plugins/cache/${1#*@}/${1%@*}/1.0" ;;
+    *) echo "$own/plugins/cache/${1#*@}/${1%@*}/$(cat "$BED/version" 2>/dev/null || echo 1.0)" ;;
   esac
 }
 
@@ -86,24 +105,58 @@ case "$1 $2 $3" in
       *) /bin/rm -f "$has.none"; echo "$market is there already"; exit 1 ;;
     esac
     grep -qxF "$market$tab$4" "$has.markets" || echo "$market$tab$4" >> "$has.markets"
+    if [ "$program" = copilot ]; then
+      mkdir -p "$own"
+      in_settings set "extraKnownMarketplaces.\"$market\"" "{ \"source\": { \"source\": \"directory\", \"path\": \"$4\" } }"
+    fi
     write_down ;;
   "plugin marketplace remove")
-    if [ "$program" = copilot ] && grep -q "@$4\$" "$has"; then exit 1; fi
+    if [ "$program" = copilot ] && [ "$5" != --force ] && grep -q "@$4\$" "$has"; then exit 1; fi
+    if [ "$program" = copilot ] && [ "$5" = --force ]; then
+      grep "@$4\$" "$has" | while IFS= read -r one; do
+        /bin/rm -rf "$(copy_of "$one")" "$has.came/$one"
+        without "$one" "$has"
+        in_settings del "enabledPlugins.\"$one\""
+      done
+    fi
+    if [ "$program" = copilot ] && [ -f "$settings" ]; then
+      echo 1 > "$has.made"
+      in_settings del "extraKnownMarketplaces.\"$4\""
+      /bin/rm "$has.made"
+      [ "$(tr -d ' \n' < "$settings")" != '{}' ] || /bin/rm "$settings"
+    fi
     without "$4$tab$(market_of "@$4")" "$has.markets"
     write_down ;;
   "plugin list "*) sed 's/\(.*\)@.*/"&" "\1"/' "$has" ;;
   "plugin install "* | "plugin add "*)
     grep -qxF "$3" "$has" || echo "$3" >> "$has"
     from=$(market_of "$3")
+    if [ "$program" = copilot ]; then
+      [ ! -f "$has.off/$3" ] || { /bin/rm "$has.off/$3"; in_settings del "enabledPlugins.\"$3\""; }
+      # What came from elsewhere stays where it lies, and what is read is the new folder.
+      if [ -f "$has.came/$3" ] && [ "$(cat "$has.came/$3")" != "$from" ]; then write_down; exit; fi
+      mkdir -p "$has.came"
+      echo "$from" > "$has.came/$3"
+    fi
     if [ -n "$from" ]; then
       lies=$(awk -v file="$from/.claude-plugin/marketplace.json" -v wanted="${3%@*}" -f "$FIELDS/json.awk" -f "$FIELDS/marketplace.awk")
       to=$(copy_of "$3")
+      # Codex deletes every other version, and passes over a link.
+      [ "$program" != codex ] || find "$(dirname "$to")" -mindepth 1 -maxdepth 1 -type d -exec /bin/rm -rf {} + 2>/dev/null
       /bin/rm -rf "$to"
       mkdir -p "$to"
       (cd "$from/$lies" && tar --exclude ./.git -cf - .) | tar -xf - -C "$to"
     fi
     write_down ;;
   "plugin uninstall "* | "plugin remove "*)
+    # What came from elsewhere than its marketplace leads to now is only switched off.
+    if [ "$program" = copilot ] && [ -f "$has.came/$3" ] && [ "$(cat "$has.came/$3")" != "$(market_of "$3")" ]; then
+      mkdir -p "$has.off"
+      : > "$has.off/$3"
+      in_settings set "enabledPlugins.\"$3\"" false
+      exit
+    fi
+    /bin/rm -f "$has.came/$3"
     without "$3" "$has"
     /bin/rm -rf "$(copy_of "$3")"
     write_down ;;

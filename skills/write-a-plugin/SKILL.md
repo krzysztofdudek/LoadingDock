@@ -31,7 +31,9 @@ up() { skill tape-names; }
 
 `Plugins/tape-names/tape-names/SKILL.md` is the skill itself.
 
-A skill is read only when it fits the work. A rule that every agent must keep is laid where each program reads at every start, as in `lay "$PLUGIN/rules.md" .claude/rules/tape.md`. Codex reads `.codex/AGENTS.md`, Copilot `.copilot/copilot-instructions.md`. Lay Claude Code's first: at a file of theirs `lay` stops.
+A program that a skill or a hook names keeps its path in later versions: conversations that already run go on calling it there.
+
+A skill is read only when it fits the work. A rule that every agent must keep is laid where each program reads at every start, as in `lay "$PLUGIN/rules.md" .claude/rules/tape.md`. Codex reads `.codex/AGENTS.md`, Copilot `.copilot/copilot-instructions.md`. Lay Claude Code's first: at a file of theirs `lay` stops. Put `! reaches claude ||`, `! reaches codex ||` or `! reaches copilot ||` in front of each, so that the card's `agents` holds.
 
 ## Everything a plugin.json can say
 
@@ -54,7 +56,7 @@ A skill is read only when it fits the work. A rule that every agent must keep is
 
 `changes_system` has to stand there when the plugin, by its scripts or by a line with `sudo` that it gives the person, changes limits, the firewall, temporary files or sleep, brings a service of root, or touches the files of another user. A line that only installs ordinary packages does not count. It is one sentence that says what changes, without a period at its end. Such a plugin is set up only where the card names it itself, never by a set, and `plan` shows the sentence with a `*`. Nothing but this field tells Loading Dock, so look at each script for it before you leave it out.
 
-`is` is the default. A setting without it has to stand in a set or on a card. `"secret": true` keeps its value out of what `plan` prints. `"means": { "false": "…" }` is a sentence that `plan` shows with a `*` when the setting has that value. A name has small letters and `_`. `data` is there for every plugin, and stands in none. A `~` in your own settings stays a `~`.
+`is` is the default. A setting without it has to stand in a set or on a card. `"secret": true` keeps its value out of what `plan` prints. `"means": { "false": "…" }` is a sentence that `plan` shows with a `*` when the setting has that value. A name has small letters and `_`. `data` and `agents` are there for every plugin, and stand in none. A `~` in your own settings stays a `~`.
 
 `"looks": true` is your word that `up` changes nothing except through the helpers. Then `plan` runs `up` so that they only look, and says what stands there already. Without it `plan` says `unknown`, and nothing is taken over. In such a script
 
@@ -93,8 +95,9 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `runs <service> [address]` | whether it runs, and answers there within 15 seconds. In a look: yes |
 | `door <port> <local address>` | opens a port with https to the private network. A service that trusts only its own computer may refuse what comes through it, so try a real call |
 | `addresses_of <plugin> <setting> <names>` | prints the addresses that devices have in the private network, named as `tailscale status` names them, one name on each line. Fails with a sentence for `waits` |
-| `agent_plugin <name>` | gives the agent plugin that lies in `$PROGRAM` to every agent program here, and lets Codex trust its hooks |
-| `skill <folder>` | gives a skill from `$PLUGIN` to every agent program here |
+| `agent_plugin <name>` | gives the agent plugin that lies in `$PROGRAM` to every agent program here that `agents` lets through, and lets Codex trust its hooks |
+| `skill <folder>` | gives a skill from `$PLUGIN` to the same programs |
+| `reaches <claude, codex, copilot, agy or grok>` | whether `agents` lets the plugin reach that program. For what you write into its files yourself: `! reaches codex \|\| codex_fields …` |
 | `fields <file> <key> <value>…` | sets single fields of a JSON file that others write too, as in `fields .config/tape.json sound.level 4 name "$(quoted "$name")"`. A field that somebody set differently makes it wait. `level=4` as key says that the program leaves the field out when it is 4. A name that holds a dot itself stands in quotes: `'models."x-5.6".effort'` |
 | `block <file> <text>` | puts a marked block at the top of a shell file of the person. One for each plugin and file |
 | `codex_fields <key> <value>…` | the same in the config of Codex, through Codex itself |

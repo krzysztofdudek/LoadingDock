@@ -37,7 +37,7 @@ t3_settings() {
     lay "$PLUGIN/route.sh" "$PROGRAM/route.sh"
     lay "$TOOLS/json.awk" "$PROGRAM/json.awk"
     lay "$TOOLS/field.awk" "$PROGRAM/field.awk"
-    item .claude/settings.json hooks.PreToolUse \
+    ! reaches claude || item .claude/settings.json hooks.PreToolUse \
       '{"matcher": "mcp__t3-code__delegate_task", "hooks": [{"type": "command", "command": "f=\"$HOME/.oma/t3-code/program/route.sh\"; [ ! -f \"$f\" ] || sh \"$f\""}]}'
   fi
   if [ -z "$worker" ] && _listed "field$_tab$_settings${_tab}providerInstances.claudeWorker.driver"; then

@@ -53,10 +53,12 @@ AGENTS = {"claude", "codex"}  # never stopped by a sweep
 TMUX = "tmux: server"  # not stopped either, because all sessions of this user are in it
 HOME = os.path.expanduser("~")
 PLACE = f"{HOME}/.oma/agent-desktops"
-PASSWORD = f"{PLACE}/config/vncpasswd"
 SPACE_FILES = f"{PLACE}/cache/spaces"  # the browser profile of each space
 TOKENS = f"{PLACE}/cache/tokens"  # websockify reads it: which word of a link leads to which port
+LINKS = f"{PLACE}/cache/links"  # door_for.py reads it: the password behind the word of a short link
 MAX = 40
+# vncpasswd hides a password with this fixed key, and Xvnc reads it so.
+VNC_KEY = bytes([23, 82, 107, 6, 35, 78, 88, 7])
 KEEP = 30 * 60  # seconds that a screen waits for its session to come back
 KEEP_MAX = 3  # screens that can wait at once. Each one can hold a browser
 IDLE = 2 * 60 * 60  # seconds without a request, after which an open session loses its screen
@@ -115,19 +117,13 @@ def des(key: bytes, data: bytes, encrypt: bool) -> bytes:
     return out.raw[:size.value]
 
 
-def watch(vnc_port: int) -> None:
+def watch(vnc_port: int, password: str) -> None:
     """Stays connected to a screen until its X server stops, and never asks for a picture.
 
     With no viewer, Xvnc runs its frame clock at 1 FPS, so an app that waits for each
     frame looks frozen (TigerVNC 1.15, VNCServerST::handleTimeout). Raises ValueError if
     the password is wrong. Do not try again then: after a few failures Xvnc also refuses
     real viewers, because websockify connects from this address too."""
-    with open(PASSWORD, "rb") as f:
-        hidden = f.read(8)
-    if len(hidden) < 8:  # the setup is writing it right now
-        raise OSError("the VNC password is not there yet")
-    # vncpasswd hides the password with this fixed key.
-    password = des(bytes([23, 82, 107, 6, 35, 78, 88, 7]), hidden, encrypt=False)
     with socket.create_connection(("127.0.0.1", vnc_port)) as conn, conn.makefile("rb") as server:
         def read(size: int) -> bytes:
             data = server.read(size)
@@ -138,7 +134,7 @@ def watch(vnc_port: int) -> None:
         conn.sendall(b"RFB 003.008\n")
         read(read(1)[0])  # the security types. Only VncAuth is on, which is 2.
         conn.sendall(b"\x02")
-        conn.sendall(des(password, read(16), encrypt=True))
+        conn.sendall(des(password.encode(), read(16), encrypt=True))
         if any(read(4)):
             raise ValueError(f"wrong VNC password for port {vnc_port}")
         conn.sendall(b"\x01")  # share the screen with other viewers
@@ -147,13 +143,13 @@ def watch(vnc_port: int) -> None:
                 pass
 
 
-def keep_awake(vnc_port: int) -> None:
+def keep_awake(vnc_port: int, password: str) -> None:
     """Watches a screen until its X server stops."""
     for tries in itertools.count():
         try:
-            watch(vnc_port)
+            watch(vnc_port, password)
             return
-        except OSError as e:  # the X server is not ready, or there is no password yet
+        except OSError as e:  # the X server is not ready
             if tries == 20:
                 print(f"port {vnc_port}: {e}, so this screen is slow with no viewer", file=sys.stderr, flush=True)
                 return
@@ -312,14 +308,10 @@ class Spaces:
         self.keys: dict[int, str] = {}  # n -> agent session key
         self.lock = threading.Lock()
         self.tokens: dict[int, str] = {}  # n -> the word in the link
+        self.passwords: dict[int, str] = {}  # n -> what Xvnc asks, which the link carries too
         self.waiting: dict[int, threading.Event] = {}  # n -> ends the wait. The oldest is first
 
     def create(self, label: str, key: str = "") -> int:
-        # No X server runs without the password, so there is nothing to get into.
-        if not os.path.isfile(PASSWORD) or os.path.getsize(PASSWORD) < 8:
-            raise RuntimeError(f"No desktop yet, because nobody has chosen its password. Ask the person to type on "
-                               f"{os.uname().nodename}, in their own terminal: vncpasswd ~/.oma/agent-desktops/config/vncpasswd "
-                               "(6 to 8 characters, and n to its last question). Then call again.")
         with self.lock:
             n = next((n for n in self.free if not taken(n)), None)
             if n is None:
@@ -338,10 +330,15 @@ class Spaces:
         # google-chrome looks for this folder and puts the profile of the screen in it.
         os.makedirs(f"{SPACE_FILES}/{n}", mode=0o700)
         os.mkdir(f"{SPACE_FILES}/{n}/tmp", mode=0o700)
+        # VNC reads no more than 8 characters. The file goes with the folder of the screen.
+        password = self.passwords[n] = secrets.token_urlsafe(6)
+        hidden = f"{SPACE_FILES}/{n}/vncpasswd"
+        with open(os.open(hidden, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
+            f.write(des(VNC_KEY, password.encode(), encrypt=True))
         gpu = sorted(glob.glob("/dev/dri/renderD*"))[:1]
         in_space(n, "Xvnc", display(n), "-geometry", "1440x900", "-depth", "24", "-localhost",
                  "-nolisten", "tcp", "-rfbport", str(port(n)), "-SecurityTypes", "VncAuth",
-                 "-PasswordFile", PASSWORD, "-AlwaysShared",
+                 "-PasswordFile", hidden, "-AlwaysShared",
                  "-AcceptSetDesktopSize=0",  # a viewer must not change the size under the agent
                  "-desktop", f"{os.uname().nodename} space {n}",
                  *(["-rendernode", gpu[0]] if gpu else []))
@@ -349,7 +346,7 @@ class Spaces:
             if os.path.exists(x_socket(n)):
                 break
             time.sleep(0.1)
-        threading.Thread(target=keep_awake, args=(port(n),), daemon=True).start()
+        threading.Thread(target=keep_awake, args=(port(n), password), daemon=True).start()
         in_space(n, "openbox", "--config-file", f"{PLACE}/config/openbox-rc.xml")
         in_space(n, "tint2", "-c", os.path.join(os.path.dirname(os.path.abspath(__file__)), "tint2rc"))
         self.publish(n)
@@ -363,14 +360,22 @@ class Spaces:
 
     def publish(self, n: int) -> None:
         """Gives screen n a new word, so that an old link leads nowhere."""
-        token = self.tokens[n] = secrets.token_urlsafe(16)
+        # A link that ends in _ or - loses that sign where a chat makes it clickable.
+        token = self.tokens[n] = secrets.token_hex(16)
         os.makedirs(TOKENS, mode=0o700, exist_ok=True)
         with open(f"{TOKENS}/{n}", "w") as f:
             f.write(f"{token}: 127.0.0.1:{port(n)}\n")
+        os.makedirs(LINKS, mode=0o700, exist_ok=True)
+        with open(os.open(f"{LINKS}/{token}", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+            f.write(self.passwords[n])
 
     def destroy(self, n: int) -> None:
         # The link goes first. A newer screen of the same session keeps the file of its key.
-        self.tokens.pop(n, None)
+        token = self.tokens.pop(n, None)
+        if token:
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(f"{LINKS}/{token}")
+        self.passwords.pop(n, None)
         with contextlib.suppress(FileNotFoundError):
             os.remove(f"{TOKENS}/{n}")
         key = self.keys.pop(n, "")
@@ -453,10 +458,15 @@ class Session(socketserver.StreamRequestHandler):
             for line in self.rfile:
                 req = json.loads(line)
                 try:
+                    if req["op"] == "create" and req.get("link") != "short":
+                        # They would give a link that asks for a password, or one that holds it.
+                        raise RuntimeError("No desktop: this conversation began with an older version of these tools. "
+                                           "Start a new conversation, and use them there.")
                     if req["op"] == "create" and n is None:
                         key = req.get("key", "")
                         n = SPACES.take_back(key) or SPACES.create(req.get("label", "agent"), key)
-                        reply = {"n": n, "display": display(n), "token": SPACES.tokens[n]}
+                        reply = {"n": n, "display": display(n), "token": SPACES.tokens[n],
+                                 "password": SPACES.passwords[n]}
                     elif req["op"] == "use" and n is not None:
                         reply = {"ok": True}
                     elif req["op"] == "run" and n is not None:
@@ -511,6 +521,7 @@ def daemon() -> None:
     shutil.rmtree(SPACE_FILES, ignore_errors=True)  # their Chrome profiles
     shutil.rmtree(TOKENS, ignore_errors=True)
     os.makedirs(TOKENS, mode=0o700)
+    shutil.rmtree(LINKS, ignore_errors=True)
     if os.path.exists(SOCK):
         os.remove(SOCK)
     with Server(SOCK, Session) as server:
@@ -544,9 +555,10 @@ def main() -> None:
             print(f"{n}\t{display(int(n))}\t{port(int(n))}\t{label}")
     elif cmd == "hold":
         with connect() as conn:
-            reply = request(conn, {"op": "create", "label": "manual test"})
+            reply = request(conn, {"op": "create", "link": "short", "label": "manual test"})
             if "error" in reply:
                 sys.exit(reply["error"])
+            reply.pop("password", None)  # nothing prints it by itself
             print(reply)
             try:
                 input("Holding the space. Press Enter or Ctrl+C to destroy it. ")

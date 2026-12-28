@@ -1,5 +1,5 @@
 **Only in a machine of OrbStack**, beside `orbstack-machine`. An agent there gets the tools `desktop`: a window of its
-own, and a link at which the person watches it, and takes over the mouse, in any browser. Claude Code only, for now.
+own, and a link at which the person watches it in any browser. Claude Code only, for now.
 
 **Before.** The line with `sudo` that `check` gives. Where `sudo -n true` works, say so and type it yourself. Without
 `tailscale` on the card the link needs `ssh -L`.
@@ -9,12 +9,13 @@ person which of their devices these are, and leave out those that others use. Em
 others are refused, a browser on this computer too when it takes the network's link. When `check` says that a device has
 another address, `up` takes it in.
 
-**The password** is the person's alone: they type `vncpasswd ~/.oma/agent-desktops/config/vncpasswd` on that computer,
-in their own terminal. Never ask for it, type it or read its file. All else is set up without it, and no desktop opens
-before it. Once it is typed, call the tool again: no `up` is needed.
+**Nobody types a password.** The link of a desktop is all that a named device, or the computer itself, needs. So give
+it to the person alone, and whole. `screen_info` gives two: the short one to look, and the one that ends in `/hands`
+for when the person has to sign in or click. Looking is only how the first page starts, and can be turned off there. A
+conversation that began before an `up` from an older version gets no new desktop, and says so: start a new conversation.
 
-**It is no wall.** All agents on a computer run as the same user: each can read the password file, and see and use every
-open desktop. So a sign-in that the person makes is given to all agents of that computer. Say so before the first one.
+**It is no wall.** All agents on a computer run as the same user: each can see and use every open desktop. So a sign-in
+that the person makes is given to all agents of that computer. Say so before the first one.
 
 **When a desktop goes:** 30 minutes after its conversation ended, or after 2 hours without a desktop tool call, and up to
 2 hours later while the person has it open in a browser. More than three that wait go earlier, the oldest first. With it

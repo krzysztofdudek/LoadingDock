@@ -74,6 +74,14 @@ Plugins with their settings, under one name. `Sets/Everyday.json`:
 
 **Every plugin takes `"data"`,** a path for its large data when that has to lie elsewhere. It begins with `/` or `~/`.
 
+**Every plugin takes `"agents"`,** the agent programs it reaches, by the names of their plugins: `claude-code`, `codex`, `copilot`, `antigravity`, `grok`. Without it every agent program of the computer gets the plugin. Here `tape-names` stays out of Copilot:
+
+```json
+{ "plugins": { "tape-names": { "agents": ["claude-code", "codex"] } } }
+```
+
+`[]` is nobody, and the rest of the plugin stands all the same. What an agent program has already from a plugin and is shut out of later, `plan` names with `goes`, when the `plugin.json` says `looks`; what somebody else put into that program stays. When none of the named programs is on a computer, nobody gets it there, and `up` says so. In a plugin of the person's own, what the script itself writes into a program's files heeds `agents` only behind `reaches`, as the skill write-a-plugin says. A plugin that reaches fewer programs by itself, such as `agent-desktops`, gets no more by it. The list says where Loading Dock puts things: a program that also reads another one's folders still finds them there.
+
 ## The public list
 
 It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of a plugin stand in its `plugin.json`, each with what it says and its default. What it needs comes by itself.

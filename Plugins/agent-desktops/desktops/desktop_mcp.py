@@ -41,14 +41,15 @@ sign in at the link, and touch nothing until they say they are done."""
 SCREENS = """You get a private desktop for this conversation, shared with your helpers.
 The desktop tools show it and control it. It starts at your first desktop tool
 call. Call screen_info first: it gives DISPLAY, and the link at which the person
-watches the desktop in a browser. Give them that link when they should look or
-do something. Shells do not know the desktop: put DISPLAY=... before a command
+watches the desktop in a browser, and a second one that ends in /hands. Give
+them the first when they should look, and the second when they have to sign in
+or click. Shells do not know the desktop: put DISPLAY=... before a command
 that needs it, or use the launch tool. The desktop and everything in it, sign-ins
 included, goes 30 minutes after the conversation ends, or after 2 hours without a
 desktop tool call.
 """ + SIGN_IN
 
-space: dict = {}  # n, display, token once this session has a screen
+space: dict = {}  # n, display, token, password once this session has a screen
 lock = threading.Lock()  # tools can run in parallel; they share one space
 mouse_lock = threading.Lock()  # a click during a drag would release the button
 type_lock = threading.Lock()  # two texts at once would take each other's spare keys
@@ -160,7 +161,7 @@ def display() -> str:
         if "display" not in space:
             with open(f"/proc/{os.getppid()}/comm") as f:
                 agent = f.read().strip()
-            space.update(daemon({"op": "create", "key": session["key"],
+            space.update(daemon({"op": "create", "link": "short", "key": session["key"],
                                  "label": f"{agent.capitalize()} · {os.path.basename(folder()) or '/'}"}))
             if old:
                 notices.append(f"Your old screen is gone. You now have a new empty screen, "
@@ -276,28 +277,26 @@ def check_screen(d: str) -> None:
         raise RuntimeError(f"Cannot connect to desktop {d}.")
 
 
-def link(token: str) -> str:
+def link(token: str) -> tuple[str, str]:
     """Where the person watches this desktop. Over the private network when the port is
-    open there, and else through ssh."""
+    open there, and else through ssh: the address, and what the person has to do first."""
     try:
         with open(f"{PLACE}/config/port") as f:
             port = f.read().strip()
     except OSError:
         port = ""
     local = port or "6080"
-    # What stands behind # stays in the browser.
-    tail = f"/vnc.html#autoconnect=1&view_only=1&resize=scale&path=websockify%3Ftoken%3D{token}"
     if port:
         try:
             status = json.loads(subprocess.check_output(["tailscale", "serve", "status", "--json"],
                                                         stderr=subprocess.DEVNULL, timeout=5))
             for host, served in status["Web"].items():
                 if host.endswith(f":{port}") and served["Handlers"]["/"]["Proxy"] == f"http://127.0.0.1:{port}":
-                    return f"https://{host}{tail}"
+                    return f"https://{host}/s/{token}", ""
         except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
             pass
     name = os.uname().nodename
-    return (f"http://localhost:{local}{tail} after the person has typed on their own computer: "
+    return (f"http://localhost:{local}/s/{token}", f" Both work after the person has typed on their own computer: "
             f"ssh -L {local}:localhost:{local} {name}@orb")
 
 
@@ -308,9 +307,11 @@ def screen_info() -> str:
     s = current()
     d = s["display"]
     check_screen(d)
+    url, first = link(s["token"])
     return told(f"Private desktop: space {s['n']}, DISPLAY={d}. Put DISPLAY={d} before a shell command that needs it. "
-                f"The person watches it at {link(s['token'])} . It asks for their password, and starts as watching "
-                f"only: to use the mouse they turn off \"View only\" in the settings at the side. {SIGN_IN}")
+                f"To look, the person opens {url} . To sign in or click, they open {url}/hands .{first} Give them the one "
+                f"that fits, whole: it is all they need. The first only starts as watching, and they can turn that off "
+                f"on the page. {SIGN_IN}")
 
 
 @tool

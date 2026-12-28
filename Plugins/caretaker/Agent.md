@@ -10,4 +10,5 @@ One that somebody installed by hand with its install/up is taken over where it s
 version. What its settings say must be on the card, `for` too. Settings that the card does not have stay.
 Loading Dock lets Codex trust the hook. Where the plugin was added by hand, the person allows it under /hooks in Codex.
 After the first setup, start a new conversation: one that is open gets no notes.
+With `agents` on the card, only those agent programs get the notes; a matter of another one goes to the next in line.
 `caretaker check` says whether it works.

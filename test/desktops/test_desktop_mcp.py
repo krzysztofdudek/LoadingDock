@@ -53,7 +53,6 @@ class DesktopMcpTests(unittest.TestCase):
 
     def test_the_link_goes_over_the_private_network_when_the_port_is_open_there_and_else_over_ssh(self):
         server = load_server()
-        tail = "/vnc.html#autoconnect=1&view_only=1&resize=scale&path=websockify%3Ftoken%3Dword"
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(server, "PLACE", tmp), \
                 mock.patch.object(server.os, "uname") as uname, mock.patch.object(subprocess, "check_output") as status:
             uname.return_value.nodename = "booth"
@@ -62,15 +61,25 @@ class DesktopMcpTests(unittest.TestCase):
             port.write_text("6080\n")
             served = {"Web": {"booth.example.ts.net:6080": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:6080"}}}}}
             status.return_value = json.dumps(served).encode()
-            self.assertEqual(server.link("word"), "https://booth.example.ts.net:6080" + tail)
+            self.assertEqual(server.link("word"), ("https://booth.example.ts.net:6080/s/word", ""))
             for other in (b"{}", b"null", json.dumps(served).replace("127.0.0.1:6080", "127.0.0.1:3000").encode()):
                 status.return_value = other
-                self.assertIn("ssh -L 6080:localhost:6080 booth@orb", server.link("word"))
-                self.assertIn("http://localhost:6080" + tail, server.link("word"))
+                self.assertIn("ssh -L 6080:localhost:6080 booth@orb", server.link("word")[1])
+                self.assertEqual(server.link("word")[0], "http://localhost:6080/s/word")
             port.write_text("\n")
             status.reset_mock()
-            self.assertIn("http://localhost:6080" + tail, server.link("word"))
+            self.assertEqual(server.link("word")[0], "http://localhost:6080/s/word")
             status.assert_not_called()
+
+    def test_the_person_gets_a_link_to_look_and_one_to_use_and_neither_holds_a_password(self):
+        server = load_server()
+        screen = {"n": 1, "display": ":101", "token": "word", "password": "secret12"}
+        with mock.patch.object(server, "current", return_value=screen), mock.patch.object(server, "check_screen"), \
+                mock.patch.object(server, "link", return_value=("https://booth.example.ts.net:6080/s/word", "")):
+            said = server.screen_info()
+        self.assertIn(" https://booth.example.ts.net:6080/s/word . ", said)
+        self.assertIn(" https://booth.example.ts.net:6080/s/word/hands .", said)
+        self.assertNotIn("secret12", said)
 
     def test_each_tool_call_on_an_open_desktop_says_that_it_is_still_in_use(self):
         server = load_server()

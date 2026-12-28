@@ -1,6 +1,34 @@
 # Changelog
 
-## Unreleased
+## 0.0.12 (2026-12-28)
+
+### Changed
+
+- The link to a desktop of `agent-desktops` is short and holds no password. One form is for watching, and one, which ends in `/hands`, is for signing in or clicking there yourself. An agent can send both through Front Desk.
+- `front-desk` sets up Front Desk 0.1.12.
+
+## 0.0.11 (2026-12-28)
+
+### Before you upgrade
+
+- For whoever writes a plugin: `agents` is now a setting of every plugin. If yours has a setting of that name, give it another one first, or `plan` stops for that computer.
+
+### Added
+
+- Every plugin takes `agents`, a list of the agent programs that get it, such as `["claude-code", "codex"]`. Without it all of the computer's agent programs get the plugin, as before. What a program got earlier and is no longer on the list goes at the next `up`.
+
+### Changed
+
+- `caretaker` sets up Caretaker 0.1.3. With `agents` on the card it writes only to the agent programs that you name.
+- `front-desk` sets up Front Desk 0.1.11. A card that names its own `version` needs a commit of 0.1.11 or newer. With an older one `up` waits and says so.
+
+## 0.0.10 (2026-12-28)
+
+### Changed
+
+- The desktops of `agent-desktops` need no password that you type. The devices that you name in `for` open the link and see the desktop.
+
+## 0.0.9 (2026-12-28)
 
 ### Before you upgrade
 
@@ -23,6 +51,9 @@
 - `t3-code` would have started a second T3 server beside one that the T3 app of another computer had started over ssh. Now it leaves that server alone and adds no service.
 - `t3-code` called notifications on your phone a tunnel, and told you to type a line that ends them. Now it speaks only of a real tunnel.
 - When nobody could look at a plugin, `loading-dock up` could take off something that it had taken over before, without your yes. Now it keeps it and says so.
+- On a full disk, `loading-dock up` could leave half of a settings file or a shell file of yours. Now it replaces a file only when the new one is written whole.
+- When a new version of an agent plugin came, or one was taken over, a conversation of Codex or Copilot that was running lost the plugin's old folder. Now it finds it for at least 7 days.
+- When Tailscale gave no answer, a port that had to be closed stayed open, and `loading-dock up` counted it as closed.
 
 ## 0.0.8 (2026-12-28)
 
