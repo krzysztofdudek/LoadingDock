@@ -1,11 +1,11 @@
 {
   "plugin": 1,
   "looks": true,
-  "what": "Sees which conversation takes too much of a computer, and tells its agent to end what it no longer needs",
+  "what": "Sees which conversation takes too much of a computer and tells its agent to end what it no longer needs, tells you when a job that runs by itself fails, and tidies the disk after your yes",
   "opens": "The figures of this computer, and what waits for the next in line, to the computers of your private network that you name, when door is set",
   "needs": ["basics", "node"],
   "settings": {
-    "version":         { "say": "a commit of Caretaker, 0.2.0 or newer", "is": "b49903a01a59691d3ca5f95fd846e101af1362ef" },
+    "version":         { "say": "a commit of Caretaker, 0.2.0 or newer", "is": "b897c4cd67e1c574d34c184942e3ba772f89047c" },
     "then":            { "say": "who hears when the agent did not help: nothing for a notification, thread:<title of a T3 thread>, command:<a command that reads the text>, or elsewhere", "is": "" },
     "machines":        { "say": "the virtual machines of this computer, each as <name>=<address of its door>=<the program it runs in>", "is": [] },
     "host":            { "say": "for a virtual machine: the address of the door of the computer it runs on", "is": "" },

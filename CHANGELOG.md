@@ -5,10 +5,16 @@
 ### Before you upgrade
 
 - **`concierge`** needs Concierge 0.2.1 or newer on every computer that has it. If your set names a `version` of its own, change it.
+- After the update **Caretaker** also tells you about jobs that fail or stop by themselves, also about ones that failed before. `"more": ["tell.jobs=false"]` under `caretaker` turns this off.
 
 ### Added
 
 - **`concierge`** can go on your other computers too. Their agents use the signed-in browser of the computer where you sit, to read. You name who may, and which profiles, in the new setting `hosts`, such as `Attic=attic: garden`. `plan` marks it with a `*` and asks first. Nobody has tried it on a Mac yet.
+- **Caretaker 0.2.1:** it tells you when a job that runs by itself fails or stops, and lists what could go from your disk. It removes nothing until you say yes. The new setting `tidy_copies_in` names the folders of your working copies, and `more` takes any other setting of Caretaker.
+
+### Fixed
+
+- `caretaker` cannot be taken off while a job of yours runs through it, because the job would stop without a word. `up` names the job and leaves everything as it is.
 
 ## 0.0.12 (2026-12-28)
 
