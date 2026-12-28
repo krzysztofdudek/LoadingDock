@@ -12,15 +12,15 @@ rules:
 types:
   program:
     about: What runs on the person's computers, on Linux and on a Mac alike.
-    paths: ["programs/*", "helpers/{agents,both,mac}.sh", "Plugins/*/*.sh"]
+    paths: ["programs/*", "helpers/{agents,both,mac}.sh", "Plugins/*/*.sh", "Plugins/*/hook/*.sh"]
     rules: [fit-to-publish, plain-laptop]
   linux-helper:
     about: The helpers that only Linux reads.
     paths: ["helpers/linux.sh"]
     rules: [fit-to-publish]
   plugin:
-    about: What a plugin of the public list says of itself, and its hints for the agent. The sets that name them.
-    paths: ["Plugins/*/plugin.json", "Plugins/*/Agent.md", "Sets/*.json"]
+    about: What a plugin of the public list says of itself, its hints and notes for agents, the licence of what it took from others, and what an agent program reads to find its hook. The sets that name them.
+    paths: ["Plugins/*/plugin.json", "Plugins/*/*.md", "Plugins/*/LICENSE.*", "Plugins/*/hook/**/*.json", "Sets/*.json"]
     rules: [fit-to-publish]
   skill:
     about: What an agent reads before it does one kind of thing for a person.
