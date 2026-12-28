@@ -12,9 +12,14 @@
 - **`concierge`** can go on your other computers too. Their agents use the signed-in browser of the computer where you sit, to read. You name who may, and which profiles, in the new setting `hosts`, such as `Attic=attic: garden`. `plan` marks it with a `*` and asks first. Nobody has tried it on a Mac yet.
 - **Caretaker 0.2.1:** it tells you when a job that runs by itself fails or stops, and lists what could go from your disk. It removes nothing until you say yes. The new setting `tidy_copies_in` names the folders of your working copies, and `more` takes any other setting of Caretaker.
 
+### Changed
+
+- On a phone held upright, a desktop of `agent-desktops` is large enough to read, and you move it with a finger. To type there, open the bar at the left edge and tap the keyboard. Nobody has tried typing on an iPhone yet.
+
 ### Fixed
 
 - `caretaker` cannot be taken off while a job of yours runs through it, because the job would stop without a word. `up` names the job and leaves everything as it is.
+- The address bar no longer shows the password of a desktop. It keeps the short link.
 
 ## 0.0.12 (2026-12-28)
 
