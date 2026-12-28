@@ -5,6 +5,11 @@
 ### Added
 
 - **`concierge`:** sets up Concierge on the computer where you sit: a signed-in browser for agents, for pages that have no API. You sign in yourself. Taken off, your sign-ins stay until you delete them. Nobody has tried it on a Mac yet.
+- `loading-dock plan` now also looks at services, ports and the agent plugins of Claude Code, Codex and Copilot. What is the same is taken over, and a running service is not started again for it. `loading-dock takes` lists them too. All plugins of the public list can be looked at.
+
+### Changed
+
+- `loading-dock plan` needs the network and takes longer, because it fetches what a plugin would bring into a throwaway folder.
 
 ### Fixed
 
