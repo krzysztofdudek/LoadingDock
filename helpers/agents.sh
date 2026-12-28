@@ -2,7 +2,7 @@
 # into AGENTS and give it these four lines. "add" and "off" get the folder of the agent plugin, its marketplace and its
 # name. "there" gets the last two.
 
-AGENTS='claude codex copilot agy'
+AGENTS='claude codex copilot agy grok'
 
 agent() {
   case $1.$2 in
@@ -26,6 +26,13 @@ agent() {
     agy.add)    _from=$(_plugin_folder "$3" "$5") && agy plugin install "$_from" ;;
     agy.there)  agy plugin list --json | grep -q "\"name\": *\"$4\"" ;;
     agy.off)    agy plugin uninstall "$5" ;;
+
+    # Grok Build names a marketplace after its folder, so it takes the folder of one plugin too. It copies that
+    # folder, and takes a newer one only after the old one is gone.
+    grok.skills) echo .grok/skills ;;
+    grok.add)    _from=$(_plugin_folder "$3" "$5") && { grok plugin uninstall "$5"; grok plugin install "$_from" --trust; } ;;
+    grok.there)  grok plugin list --json | grep -q "\"name\": *\"$4\"" ;;
+    grok.off)    grok plugin uninstall "$5" ;;
   esac
 }
 

@@ -37,9 +37,9 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **Everything in one folder.** `~/.oma/<plugin>/` with `config`, `data`, `cache` and `program`, the same on both systems. A backup is `config` and `data`.
 
-**One folder of commands.** What a plugin makes a command lies in `~/.oma/bin`. It comes first in what agents run, and over ssh with bash or zsh too, unless the person's own file puts another folder before it there. It comes last in the person's own terminal, so that nothing of theirs is shadowed there. Whoever does not want that says so on the card of the computer. Each agent program is told in its own way. Antigravity has no setting for it, and finds the folder as the person's terminal does, last. A dash reads nothing for a command over ssh, so there the whole path is typed.
+**One folder of commands.** What a plugin makes a command lies in `~/.oma/bin`. It comes first in what agents run, and over ssh with bash or zsh too, unless the person's own file puts another folder before it there. It comes last in the person's own terminal, so that nothing of theirs is shadowed there. Whoever does not want that says so on the card of the computer. Each agent program is told in its own way. Antigravity has no setting for it, and Grok Build none in a file that Loading Dock can write, so both find the folder as the person's terminal does, last. A dash reads nothing for a command over ssh, so there the whole path is typed.
 
-**Where an agent program takes less.** A plugin is given to it in the smallest way it has, and no plugin of the list changes for it. Antigravity installs the folder of a plugin, and runs no hook of the open form.
+**Where an agent program takes less.** A plugin is given to it in the smallest way it has, and no plugin of the list changes for it. Antigravity installs the folder of a plugin, and runs no hook of the open form. Grok Build installs the folder too, and reads nothing that a hook says at the start of a conversation.
 
 **Three answers.** A plugin works, is broken, or waits. Broken comes with what mends it, and is for the agent. Waits comes with what to do, and is for the person. A computer that was not reached is named, and never counts as working. Neither does a script that did not come to its end.
 
@@ -94,8 +94,9 @@ programs/loading-dock
 | **With invented tools** | `test/run`: everything else, on dash, bash, and the awk of BSD and of busybox |
 | **For real, on GitHub's Macs** | `test/mac`: the same between two users of one Mac, with launchd in place of systemd, and without T3, a client's computer, a cut and a restart |
 | **By hand, on a throwaway machine** | `orbstack-machine` in OrbStack 2.3: a new machine, a restart, a build with Docker, and all of it off again |
-| **Without a sign-in** | The installer of Antigravity, and its commands for plugins, on Linux |
+| **Without a sign-in** | The installers of Antigravity and Grok Build, and their commands for plugins, on Linux |
 | **Never** | Anything of Antigravity after a sign-in: whether a conversation finds the skills and keeps the settings |
+| | Anything of Grok Build after a sign-in: whether a conversation finds the skills, keeps the settings and runs a hook |
 | | The program of `awake` for a closed Mac laptop. A Mac that somebody uses, and the windows that macOS opens for a person |
 | | T3's profile of `claudeWorker` and its hook, a link between two of its computers, and notifications on a phone |
 | | A real private network, and so a second computer that asks on Front Desk |

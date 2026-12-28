@@ -89,6 +89,7 @@ It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of 
 | `awake` | a computer on its charger does not sleep, so agents go on working. On battery as before |
 | `orbstack-machine` | only on a separate Linux machine in OrbStack: makes it ready, and tells agents what it is |
 | `antigravity` | Antigravity CLI, the agent program of Google |
+| `grok` | Grok Build, formerly Cursor, the agent program of xAI |
 | `node`, `basics` | what others need |
 
 ## An area
