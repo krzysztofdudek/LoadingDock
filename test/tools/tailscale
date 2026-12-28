@@ -1,8 +1,10 @@
 #!/bin/sh
-# Invented: the doors are lines of a file, and the network says yes unless ~/.tools/no-network is there.
+# Invented: the doors are lines of a file, and the network says yes unless ~/.tools/no-network is there. With ~/.tools/away the
+# computer is out of the network, and its doors can still be read and closed.
 . "$BED/tools/count"
 doors=$HOME/.tools/doors
 [ ! -f "$HOME/.tools/no-network" ] || exit 1
+case $1.$* in status.* | *--bg*) [ ! -f "$HOME/.tools/away" ] || exit 1 ;; esac
 case $* in
   "status --json") [ ! -f "$HOME/.tools/status.json" ] || cat "$HOME/.tools/status.json" ;;
   "serve status") [ ! -f "$doors" ] || cat "$doors" ;;

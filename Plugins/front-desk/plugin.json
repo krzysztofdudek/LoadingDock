@@ -9,7 +9,7 @@
     "page":      { "opens": true, "say": "the https address of the page, with its port. It has to stay for good" },
     "desk_on":   { "opens": true, "say": "the computer that carries the desk" },
     "person":    { "say": "who answers" },
-    "computers": { "say": "for the desk alone: the other computers, as front-desk setup prints them", "is": [] },
+    "computers": { "opens": true, "say": "for the desk alone: the other computers, as front-desk setup prints them", "is": [] },
     "no_page_for": { "opens": true, "say": "for the desk alone: the devices that must not see the page, as tailscale status names them, or [] when all may", "is": "not asked" }
   }
 }

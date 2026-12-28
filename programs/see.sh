@@ -325,10 +325,17 @@ look_at_place() (
 look_alone() (
   LOOK=yes
   _state=$(state "$1")
+  _stood=
+  ! stands_here "$1" || _stood=yes
   enter "$1"
   [ "$_state" = same ] || CHANGED=before
   _secrets | grep . > "$WORK/secrets"
   refuse_changes
+  # "up" begins with it, and says again what still holds.
+  if [ -n "$_stood" ] && command -v withdraw >/dev/null; then
+    whole withdraw
+    : > "$ANSWER"
+  fi
   whole up
 )
 

@@ -41,16 +41,17 @@ mkdir "$WORK/answers"
 
 # --- one plugin -------------------------------------------------------------------------------------------------------
 
-# Sets all that the script of a plugin may count on, and reads the script. Only ever called in a subshell.
+# Sets all that the script of a plugin may count on, and reads the script. Only ever called in a subshell. With a folder behind
+# the name the script and the settings are those in it, and not the ones that stand here.
 enter() {
   NAME=${1:?}
   ON=$OWN/data/$NAME
-  PLUGIN=$ON/plugin
+  _stored=${2:-$ON}
+  PLUGIN=$_stored/plugin
   ANSWER=$WORK/answers/$NAME
   PLACE=$OMA/$NAME
   CONFIG=$PLACE/config DATA=$PLACE/data CACHE=$PLACE/cache PROGRAM=$PLACE/program
   CHANGED= _passed=
-  _stored=$ON
   if [ -n "$LOOK" ]; then
     _stored=$part/plugins/$NAME PLUGIN=$part/plugins/$NAME/plugin ANSWER=$WORK/look.answer CACHE=$WORK/look
     # A look changes nothing, so it passes over the notes of an install that is off.
@@ -94,6 +95,19 @@ into_part() {
     printf 'broken\tits script cannot be read: %s. To mend it: mend it in the repository, then loading-dock up %s\n' \
       "$(sed "s|^$_at/plugin/||; q" "$WORK/sh")" "$COMPUTER"
     return 1
+  fi
+}
+
+# When nobody can read the script that the card asks for, the one that stands here still takes away what the card no longer
+# allows. Lays it with the settings of the card into $_at/stood, for a plugin that stands here. Fails when it cannot.
+by_what_stands() {
+  _at=$part/plugins/$1
+  stands_here "$1" && [ -f "$OWN/data/$1/plugin/plugin.json" ] && can_read "$OWN/data/$1/plugin" 2>/dev/null || return 1
+  rm -rf "$_at/stood"
+  mkdir "$_at/stood" && cp -R "$OWN/data/$1/plugin" "$_at/stood/plugin" || return 1
+  if [ ! -f "$_at/address" ]; then cp "$_at/settings" "$_at/about" "$_at/stood/"
+  else
+    [ -z "$(awk -v file="$_at/stood/plugin/plugin.json" -v given="$_at/given" -v free=version -v out="$_at/stood" -f "$TOOLS/json.awk" -f "$TOOLS/plugin.awk")" ]
   fi
 }
 
@@ -147,6 +161,17 @@ state() {
   fi
 }
 
+# Whether something of a plugin may stand here that Loading Dock made.
+stands_here() {
+  _on=$OWN/data/$1
+  { [ -f "$_on/made" ] || [ -f "$_on/now" ]; } && [ ! -f "$_on/never" ] && [ ! -f "$_on/gone" ] && [ ! -f "$_on/theirs" ]
+}
+
+# Before the list "now" begins: the settings of the last "up" that came to its end stay in "worked" until the next one does.
+keep_worked() {
+  [ -f "$_on/now" ] || [ ! -f "$_on/made" ] || [ ! -f "$_on/settings" ] || cp "$_on/settings" "$_on/worked"
+}
+
 # Runs one word of a script, and says whether it came to its end. A script may stop at a line that fails, or type exit.
 # Call it on a line of its own: behind "if" and before "||" the shell would go on after a line that failed.
 whole() {
@@ -194,6 +219,38 @@ _still_there() {
   case $1 in field"$_tab"* | codex"$_tab"* | block"$_tab"* | end"$_tab"* | item"$_tab"*) _there "$1" ;; *) return 1 ;; esac
 }
 
+# Takes away what the card no longer allows, before all else of a plugin that stands here, so that nothing that fails or is
+# lacking later keeps anybody in. Behind the name: the folder with the script and the settings. Leaves the file "stopped"
+# when it did not come to its end. When it changed nothing, the plugin stands as if nobody had asked.
+take_access() (
+  rm -f "$WORK/stopped" "$WORK/withdrew"
+  stands_here "$1" || exit 0
+  enter "$1" "$2"
+  command -v withdraw >/dev/null || exit 0
+  ANSWER=$WORK/withdraw.answer
+  : > "$ANSWER"
+  _on=$ON
+  _went_on=
+  [ ! -f "$ON/now" ] || _went_on=yes
+  keep_worked
+  [ -n "$_went_on" ] || grep -sxF installer "$ON/made" | head -1 > "$ON/now"
+  mkdir -p "$CONFIG" "$DATA" "$CACHE"
+  whole _withdraw
+  if [ $? != 0 ]; then
+    [ -s "$ANSWER" ] || broken "what the card no longer allows is not taken away whole" "read what stands above, then loading-dock up $COMPUTER"
+    cp "$ANSWER" "$WORK/answers/$1"
+    : > "$WORK/stopped"
+  elif [ -z "$_went_on" ] && [ ! -f "$WORK/withdrew" ] &&
+    awk -v made="$ON/made" 'BEGIN { while ((getline line < made) > 0) has[line] = 1 } !($0 in has) { more = 1 } END { exit more + 0 }' "$ON/now"; then
+    rm -f "$ON/now" "$ON/owes" "$ON/worked"
+  fi
+)
+
+_withdraw() {
+  withdraw
+  [ "$CHANGED" != yes ] || : > "$WORK/withdrew"
+}
+
 set_up() (
   _on=$OWN/data/${1:?}
   _state=$(state "$1")
@@ -209,6 +266,7 @@ set_up() (
     fi
   fi
   mkdir -p "$_on"
+  keep_worked
   [ ! -f "$_on/gone" ] || forget_old "$_on" || exit
   rm -f "$_on/never" "$_on/theirs" "$_on/gone"
   # From here to the end of "up" there is a list "now", and it says that this plugin is not finished.
@@ -230,6 +288,7 @@ set_up() (
     broken "what it no longer makes is not taken off whole, or what stood there before is not back" "read what stands above, then loading-dock up $COMPUTER"
     cp "$ANSWER" "$ON/why"
   elif [ $_ended = 0 ]; then
+    rm -f "$ON/worked"
     mv -f "$ON/now" "$ON/made"
     rm -f "$ON/as-it-ran" "$ON/owes"
   elif [ -s "$ANSWER" ]; then
@@ -247,6 +306,7 @@ wait_before_it() {
   [ -f "$_on/made" ] || [ -f "$_on/now" ] || : > "$_on/never"
   [ -d "$_on/plugin" ] || cp -R "$part/plugins/$1/plugin" "$_on/plugin"
   [ -f "$_on/settings" ] || cp "$part/plugins/$1/settings" "$part/plugins/$1/about" "$_on/"
+  keep_worked
   [ -f "$_on/now" ] || grep -sxF installer "$_on/made" | head -1 > "$_on/now"
   # What the script itself said comes first: it knows its program.
   { grep "^waits$_tab" "$WORK/look.answer"; _agree -v waits="$WORK/look.waits"; } > "$_on/why"
@@ -315,7 +375,7 @@ remains() {
 
 # What is noted of an install that is off counts for no later one. What waits in "before" does.
 forget_old() {
-  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" && : > "$1/made"
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" && : > "$1/made"
 }
 
 # When something of the plugin stays, so does the file "whole" stay away.
@@ -460,22 +520,41 @@ value_in() (
   printf '%s\n' "$_said" | sed 's/.*/"&"/' | paste -s -d , - | sed 's/","/", "/g'
 )
 
+# The sentences of a plugin that need a yes. Each line names the plugin, or a yes to one would pass for another.
+show_yes() { # plugin, words
+  _of=$1
+  shift
+  for _word; do about "$_at" "$_word" "$(printf '* %-8s %s: ' "$_word" "$_of")"; done
+}
+
 # What needs a yes at a plugin that stands here: each such sentence that is other now, and each setting by which it opens
-# something. Nobody can tell whether such a change opens more or less, so each one counts.
+# something.
 show_other_yes() {
   _was=$OWN/data/$1
-  for _word in opens system costs means; do
-    about "$_at" $_word > "$WORK/after"
-    about "$_was" $_word 2>/dev/null | cmp -s - "$WORK/after" || sed "s/^/* $_word    /" "$WORK/after"
+  for _kind_of in opens system costs means; do
+    about "$_at" $_kind_of > "$WORK/after"
+    about "$_was" $_kind_of 2>/dev/null | cmp -s - "$WORK/after" || show_yes "$1" $_kind_of
   done
-  _secret=" $({ about "$_was" secret 2>/dev/null; about "$_at" secret; } | paste -s -d ' ' -) "
-  for _word in $({ about "$_was" opens_by 2>/dev/null; about "$_at" opens_by; } | sort -u); do
-    _before=$(value_in "$_was/settings" "$_word")
+  show_access "$1" "$_was"
+}
+
+# Each setting that decides who may get in and has another value than in the folder $2, or without one any value. Nobody can
+# tell whether such a change opens more or less, so each one counts. In place of a secret stands a sum, which ties the yes to it.
+show_access() { # plugin, folder
+  _secret=" $({ [ -z "$2" ] || about "$2" secret 2>/dev/null; about "$_at" secret; } | paste -s -d ' ' -) "
+  for _word in $({ [ -z "$2" ] || about "$2" opens_by 2>/dev/null; about "$_at" opens_by; } | sort -u); do
+    _before=nothing
+    [ -z "$2" ] || _before=$(value_in "$2/settings" "$_word")
     _after=$(value_in "$_at/settings" "$_word")
     [ "$_before" != "$_after" ] || continue
     case $_secret in
-      *" $_word "*) echo "* opens    $_word is other, and is not shown" ;;
-      *) printf '* opens    %s: before %s, after %s\n' "$_word" "$_before" "$_after" ;;
+      *" $_word "*)
+        printf '* opens    %s: %s is %s, and is not shown. Its sum is %s\n' "$1" "$_word" "$([ -n "$2" ] && echo other || echo set)" \
+          "$(printf '%s\n%s\n' "$_word" "$_after" | cksum | awk '{ printf "%06x", $1 % 16777216 }')" ;;
+      *)
+        if [ -n "$2" ]; then printf '* opens    %s: %s: before %s, after %s\n' "$1" "$_word" "$_before" "$_after"
+        else printf '* opens    %s: %s is %s\n' "$1" "$_word" "$_after"
+        fi ;;
     esac
   done
 }
@@ -484,6 +563,10 @@ plan_one() {
   _at=$part/plugins/$1
   if ! _why=$(into_part "$1"); then
     printf '* unknown  %s, because nobody can read it yet. %s\n' "$1" "${_why#*"$_tab"}"
+    if by_what_stands "$1"; then
+      _at=$_at/stood
+      show_access "$1" "$OWN/data/$1"
+    fi
     return
   fi
   _crosses=
@@ -517,11 +600,10 @@ plan_one() {
       fi
       # A computer that is in the private network already has nothing to join.
       if [ "$1" != tailscale ] || ! in_network; then
-        about "$_at" opens '* opens    '
-        about "$_at" system '* system   '
+        show_yes "$1" opens system
       fi
-      about "$_at" costs '* costs    '
-      about "$_at" means '* means    ' ;;
+      show_access "$1" ""
+      show_yes "$1" costs means ;;
     other)
       echo "  changes  $1$_crosses"
       _secret=$({ about "$OWN/data/$1" secret; about "$_at" secret; } | sort -u | paste -s -d ' ' -)
@@ -664,9 +746,19 @@ prepare() {
 answer_one() {
   answer=$WORK/answers/$1
   : > "$answer"
-  if [ "$verb" = up ] && ! why=$(into_part "$1"); then
-    printf '%s\n' "$why" > "$answer"
-    return
+  if [ "$verb" = up ]; then
+    why=
+    _by=$part/plugins/$1
+    if ! why=$(into_part "$1"); then
+      if by_what_stands "$1"; then _by=$_by/stood; else _by=; fi
+    fi
+    rm -f "$WORK/stopped"
+    if [ -n "$_by" ]; then take_access "$1" "$_by"; fi
+    if [ -n "$why" ] && [ ! -f "$WORK/stopped" ]; then printf '%s\n' "$why" > "$answer"; fi
+    if [ -s "$answer" ]; then
+      say_why "$1"
+      return
+    fi
   fi
   if [ -f "$part/plugins/$1/about" ]; then lacking=$(lacks "$1"); else lacking=; fi
   if [ -z "$lacking" ]; then
@@ -680,7 +772,11 @@ answer_one() {
   elif grep -qxF "$lacking" "$part/order"; then printf 'waits\tIt needs %s first\n' "$lacking" > "$answer"
   else printf 'broken\tIt needs %s. To mend it: name %s before it in the same set\n' "$lacking" "$lacking" > "$answer"
   fi
+  [ "$verb" != up ] || [ -z "$lacking" ] || say_why "$1"
 }
+
+# A plugin that stands here and was begun has to say later why nobody went on.
+say_why() { ! stands_here "$1" || [ ! -f "$_on/now" ] || cp "$answer" "$_on/why"; }
 
 answer_all() {
   look_at_areas | sed 's/^/  waits    areas: /' >> "$WORK/rest"

@@ -6,13 +6,20 @@ novnc=https://github.com/novnc/noVNC/archive/refs/tags/v1.6.0.tar.gz
 novnc_sum=5066103959ef4e9b10f37e5a148627360dd8414e4cf8a7db92bdbd022e728aaa
 sentence="Other agents on this computer can use a sign-in you make here while this desktop is open, and the sign-in goes with the desktop."
 
+withdraw() {
+  let_in
+  # A page from before 0.0.6 asks nobody who they are.
+  if [ -n "$shut_out" ] || ! grep -qs -e --auth-plugin "$HOME/.config/systemd/user/agent-desktops-page.service"; then
+    close_doors "the page closed first, because it asked nobody who they are"
+  fi
+}
+
 up() {
   orbstack || { not_orbstack; return 1; }
   if [ -e "${ORB_ROOT:-}/usr/local/bin/t3os-space" ]; then
     waits "$COMPUTER has t3os, which brings desktops of its own. Take agent-desktops off its card"
     return 1
   fi
-  # Before all that can wait: the list holds at once, and a page that asks nobody is closed.
   let_in
   number port "$port" || return 1
   ready || return 1
@@ -77,13 +84,7 @@ let_in() {
   lay "$CACHE/for" "$CONFIG/for" || shut_out=yes
   # The page reads the list at each call, so a new one is no reason to restart, which would close desktops.
   CHANGED=$was
-  # A page from before 0.0.6 asks nobody who they are.
-  if [ -n "$shut_out" ] || ! grep -qs -e --auth-plugin "$HOME/.config/systemd/user/agent-desktops-page.service"; then
-    ! _made | grep -q "^door$_tab" || act "the page closed first, because it asked nobody who they are" close_page
-  fi
 }
-
-close_page() { _made | grep "^door$_tab" | while IFS= read -r line; do _take "$line"; done; }
 
 # The addresses of the devices in the setting for, one on each line. Fails with what the person has to hear.
 addresses() {

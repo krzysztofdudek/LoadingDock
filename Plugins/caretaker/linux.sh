@@ -9,16 +9,18 @@ unit=caretaker
 unit_file=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/caretaker.service
 unit_word=UNIT
 
+withdraw() {
+  _made | grep -q "^door$_tab" || return 0
+  who_may_ask
+  if [ -n "$shut" ]; then close_doors "the port closed, because nobody can ask for now"
+  elif ! _listed "door$_tab$door" || fewer; then close_doors "the port closed first, because not everybody may still ask all that they could"
+  fi
+}
+
 up() {
   who_may_ask
   less=
   ! fewer || less=yes
-  # Before all that can fail: whoever may no longer ask finds the port closed at once.
-  if _made | grep -q "^door$_tab"; then
-    if [ -n "$shut" ]; then act "the port closed, because nobody is named who may ask" close_door
-    elif ! _listed "door$_tab$door" || [ -n "$less" ]; then act "the port closed first, because not everybody who could ask still may" close_door
-    fi
-  fi
   if ! works python3; then
     waits "Install Python 3 on $COMPUTER, with which Caretaker reads the disk"
     return 1
@@ -51,7 +53,7 @@ up() {
   launcher caretaker sh "$installed"
   EARLIER=yes
   agent_plugin caretaker
-  # With settings.json as the person changed it somebody may still ask who no longer may, and then the port stays closed.
+  # With settings.json as the person changed it somebody may still ask what they no longer may, and then the port stays closed.
   if [ -n "$door" ] && [ -z "$shut" ] && { [ -n "$LOOK" ] || ! fewer; }; then
     # One that runs on holds the former list for up to a minute.
     { [ -z "$less" ] && answers; } || act "a new start of Caretaker, which opens its door" anew
@@ -61,8 +63,6 @@ up() {
 }
 
 short() { case $1 in *' '*) echo "$1" ;; *) printf '%.7s' "$1" ;; esac; }
-
-close_door() { _made | grep "^door$_tab" | while IFS= read -r line; do _take "$line"; done; }
 
 install_it() {
   rm -f "$stamp"
@@ -138,8 +138,9 @@ door_there() {
   card door
 }
 
-# Whether an address that may ask by settings.json may not by the card.
+# Whether somebody may ask by settings.json who may not by the card, or is told more than the card says.
 fewer() {
+  if [ "$door_names" != true ] && [ "$(_get field "$settings" door.names 2>/dev/null)" = true ]; then return 0; fi
   theirs=$(_get field "$settings" door.for 2>/dev/null) || theirs=
   entries "$allowed" > "$CACHE/for"
   entries "$theirs" | grep . | grep -qvxFf "$CACHE/for"
@@ -154,15 +155,20 @@ anew() {
   until answers || [ $tries = 15 ]; do sleep 1; tries=$((tries + 1)); done
 }
 
-# Sets allowed to the addresses that may ask, as a list of JSON, and shut when nobody is named: then no port is opened.
+# Sets allowed to the addresses that may ask, as a list of JSON, and shut when nobody is named or can be looked up: then no
+# port is opened.
 who_may_ask() {
   shut=
   allowed="[]"
   [ -n "$door" ] || return 0
   if [ -n "$for" ] && ! in_network; then
-    # Nobody can look the names up, so those from before hold.
+    # Nobody can look the names up, so the addresses from before hold, but only for the same names.
     before=$(_get field "$settings" door.for) || before=
-    [ -z "$before" ] || allowed=$(_plain "$before")
+    if [ -n "$before" ] && [ "$(was for)" = "$for" ]; then allowed=$before
+    else
+      waits "Caretaker on $COMPUTER opens no port for now: $COMPUTER is not in the private network, so nobody can look up who the computers in the setting for are. Once it is, loading-dock up $COMPUTER"
+      shut=yes
+    fi
   elif said=$(addresses); then
     allowed="[$(printf '%s\n' "$said" | sed 's/.*/"&"/' | paste -s -d , - | sed 's/,/, /g')]"
   else

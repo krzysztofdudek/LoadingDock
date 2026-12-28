@@ -1,16 +1,20 @@
+computers="field$_tab$CONFIG/config.json${_tab}computers"
+
+# "serve" reads from config.json who may ask, so whoever is no longer in "hosts" loses the browser at once.
+withdraw() {
+  _listed "service${_tab}concierge" || _listed "$computers" || return 0
+  who_may_ask || :
+  if [ -n "$allowed" ]; then fields "$CONFIG/config.json" computers "{$allowed}"; else act "" nobody_asks; fi
+}
+
 up() {
   refused=
   # One that the person installed themselves stays theirs.
   if taken concierge; then theirs; return 0; fi
   # What "off" put aside, since the config folder goes with the plugin.
   if [ -f "$DATA/config.json" ] && [ ! -f "$CONFIG/config.json" ]; then act "" config_back; fi
-  # Before all that can fail: whoever is no longer in "hosts" loses the browser at once.
-  allowed=
-  computers="field$_tab$CONFIG/config.json${_tab}computers"
-  [ "$COMPUTER" != "$laptop" ] || who_may_ask || refused=yes
-  if [ -n "$allowed" ]; then fields "$CONFIG/config.json" computers "{$allowed}" || return 1
-  elif _listed "service${_tab}concierge" || _listed "$computers"; then act "" nobody_asks
-  fi
+  who_may_ask || refused=yes
+  [ -z "$allowed" ] || fields "$CONFIG/config.json" computers "{$allowed}" || return 1
   [ -z "$refused" ] || return 1
   fetch https://github.com/krzysztofdudek/Concierge "$version"
   act "" dependencies || return 1
@@ -23,6 +27,8 @@ up() {
 
 # Sets allowed to who may ask, for config.json. Fails at a line that cannot be, and then the others are in it all the same.
 who_may_ask() {
+  allowed=
+  [ "$COMPUTER" = "$laptop" ] || return 0
   ended=0
   names='|'
   while IFS= read -r one; do

@@ -6,7 +6,7 @@
   "needs": ["basics", "node"],
   "settings": {
     "version": { "say": "a commit of Mail Room", "is": "12dd9bdd475838f536d6eab03fd06cc589bf9d41" },
-    "laptop":  { "say": "the computer where you sit" },
+    "laptop":  { "opens": true, "say": "the computer where you sit" },
     "hosts":   { "opens": true, "say": "for that computer: the others, each as name=the word you type after ssh, such as Attic=attic", "is": [] },
     "box":     { "say": "the folder where you sit, for files from and for agents", "is": "~/Box" }
   }

@@ -7,6 +7,21 @@ unit=mail-room
 unit_file=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/mail-room.service
 unit_word=UNIT
 
+# Mail Room reads its settings only when it starts. So it stops, and "up" starts it again with those of the card.
+withdraw() {
+  [ "$(was laptop)" = "$COMPUTER" ] || return 0
+  [ "$COMPUTER" != "$laptop" ] || dropped hosts || return 0
+  act "Mail Room stopped first, because not every computer that could open pages here still may" stop_it
+}
+
+stop_it() {
+  runs_as=mail-room
+  ! by_hand || runs_as=$unit
+  runs "$runs_as" || return 0
+  _service_off "$runs_as"
+  did "stopped Mail Room, because not every computer that could open pages here still may"
+}
+
 up() {
   if by_hand; then take_in; return; fi
   fetch "$from" "$version"

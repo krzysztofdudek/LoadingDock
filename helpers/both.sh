@@ -45,6 +45,26 @@ act() {
   "$@"
 }
 
+# was <setting>: its value at the last "up" that came to its end. Fails when nobody knows it.
+was() (
+  _from=$ON/worked
+  if [ ! -f "$ON/now" ]; then
+    [ -f "$ON/made" ] || exit 1
+    _from=$ON/settings
+  fi
+  [ -f "$_from" ] || exit 1
+  unset "$1"
+  . "$_from"
+  eval "printf '%s\n' \"\${$1-}\""
+)
+
+# dropped <setting>: whether an entry that a list had at the last "up" that came to its end is not in it any more.
+dropped() {
+  was "$1" > "$WORK/was" || return 1
+  eval "printf '%s\n' \"\$$1\"" > "$WORK/is"
+  awk -v is="$WORK/is" 'BEGIN { while ((getline line < is) > 0) has[line] = 1 } $0 != "" && !($0 in has) { gone = 1 } END { exit !gone }' "$WORK/was"
+}
+
 # A path the way a person writes it: ~/.config.
 _short() {
   case $1 in
@@ -1802,5 +1822,9 @@ _door_leads() {
       print line
     }'
 }
+
+# close_doors "<why>"   closes each port that this plugin has opened. For "withdraw". No service starts again for that.
+close_doors() { ! _made | grep -q "^door$_tab" || act "$1" _close_doors; }
+_close_doors() { _made | grep "^door$_tab" | while IFS= read -r _line; do _take "$_line"; done; }
 
 _door_off()     { _tailscale serve --https="$1" off </dev/null >/dev/null 2>&1; }

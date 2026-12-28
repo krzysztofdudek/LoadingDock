@@ -1,6 +1,20 @@
 # Until 0.1.9 Front Desk kept its settings in ~/.config/front-desk, and an older one of this plugin put a link there.
 old=$HOME/.config/front-desk
 
+# The page has no login, so it is open only while desk.json keeps out everybody that the card keeps out. A computer that the
+# card no longer has reaches the desk through the same port, and the desk forgets it only when "up" sets it up anew.
+withdraw() {
+  _made | grep -q "^door$_tab" || return 0
+  if [ "$COMPUTER" = "$desk_on" ] && _listed "door$_tab${page##*:}" && ! dropped computers; then
+    if shut_for; then
+      ! holds_list || return 0
+    # Nobody can look the names up now, and they are those of before.
+    elif [ "$(was no_page_for)" = "$no_page_for" ]; then return 0
+    fi
+  fi
+  close_doors "the page closed first, because not everybody is kept from it yet who must not see it"
+}
+
 up() {
   held=
   shut_for || return 1
@@ -8,10 +22,6 @@ up() {
     waits "On $COMPUTER there is a Front Desk already, which Loading Dock did not set up. Ask whether it stays or goes"
     return 1
   fi
-  # The page has no login. So it is open to the private network only while desk.json holds the list of who must not see
-  # it, and is closed before the new version starts.
-  [ "$COMPUTER" != "$desk_on" ] || holds_list || ! _made | grep -q "^door$_tab" ||
-    act "the page closed first, because nobody is kept from it yet" close_page
   fetch https://github.com/krzysztofdudek/FrontDesk "$version"
   launcher front-desk node "$PROGRAM/src/programs/front-desk.ts"
   move_old
@@ -60,7 +70,7 @@ END
   service front-desk node "$PROGRAM/src/programs/service.ts" "$DATA/desk"
   # It runs a moment before it answers.
   runs front-desk "http://127.0.0.1:${page##*:}" || :
-  if will_hold_list; then door "${page##*:}" "http://127.0.0.1:${page##*:}"; fi
+  if will_hold_list && { [ -z "$held" ] || ! dropped computers; }; then door "${page##*:}" "http://127.0.0.1:${page##*:}"; fi
 }
 
 holds_list() {
@@ -70,8 +80,6 @@ holds_list() {
 
 # In a look desk.json is not written yet.
 will_hold_list() { if [ -n "$LOOK" ]; then [ -n "$shut" ]; else holds_list; fi; }
-
-close_page() { _made | grep "^door$_tab" | while IFS= read -r line; do _take "$line"; done; }
 
 not_asked() { [ "$COMPUTER" = "$desk_on" ] && [ "$no_page_for" = "not asked" ] && case $page in https:*) ;; *) false ;; esac; }
 

@@ -57,7 +57,7 @@ A skill is read only when it fits the work. A rule that every agent must keep is
 
 `changes_system` has to stand there when the plugin, by its scripts or by a line with `sudo` that it gives the person, changes limits, the firewall, temporary files or sleep, brings a service of root, or touches the files of another user. A line that only installs ordinary packages does not count. It is one sentence that says what changes, without a period at its end. Such a plugin is set up only where the card names it itself, never by a set, and `plan` shows the sentence with a `*`. Nothing but this field tells Loading Dock, so look at each script for it before you leave it out.
 
-`is` is the default. A setting without it has to stand in a set or on a card. `"secret": true` keeps its value out of what `plan` prints. `"means": { "false": "…" }` is a sentence that `plan` shows with a `*` when the setting has that value. `"opens": true` belongs to each setting that decides what is open, or to whom: a port, an address, the names of those who may get in. When its value is another one on a computer where the plugin stands, `plan` shows it with a `*`, before and after, also when it lets fewer in, and `up` does nothing until a plan has shown it. The value of a secret setting is not shown there either. The sentence of the plugin's own `opens` comes back only when its words change, so without this nobody is asked. In `up`, take access away before anything that can fail, such as `fetch`. A name has small letters and `_`. `data` and `agents` are there for every plugin, and stand in none. A `~` in your own settings stays a `~`.
+`is` is the default. A setting without it has to stand in a set or on a card. `"secret": true` keeps its value out of what `plan` prints. `"means": { "false": "…" }` is a sentence that `plan` shows with a `*` when the setting has that value. `"opens": true` belongs to each setting that decides what is open, or to whom: a port, an address, the names of those who may get in. When its value is another one on a computer where the plugin stands, `plan` shows it with a `*`, before and after, also when it lets fewer in, and `up` does nothing until a plan has shown it. When the plugin comes new, `plan` shows each such setting that has a value. Of a secret one it shows a sum in place of the value, so make it a long key. The sentence of the plugin's own `opens` comes back only when its words change, so without this nobody is asked. Take access away in `withdraw`, below. A name has small letters and `_`. `data` and `agents` are there for every plugin, and stand in none. A `~` in your own settings stays a `~`.
 
 `"looks": true` is your word that `up` changes nothing except through the helpers. Then `plan` runs `up` so that they only look, and says what stands there already. Without it `plan` says `unknown`, and nothing is taken over. In such a script
 
@@ -69,7 +69,13 @@ A plugin that installs an agent program says `"agent_program": true`, and then c
 
 ## The script
 
-It has up to three functions. `up` sets the thing up. `check` looks, and may be left out when the list below is enough. `off` takes it away, and without one the program does it with `undo`.
+It has up to four functions. `up` sets the thing up. `check` looks, and may be left out when the list below is enough. `off` takes it away, and without one the program does it with `undo`. `withdraw` takes away what the card no longer allows, and belongs to each plugin with a setting that says `"opens": true`.
+
+`loading-dock up` calls `withdraw` before all else of a plugin that stands there, also when what it needs does not work. So it uses the helpers alone, and no program that the plugin brings or needs. It only takes away: `up` runs after it and gives. It runs each time, so it changes nothing when nobody has to go. What it says with `waits` or `broken` counts only when it fails, and then `up` does not run.
+
+```sh
+withdraw() { ! dropped guests || close_doors "the port closed first, because not every guest may still play"; }
+```
 
 **It gets** `sh`, `awk` and what the system brings, and as variables
 
@@ -95,6 +101,9 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `service <name> <words…>` | keeps a program running, also after a restart. With `SERVICE_IN_DESKTOP=yes` before it, a Linux service runs with the person's desktop and sees its screen, and what it opened stays when it ends |
 | `runs <service> [address]` | whether it runs, and answers there within 15 seconds. In a look: yes |
 | `door <port> <local address>` | opens a port with https to the private network. A service that trusts only its own computer may refuse what comes through it, so try a real call |
+| `close_doors "<why>"` | closes each port that this plugin opened. `up` opens it again with `door` |
+| `was <setting>` | prints the value at the last `up` that came to its end. Fails when nobody knows it |
+| `dropped <setting>` | whether an entry that a list had then is no longer in it |
 | `addresses_of <plugin> <setting> <names>` | prints the addresses that devices have in the private network, named as `tailscale status` names them, one name on each line. Fails with a sentence for `waits` |
 | `agent_plugin <name>` | gives the agent plugin that lies in `$PROGRAM` to every agent program here that `agents` lets through, and lets Codex trust its hooks |
 | `skill <folder>` | gives a skill from `$PLUGIN` to the same programs |

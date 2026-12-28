@@ -61,7 +61,7 @@ plan_changes_nothing() { # case
   before=$(all_of desk; all_of attic)
   dock plan
   same "$before" "$(all_of desk; all_of attic)" "plan changed something"
-  has "* opens    The lamp to the private network"
+  has "* opens    lamp: The lamp to the private network"
   has "comes    tape-names: How Marta names a recording"
   dock up
   swap Sets/Everyday.json ', "tape-names": {}' ''
@@ -593,7 +593,7 @@ up_does_nothing_that_needs_a_yes_and_that_no_plan_has_shown() { # case
   typed up Desk
   is "$ended" 1 "the end of up"
   has "Not reached: Desk: no plan has shown"
-  has "* opens    The lamp to the private network"
+  has "* opens    lamp: The lamp to the private network"
   gone "$BED/desk/.config/lamp"
   dock up Desk
   has "works    lamp, tape-names"
@@ -614,12 +614,12 @@ a_setting_that_opens_something_needs_a_yes_at_each_change() { # case
   hasnt "* opens"
   swap Sets/Everyday.json '"colour"' '"guests": ["Attic: hall"], "colour"'
   typed plan Desk
-  has '* opens    guests: before nothing, after "Attic: hall"'
+  has '* opens    lamp: guests: before nothing, after "Attic: hall"'
   # What was shown is no yes to another value.
   swap Sets/Everyday.json 'hall"' 'hall, study", "Booth: hall"'
   typed up Desk
   has "no plan has shown"
-  has '* opens    guests: before nothing, after "Attic: hall, study", "Booth: hall"'
+  has '* opens    lamp: guests: before nothing, after "Attic: hall, study", "Booth: hall"'
   dock up Desk
   has "works    lamp, tape-names"
   typed up Desk
@@ -628,8 +628,8 @@ a_setting_that_opens_something_needs_a_yes_at_each_change() { # case
   swap Sets/Everyday.json '"colour"' '"pin": "4711", "colour"'
   typed up Desk
   has "no plan has shown"
-  has '* opens    guests: before "Attic: hall, study", "Booth: hall", after "Attic: hall, study"'
-  has "* opens    pin is other, and is not shown"
+  has '* opens    lamp: guests: before "Attic: hall, study", "Booth: hall", after "Attic: hall, study"'
+  has "* opens    lamp: pin is other, and is not shown"
   hasnt 4711
   # Also where the last up did not come to its end.
   echo 'up() { false; }' >> Plugins/lamp/linux.sh
@@ -639,6 +639,146 @@ a_setting_that_opens_something_needs_a_yes_at_each_change() { # case
   typed up Desk
   has "no plan has shown"
   has 'after "Attic: hall, study, attic"'
+  # Another value of a secret is another yes.
+  swap Plugins/lamp/linux.sh '^up() { false; }$' ''
+  dock up Desk
+  has "works    lamp, tape-names"
+  swap Sets/Everyday.json 4711 4712
+  typed plan Desk
+  has "* opens    lamp: pin is other, and is not shown. Its sum is "
+  hasnt 4712
+  swap Sets/Everyday.json 4712 4713
+  typed up Desk
+  has "no plan has shown"
+  dock up Desk
+  has "works    lamp, tape-names"
+  # A yes for one plugin is none for another.
+  swap Plugins/tape-names/plugin.json '"what"' '"settings": { "guests": { "say": "who may read", "is": [], "opens": true } }, "what"'
+  dock up Desk
+  settled=$(cat Sets/Everyday.json)
+  swap Sets/Everyday.json 'hall, study, attic"' 'hall"'
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "guests": ["Attic: hall, study, attic"] }'
+  dock up Desk
+  has "works    lamp, tape-names"
+  swap Sets/Everyday.json 'hall, study, attic"' 'hall"'
+  typed plan Desk
+  has '* opens    tape-names: guests: before "Attic: hall, study, attic", after "Attic: hall"'
+  echo "$settled" > Sets/Everyday.json
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "guests": ["Attic: hall, study, attic"] }'
+  typed up Desk
+  has "no plan has shown"
+  has '* opens    lamp: guests: before "Attic: hall", after "Attic: hall, study, attic"'
+}
+
+what_a_new_plugin_opens_is_shown_with_its_settings() { # case
+  fleet
+  swap Plugins/tape-names/plugin.json '"what"' '"settings": { "guests": { "say": "who may read", "is": [], "opens": true }, "pin": { "say": "its number", "is": "", "opens": true, "secret": true }, "shelf": { "say": "where", "is": "left" } }, "what"'
+  typed plan Desk
+  hasnt "tape-names: guests"
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "guests": ["Attic"], "pin": "4711" }'
+  typed plan Desk
+  has '* opens    tape-names: guests is "Attic"'
+  has "* opens    tape-names: pin is set, and is not shown. Its sum is "
+  hasnt 4711
+  hasnt "shelf"
+  swap Sets/Everyday.json '"guests": \["Attic"' '"guests": ["Attic", "Booth"'
+  typed up Desk
+  has "no plan has shown"
+  has '* opens    tape-names: guests is "Attic", "Booth"'
+  gone "$BED/desk/.claude/skills/tape-names"
+  dock up Desk
+  has "works    lamp, tape-names"
+}
+
+# lamp keeps its guests in a file, and "withdraw" of its script takes those out that the card no longer has.
+lamp_with_guests() {
+  swap Plugins/lamp/plugin.json '"settings": {' '"needs": ["shelf"], "settings": { "guests": { "say": "who may switch it", "is": [], "opens": true },'
+  cat >> Plugins/lamp/linux.sh <<'END'
+withdraw() { act "" fewer_guests; }
+fewer_guests() {
+  printf '%s\n' "$guests" > "$CACHE/guests"
+  ! grep -vxFf "$CACHE/guests" "$DATA/guests" > "$CACHE/out" || {
+    grep -xFf "$CACHE/guests" "$DATA/guests" > "$DATA/guests.new" || :
+    mv "$DATA/guests.new" "$DATA/guests"
+    did "sent home: $(paste -s -d , "$CACHE/out")"
+  }
+}
+eval "first_$(sed -n '/^up() {/,/^}/p' "$PLUGIN/linux.sh")"
+up() { first_up; act "" all_guests; }
+all_guests() { printf '%s\n' "$guests" > "$DATA/guests"; }
+END
+  echo '{ "plugin": 1, "what": "A shelf" }' | put Plugins/shelf/plugin.json
+  echo 'check() { [ ! -f "$HOME/no-shelf" ] || broken "the shelf fell" "put it up"; }' > Plugins/shelf/linux.sh
+  swap Sets/Everyday.json '"plugins": {' '"plugins": { "shelf": {},'
+  swap Sets/Everyday.json '"colour"' '"guests": ["Attic", "Booth", "Cellar", "Den"], "colour"'
+}
+
+access_goes_first_whatever_else_does_not_work() { # case
+  fleet
+  lamp_with_guests
+  guests=$BED/desk/.oma/lamp/data/guests
+  dock up Desk
+  has "works    shelf, lamp, tape-names"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  hasnt "started lamp"
+  # What it needs does not work.
+  : > "$BED/desk/no-shelf"
+  swap Sets/Everyday.json ', "Den"' ''
+  dock up Desk
+  has "waits    lamp: It needs shelf first"
+  has "sent home: Den"
+  is "$(paste -s -d , "$guests")" Attic,Booth,Cellar "the guests while the shelf is down"
+  dock check Desk
+  has "waits    lamp: It needs shelf first"
+  rm "$BED/desk/no-shelf"
+  dock check Desk
+  has "The last up waited: It needs shelf first"
+  # Nobody can read the script of the card: the one that stands here does it.
+  cp Plugins/lamp/linux.sh "$BED/lamp.sh"
+  echo 'up() {' >> Plugins/lamp/linux.sh
+  swap Sets/Everyday.json ', "Cellar"' ''
+  typed up Desk
+  has "no plan has shown"
+  has '* opens    lamp: guests: before "Attic", "Booth", "Cellar", "Den", after "Attic", "Booth"'
+  dock up Desk
+  has "broken   lamp: its script cannot be read"
+  is "$(paste -s -d , "$guests")" Attic,Booth "the guests with a script that cannot be read"
+  # Taking away fails, and then nothing else is done.
+  cp "$BED/lamp.sh" Plugins/lamp/linux.sh
+  echo 'withdraw() { false; }' >> Plugins/lamp/linux.sh
+  swap Sets/Everyday.json '"version"' '"port": "4600", "version"'
+  dock up Desk
+  has "broken   lamp: what the card no longer allows is not taken away whole"
+  hasnt "opened port"
+  dock check Desk
+  has "broken   lamp: what the card no longer allows"
+  cp "$BED/lamp.sh" Plugins/lamp/linux.sh
+  dock up Desk
+  has "works    shelf, lamp, tape-names"
+  is "$(paste -s -d , "$guests")" Attic,Booth "the guests in the end"
+  gone "$BED/desk/.oma/loading-dock/data/lamp/worked"
+}
+
+access_goes_also_when_the_repository_of_the_plugin_does_not_answer() { # case
+  fleet
+  lamp_with_guests
+  mkdir -p "$BED/lamp/Plugins"
+  mv Plugins/lamp "$BED/lamp/Plugins/lamp"
+  made=$(commit_lamp)
+  swap Sets/Everyday.json '"version": "[0-9a-f]*"' "\"from\": \"$BED/lamp\", \"version\": \"$made\""
+  dock up Desk
+  has "works    shelf, lamp, tape-names"
+  mv "$BED/lamp" "$BED/away"
+  rm -rf "$BED/desk/.oma/loading-dock/cache/from"
+  swap Sets/Everyday.json ', "Cellar", "Den"' ''
+  dock plan Desk
+  has "* unknown  lamp"
+  has '* opens    lamp: guests: before "Attic", "Booth", "Cellar", "Den", after "Attic", "Booth"'
+  dock up Desk
+  has "sent home: Cellar,Den"
+  is "$(paste -s -d , "$BED/desk/.oma/lamp/data/guests")" Attic,Booth "the guests"
 }
 
 data_lies_where_the_setting_says() { # case
@@ -1046,7 +1186,7 @@ a_computer_in_the_private_network_is_not_asked_to_join() { # case
   hasnt "joins the private network"
   : | put "$BED/desk/.tools/no-network"
   dock plan Desk
-  has "* opens    The computer joins the private network."
+  has "* opens    tailscale: The computer joins the private network."
 }
 
 # A plugin that changes the system stands on the card of Desk itself, never in a set.
@@ -1131,7 +1271,7 @@ fields_are_set_beside_those_of_the_person_and_off_puts_back() { # case
   echo 'alias ll="ls -l"' > "$BED/desk/.profile"
   agent_settings
   dock plan Desk
-  has "* means    Claude Code on this computer will run commands and change files without asking first"
+  has "* means    claude-code: Claude Code on this computer will run commands and change files without asking first"
   dock up Desk
   said=$(cat "$BED/desk/.claude/settings.json")
   has '"theme": "dark",'
@@ -1988,6 +2128,27 @@ mail_room_waits_for_a_host_that_is_off_and_names_one_without_it() { # case
   has "broken   mail-room: Attic has no Mail Room at ~/x. To mend it: loading-dock up Attic"
 }
 
+mail_room_stops_at_once_when_a_computer_is_taken_out() { # case
+  fleet
+  mail_room
+  swap Sets/Everyday.json '"Attic=attic"' '"Attic=attic", "Booth=booth"'
+  dock up Desk
+  has "works    basics, node, mail-room"
+  dock up Desk
+  hasnt "mail-room:"
+  swap Sets/Everyday.json ', "Booth=booth"' ''
+  mv "$BED/tools/node" "$BED/node"
+  dock up Desk
+  has "waits    mail-room: It needs node first"
+  has "stopped Mail Room, because not every computer"
+  gone "$BED/desk/.tools/running/mail-room"
+  mv "$BED/node" "$BED/tools/node"
+  dock up Desk
+  has "started mail-room"
+  has "works    basics, node, mail-room"
+  said=$(cat "$BED/desk/.oma/mail-room/config/laptop.json") && hasnt booth
+}
+
 a_plugin_that_changes_the_system_comes_only_by_the_card() { # case
   fleet
   swap Plugins/tape-names/plugin.json '"what"' '"changes_system": "It turns up the volume of the whole computer", "what"'
@@ -1999,7 +2160,7 @@ a_plugin_that_changes_the_system_comes_only_by_the_card() { # case
   gone "$BED/desk/.oma/loading-dock/data/tape-names"
   on_desk '"tape-names": {}'
   dock plan Desk
-  has "* system   It turns up the volume of the whole computer"
+  has "* system   tape-names: It turns up the volume of the whole computer"
   dock up Desk
   has "works    tape-names, lamp"
   # As on a computer that got it by a set.
@@ -2463,6 +2624,59 @@ caretaker_opens_no_port_until_somebody_is_named() { # case
   dock up Desk
   hasnt "closed port"
   has "works    basics, node, caretaker"
+  # Also when what it needs does not work any more.
+  swap Sets/Everyday.json '"Desk", "Phone"\]' '"Desk"]'
+  mv "$BED/tools/node" "$BED/node"
+  dock up Desk
+  has "waits    caretaker: It needs node first"
+  has "closed port 4747"
+  same "" "$(cat "$BED/desk/.tools/doors")" "the port is open while node is broken"
+  mv "$BED/node" "$BED/tools/node"
+  dock up Desk
+  has "works    basics, node, caretaker"
+  has "opened port 4747"
+  # Telling more is no narrowing, telling less is one.
+  swap Sets/Everyday.json '"for": \["Desk"\]' '"for": ["Desk"], "door_names": "true"'
+  dock up Desk
+  hasnt "closed port"
+  has "works    basics, node, caretaker"
+  swap Sets/Everyday.json ', "door_names": "true"' ', "more": ["x"]'
+  dock up Desk
+  has "closed port 4747"
+  same "" "$(cat "$BED/desk/.tools/doors")" "the port is open and still gives the names"
+  swap Sets/Everyday.json ', "more": \["x"\]' ''
+  dock up Desk
+  has "works    basics, node, caretaker"
+  has "opened port 4747"
+}
+
+caretaker_out_of_the_network_keeps_only_who_was_named_before() { # case
+  fleet
+  caretaker_maker '"door": "4747", "for": ["Desk", "Phone"]'
+  network_of 192.0.2.7
+  settings=$BED/desk/.oma/caretaker/config/settings.json
+  dock up Desk
+  has "works    basics, node, caretaker"
+  : > "$BED/desk/.tools/away"
+  before=$(cat "$settings")
+  dock up Desk
+  hasnt "closed port"
+  same "$before" "$(cat "$settings")" "the settings with the same names"
+  is "$(grep -c ^http "$BED/desk/.tools/doors")" 1 "the open ports with the same names"
+  swap Sets/Everyday.json '"Desk", "Phone"' '"Desk"'
+  for time in first second; do
+    dock up Desk
+    has "waits    caretaker: Caretaker on Desk opens no port for now: Desk is not in the private network"
+    same "" "$(cat "$BED/desk/.tools/doors")" "the port is open for whoever was taken out"
+    said=$(cat "$settings") && hasnt "192.0.2.7"
+  done
+  dock check Desk
+  has "Desk is not in the private network"
+  rm "$BED/desk/.tools/away"
+  dock up Desk
+  has "works    basics, node, caretaker"
+  has "opened port 4747"
+  said=$(cat "$settings") && has '"192.0.2.1"' && hasnt "192.0.2.7"
 }
 
 caretaker_refuses_a_setting_of_another_form() { # case
@@ -2568,6 +2782,45 @@ the_page_of_questions_is_shut_to_the_named_devices() { # case
   asked ', "no_page_for": []'
   dock up Desk
   is "$(grep -c '"no_page_for": \[\]' "$json")" 1 "the empty list"
+  has "works    basics, node, front-desk"
+  is "$(grep -c ^http "$BED/desk/.tools/doors")" 1 "the open ports"
+  # Whoever must not see it from now on finds it closed, also when node does not work.
+  echo 'check() { [ ! -f "$HOME/no-node" ] || broken "Node fell" "put it up"; }' > Plugins/node/linux.sh
+  : > "$BED/desk/no-node"
+  asked ', "no_page_for": ["Phone"]'
+  dock up Desk
+  has "waits    front-desk: It needs node first"
+  has "closed port 4600"
+  same "" "$(cat "$BED/desk/.tools/doors")" "the page is open"
+  rm "$BED/desk/no-node"
+  asked ', "no_page_for": ["Phone"], "computers": ["Attic=Akey@Own work", "Booth=Ckey@Own work"]'
+  dock up Desk
+  has "works    basics, node, front-desk"
+  has "opened port 4600"
+  # So does a computer whose key the card no longer has. One more closes nothing.
+  asked ', "no_page_for": ["Phone"], "computers": ["Attic=Akey@Own work", "Booth=Ckey@Own work", "Den=Dkey@Own work"]'
+  dock plan Desk
+  has "* opens    front-desk: computers: before"
+  dock up Desk
+  hasnt "closed port"
+  : > "$BED/desk/no-node"
+  asked ', "no_page_for": ["Phone"], "computers": ["Attic=Akey@Own work"]'
+  dock up Desk
+  has "closed port 4600"
+  rm "$BED/desk/no-node"
+  : > "$BED/desk/.tools/older"
+  dock up Desk
+  has "waits    front-desk: On Desk Front Desk is older"
+  same "" "$(cat "$BED/desk/.tools/doors")" "the page is open and the desk still knows the old key"
+  rm "$BED/desk/.tools/older"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  has "opened port 4600"
+  # Out of the network the same names stay as they are.
+  : > "$BED/desk/.tools/away"
+  dock up Desk
+  hasnt "closed port"
+  is "$(grep -c ^http "$BED/desk/.tools/doors")" 1 "the open ports out of the network"
 }
 
 an_older_front_desk_keeps_its_files_and_one_installed_by_hand_stays() { # case
@@ -2819,11 +3072,11 @@ what_changes_the_system_needs_its_yes_also_when_all_is_the_same() { # case
   old_tapes
   swap Plugins/tape-names/plugin.json '"what"' '"changes_system": "It hums", "what"'
   typed up Attic
-  has "* system   It hums"
+  has "* system   tape-names: It hums"
   hasnt "works"
   dock plan Attic
   has "  takes    tape-names: 4 things stand here already and are the same
-* system   It hums"
+* system   tape-names: It hums"
 }
 
 a_skill_with_a_further_file_is_other() { # case
@@ -4209,6 +4462,19 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   has "npm did not install"
   is "$(cat "$config")" '{ "language": "pl", "computers": {"Attic": {"ssh": "attic", "profiles": ["garden"]}} }' "the config without Booth"
   there "$BED/desk/.tools/running/concierge"
+  # Nor when the Node is too old.
+  swap Sets/Everyday.json 'attic: garden"' 'attic: garden", "Booth=booth: garden"'
+  rm "$BED/desk/.tools/no-npm"
+  dock up Desk
+  has 'waits    concierge: On Desk'
+  swap Sets/Everyday.json ', "Booth=booth: garden"' ''
+  cp "$BED/tools/node" "$BED/node"
+  swap "$BED/tools/node" v24.0.0 v18.0.0
+  dock up Desk
+  has "waits    concierge: It needs node first"
+  is "$(cat "$config")" '{ "language": "pl", "computers": {"Attic": {"ssh": "attic", "profiles": ["garden"]}} }' "the config without Booth and with an old Node"
+  cp "$BED/node" "$BED/tools/node"
+  : > "$BED/desk/.tools/no-npm"
   # A line that cannot be read keeps nobody in either.
   swap Sets/Everyday.json 'attic: garden"' 'attic: "'
   dock up Desk
