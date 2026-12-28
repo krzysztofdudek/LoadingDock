@@ -95,7 +95,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `addresses_of <plugin> <setting> <names>` | prints the addresses that devices have in the private network, named as `tailscale status` names them, one name on each line. Fails with a sentence for `waits` |
 | `agent_plugin <name>` | gives the agent plugin that lies in `$PROGRAM` to every agent program here, and lets Codex trust its hooks |
 | `skill <folder>` | gives a skill from `$PLUGIN` to every agent program here |
-| `fields <file> <key> <value>…` | sets single fields of a JSON file that others write too, as in `fields .config/tape.json sound.level 4 name "$(quoted "$name")"`. A field that somebody set differently makes it wait. `level=4` as key says that the program leaves the field out when it is 4 |
+| `fields <file> <key> <value>…` | sets single fields of a JSON file that others write too, as in `fields .config/tape.json sound.level 4 name "$(quoted "$name")"`. A field that somebody set differently makes it wait. `level=4` as key says that the program leaves the field out when it is 4. A name that holds a dot itself stands in quotes: `'models."x-5.6".effort'` |
 | `block <file> <text>` | puts a marked block at the top of a shell file of the person. One for each plugin and file |
 | `codex_fields <key> <value>…` | the same in the config of Codex, through Codex itself |
 | `item <file> <key> <value>` | adds one entry to a list in a JSON file |

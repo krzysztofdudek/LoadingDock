@@ -15,7 +15,7 @@ Nothing changes unless the person asks. `loading-dock plan` shows what would com
 
 - **Cut off before its end:** `up` again. It goes on where it was.
 - **A service does not run after `up`:** read why, on that computer. Linux: `journalctl --user -u <name> -n 50`. Mac: `launchctl print gui/$(id -u)/<name>`.
-- **Somebody has changed a file:** compare it with its copy in `~/.oma/loading-dock/data/<plugin>/files/`. Ask whose change it is. Take it into the repository, or move the file away, and `up`.
+- **Somebody has changed a file:** compare it with its copy in `~/.oma/loading-dock/data/<plugin>/files/`. Ask whose change it is. Take it into the repository, or let ours stand again: `plan` shows the sign for that, as the skill `set-up` says.
 - **Set up under another name:** the card was renamed, or ssh leads to the wrong computer. Find out which. After a new name write it into `~/.oma/loading-dock/config/name` there.
 
 ## A fault of Loading Dock itself
@@ -38,7 +38,9 @@ Try it on one computer first: put the new version on its card, `up` that one, `c
 
 ## A plugin goes
 
-Take it out of the set, or write `false` on the card of one computer. `plan`, a yes, `up`. Its program, settings and services go.
+Take it out of the set, or write `false` on the card of one computer. `plan`, a yes, `up`. Its program, settings and services go. Where something of the person stood before and they said yes to the new one, `plan` says "puts back what stood there before", and theirs comes back. It also says what does not come back.
+
+When `up` says that it left something as somebody has made it, what stood there first lies in the folder it names. Show the person both, and ask which one they want.
 
 Its data stays, and `up` says how large it is and where. Ask about it separately: say what is in it, and that nothing brings it back. Delete it only after a yes to exactly that.
 

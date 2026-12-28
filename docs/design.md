@@ -23,7 +23,7 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **Nothing changes unless the person asks.** There is no timer and no service of Loading Dock. The first conversation of a day where she sits looks at all computers in the background, and the next one begins with what is broken, if anything is.
 
-**A plan before each change.** A yes is needed only where something goes, changes the system, costs money, opens to other computers or lets an agent work without asking. `up` does none of that before a plan has shown it. What somebody else wrote or set up is never overwritten, and never taken off: the plugin waits in front of it.
+**A plan before each change.** A yes is needed only where something goes, changes the system, costs money, opens to other computers or lets an agent work without asking. `up` does none of that before a plan has shown it. What somebody else wrote or set up is never overwritten without a yes to exactly that, and never taken off: the plugin waits in front of it.
 
 **A set never changes the system.** A plugin that changes limits, the firewall, temporary files or sleep, brings a service of root or touches the files of another user says so in `changes_system`, one sentence for the person. It is set up only where the card of that computer names it itself. A set may still give its settings. So nobody gets such a change because a set grew, and the person reads each one by name. Where a set brought one before, the plan names it as going and says how to keep it. A line that installs ordinary packages is no such change.
 
@@ -96,7 +96,7 @@ A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless
 | | |
 |---|---|
 | `same` | stands here just as it would be laid. When nothing else is to be said, the plugin has one line, `takes` |
-| `other` | stands here, and is not the same. The difference follows |
+| `other` | stands here, and is not the same. The difference follows, and behind the name a sign, when a yes can let the new one stand |
 | `new` | comes. What comes into the plugin's own folder is not named |
 | `used` | a command of somebody else that the script asked for with `taken`, or a program that `installer` would have brought. It is never taken over |
 | `unknown` | nobody can tell without changing something: the agent plugins of Antigravity and Grok Build, whose files nobody has seen yet, and what would come out of an archive or a repository that cannot be read |
@@ -109,13 +109,13 @@ A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless
 | command | in `~/.oma/bin` as a file. In another folder: our launcher, or a file that it names. Ours is laid beside it. One that does something else is no `other`, because nothing of it changes |
 | field, entry | the same value |
 | block | the same text between our marks. The same lines without the marks stay, and are named |
-| service | the same unit file, and it runs. It goes on as it runs, unless something it may have read has changed in this `up`. Until an `up` comes to its end, `as-it-ran` beside the list says so to the next one |
+| service | the same unit file, and it runs. It goes on as it runs, unless something it may have read has changed in this `up`. Until an `up` comes to its end, two notes beside the list tell the next one: `as-it-ran` that the service was taken over, and `owes` that something it may have read has changed since its last start |
 | port | it leads to the same address, and to that alone, and only the private network comes in |
 | agent plugin | the same name and marketplace, switched on, and all our files are there. The program may have further ones. `up` points the marketplace at our folder |
 
 **A program that stood there before stays the person's,** whoever installed it, also where our `installer` would put it. The same holds for apps such as T3 and Tailscale. `off` takes away only what the plugin brought, and `takes` does not name it.
 
-**Nothing of somebody else goes with a plugin.** `off` deletes `program`, `config` and `cache` in `~/.oma/<plugin>`. So whatever lies in them before the plugin first comes, and is not taken over, is `other`. An agent program lets go of a marketplace only with all its plugins, so an agent plugin is `other` when its marketplace has brought another one, also one that is switched off or stands in a single project, and also when ours is not there yet.
+**Nothing of somebody else goes with a plugin.** `off` deletes `program`, `config` and `cache` in `~/.oma/<plugin>`. So whatever lies in them before the plugin first comes, and is not taken over, is `other`. An agent program lets go of a marketplace only with all its plugins, so an agent plugin is `other` when its marketplace has brought another one, also one that is switched off or stands in a single project, and also when ours is not there yet. A marketplace of the same name that leads elsewhere is `other` too, with nothing of it installed.
 
 **Agent programs are not asked in a look; their files are read** (`where` in `helpers/agents.sh`), because `claude plugin list` downloads and writes settings, and `copilot plugin list` unpacks itself. A marketplace that is a folder of the computer Claude Code and Copilot read where it lies, and one from git out of a copy. Codex always has a copy. Codex and Copilot refuse a second folder for a marketplace of the same name, so there the old one goes first.
 
@@ -124,6 +124,46 @@ A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless
 A plugin that stands here from before keeps an older rule until it changes: a field that held already is the person's. So a newer Loading Dock alone changes nothing.
 
 In a look `rm`, `mv`, `cp`, `ln`, `mkdir`, `touch` and `chmod` refuse every place but the throwaway one. A `>` elsewhere, or another program that changes something, is not caught. For the public plugins a test compares the whole home. Codex is asked about a copy of its config, because it writes beside the real one.
+
+**What was taken over goes only after a yes,** also when its plugin stays and only its script no longer names it. When no look could tell that before, `up` keeps the thing, says so, and notes it in `kept`, so that the next `plan` looks again.
+
+**A yes to one thing** is its sign behind `up`: `loading-dock up Attic 4f1c09`.
+
+```
+             other    ~/.config/tape/rules.md  [4f1c09]
+                        - Names begin with the place
+                        + Names begin with the date
+             other    field upload.token in ~/.config/tape.json  [b07e52]
+                        its value is not shown
+```
+
+The sign is the sum (`cksum`) over the plugin, the kind, the place, the old and the new content. So it fits only what `plan` showed, and nothing about a yes is stored. One that fits nothing stops `up` before anything changes. One `other` without its sign, and the whole plugin still waits. For each line that is hidden the sum has only the word that it is hidden: with the secret in it, somebody could try out short ones until the sign fits. So the sign stays when only the secret changes.
+
+No sign, so only the person can take it away or take it in:
+
+| | Why |
+|---|---|
+| what lies behind a linked folder | a yes would write into the copy of another tool |
+| what somebody put into `~/.oma/<plugin>` | it would go with the plugin |
+| a folder where a file is to come, and a file that cannot be read | nobody has seen what is in it |
+| a service that runs out of another file, or on a Mac has another label | the old one would go on, or its file is the system's |
+| a port behind which more or less than one address stands, or that is open to the internet | nobody could put it back |
+| an agent plugin that is switched off, or whose marketplace has brought others | the person switched it off, and the others would go too |
+
+A program of the person is `used` and never `other`, so there is nothing to say yes to.
+
+**The way back.** What a yes replaces is kept in `data/<plugin>/before/` first, in folders that only the person can read. `off` puts it back, and so does an `up` whose script no longer makes the thing. `plan` says which.
+
+| Kind | What comes back |
+|---|---|
+| file, command, skill | the same, with its time and its right to run. A link comes back as that link |
+| field | the old value, as it was written. It lies beside the record of the field, in `fields/` |
+| block | the old text between the marks, behind as many lines as before |
+| service | its file, and it runs again when it ran |
+| port | the address that it led to |
+| agent plugin | installed again out of the folder of its marketplace. One whose marketplace is no folder of this computer cannot come back, and `plan` says so before the yes. One from a marketplace of another name keeps that, and is installed again from it |
+
+An entry of a list is only added, so it is never `other`. What stood there first is what comes back. A later yes to a change of our own thing keeps that change in `before/later/`, and `plan` says that it does not come back. When somebody has changed the new thing by the time it goes, theirs stays, and the old one is laid into `~/.oma/<plugin>/data/before/`.
 
 **For an old tool** that laid the same things, `loading-dock takes <computer>` prints what it can stop laying. Nothing else stands on its output, so another program may read it. Each line has four columns with a tab between: `will` or `did` (taken over before), the kind, the place, the plugin.
 
@@ -145,20 +185,19 @@ did	skill	~/.claude/skills/tape-names	tape-names
 | `door` | its port |
 | `agent` | `<agent program> <agent plugin>@<marketplace>` |
 
-A path in the home begins with `~/`. A line that may hold a secret is not printed: then the file stands alone. A plugin with one thing that is other has no `will`, because it takes nothing.
+A path in the home begins with `~/`. A line that may hold a secret is not printed: then the file stands alone. A plugin with one thing that is other has no `will`, because it takes nothing. `loading-dock takes <computer> <signs>` prints what it would take with these signs. What a yes replaced is a `did` like all others, a block with its old lines, and an agent plugin of another marketplace under both names.
 
-**A cut** leaves a plugin marked as unfinished. `up` does it again, and every script has to bear that. Where it was only waiting for the person, `check` asks the plugin anew, and says the old reason only as what the last `up` waited for. There is no way back by itself: the agent writes the old version into the repository and types `up`.
+**A cut** leaves a plugin marked as unfinished. `up` does it again, and every script has to bear that. Where it was only waiting for the person, `check` asks the plugin anew, and says the old reason only as what the last `up` waited for. The way back to an older version of a plugin is no command: the agent writes that version into the repository and types `up`.
 
 **Two at once:** the second one is told that somebody else is at work on that computer.
 
-**A new agent program** takes five lines in `helpers/agents.sh`: where its skills lie, how it takes, shows and gives back an agent plugin, and where its files say that it has one. A plugin in the public list installs it.
+**A new agent program** takes five lines in `helpers/agents.sh`: where its skills lie, how it takes, shows and gives back an agent plugin, and where its files say that it has one. One whose files can be read takes four more words, for what a yes replaces: `drop`, `leave`, `market` and `install`. A plugin in the public list installs it.
 
 ## What it leaves out
 
 - Guards on `git`, watching at night, tidying. Each may come as a plugin.
 - Windows.
 - A place for keys.
-- A sign with which a person lets one thing that is other be replaced, and the way back to what it was `(not built yet)`.
 - `plan` does not look at what makes agents and the person's terminal find `~/.oma/bin`. `up` leaves what somebody set there.
 - Between two looks nobody hears of a fault.
 

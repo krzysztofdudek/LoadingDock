@@ -16,7 +16,8 @@ The person in front of you may never have programmed. They say what they want, a
 | `loading-dock plan [computer]` | shows what would change, and changes nothing |
 | `loading-dock up [computer]` | does it, and says of each plugin: works, broken or waits |
 | `loading-dock check [computer]` | looks, and changes nothing |
-| `loading-dock takes <computer>` | for a tool that laid the same things there before: what Loading Dock takes over, one thing a line |
+| `loading-dock up <computer> <signs>` | also puts the new thing in the place of what `plan` calls `other` with these signs |
+| `loading-dock takes <computer> [signs]` | for a tool that laid the same things there before: what Loading Dock takes over, one thing a line |
 
 ## 1. Look, before you ask
 
@@ -84,12 +85,20 @@ Type `loading-dock plan`, and tell them in plain words what comes on which compu
 
 Their own terminal on each computer will find the commands of Loading Dock too, after their own: say so, and that they can refuse it.
 
-What stands there already, `plan` calls `same` or `other`. What is the same is taken over: Loading Dock looks after it, and takes it away with the plugin. Say so. What is other stays, and its whole plugin waits. Show the person the difference. Take the old content into the repository, and `plan` calls it the same. Or move it away once they agree. A program that they installed is `used`: it stays theirs, also when the plugin goes. A service that is the same goes on without a new start.
+What stands there already, `plan` calls `same` or `other`. What is the same is taken over: Loading Dock looks after it, and takes it away with the plugin. Say so. What is other stays, and its whole plugin waits. A program that they installed is `used`: it stays theirs, also when the plugin goes. A service that is the same goes on without a new start.
+
+**For each thing that is `other`** tell the person in plain words what they have there now, what would come, and what differs. Then they choose:
+
+- **Keep theirs:** take the old content into the repository, and `plan` calls it the same.
+- **Take the new one:** behind the name stands a sign, such as `[4f1c09]`. Type `loading-dock up <computer> 4f1c09`, with the sign of each thing they said yes to and no other. Theirs is kept on that computer, and comes back when the plugin goes. Where it cannot come back, `plan` says so: tell them before they answer.
+- **No sign:** Loading Dock does not touch it. `plan` says why. Move it away with them, or leave the plugin out.
+
+"Its value is not shown" means a password or a key may be in it. Say that it would be replaced, and never print it to compare. A sign fits only what `plan` showed. When `up` says that nothing has it, something has changed since: `plan` again, and ask again about what is new.
 
 **When another tool laid it,** such as a script for dotfiles, two would write the same files. Keep this order for each computer:
 
-1. `loading-dock plan <computer>`, until nothing is `other` that should come over.
-2. `loading-dock takes <computer>`: that is what the other tool has to let go. Each line has `will` or `did`, the kind, the place and the plugin.
+1. `loading-dock plan <computer>`, until nothing is `other` that should come over, but for what the person said yes to.
+2. `loading-dock takes <computer>`, with the signs of those: that is what the other tool has to let go. Each line has `will` or `did`, the kind, the place and the plugin.
 3. Make the other tool stop laying these **without taking them off**. Many delete what they no longer lay, or stop its service: read how it does that before you change it. A `line` is one that it wrote without the marks of Loading Dock, and that one it does take out.
 4. `loading-dock up <computer>`.
 5. One run of the other tool, then `loading-dock check <computer>`. "Somebody has changed" or "is gone" means that it still lays or deletes something.
