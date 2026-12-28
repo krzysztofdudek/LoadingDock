@@ -1,0 +1,3 @@
+#!/bin/sh
+# Invented: a server, unless ~/.tools/chassis says something else.
+cat "$HOME/.tools/chassis" 2>/dev/null || echo server

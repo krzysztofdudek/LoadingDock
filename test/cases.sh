@@ -1035,3 +1035,36 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   gone "$BED/desk/.oma/loading-dock/env.sh"
   gone "$BED/desk/.copilot/settings.json"
 }
+
+only_awake() {
+  fleet "$1"
+  echo '{ "plugins": { "awake": {} } }' > Sets/Everyday.json
+  swap Computers/Attic.json '"lamp": {[^}]*}' ''
+  mkdir -p "$BED/desk/.tools"
+}
+
+awake_asks_for_the_lid_of_a_linux_laptop_only() { # case
+  only_awake linux
+  echo laptop > "$BED/desk/.tools/chassis"
+  echo "'suspend'" > "$BED/desk/.tools/idle"
+  dock up
+  has "waits    awake: Type on Desk: sudo sh -c"
+  hasnt "Type on Attic"
+  is "$(cat "$BED/desk/.tools/idle")" "'nothing'" "GNOME"
+  echo ignore > "$BED/desk/.tools/HandleLidSwitchExternalPower"
+  dock check Desk
+  has "works    awake"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  is "$(cat "$BED/desk/.tools/idle")" "'suspend'" "GNOME after off"
+}
+
+awake_asks_until_a_mac_does_not_sleep_on_its_charger() { # case
+  only_awake macos
+  echo 10 > "$BED/desk/.tools/sleep"
+  dock up Desk
+  has "waits    awake: Type on Desk: sudo pmset -c sleep 0"
+  echo 0 > "$BED/desk/.tools/sleep"
+  dock check Desk
+  has "works    awake"
+}

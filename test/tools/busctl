@@ -1,0 +1,4 @@
+#!/bin/sh
+# Invented: logind has what lies in ~/.tools under the name of the property.
+for name; do :; done
+printf 's "%s"\n' "$(cat "$HOME/.tools/$name" 2>/dev/null)"
