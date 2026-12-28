@@ -117,10 +117,18 @@ function read_word(   word) {
   return word
 }
 
-function read_text(   text, sign) {
+# The awk of a Mac counts through the whole file at each substr, so what is plain is taken in pieces.
+function read_text(   text, sign, piece) {
   text = ""
   AT++
   while (AT <= length(JSON)) {
+    piece = substr(JSON, AT, 500)
+    if (match(piece, /["\\]/)) piece = substr(piece, 1, RSTART - 1)
+    if (piece != "") {
+      text = text piece
+      AT += length(piece)
+      continue
+    }
     sign = next_sign()
     AT++
     if (sign == "\"") return text
