@@ -9,6 +9,7 @@ cache=$HOME/.oma/loading-dock/cache
 
 today=$(date +%Y-%m-%d)
 if [ "$(cat "$cache/look.day" 2>/dev/null)" != "$today" ]; then
+  mkdir -p "$cache"
   echo "$today" > "$cache/look.day"
   nohup sh -c 'sh "$1/loading-dock" check > "$2/look.new" 2>&1; mv "$2/look.new" "$2/look"' look "$programs" "$cache" </dev/null >/dev/null 2>&1 &
 fi

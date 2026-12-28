@@ -23,7 +23,7 @@ if [ "$1" = app-server ]; then
             _FILE=$config _KEY=$key _VALUE=$value _ENDS=yes _PARENTS=/dev/null \
               awk -v op=$op -f "$FIELDS/json.awk" -f "$FIELDS/field.awk" > "$config.new"
             /bin/mv "$config.new" "$config"
-            case $(tr -d ' \n' < "$config") in '{}' | '{"shell_environment_policy":{"set":{}}}' | '{"shell_environment_policy":{}}') rm -f "$config" ;; esac ;;
+            [ "$(tr -d ' \n' < "$config")" != '{}' ] || rm -f "$config" ;;
         esac
         echo "{\"id\":$id,\"result\":{}}" ;;
       *'"hooks/list"'*)

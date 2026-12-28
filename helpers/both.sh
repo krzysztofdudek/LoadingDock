@@ -307,6 +307,8 @@ _write() {
       mkdir -p "${_record%/*}"
       printf '%s' "$_raw" > "$_record.before"
       printf '%s' "$_default" > "$_record.default"
+      # Codex keeps a table that it had to make for a field, also when the field is gone. Which ones those are.
+      [ "$_how" != codex ] || _no_tables "$_file" "$_key" > "$_record.tables"
       [ -e "$_file" ] || : > "${_record%/*}/.new"
     fi
     _note "$_entry"
@@ -319,6 +321,15 @@ _write() {
       did "set $_key in $(_short "$_file")"
     fi
     shift 2
+  done
+}
+
+# The tables around a key that are not there, the inner one first.
+_no_tables() {
+  _around=$2
+  while :; do
+    case $_around in *.*) _around=${_around%.*} ;; *) return 0 ;; esac
+    [ -n "$(_get codex "$1" "$_around")" ] || echo "$_around"
   done
 }
 
@@ -432,6 +443,12 @@ _put_back() {
     did "left $3 in $(_short "$2"), because somebody has changed it"
   fi
   [ "$1" != field ] || _drop_new "$2" "${_record%/*}/.new"
+  if [ -f "$_record.tables" ]; then
+    while IFS= read -r _around; do
+      [ "$(_plain "$(_get codex "$2" "$_around")")" != "{}" ] || _put codex "$2" "$_around" "" || :
+    done < "$_record.tables"
+  fi
+  rm -f "$_record.tables"
   rm -f "$_record.before" "$_record.default" "$_record.ours" "$_record.next" "$_record.parents"
 }
 

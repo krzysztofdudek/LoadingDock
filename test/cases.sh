@@ -1104,6 +1104,9 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   said=$(cat "$BED/desk/.claude/settings.json")
   has '"command": "echo \"mine\""'
   has 'CLAUDE_ENV_FILE'
+  said=$(cat "$BED/desk/.copilot/settings.json")
+  has "\"PATH\": \"$BED/desk/.oma/bin:"
+  hasnt "BASH_ENV"
   said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin bash -ic 'echo "$PATH"' 2>/dev/null)
   is "$said" "/usr/bin:/bin:$BED/desk/.oma/bin" "the PATH of their own terminal"
   said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin bash -lic 'echo "$PATH"' 2>/dev/null)
@@ -1113,6 +1116,11 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   before=$(all_of desk)
   dock up Desk
   same "$before" "$(all_of desk)" "the second up changed something"
+  cp "$BED/desk/.bashrc" "$BED/bashrc"
+  echo 'PATH=/theirs:$PATH' >> "$BED/desk/.bashrc"
+  dock check Desk
+  hasnt "over ssh"
+  cp "$BED/bashrc" "$BED/desk/.bashrc"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock plan Desk
   has "  goes     agents: what made them find the commands in ~/.oma/bin first: an entry in the settings of Claude Code, of Copilot and of Codex, and a block in ~/.bashrc"
@@ -1123,6 +1131,8 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   gone "$BED/desk/.oma/loading-dock/env.sh"
   gone "$BED/desk/.profile"
   gone "$BED/desk/.copilot/settings.json"
+  gone "$BED/desk/.codex/fake.json"
+  is "$(cd "$BED/desk/.oma" && find . -type d -empty)" "" "empty folders of Loading Dock"
 }
 
 only_awake() {

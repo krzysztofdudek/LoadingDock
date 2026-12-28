@@ -42,6 +42,10 @@ Take it out of the set, or write `false` on the card of one computer. `plan`, a 
 
 Its data stays, and `up` says how large it is and where. Ask about it separately: say what is in it, and that nothing brings it back. Delete it only after a yes to exactly that.
 
+## Everything off one computer
+
+When the computer stays in the repository and is to have nothing: on its card write `"sets": []`, and take away `plugins`. `plan`, a yes, `up`. Each plugin takes itself off, and its data stays, as above. The cards of areas stay as long as `works_for` names them.
+
 ## A computer goes
 
 1. Ask what on it has to be kept, `data` of each plugin included.

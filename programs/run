@@ -452,6 +452,8 @@ case $verb in
     unseen > "$WORK/unseen"
     if [ -s "$WORK/unseen" ]; then cat "$WORK/unseen"; exit 5; fi
     prepare
-    answer_all ;;
+    answer_all
+    # What was made for plugins that are gone now, and holds nothing.
+    rmdir "$OWN/data" "$OWN/cache/from" "$OWN/cache" "$OMA/areas" 2>/dev/null || : ;;
   check) answer_all ;;
 esac

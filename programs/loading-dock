@@ -173,7 +173,9 @@ for card in Computers/*.json Clients/*/Computers/*.json; do
     # "up" does what needs a yes only when the last plan has shown it, and one plan is good for one "up".
     case $verb in
       plan) mkdir -p "$OWN/cache/shown"; grep '^\* ' "$work/said" > "$shown" ;;
-      up) rm -f "$shown" ;;
+      up)
+        rm -f "$shown"
+        rmdir "$OWN/cache/shown" "$OWN/cache" 2>/dev/null ;;
     esac
   fi
   rm -rf "${part:?}"

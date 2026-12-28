@@ -25,7 +25,7 @@ _terminal_files() {
 _plan_agents() {
   _who=
   ! have claude || _who="|Claude Code"
-  ! have copilot || _who="$_who|Copilot"
+  case ${SHELL:-} in */bash | */zsh) ! have copilot || _who="$_who|Copilot" ;; esac
   ! have codex || _who="$_who|Codex"
   _what=
   [ -z "$_who" ] || _what="an entry in the settings of $(printf '%s' "${_who#|}" | sed 's/|/, of /g; s/\(.*\), of /\1 and of /')"
@@ -58,14 +58,25 @@ plan_terminal() {
   fi
 }
 
-# The PATH of a zsh that is started like this, or nothing. What stands in .zshrc may print, end early, or never end.
-_zsh_path() {
-  env -i HOME="$HOME" PATH=/usr/bin:/bin "$SHELL" "$1" 'print -r -- "PATH is $PATH"' > "$WORK/zsh" 2>/dev/null </dev/null &
+# The PATH of a shell of the person that is started like this, or nothing. What stands in its files may print, end early,
+# or never end.
+_path_of() {
+  env -i HOME="$HOME" PATH=/usr/bin:/bin "$SHELL" "$1" 'echo "PATH is $PATH"' > "$WORK/path" 2>/dev/null </dev/null &
   _number=$!
   (sleep 20; kill -9 $_number) >/dev/null 2>&1 &
   wait $_number 2>/dev/null || :
   kill $! 2>/dev/null || :
-  sed -n 's/^PATH is //p' "$WORK/zsh" | tail -n 1
+  sed -n 's/^PATH is //p' "$WORK/path" | tail -n 1
+}
+
+# The folder of commands, and behind it the PATH of a shell that signs in, as it is now. For an agent program that can
+# only be given the whole of it.
+_whole_path() {
+  # With -i it reads .bashrc or .zshrc too, where many tools add their folder. The line of Loading Dock there is taken out.
+  _path=$(_path_of -lic)
+  [ -n "$_path" ] || _path=$(_path_of -lc)
+  _path=${_path%":$OMA/bin"}
+  quoted "$OMA/bin:${_path:-/usr/bin:/bin}"
 }
 
 # Each program's own way. A new agent program gets its lines here.
@@ -85,16 +96,14 @@ END
 END
     item .claude/settings.json hooks.SessionStart "$_hook" || :
   fi
-  if have copilot; then fields .copilot/settings.json bashEnv true env.BASH_ENV "$_env" || :; fi
+  # Copilot sets BASH_ENV itself and reads no file of ours, but gives each process it starts what "env" says, word for word.
+  case ${SHELL:-} in
+    */bash | */zsh) ! have copilot || fields .copilot/settings.json env.PATH "$(_whole_path)" || : ;;
+  esac
   if have codex; then
     case ${SHELL:-} in
-      # zsh reads no BASH_ENV, so Codex gets the whole PATH as a zsh that signs in has it now.
-      */zsh)
-        # With -i it reads .zshrc too, where many tools add their folder. The line of Loading Dock there is taken out.
-        _path=$(_zsh_path -lic)
-        [ -n "$_path" ] || _path=$(_zsh_path -lc)
-        _path=${_path%":$OMA/bin"}
-        codex_fields shell_environment_policy.set.PATH "$(quoted "$OMA/bin:${_path:-/usr/bin:/bin}")" || : ;;
+      # zsh reads no BASH_ENV.
+      */zsh) codex_fields shell_environment_policy.set.PATH "$(_whole_path)" || : ;;
       *) codex_fields shell_environment_policy.set.BASH_ENV "$_env" || : ;;
     esac
   fi
@@ -118,9 +127,10 @@ _ask_ssh() {
     */bash.linux) _rc=.bashrc _got=$(env -i HOME="$HOME" SSH_CLIENT=x PATH=/usr/bin:/bin "$SHELL" -c 'echo "$PATH"' 2>/dev/null </dev/null | tail -n 1) ;;
     *) return 0 ;;
   esac
-  case $_got in
-    "$OMA/bin":*) ;;
-    *) waits "On $COMPUTER a command over ssh does not look into ~/.oma/bin first. See what in ~/$_rc changes PATH after the first lines" ;;
+  # What the person's own file puts before it holds, as in their terminal. Only a PATH without it is a fault.
+  case :$_got: in
+    *:"$OMA/bin":*) ;;
+    *) waits "On $COMPUTER a command over ssh does not look into ~/.oma/bin. See what in ~/$_rc sets PATH anew after the first lines" ;;
   esac
 }
 
