@@ -1,5 +1,5 @@
 # git.sh <config folder> <ai_signature> <arguments of git>   stands before git, and looks only at commit and push
-# git.sh --hook <config folder> <remote> <address>           the same as the pre-push hook of one push
+# git.sh --hook <first|again> <folder of this push> <config folder> <remote> <address>   the same as its pre-push hook
 
 say() { echo "git-guard: $1" >&2; }
 
@@ -187,13 +187,15 @@ scan() {
 }
 
 hook() {
+  place=$1
+  work=$2
+  shift 2
   CONFIG=$1
   # git added the folder of this hook last. Without that the repository finds its own hooks and settings again.
   GIT_CONFIG_PARAMETERS=${GIT_CONFIG_PARAMETERS%\'core.hooks*}
   [ -n "$GIT_CONFIG_PARAMETERS" ] || unset GIT_CONFIG_PARAMETERS
-  work=$GG_WORK
   cat > "$work/refs" || exit 1
-  if is_public "$3"; then
+  if [ -z "$GG_LOOKED" ] && is_public "$3"; then
     rm -f "$work/there"
     gather "$3" < /dev/null && scan
     case $? in
@@ -208,7 +210,12 @@ hook() {
         exit 1 ;;
     esac
   fi
-  [ -z "$GG_SKIP" ] || exit 0
+  if [ "$place" = again ]; then
+    export GG_LOOKED=yes
+  else
+    unset GG_LOOKED
+    [ -z "$GG_SKIP" ] || exit 0
+  fi
   own=$("$GG_REAL" rev-parse --git-path hooks)/pre-push
   [ ! -x "$own" ] || exec "$own" "$2" "$3" < "$work/refs"
   exit 0
@@ -223,8 +230,8 @@ AI=$2
 shift 2
 
 # Another program may stand before git in the same way, and call the next git on the PATH. That is this one again, and
-# they would call each other for ever. So GG_CALLED lists whom it has called, and it never calls one of them twice. Only
-# the first time it looks at the command.
+# they would call each other for ever. So GG_CALLED lists whom it has called, and it never calls one of them twice. When it
+# is called again it only looks at a push: the other one may have put its own hooks in the place of the first ones here.
 real=
 _ifs=$IFS
 IFS=:
@@ -239,7 +246,6 @@ IFS=$_ifs
 [ -n "$real" ] || real=/usr/bin/git
 again=$GG_CALLED
 export GG_CALLED="$GG_CALLED${GG_CALLED:+:}$real"
-[ -z "$again" ] || exec "$real" "$@"
 
 # Finds the command behind the options that git takes before it.
 command= skip=0
@@ -253,6 +259,7 @@ for word; do
   esac
 done
 
+[ -z "$again" ] || [ "$command" = push ] || exec "$real" "$@"
 case $command in
   commit) [ "$AI" = false ] || exec "$real" "$@" ;;
   push) ;;
@@ -317,11 +324,12 @@ if [ "$command" = commit ]; then
 fi
 
 # --no-verify would skip the guard too. Here it skips only the hook of the repository.
-GG_SKIP= n=$#
+[ -n "$again" ] || GG_SKIP=
+n=$#
 while [ $n -gt 0 ]; do
   case $1 in
     --no-veri | --no-verif | --no-verify) GG_SKIP=yes ;;
-    --verify) GG_SKIP=; set -- "$@" "$1" ;;
+    --verify) [ -n "$again" ] || GG_SKIP=; set -- "$@" "$1" ;;
     *) set -- "$@" "$1" ;;
   esac
   shift
@@ -331,8 +339,11 @@ done
 GG_WORK=$(mktemp -d) || { say "not pushed: the guard cannot make a temporary folder."; exit 1; }
 trap 'rm -rf "${GG_WORK:?}"' EXIT
 trap 'exit 1' HUP INT TERM
-export GG_REAL="$real" GG_SKIP GG_WORK
-printf '#!/bin/sh\nexec sh %s --hook %s "$@"\n' "$(quoted "$0")" "$(quoted "$CONFIG")" > "$GG_WORK/pre-push"
+export GG_REAL="$real" GG_SKIP
+# "first" is the call that the person or the agent typed. Its hook runs last of the ones here.
+place=first
+[ -z "$again" ] || place=again
+printf '#!/bin/sh\nexec sh %s --hook %s %s %s "$@"\n' "$(quoted "$0")" "$place" "$(quoted "$GG_WORK")" "$(quoted "$CONFIG")" > "$GG_WORK/pre-push"
 chmod +x "$GG_WORK/pre-push"
 case " $alias " in
   *' --no-veri'*) GG_SKIP=yes; set -- --verify "$@" ;;

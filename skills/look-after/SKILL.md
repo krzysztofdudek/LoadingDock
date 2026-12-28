@@ -18,9 +18,17 @@ Nothing changes unless the person asks. `loading-dock plan` shows what would com
 - **Somebody has changed a file:** compare it with its copy in `~/.oma/loading-dock/data/<plugin>/files/`. Ask whose change it is. Take it into the repository, or move the file away, and `up`.
 - **Set up under another name:** the card was renamed, or ssh leads to the wrong computer. Find out which. After a new name write it into `~/.oma/loading-dock/config/name` there.
 
+## A fault of Loading Dock itself
+
+When it does something else than its texts say, and doing what `loading-dock check` advises does not mend it, report it. Ten lines at most: what you did, what happened, what should have happened, the version, the system, and what `loading-dock check` says. Replace every name, address, path and key by an invented one.
+
+When a conversation called "Loading Dock • Lead" is among this person's, send the report there. Otherwise look whether the fault is known (`gh issue list -R krzysztofdudek/LoadingDock --state all --search "<words>"`, with general words, never a name or a path of the person). When it is not, show the person the exact text, and open the issue only after their yes.
+
 ## A newer version
 
 Loading Dock itself comes through the agent program, as every agent plugin does. It brings newer versions of the public plugins along. They wait in `plan` until somebody types `up`.
+
+Look into the changes of each new version for a part "For the agent that updates". It is there only when new files are not enough, and says what to do, when, what restarts and how to check.
 
 For one plugin alone, write the new commit as its `version`. Read what changed there before you offer it, and look for what the person has to do.
 

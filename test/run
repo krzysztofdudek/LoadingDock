@@ -11,7 +11,8 @@ trap 'rm -rf "${root:?}"' EXIT
 trap 'exit 1' HUP INT TERM
 export GIT_AUTHOR_DATE='2026-01-01T12:00:00Z' GIT_COMMITTER_DATE='2026-01-01T12:00:00Z' GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 # Nothing else of this computer is in reach, least of all its own agent programs.
-git=$(command -v git)
+# What stands before git here, such as a guard, stays out of it too.
+git=$(git --exec-path)/git
 
 wrong() { echo "    $1"; : > "$BED/wrong"; }
 has()   { case $said in *"$1"*) ;; *) wrong "it does not say: $1"; printf '%s\n' "$said" | sed 's/^/    | /' ;; esac; }

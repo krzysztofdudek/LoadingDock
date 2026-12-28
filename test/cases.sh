@@ -861,22 +861,48 @@ a_repository_without_an_area_leaves_the_cards_alone() { # case
   is "$(ls -A "$BED/attic/.oma/areas")" "" "the cards of Loading Dock"
 }
 
-another_wrapper_around_git_does_not_call_it_for_ever() { # case
+another_wrapper_around_git_with_hooks_of_its_own_hides_no_push() { # case
   guarded
   put "$BED/web-git/git" <<END
 #!/bin/sh
 echo wrapped >> "$BED/wrapped"
-for dir in "$BED/desk/.oma/bin" /usr/bin; do
-  [ ! -x "\$dir/git" ] || exec "\$dir/git" "\$@"
-done
+real=/usr/bin/git
+[ ! -x "$BED/desk/.oma/bin/git" ] || real=$BED/desk/.oma/bin/git
+# After the options that were typed, as git reads the last one.
+case " \$* " in *" push "*)
+  options=
+  while [ "\$1" != push ]; do options="\$options \$1"; shift; done
+  exec "\$real" \$options -c "core.hooksPath=$BED/other" "\$@" ;;
+esac
+exec "\$real" "\$@"
 END
-  chmod +x "$BED/web-git/git"
+  put "$BED/other/pre-push" <<END
+#!/bin/sh
+echo "the hook of the other"
+GIT_CONFIG_PARAMETERS=\${GIT_CONFIG_PARAMETERS%\\'core.hooks*}
+export GIT_CONFIG_PARAMETERS
+own=\$(/usr/bin/git rev-parse --git-path hooks)/pre-push
+[ ! -x "\$own" ] || exec "\$own" "\$@"
+END
+  put .git/hooks/pre-push <<END
+#!/bin/sh
+echo "the own hook"
+END
+  chmod +x "$BED/web-git/git" "$BED/other/pre-push" .git/hooks/pre-push
+  git config core.hooksPath "$BED/work/.git/hooks"
+  guard push origin HEAD:main
+  is "$ended" 0 "a push through both: $said"
+  has "the hook of the other"
+  has "the own hook"
+  guard add-and-commit more "a second line"
+  guard push --no-verify origin HEAD:main
+  has "the hook of the other"
+  hasnt "the own hook"
   guard add-and-commit home "see /ho""me/marta"
   is "$ended" 0 "a commit through both: $said"
-  is "$(sort -u "$BED/wrapped")" wrapped "the other wrapper"
-  is "$(wc -l < "$BED/wrapped" | tr -d ' ' | awk '{ print ($1 < 20) }')" 1 "its calls are few"
+  is "$(awk 'END { print (NR < 60) }' "$BED/wrapped")" 1 "its calls are few"
   guard push origin HEAD:main
-  is "$ended" 1 "a push through both"
+  is "$ended" 1 "a push of a home folder through both"
   has "(rule home)"
 }
 
@@ -1109,6 +1135,7 @@ only_awake() {
 awake_asks_for_the_lid_of_a_linux_laptop_only() { # case
   only_awake linux
   echo laptop > "$BED/desk/.tools/chassis"
+  export AWAKE_ROOT="$BED/desk/root"
   echo "'suspend'" > "$BED/desk/.tools/idle"
   dock up
   has "waits    awake: Type on Desk: sudo sh -c"
@@ -1120,6 +1147,14 @@ awake_asks_for_the_lid_of_a_linux_laptop_only() { # case
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   is "$(cat "$BED/desk/.tools/idle")" "'suspend'" "GNOME after off"
+  hasnt "sudo sh -c"
+  echo '{ "plugins": { "awake": {} } }' > Sets/Everyday.json
+  dock up Desk
+  mkdir -p "$AWAKE_ROOT/etc/systemd/logind.conf.d"
+  : > "$AWAKE_ROOT/etc/systemd/logind.conf.d/zz-awake.conf"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "type on Desk: sudo sh -c 'rm /etc/systemd/logind.conf.d/zz-awake.conf"
 }
 
 awake_asks_until_a_mac_does_not_sleep_on_its_charger() { # case
@@ -1130,6 +1165,81 @@ awake_asks_until_a_mac_does_not_sleep_on_its_charger() { # case
   echo 0 > "$BED/desk/.tools/sleep"
   dock check Desk
   has "works    awake"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "type on Desk: sudo pmset -c sleep 10"
+}
+
+# A closed laptop on its charger, with the program loaded into this shell, so that a test takes its looks one by one.
+lid() {
+  export HOME="$BED/desk" AWAKE_ROOT="$BED/desk/root"
+  mkdir -p "$HOME/.tools" "$AWAKE_ROOT/var/run"
+  echo Yes > "$HOME/.tools/lid"
+  echo AC > "$HOME/.tools/power"
+  . "$here/Plugins/awake/lid.sh"
+}
+
+# What pmset was told since the last time.
+told() { cat "$HOME/.tools/pmset.log" 2>/dev/null; rm -f "$HOME/.tools/pmset.log"; }
+
+awake_keeps_a_closed_mac_up_on_its_charger_alone() { # case
+  lid
+  step > /dev/null; step > /dev/null; step > /dev/null
+  is "$(told)" "-a disablesleep 1
+displaysleepnow" "on the charger"
+  echo Battery > "$HOME/.tools/power"
+  step > /dev/null
+  is "$(told)" "-a disablesleep 0
+sleepnow" "with the charger pulled"
+}
+
+awake_lets_a_hot_closed_mac_sleep() { # case
+  lid
+  step > /dev/null; step > /dev/null
+  told > /dev/null
+  echo 3 > "$HOME/.tools/heat"
+  step > /dev/null; step > /dev/null
+  is "$(told)" "-a disablesleep 0
+sleepnow" "when hot"
+  echo 0 > "$HOME/.tools/heat"
+  step > /dev/null
+  is "$(told)" "" "cool for a moment"
+}
+
+awake_has_a_guard_for_a_silent_program() { # case
+  lid
+  echo Battery > "$HOME/.tools/power"
+  : > "$HOME/.tools/held"
+  touch "$beat"
+  guard > /dev/null
+  is "$(told)" "" "while the program speaks"
+  rm "$beat"
+  guard > /dev/null
+  is "$(told)" "-a disablesleep 0
+sleepnow" "after a restart without the program"
+}
+
+awake_works_on_a_mac_laptop_only_while_its_program_runs() { # case
+  only_awake macos
+  echo No > "$BED/desk/.tools/lid"
+  export AWAKE_ROOT="$BED/desk/root"
+  dock up Desk
+  has "waits    awake: Type on Desk: sudo sh '"
+  script=$BED/desk/.oma/loading-dock/data/awake/plugin/lid.sh
+  copy="$AWAKE_ROOT/Library/Application Support/loading-dock/awake/awake"
+  HOME=$BED/desk sh "$script" on > /dev/null
+  dock check Desk
+  has "works    awake"
+  echo '# older' >> "$copy"
+  dock check Desk
+  has "waits    awake: Type on Desk: sudo sh '"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "type on Desk: sudo sh '$copy' off"
+  HOME=$BED/desk sh "$copy" off > /dev/null
+  gone "$AWAKE_ROOT/Library/Application Support/loading-dock"
+  gone "$AWAKE_ROOT/Library/LaunchDaemons/awake.plist"
+  gone "$BED/desk/.tools/held"
 }
 
 the_own_terminal_gets_the_folder_last_unless_the_card_refuses() { # case
@@ -1213,4 +1323,74 @@ END
   dock up Desk
   said=$(cat "$BED/desk/.codex/fake.json")
   has "\"$BED/desk/.oma/bin:/opt/nvm/bin:/usr/bin:/bin\""
+}
+
+# A T3 that answers from two files of the bed. $1 is what it lists as links.
+t3_bed() {
+  fleet
+  cat > "$BED/tools/t3" <<'END'
+#!/bin/sh
+# Invented: T3 as far as the plugin asks it.
+case "$1 $2" in
+  "environment list") cat "$BED/links.json" ;;
+  "connect status") cat "$BED/connect.json" ;;
+esac
+END
+  chmod +x "$BED/tools/t3"
+  mkdir -p "$BED/desk/.t3/userdata" "$BED/desk/.config/systemd/user" "$BED/desk/.tools/running"
+  : > "$BED/desk/.tools/running/t3code"
+  echo "${1:-[]}" > "$BED/links.json"
+  echo '{ "linked": false, "desired": false, "authenticated": false, "publishAgentActivity": false }' > "$BED/connect.json"
+}
+
+a_second_claude_profile_and_its_hook_come_and_go() { # case
+  t3_bed
+  echo '{ "defaultAutoPull": true }' > "$BED/desk/.t3/userdata/settings.json"
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000, "route": true } }'
+  dock up Desk
+  said=$(cat "$BED/desk/.t3/userdata/settings.json")
+  has '"autoCompactWindow": "400000"'
+  has '"driver": "claudeAgent"'
+  hook=$BED/desk/.oma/t3-code/program/route.sh
+  said=$(echo '{"tool_name":"x","tool_input":{"task":"say \"hello\"","target":{"model":"opus"}}}' | HOME=$BED/desk sh "$hook")
+  has '"updatedInput":{"task":"say \"hello\"","target":{"model":"opus",'
+  has '"providerInstanceId": "claudeWorker"}}}}'
+  hasnt permissionDecision
+  is "$(echo '{"tool_input":{"task":"a","target":{"providerInstanceId":"codex"}}}' | sh "$hook")" "" "a named provider"
+  is "$(echo '{"tool_input":{"task":"a","target":{"model":"gpt"}}}' | sh "$hook")" "" "a model of another maker"
+  is "$(echo 'not json' | sh "$hook" 2>&1; echo $?)" 0 "broken input"
+  # As T3 does it: a field of its own in the profile.
+  swap "$BED/desk/.t3/userdata/settings.json" '"driver": "claudeAgent"' '"usageAccess": "allowed", "driver": "claudeAgent"'
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  is "$(tr -d ' \n' < "$BED/desk/.t3/userdata/settings.json")" '{"defaultAutoPull":true}' "what is left"
+  gone "$hook"
+
+  # What the person set in the profile stays, and the profile with it.
+  swap Sets/Everyday.json '{ "plugins": {} }' '{ "plugins": { "t3-code": { "worker": 400000 } } }'
+  dock up Desk
+  swap "$BED/desk/.t3/userdata/settings.json" '"autoCompactWindow"' '"homePath": "~/other", "autoCompactWindow"'
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "left the profile claudeWorker"
+  said=$(cat "$BED/desk/.t3/userdata/settings.json")
+  has '"homePath": "~/other"'
+  has '"driver": "claudeAgent"'
+}
+
+check_says_which_link_and_which_notifications_are_missing() { # case
+  t3_bed '[{"label":"attic","urls":["https://attic.example.ts.net/"],"status":"reachable","expiresAt":"2999-01-01T00:00:00.000Z"},
+    {"label":"Cellar","urls":[],"status":"reachable","expiresAt":"2000-01-01T00:00:00.000Z"}]'
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "phone": true, "links": ["Desk=https://desk.example.ts.net", "Attic=https://attic.example.ts.net", "Cellar=https://cellar.example.ts.net", "Loft=https://loft.example.ts.net"] } }'
+  dock up Desk
+  has "Desk has no link to Loft at https://loft.example.ts.net"
+  has "the link from Desk to Cellar ends on 2000-01-01"
+  hasnt "link to Attic"
+  hasnt "to Desk at"
+  has "Notifications to the phone are off on Desk"
+  hasnt "A tunnel"
+  echo '{ "linked": true, "desired": true, "authenticated": true, "publishAgentActivity": true }' > "$BED/connect.json"
+  dock check Desk
+  has "A tunnel of T3 Connect is on for Desk"
+  hasnt "Notifications to the phone"
 }

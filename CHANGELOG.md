@@ -1,0 +1,36 @@
+# Changelog
+
+## 0.0.2 (2026-12-28)
+
+### Before you upgrade
+
+- Commands that Loading Dock makes, such as `front-desk`, move from `~/.local/bin` to `~/.oma/bin`. Agents look there first. Your own terminal looks there last, once `loading-dock up` has run. A script of yours that names the old path needs the new one.
+- `loading-dock up` writes a marked block into the file that your shell reads, such as `.zshrc` or `.bashrc`, and `~/.oma/bin` into the settings of Claude Code, Codex and Copilot. `"terminal": false` on the card of a computer leaves your own terminal as it is.
+
+### Added
+
+- **`claude-code`, `codex`, `copilot`:** you can set the model, how hard it thinks, how long a conversation may grow, whether it asks for permission, and whether it keeps a memory of its own.
+- **`t3-code`:** a second Claude profile for child threads. `check` also says when a link between two of your computers is missing or about to end, and when notifications on your phone are off.
+- **`tools`, `documents`, `docker`:** the command-line tools that agents look for, PDF and Office files as text, and a check that Docker works for you.
+- **`git-guard`:** stops an agent that is about to push a key, a private address, a home folder or a word of your list to a public repository. If you want, it also refuses commits that an AI has signed.
+- **`address <name>`,** from `tailscale`, prints where a service in your private network answers now.
+- **`awake`:** a computer on its charger does not go to sleep. For a closed Mac laptop it brings a program that you switch on yourself with one line. Nobody has tried that program on a real laptop yet.
+- `tailscale` warns 30 days before the key of a computer ends.
+- `archive`, for plugins you write yourself, also unpacks a `.zip`.
+
+### Changed
+
+- Codex trusts the hooks of a plugin that Loading Dock gave it. You no longer type `/hooks` for House Rules.
+- When the card of a computer names no area, Loading Dock leaves the cards in `~/.config/areas` alone.
+
+### Fixed
+
+- `check` said that a plugin's port 443 was closed while it was open.
+
+### For the agent that updates
+
+- **Why:** the commands change their folder, and conversations that run already still look into the old one.
+- **Do:** `loading-dock plan`, tell the person about the lines for their terminal, and after their yes `loading-dock up`.
+- **Only when:** Loading Dock 0.0.1 has set up a computer.
+- **Restarts:** the services of Loading Dock on that computer, such as Front Desk. Begin new conversations of the agent programs afterwards.
+- **Check:** `loading-dock check`, and in a new conversation `command -v <a command of a plugin>` prints a path in `~/.oma/bin`.

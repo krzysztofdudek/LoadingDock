@@ -1,5 +1,12 @@
 {
   "plugin": 1,
   "what": "T3 Code, one window for the agents on all computers",
-  "needs": ["basics"]
+  "needs": ["basics"],
+  "settings": {
+    "worker": { "say": "a second Claude profile, claudeWorker, for child threads: how long its conversation may grow before it is shortened, in tokens, 100000 to 1000000. The lead keeps the usual profile", "is": "" },
+    "route": { "say": "true: a child thread of Claude for which no profile is named goes to claudeWorker", "is": "" },
+    "links": { "say": "the computers whose threads agents here reach, each as Computer=address, with https://", "is": [] },
+    "phone": { "say": "true: notifications of the agents here come to the phone", "is": "",
+      "means": { "true": "what the agents on this computer are doing is sent through T3's servers to your phone" } }
+  }
 }

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Invented: a laptop has ~/.tools/lid with Yes or No, a desktop has none. No other screen is attached.
+[ "$2" = -k ] && [ -f "$HOME/.tools/lid" ] || exit 0
+printf '  "AppleClamshellState" = %s\n  "AppleClamshellCausesSleep" = No\n' "$(cat "$HOME/.tools/lid")"
+if [ -f "$HOME/.tools/held" ]; then echo '  "SleepDisabled" = Yes'; else echo '  "SleepDisabled" = No'; fi
