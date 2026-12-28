@@ -161,7 +161,7 @@ def display() -> str:
         if "display" not in space:
             with open(f"/proc/{os.getppid()}/comm") as f:
                 agent = f.read().strip()
-            space.update(daemon({"op": "create", "link": "whole", "key": session["key"],
+            space.update(daemon({"op": "create", "link": "short", "key": session["key"],
                                  "label": f"{agent.capitalize()} · {os.path.basename(folder()) or '/'}"}))
             if old:
                 notices.append(f"Your old screen is gone. You now have a new empty screen, "

@@ -50,6 +50,13 @@ def short_links(method):
     return answer
 
 
+def without_words(method):
+    """The word alone opens a desktop on this computer, and more people than its user may read the journal."""
+    def log(handler, form, *said):
+        method(handler, "%s", re.sub(r"[0-9a-f]{32}", "...", form % said))
+    return log
+
+
 class DoorFor:
     def __init__(self, src):
         self.src = src
@@ -70,3 +77,4 @@ class DoorFor:
 # each connection has a new process, which loads this file but does not make DoorFor again.
 ProxyRequestHandler.do_GET = short_links(ProxyRequestHandler.do_GET)
 ProxyRequestHandler.do_HEAD = short_links(ProxyRequestHandler.do_HEAD)
+ProxyRequestHandler.log_message = without_words(ProxyRequestHandler.log_message)

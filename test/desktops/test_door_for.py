@@ -48,6 +48,9 @@ class Handler:
         if self.refused:
             raise Refused("Forbidden")
 
+    def log_message(self, form, *said):
+        self.sent.append(form % said)
+
     def send_response_only(self, code):
         self.sent.append(code)
 
@@ -122,6 +125,13 @@ class DoorTests(unittest.TestCase):
                 refused.do_GET()
             self.assertEqual(refused.sent, [])
             self.assertEqual(get("/vnc.html").sent, ["file"])
+
+    def test_the_journal_never_holds_the_word_of_a_link(self):
+        handler = type("Copy", (Handler,), {})
+        load(handler)
+        asked = handler("/")
+        asked.log_message("%s: Path: '%s'", "192.0.2.7", f"/websockify?token={'0a' * 16}")
+        self.assertEqual(asked.sent, ["192.0.2.7: Path: '/websockify?token=...'"])
 
 
 if __name__ == "__main__":
