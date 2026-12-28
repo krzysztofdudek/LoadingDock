@@ -6,6 +6,10 @@
 
 - `front-desk` brings Front Desk 0.1.10, which has no login. Whoever is in your private network can open its page and answer in your name, but for the devices that you name in the new setting `no_page_for`, such as `["Booth"]`. The page closes until you write them down, or `[]` when every device may see it. Your questions, answers and the keys of your computers stay. Type `loading-dock up` for the other computers first and for the computer of the desk last.
 
+### Changed
+
+- `agent-desktops` stands before you have typed its password. No desktop opens until then, and afterwards no second `loading-dock up` is needed.
+
 ## 0.0.6 (2026-12-28)
 
 ### Before you upgrade
