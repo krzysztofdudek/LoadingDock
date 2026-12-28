@@ -80,6 +80,7 @@ class DesktopMcpTests(unittest.TestCase):
         self.assertIn(" https://booth.example.ts.net:6080/s/word . ", said)
         self.assertIn(" https://booth.example.ts.net:6080/s/word/hands .", said)
         self.assertNotIn("secret12", said)
+        self.assertIn('"open" of a step or into "links", not into the text', said)
 
     def test_each_tool_call_on_an_open_desktop_says_that_it_is_still_in_use(self):
         server = load_server()

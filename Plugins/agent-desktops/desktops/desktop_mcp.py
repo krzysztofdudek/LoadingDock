@@ -36,7 +36,10 @@ CHROME = ["google-chrome", "--force-dark-mode", "--ozone-platform=x11", "--passw
           "--no-first-run", "--no-default-browser-check"]
 
 SIGN_IN = """Never take a password or a code in the conversation: ask the person to
-sign in at the link, and touch nothing until they say they are done."""
+sign in at the link, and touch nothing until they say they are done. With a page
+of questions, such as Front Desk, ask there with the kind steps: the link with
+/hands goes into "open" of a step or into "links", not into the text, and the text
+says that every agent on this computer can use the sign-in while the desktop is open."""
 
 SCREENS = """You get a private desktop for this conversation, shared with your helpers.
 The desktop tools show it and control it. It starts at your first desktop tool
