@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.0.14 (2026-12-29)
 
 ### Before you upgrade
 
@@ -10,6 +10,7 @@
 
 - **`stenographer`** sets up [Stenographer](https://github.com/krzysztofdudek/Stenographer), which records your meetings on the Mac where you hold them and writes down who said what. Name it on the card of that Mac. The others in a talk have to be told that it is recorded. Nobody has tried it through Loading Dock on a real Mac yet.
 - **`concierge`:** scripts that you name under `schedules` in its `config.json` run by themselves on the computer where you sit. `check` tells when one has an open fault.
+- **`front-desk`** sets up Front Desk 0.1.16 and has the new setting `talks`. With `"true"` its page talks with the agents of that computer: whoever reaches the page can then give them orders and read their answers. It is off until you set it.
 
 ### Changed
 

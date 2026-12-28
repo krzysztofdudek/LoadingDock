@@ -2855,7 +2855,17 @@ the_page_talks_with_agents_only_while_the_card_says_so() { # case
   dock up Desk
   has "works    basics, node, front-desk"
   is "$(grep -c talks "$file")" 0 "a field that nobody asked for"
+  # A plugin that stands from before the setting was there: nobody is asked for what stays off.
+  stood=$BED/desk/.oma/loading-dock/data/front-desk/settings
+  cp "$stood" "$BED/stood"
+  grep -v '^talks=' "$BED/stood" > "$stood"
+  dock plan Desk
+  has "changes  front-desk"
+  hasnt "front-desk: talks:"
   asked ', "no_page_for": [], "talks": "true"'
+  dock plan Desk
+  has "* opens    front-desk: talks: before nothing, after \"true\""
+  cp "$BED/stood" "$stood"
   dock plan Desk
   has "* opens    front-desk: talks: before \"false\", after \"true\""
   has "* means    front-desk: whoever reaches the page of Front Desk can give orders to the agents"

@@ -547,6 +547,8 @@ show_access() { # plugin, folder
     _before=nothing
     [ -z "$2" ] || _before=$(value_in "$2/settings" "$_word")
     _after=$(value_in "$_at/settings" "$_word")
+    # One that a new version brings, and that is off, opens nothing.
+    [ -z "$2" ] || [ "$_after" != '"false"' ] || grep -qs "^$_word=" "$2/settings" || continue
     [ "$_before" != "$_after" ] || { [ -z "$2" ] && about "$_at" opens_empty | grep -qxF "$_word"; } || continue
     case $_secret in
       *" $_word "*)
