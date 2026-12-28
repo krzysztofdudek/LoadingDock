@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`concierge`:** sets up Concierge on the computer where you sit: a signed-in browser for agents, for pages that have no API. You sign in yourself. Taken off, your sign-ins stay until you delete them.
+
 ## 0.0.7 (2026-12-28)
 
 ### Before you upgrade

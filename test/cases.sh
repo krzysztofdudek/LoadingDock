@@ -1898,7 +1898,7 @@ each_public_plugin_with_sudo_says_whether_it_changes_the_system() { # case
     grep -qw sudo "$one"*.sh || continue
     name=$(basename "$one")
     # These only install ordinary packages, or let a service of the person go on after they sign out.
-    case $name in basics | mail-room | caretaker | tools) continue ;; esac
+    case $name in basics | concierge | mail-room | caretaker | tools) continue ;; esac
     grep -q '"changes_system":' "$one/plugin.json" || wrong "$name has a line with sudo, and no changes_system"
   done
   said=$(cat "$here"/Sets/*.json)
@@ -2517,4 +2517,87 @@ END
     done
   done
   [ "$(wc -l < "$BED/looked")" -ge 28 ] || wrong "only these looked: $(cat "$BED/looked")"
+}
+
+# An invented Concierge, with an invented node and npm that bring what the real ones bring, in small.
+concierge_maker() {
+  mkdir -p "$BED/concierge/bin" "$BED/concierge/plugin" "$BED/concierge/.claude-plugin"
+  echo '{ "name": "concierge-marketplace", "plugins": [ { "name": "concierge", "source": "./plugin" } ] }' > "$BED/concierge/.claude-plugin/marketplace.json"
+  put "$BED/concierge/bin/concierge.mjs" <<'END'
+data=$HOME/.oma/concierge/data
+case $1 in
+  status)
+    if [ -d "$data/local/profiles/garden" ]; then echo "concierge 0.1.0 works: 1 profile, garden"
+    else echo 'concierge 0.1.0 waits for you: there is no profile yet'; exit 3
+    fi ;;
+  close) echo "the browser of \"$2\" is closed" ;;
+esac
+END
+  git -C "$BED/concierge" init -q
+  git -C "$BED/concierge" add -A
+  git -C "$BED/concierge" -c user.name=Maker -c user.email=maker@example.org commit -q -m first
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$BED/concierge.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/krzysztofdudek/Concierge
+  put "$BED/tools/node" <<'END'
+#!/bin/sh
+case $1 in
+  --version) echo v24.0.0 ;;
+  */cli.js) mkdir -p "$PLAYWRIGHT_BROWSERS_PATH/chromium-1/chrome-linux64"
+    echo '#!/bin/sh' > "$PLAYWRIGHT_BROWSERS_PATH/chromium-1/chrome-linux64/chrome"
+    chmod +x "$PLAYWRIGHT_BROWSERS_PATH/chromium-1/chrome-linux64/chrome" ;;
+  *) sh "$@" ;;
+esac
+END
+  put "$BED/tools/npm" <<'END'
+#!/bin/sh
+mkdir -p node_modules/playwright-core
+: > node_modules/playwright-core/cli.js
+END
+  printf '#!/bin/sh\n[ ! -f "%s/no-libraries" ] || echo "libnss3.so => not found"\n' "$BED" > "$BED/tools/ldd"
+  chmod +x "$BED/tools/node" "$BED/tools/npm" "$BED/tools/ldd"
+  put "$BED/desk/fleet/Sets/Everyday.json" <<END
+{ "plugins": { "concierge": { "version": "$(git -C "$BED/concierge" rev-parse HEAD)", "laptop": "Desk" } } }
+END
+}
+
+concierge_waits_for_the_person_and_off_leaves_the_sign_ins() { # case
+  fleet
+  concierge_maker
+  oma=$BED/desk/.oma/concierge
+  dock up Desk
+  has "waits    concierge: On Desk Concierge waits for you: there is no profile yet"
+  there "$oma/program/browsers/chromium-1"
+  gone "$oma/cache/plugin/node_modules"
+  is "$(cat "$BED/desk/.tools/claude")" concierge@concierge-marketplace "the agent plugin"
+  mkdir -p "$oma/data/local/profiles/garden"
+  echo '{}' > "$oma/config/config.json"
+  dock up Desk
+  has "works    basics, node, concierge"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has 'closed the browser of garden'
+  has "with their sign-ins stay"
+  gone "$oma/program"
+  gone "$BED/desk/.oma/bin/concierge"
+  there "$oma/data/local/profiles/garden"
+  concierge_maker
+  dock up Desk
+  has "put config.json back"
+  has "works    basics, node, concierge"
+  there "$oma/config/config.json"
+}
+
+concierge_asks_for_the_libraries_and_stands_only_where_the_person_sits() { # case
+  fleet
+  concierge_maker
+  : > "$BED/no-libraries"
+  swap Computers/Attic.json ', "plugins": {.*} }' ' }'
+  dock up Desk
+  has "waits    concierge: Type on Desk: sudo "
+  has "install-deps chromium"
+  dock up Attic
+  has "stands only on the computer where you sit"
+  gone "$BED/attic/.oma/concierge/program"
 }

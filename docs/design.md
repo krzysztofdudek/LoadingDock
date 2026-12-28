@@ -43,7 +43,7 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **Each plugin takes itself off.** The helpers write down what they make before they make it. From that list `check` sees what is missing, and `off` takes everything back. Loading Dock looks whether anything stayed, and deletes `config`, `cache` and `program`. The person's `data` stays until they say otherwise.
 
-**Everything in one folder.** `~/.oma/<plugin>/` with `config`, `data`, `cache` and `program`, the same on both systems. A backup is `config` and `data`.
+**Everything in one folder.** `~/.oma/<plugin>/` with `config`, `data`, `cache` and `program`, the same on both systems. A backup is `config` and `data`, without `data/local`, where a plugin keeps sign-ins.
 
 **One folder of commands.** What a plugin makes a command lies in `~/.oma/bin`. It comes first in what agents run, and over ssh with bash or zsh too, unless the person's own file puts another folder before it there. It comes last in the person's own terminal, so that nothing of theirs is shadowed there. Whoever does not want that says so on the card of the computer. Each agent program is told in its own way. Antigravity has no setting for it, and Grok Build none in a file that Loading Dock can write, so both find the folder as the person's terminal does, last. A dash reads nothing for a command over ssh, so there the whole path is typed.
 
