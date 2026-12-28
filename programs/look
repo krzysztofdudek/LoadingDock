@@ -1,0 +1,32 @@
+#!/bin/sh
+# look <claude|codex|copilot>   what a conversation is told when it starts: what is broken, or nothing
+#
+# The first conversation of a day also starts a look at all computers. It runs behind this conversation, and the next one hears of it.
+
+programs=$(cd "$(dirname "$0")" && pwd) || exit 0
+cache=$HOME/.oma/loading-dock/cache
+[ -f "$HOME/.oma/loading-dock/config/repository" ] || exit 0
+
+today=$(date +%Y-%m-%d)
+if [ "$(cat "$cache/look.day" 2>/dev/null)" != "$today" ]; then
+  echo "$today" > "$cache/look.day"
+  nohup sh -c 'sh "$1/loading-dock" check > "$2/look.new" 2>&1; mv "$2/look.new" "$2/look"' look "$programs" "$cache" </dev/null >/dev/null 2>&1 &
+fi
+
+# A computer stands at the beginning of its line, and what it says is indented.
+broken=$(awk '/^[^ ]/ { computer = $0 } /^  broken / { sub(/^  broken +/, ""); print "- " computer ": " $0 }' "$cache/look" 2>/dev/null)
+[ -n "$broken" ] || exit 0
+
+say() {
+  echo "Loading Dock looked at this person's computers, and this was broken:"
+  echo "$broken"
+  echo "Say so in one sentence when it fits, and offer to mend it with the skill look-after. Change nothing before they want it."
+}
+
+if [ "$1" = copilot ]; then
+  tab=$(printf '\t')
+  text=$(say | sed "s/\\\\/\\\\\\\\/g; s/\"/\\\\\"/g; s/$tab/\\\\t/g; s/\$/\\\\n/" | tr -d '\001-\037')
+  printf '{"additionalContext":"%s"}\n' "$text"
+else
+  say
+fi

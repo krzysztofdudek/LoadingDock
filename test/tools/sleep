@@ -1,0 +1,6 @@
+#!/bin/sh
+# Time passes in an instant, and after it a service that is named in ~/.tools/dies is dead. Real are only the twenty
+# seconds in which Tailscale may answer, because they end with its answer.
+[ "$1" != 20 ] || exec /bin/sleep 20
+rm -f "$HOME"/.tools/running/*.ending
+[ ! -f "$HOME/.tools/dies" ] || rm -f "$HOME/.tools/running/$(cat "$HOME/.tools/dies")"

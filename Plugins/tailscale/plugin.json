@@ -1,0 +1,5 @@
+{
+  "plugin": 1,
+  "what": "Tailscale, a private network between the person's own computers and phone",
+  "opens": "The computer joins the private network. Every computer and phone in it can then try to reach this one"
+}

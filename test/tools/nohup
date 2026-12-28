@@ -1,0 +1,4 @@
+#!/bin/sh
+# Says when what runs behind the conversation has ended, so that a test need not guess.
+"$@"
+echo ended > "$BED/ended"

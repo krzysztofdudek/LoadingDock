@@ -1,0 +1,7 @@
+{
+  "name": "loading-dock-marketplace",
+  "owner": { "name": "Krzysztof Dudek" },
+  "plugins": [
+    { "name": "loading-dock", "source": "./", "description": "What a person needs to set up their computers for work with coding agents: skills for the agent, and a program for what repeats." }
+  ]
+}

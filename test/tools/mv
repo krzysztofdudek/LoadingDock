@@ -1,0 +1,3 @@
+#!/bin/sh
+case $* in *"$HOME/"*) . "$BED/tools/count" ;; esac
+PATH=/usr/bin:/bin exec mv "$@"

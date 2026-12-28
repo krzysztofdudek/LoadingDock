@@ -1,0 +1,167 @@
+# Puts together what one computer gets: its card over its sets, plugin by plugin, those that another one needs first.
+# Runs behind json.awk with these variables:
+#   root     the folder in which the card lies: the repository, or the folder of one client in it
+#   own      the repository, for a plugin that says "from": "own"
+#   public   the folder of Loading Dock
+#   card     the card
+#   out      an empty folder. Written there: order, sources (name, where from, version) and given/<name>, one for each plugin.
+# Prints "system", "ssh", "always_on" and "area" lines, or one line that begins with "stop".
+
+function stop(why) {
+  print "stop\t" why
+  exit 1
+}
+
+function text_of(path,   line, text) {
+  text = ""
+  while ((getline line < path) > 0) text = text line "\n"
+  close(path)
+  return text
+}
+
+function is_there(path,   line, answer) {
+  answer = (getline line < path) >= 0
+  close(path)
+  return answer
+}
+
+function load(path) {
+  if (!(path in FILE)) {
+    FILE[path] = ++files
+    if (!read_json(text_of(path), files)) stop(path " is no JSON. Look for a comma or a quote that is missing")
+  }
+  return FILE[path]
+}
+
+# A misspelt field would count as one that is not there, and "set" for "sets" would take everything off.
+function fields(path, known,   file, i, parts, n, field) {
+  file = load(path)
+  for (i = 1; i <= PATHS[file]; i++) {
+    n = split(PATH_AT[file, i], parts, ".")
+    field = parts[1]
+    if (field == "reach" && n > 1) field = "reach." parts[2]
+    if (field != "" && index(" " known " ", " " field " ") == 0) stop(path ": nobody knows the field \"" field "\". There are " known)
+  }
+  return file
+}
+
+function set_file(name) {
+  if (is_there(root "/Sets/" name ".json")) return root "/Sets/" name ".json"
+  if (is_there(public "/Sets/" name ".json")) return public "/Sets/" name ".json"
+  stop("there is no set " name ", neither in " root "/Sets nor in the public list")
+}
+
+function folder_of(name, from,   folder) {
+  if (from == "own") {
+    folder = own "/Plugins/" name
+    if (own == "" || !is_there(folder "/plugin.json")) stop("no plugin " name " lies in the person's own Plugins/")
+    return folder
+  }
+  if (is_there(root "/Plugins/" name "/plugin.json")) return root "/Plugins/" name
+  if (is_there(public "/Plugins/" name "/plugin.json")) return public "/Plugins/" name
+  stop("there is no plugin " name ", neither in " root "/Plugins nor in the public list")
+}
+
+# Takes the plugins that a set or a card names. What comes later wins, setting by setting.
+function take(file, path,   i, at, parts, n, name, key) {
+  for (i = 1; i <= PATHS[file]; i++) {
+    at = PATH_AT[file, i]
+    n = split(at, parts, ".")
+    if (parts[1] != "plugins" || n < 2) continue
+    name = parts[2]
+    key = parts[3]
+    if (n == 2) {
+      if (name !~ /^[a-z][a-z0-9-]*$/) stop(path ": \"" name "\" is no name of a plugin. It has small letters, numbers and hyphens")
+      if (VALUE[file, at] == "false") OFF[name] = 1
+      else if (KIND[file, at] != "object") stop(path ": behind " name " belongs { } with its settings, or false")
+      else {
+        delete OFF[name]
+        if (!(name in WANTED)) ORDER[++wanted] = name
+        WANTED[name] = 1
+      }
+    }
+    else if (n == 3) {
+      if (KIND[file, at] == "object") stop(path ": " name " takes a text, a number or a list as " key)
+      if (!((name, key) in GIVEN)) KEYS[name, ++KEYS_OF[name]] = key
+      GIVEN[name, key] = file SUBSEP at
+    }
+  }
+}
+
+function write_given(name,   i, j, key, where, file) {
+  file = out "/given/" name
+  printf "" > file
+  for (i = 1; i <= KEYS_OF[name]; i++) {
+    key = KEYS[name, i]
+    split(GIVEN[name, key], where, SUBSEP)
+    if (key == "from") continue
+    print "key\t" key > file
+    if (KIND[where[1], where[2]] == "list") {
+      for (j = 1; j <= COUNT[where[1], where[2]]; j++) write_value(name, key, VALUE[where[1], where[2] "." j], file)
+    }
+    else write_value(name, key, VALUE[where[1], where[2]], file)
+  }
+  close(file)
+}
+
+function write_value(name, key, value, file) {
+  if (value ~ /[\n\t]/) stop(name ": " key " has to stand on one line, without a tab")
+  print "value\t" value > file
+}
+
+function given(name, key,   where) {
+  if (!((name, key) in GIVEN)) return ""
+  split(GIVEN[name, key], where, SUBSEP)
+  return VALUE[where[1], where[2]]
+}
+
+function is_agent_program(name,   from) {
+  from = given(name, "from")
+  if (from != "" && from != "own") return 0
+  return VALUE[load(folder_of(name, from) "/plugin.json"), "agent_program"] == "true"
+}
+
+function put(name, asked_by,   from, version, file, i) {
+  if (name in PUT) return
+  if (name in OFF) stop(asked_by " needs " name ", which is set to false")
+  if (name in OPEN) stop(name " needs itself")
+  OPEN[name] = 1
+  from = given(name, "from")
+  version = given(name, "version")
+  if (from != "" && from != "own") {
+    if (version == "") stop(name " comes from " from ". Name a commit of it as version")
+    print name "\taddress\t" from "\t" version > (out "/sources")
+  }
+  else {
+    from = folder_of(name, from) (from == "own" && own != root ? "\tcrosses" : "")
+    split(from, parts_of_from, "\t")
+    file = load(parts_of_from[1] "/plugin.json")
+    for (i = 1; i <= COUNT[file, "needs"]; i++) put(VALUE[file, "needs." i], name)
+    print name "\tfolder\t" from > (out "/sources")
+  }
+  write_given(name)
+  print name > (out "/order")
+  PUT[name] = 1
+}
+
+BEGIN {
+  file = fields(card, "computer name system always_on reach reach.ssh works_for sets plugins")
+  if (KIND[file, "sets"] != "list" && KIND[file, "sets"] != "") stop(card ": sets has to be a list")
+  for (i = 1; i <= COUNT[file, "sets"]; i++) {
+    path = set_file(VALUE[file, "sets." i])
+    take(fields(path, "plugins"), path)
+  }
+  take(file, card)
+  printf "" > (out "/order")
+  printf "" > (out "/sources")
+  # The others give them their agent plugins and skills, so they have to be there by then.
+  for (i = 1; i <= wanted; i++) if (!(ORDER[i] in OFF) && is_agent_program(ORDER[i])) put(ORDER[i], card)
+  for (i = 1; i <= wanted; i++) if (!(ORDER[i] in OFF)) put(ORDER[i], card)
+
+  system_name = VALUE[file, "system"]
+  if (system_name != "linux" && system_name != "macos") stop(card ": system has to be linux or macos")
+  print "system\t" system_name
+  print "ssh\t" VALUE[file, "reach.ssh"]
+  print "always_on\t" VALUE[file, "always_on"]
+  for (i = 1; i <= COUNT[file, "works_for"]; i++) print "area\t" VALUE[file, "works_for." i]
+}

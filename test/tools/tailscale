@@ -1,0 +1,12 @@
+#!/bin/sh
+# Invented: the doors are lines of a file, and the network says yes unless ~/.tools/no-network is there.
+. "$BED/tools/count"
+doors=$HOME/.tools/doors
+mkdir -p "$HOME/.tools"
+touch "$doors"
+[ ! -f "$HOME/.tools/no-network" ] || exit 1
+case $* in
+  "serve status") cat "$doors" ;;
+  "serve --bg --https="*) port=${3#--https=}; echo "https://attic.example.ts.net:$port (tailnet only)" >> "$doors" ;;
+  "serve --https="*off) port=${2#--https=}; grep -v ":$port " "$doors" > "$doors.new"; /bin/mv "$doors.new" "$doors" ;;
+esac

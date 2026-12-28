@@ -4,244 +4,41 @@ lawcheck: 0.1.0
 required: ["**", "!.lawcheck/**", "!LICENSE", "!.gitignore", "!.gitattributes"]
 
 rules:
-  manifest-is-fixed:
-    why: A manifest reaches everybody's computers and nobody asks there; a branch may hold other files tomorrow, and what a person made may go with a folder (architecture 12, design 14).
-  client-look-holds-no-text:
-    why: A free text can carry a client's work out of their computer (architecture 5, design 5).
-  looks-change-nothing:
-    why: The person agrees to a plan because making it changed nothing; a look that writes, or runs any command, breaks that (design 6).
-  decided-in-one-place:
-    why: No answer is never "works", and only four things wait for a yes; one file says each such word (architecture 10, design 6).
-  programs-start-in-one-place:
-    why: A text given to a shell, an open input or a missing limit ends a run halfway without a word (architecture 2).
-  files-change-in-one-place:
-    why: A file written in place is half a file after a power cut, and a deletion by pattern takes what nobody named (architecture 2).
-  faults-reach-the-door:
-    why: A failure that somebody swallows looks like an answer; "could not ask" must never read as "refused" or "works" (architecture 2, design 7).
-  parts-apart:
-    why: A part that reaches into another, or two that use each other, can only be changed together (architecture 2).
-  knows-no-brick-by-name:
-    why: A new brick must change nothing in Loading Dock but its manifest; the names come from the folders of Manifests/ (architecture 8).
-  nothing-from-outside:
-    why: What reaches a file, a program or the network by itself cannot be played on invented computers (architecture 11).
-  time-and-chance-through-ports:
-    why: A hidden clock, timer or random number makes a test wait, or pass once and fail the next time (architecture 11).
-  port-has-two-sides:
-    why: One suite run on both sides is the only proof that an invented computer behaves like a real one (architecture 11).
-  app-does-not-know-the-simulator:
-    why: Code that asks whether it is simulated runs one way in tests and another way on somebody's computer (architecture 11).
-  tests-never-wait:
-    why: A wait is too long on a fast computer and too short on a busy one; move the clock or hold the operation (architecture 11).
-  tests-start-nothing:
-    why: A test of behaviour runs on invented computers in one process, or the whole design cannot be played in seconds (architecture 11).
-  installer-runs-whole:
-    why: The first command pipes a script into sh; a download that breaks off would run its first half (design 2).
   fit-to-publish:
-    why: Everybody reads this repository; a real address, number or path is seen at once, and it is in English (architecture 12).
-  document-names-the-law:
-    why: A type or a rule that the architecture does not explain gets loosened by the first person it stops (architecture 12).
+    why: Everybody reads this repository; a real address, number or path is seen at once and cannot be taken back.
+  plain-laptop:
+    why: These scripts run on computers where nothing was installed for them, and a Mac has other tools than the Linux on which the tests run.
 
 types:
-  # What the whole program shares.
-  plain-word:
-    about: A value that says nothing of anybody's work, such as a verdict, a version, a count or a moment.
-    paths: ["src/shared/words/**"]
-    rules: [client-look-holds-no-text, parts-apart, nothing-from-outside, time-and-chance-through-ports, app-does-not-know-the-simulator, decided-in-one-place, knows-no-brick-by-name, fit-to-publish]
-    may_use: [plain-word]
-
-  # A part of the program, src/<part>/. The parts and their order stand in rules/lib/project.mjs.
-  domain:
-    about: What this part knows and decides. Pure.
-    paths: ["src/*/domain/**"]
-    rules: &inner [parts-apart, nothing-from-outside, time-and-chance-through-ports, faults-reach-the-door, app-does-not-know-the-simulator, decided-in-one-place, knows-no-brick-by-name, fit-to-publish]
-    may_use: [domain, plain-word, shows, client-look]
-  port:
-    about: One thing this part needs from outside, as a type; beside it the half that only reads, with Look at the end of its name.
-    paths: ["src/*/ports/*.ts"]
-    rules: [looks-change-nothing, parts-apart, nothing-from-outside, time-and-chance-through-ports, port-has-two-sides, app-does-not-know-the-simulator, knows-no-brick-by-name, fit-to-publish]
-    may_use: [domain, plain-word, port, shows, client-look]
-  look:
-    about: Answers one question and changes nothing on any computer.
-    paths: ["src/*/looks/**"]
-    rules: [looks-change-nothing, parts-apart, nothing-from-outside, time-and-chance-through-ports, faults-reach-the-door, app-does-not-know-the-simulator, decided-in-one-place, knows-no-brick-by-name, fit-to-publish]
-    may_use: [domain, plain-word, port, look, shows, client-look]
-  act:
-    about: Changes one thing, and returns what came of it or a named refusal.
-    paths: ["src/*/acts/**"]
-    rules: *inner
-    may_use: [domain, plain-word, port, look, act, shows, offers, client-look]
-  page:
-    about: The lines a command prints, made from a result. Decides nothing.
-    paths: ["src/*/pages/**"]
-    rules: *inner
-    may_use: [domain, plain-word, page, shows, client-look]
-  shows:
-    about: What other parts may know of this part - its words and its looks.
-    paths: ["src/*/shows.ts"]
-    rules: [looks-change-nothing, parts-apart, nothing-from-outside, time-and-chance-through-ports, app-does-not-know-the-simulator, decided-in-one-place, knows-no-brick-by-name, fit-to-publish]
-    may_use: [domain, plain-word, port, look, client-look]
-  offers:
-    about: What other parts may have this part do - its acts.
-    paths: ["src/*/offers.ts"]
-    rules: *inner
-    may_use: [port, act]
-  adapter:
-    about: The real side of the port its folder is named after, one file for each system it differs on.
-    paths: ["src/*/adapters/**", "!src/*/adapters/{clock,chance}/**"]
-    rules: &outer [port-has-two-sides, parts-apart, programs-start-in-one-place, files-change-in-one-place, time-and-chance-through-ports, faults-reach-the-door, app-does-not-know-the-simulator, decided-in-one-place, knows-no-brick-by-name, fit-to-publish]
-    may_use: [domain, plain-word, port, adapter, shows, careful, client-look]
-  adapter-of-time-and-chance:
-    about: The only code that asks the computer for the time or a random number.
-    paths: ["src/*/adapters/{clock,chance}/**"]
-    rules: [port-has-two-sides, parts-apart, programs-start-in-one-place, files-change-in-one-place, faults-reach-the-door, app-does-not-know-the-simulator, knows-no-brick-by-name, fit-to-publish]
-    may_use: [domain, plain-word, port, careful]
-  client-look:
-    about: What a client's computer gives out - words of closed lists, versions, counts and times.
-    paths: ["src/checks/client-look.ts"]
-    rules: [client-look-holds-no-text, parts-apart, nothing-from-outside, time-and-chance-through-ports, knows-no-brick-by-name, fit-to-publish]
-    may_use: [plain-word]
-
-  # Touching the outside, and putting it together.
-  careful:
-    about: The one careful way to start a program and to change a file.
-    paths: ["src/careful/*.ts"]
-    rules: [programs-start-in-one-place, files-change-in-one-place, time-and-chance-through-ports, faults-reach-the-door, app-does-not-know-the-simulator, knows-no-brick-by-name, fit-to-publish]
-    may_use: [careful]
-  composition:
-    about: Puts the program of one computer together from the ports it is given. The command and the simulator share it.
-    paths: ["src/app.ts"]
-    rules: &joined [nothing-from-outside, time-and-chance-through-ports, faults-reach-the-door, app-does-not-know-the-simulator, knows-no-brick-by-name, fit-to-publish]
-    may_use: [domain, plain-word, port, look, act, shows, offers, client-look]
-  door:
-    about: How a typed line enters, and what goes back. Pure.
-    paths: ["src/doors/*.ts"]
-    rules: *joined
-    may_use: [composition, domain, plain-word, page, door]
   program:
-    about: The command. The only place that chooses the system and hands real adapters to the composition.
-    paths: ["src/main.ts"]
-    rules: [programs-start-in-one-place, files-change-in-one-place, time-and-chance-through-ports, app-does-not-know-the-simulator, knows-no-brick-by-name, fit-to-publish]
-    may_use: [composition, door, adapter, adapter-of-time-and-chance]
-  installer:
-    about: The script of the first command.
-    paths: ["install/install"]
-    rules: [installer-runs-whole, fit-to-publish]
-  start-file:
-    about: The script that starts the version in place, and what tells the system to run a round. No version brings one of its own.
-    paths: ["install/start", "install/{linux,macos}/*.{service,timer,plist}"]
+    about: What runs on the person's computers, on Linux and on a Mac alike.
+    paths: ["programs/*", "helpers/{agents,both,mac}.sh", "Plugins/*/*.sh"]
+    rules: [fit-to-publish, plain-laptop]
+  linux-helper:
+    about: The helpers that only Linux reads.
+    paths: ["helpers/linux.sh"]
     rules: [fit-to-publish]
-  new-map:
-    about: What `start` writes into a new map.
-    paths: ["new-map/*.json"]
+  plugin:
+    about: What a plugin of the public list says of itself, and its hints for the agent. The sets that name them.
+    paths: ["Plugins/*/plugin.json", "Plugins/*/Agent.md", "Sets/*.json"]
     rules: [fit-to-publish]
-
-  # What Loading Dock knows of each brick, and the brick that lives in this repository.
-  manifest:
-    about: How one version of one brick is set up.
-    paths: ["Manifests/*/*.json"]
-    rules: [manifest-is-fixed, fit-to-publish]
-  shipped-brick:
-    about: The programs of a brick that this repository publishes. It applies the rules it is handed and ships none.
-    paths: ["bricks/*/{bin,lib}/**"]
+  skill:
+    about: What an agent reads before it does one kind of thing for a person.
+    paths: ["skills/*/*.md"]
     rules: [fit-to-publish]
-    may_use: [shipped-brick]
-  brick-test:
-    about: Runs the programs of a shipped brick in folders made for the test.
-    paths: ["test/bricks/**/*.test.ts"]
-    rules: [tests-never-wait, fit-to-publish]
-    may_use: [shipped-brick, driver, saved]
-
-  # The simulator. Nothing above may use it.
-  simulated-side:
-    about: The simulated side of a port, at sim/ports/<part>/<port>.ts.
-    paths: ["sim/ports/**"]
-    rules: &invented [nothing-from-outside, time-and-chance-through-ports, fit-to-publish]
-    may_use: [domain, plain-word, port, shows, simulated-side, invented-thing, pace, client-look]
-  invented-thing:
-    about: A thing that several simulated sides share, such as a computer, the git host, the private network or the person.
-    paths: ["sim/things/**"]
-    rules: *invented
-    may_use: [plain-word, invented-thing, pace]
-  invented-brick:
-    about: A manifest whose programs are functions on an invented computer, a good one or one with a fault.
-    paths: ["sim/bricks/**"]
-    rules: *invented
-    may_use: [plain-word, invented-thing, invented-brick]
-  world:
-    about: A world's description, invented from end to end.
-    paths: ["sim/worlds/**"]
-    rules: *invented
-    may_use: [simulator, invented-brick]
-  pace:
-    about: How long an operation takes, and the holding of one halfway. The only file of the simulator with a timer.
-    paths: ["sim/pace.ts"]
-    rules: [nothing-from-outside]
-    may_use: []
-  simulator-program:
-    about: Opens a world in a terminal, for a person or an exploring agent.
-    paths: ["sim/main.ts"]
+  plugin-door:
+    about: What each agent program reads to find Loading Dock and to start it.
+    paths: ["plugin.json", ".claude-plugin/*.json", "hooks/*.json", "com.github.copilot/hooks/hooks.json"]
     rules: [fit-to-publish]
-    may_use: [simulator, world]
-  simulator:
-    about: Opens a world, moves it, writes its journal and holds it to its invariants.
-    paths: ["sim/*.ts", "!sim/{pace,main}.ts"]
-    rules: *invented
-    may_use: [domain, plain-word, port, shows, composition, door, simulated-side, invented-thing, invented-brick, pace, simulator]
-
-  # The tests.
-  behaviour-test:
-    about: The program in an invented world, in this process, with nothing real.
-    paths: ["test/behaviour/**/*.test.ts"]
-    rules: [tests-never-wait, tests-start-nothing, fit-to-publish]
-    may_use: [domain, plain-word, page, simulator, invented-brick, world, saved]
-  design-test:
-    about: Plays a part of docs/design.md in its world and compares what is printed with the page.
-    paths: ["test/design/*.test.ts"]
-    rules: [tests-never-wait, fit-to-publish]
-    may_use: [simulator, world]
-  contract:
-    about: What a port promises, as one suite that runs on its simulated side and, when asked, on its real side.
-    paths: ["test/contracts/*/*.test.ts"]
-    rules: [port-has-two-sides, tests-never-wait, fit-to-publish]
-    may_use: [domain, plain-word, port, simulated-side, invented-thing, pace, adapter, adapter-of-time-and-chance, saved, driver]
-  whole-test:
-    about: A few runs from outside of what ships - the installer, the start script, a round and the careful tools.
-    paths: ["test/whole/**/*.test.ts"]
-    rules: [tests-never-wait, fit-to-publish]
-    may_use: [driver, careful, saved]
-  model-test:
-    about: Follows the rules of the record and of the turns on invented computers, without the program.
-    paths: ["test/model/*.test.ts"]
-    rules: [tests-never-wait, tests-start-nothing, fit-to-publish]
-    may_use: []
-  driver:
-    about: Drives a real program from outside. The one place of the tests that may look again and again for what nobody announces.
-    paths: ["test/driver/**"]
+  document:
+    about: What a person or a builder reads.
+    paths: ["*.md", "docs/*.md"]
     rules: [fit-to-publish]
-    may_use: [driver]
-  saved:
-    about: A record as a released version wrote it. Never edited afterwards.
-    paths: ["test/saved/**"]
+  test:
+    about: The tests, with the tools that they invent. They run on Linux, and test/mac on a Mac of GitHub Actions.
+    paths: ["test/**"]
     rules: [fit-to-publish]
-  test-tool:
-    about: Runs the tests, and plants the faults of the program that prove them.
-    paths: ["test/*.mjs"]
-    rules: [fit-to-publish]
-
-  # The documents.
-  root-file:
-    about: What readers, agents and tools look for at the root.
-    paths: ["{README,CLAUDE,CHANGELOG}.md", "{package,tsconfig}.json"]
-    rules: [fit-to-publish]
-  dev-container:
-    about: The image in which Loading Dock is worked on, with every tool in a fixed version. Nothing of it ships.
-    paths: [".devcontainer/**"]
-    rules: [fit-to-publish]
-  law-document:
-    about: The architecture and the law it explains.
-    paths: ["docs/architecture.md", ".lawcheck/law.yaml"]
-    rules: [document-names-the-law, fit-to-publish]
-  design:
-    about: What a person sees, and what the author of a manifest writes.
-    paths: ["docs/**", "!docs/architecture.md"]
+  workflow:
+    about: What GitHub Actions runs.
+    paths: [".github/workflows/*.yml"]
     rules: [fit-to-publish]

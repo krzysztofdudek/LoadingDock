@@ -1,0 +1,5 @@
+{
+  "plugin": 1,
+  "what": "T3 Code, one window for the agents on all computers",
+  "needs": ["basics"]
+}

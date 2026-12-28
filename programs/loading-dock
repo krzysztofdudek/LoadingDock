@@ -1,0 +1,187 @@
+#!/bin/sh
+# loading-dock plan|up|check [computer]   see the text below
+
+here=$(cd "$(dirname "$0")/.." && pwd) || exit 1
+OWN=${HOME:?}/.oma/loading-dock
+tab=$(printf '\t')
+umask 077
+# Without this a Mac puts a second file beside each one that it sends to a Linux.
+export COPYFILE_DISABLE=1
+
+usage() {
+  cat <<'END'
+loading-dock plan [computer]    shows what would change, and changes nothing
+loading-dock up [computer]      does it, and says of each plugin: works, broken or waits
+loading-dock check [computer]   looks, and changes nothing
+
+Type it in the repository with the folder Computers. Without a computer it takes all of them.
+END
+  exit 2
+}
+
+fail() {
+  printf '%s\n' "$1" >&2
+  exit 1
+}
+
+verb=$1
+wanted=$2
+case $verb in plan | up | check) ;; *) usage ;; esac
+[ $# -le 2 ] || usage
+
+has_cards() { grep -qs '"computer":' Computers/*.json Clients/*/Computers/*.json; }
+if ! has_cards; then
+  remembered=$(cat "$OWN/config/repository" 2>/dev/null)
+  cd "${remembered:-/dev/null}" 2>/dev/null && has_cards || fail "There is no card of a computer here. Go into the repository of the person's computers first. When there is none yet, the skill set-up says how to make one."
+fi
+repository=$(pwd)
+this=$(cat "$OWN/config/name" 2>/dev/null)
+
+work=$(mktemp -d) || exit 1
+trap 'rm -rf "${work:?}"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# A key in the repository would travel to every copy of it. The line is named and never shown.
+grep -rnIiE --exclude-dir=.git \
+  -e 'BEGIN ([A-Z0-9]+ )*PRIVATE KEY' \
+  -e '(^|[^A-Za-z0-9])(gh[pousr]_|github_pat_|glpat-|sk-|xox[abprs]-|tskey-|AKIA)[A-Za-z0-9_-]{16,}' \
+  -e '"[a-z0-9_-]*(password|passwd|passphrase|secret|token|api[_-]?key)" *: *("[^"]|[0-9])' \
+  -e '(password|passwd|passphrase|secret|token|api_?key)=["'"'"']?[a-z0-9_+/-]{8,}' \
+  -e '(://[^/@" ]*:|https?://)[^/@" ]+@' . > "$work/keys"
+case $? in
+  0) fail "Nothing was done. Here stands what looks like a password or a key, and none belongs into this repository:
+$(cut -d : -f 1,2 "$work/keys")
+Take it out. Whoever could read the repository has it, so the person should also make a new one." ;;
+  1) ;;
+  *) fail "Nothing was done, because nobody could look whether a password or a key stands in this repository. What grep says stands above." ;;
+esac
+
+value() {
+  sed -n "s/^$1$tab//p" "$part/card" | head -1
+}
+
+# Puts together the part of one computer, out of its card. Prints why, when it cannot.
+make_part() {
+  root=${card%Computers/*}
+  root=${root%/}
+  root=${root:-.}
+  mkdir -p "$part/plugins" "$part/areas" "$part/given"
+  awk -v root="$root" -v own=. -v public="$here" -v card="$card" -v out="$part" -f "$here/programs/json.awk" -f "$here/programs/part.awk" > "$part/card" || {
+    sed -n "s/^stop$tab//p" "$part/card"
+    return 1
+  }
+  system=$(value system)
+  [ "$system" != macos ] || system=mac
+
+  while IFS="$tab" read -r name kind from more; do
+    at=$part/plugins/$name
+    mkdir "$at"
+    mv "$part/given/$name" "$at/given"
+    if [ "$kind" = address ]; then
+      printf '%s\n%s\n' "$from" "$more" > "$at/address"
+      continue
+    fi
+    [ -z "$more" ] || : > "$at/crosses"
+    [ -f "$from/$system.sh" ] || { echo "$name has no $system.sh, so it cannot stand on $computer"; return 1; }
+    said=$(awk -v file="$from/plugin.json" -v given="$at/given" -v out="$at" -f "$here/programs/json.awk" -f "$here/programs/plugin.awk")
+    [ -z "$said" ] || { echo "${said#stop"$tab"}"; return 1; }
+    cp -R "$from" "$at/plugin"
+    find "$at/plugin" -name .DS_Store -exec rm {} +
+  done < "$part/sources"
+
+  sed -n "s/^area$tab//p" "$part/card" > "$work/areas"
+  while IFS= read -r area; do
+    [ -f "$root/Areas/$area.json" ] || { echo "$card works for \"$area\", and there is no $root/Areas/$area.json"; return 1; }
+    awk '!done && sub(/[{]/, "{ \"here\": \"works for\",") { done = 1 } { print }' "$root/Areas/$area.json" > "$part/areas/$area.json"
+  done < "$work/areas"
+
+  printf '%s\n%s\n%s\n' "$computer" "$(value area)" "$system" > "$part/computer"
+  cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$part/"
+  rm -r "$part/given" "$part/sources"
+}
+
+# What the program over there does with the part that comes in: one line, so that any shell of the person can read it.
+there='d=$(mktemp -d) && tar -xf - -C "$d" && sh "$d/run" '$verb' </dev/null; r=$?; rm -rf "$d"; exit $r'
+
+reach() {
+  address=$(value ssh)
+  shown=$OWN/cache/shown/$computer
+  [ ! -f "$shown" ] || cp "$shown" "$part/shown"
+  if [ "$computer" = "$this" ]; then
+    sh "$part/run" "$verb" </dev/null
+    ended=$?
+  elif [ -z "$address" ]; then
+    # What belongs to one computer, a client's above all, must never land on another one by a guess.
+    quoted=$(printf '%s' "$computer" | sed "s/'/'\\\\''/g")
+    {
+      printf 'its card names no way to it ("reach"), so an agent on that computer has to do it, and '
+      if [ -n "$this" ]; then echo "this one is $this. Should that be wrong, the name stands in ~/.oma/loading-dock/config/name"
+      else echo "nobody has said yet that this computer, $(uname -n), is $computer. Only when it is, type: mkdir -p ~/.oma/loading-dock/config && echo '$quoted' > ~/.oma/loading-dock/config/name"
+      fi
+    } > "$why"
+    return 1
+  else
+    tar -C "$part" -cf - . | ssh -o BatchMode=yes -o ConnectTimeout=10 "$address" "sh -c '$there'" 2> "$work/ssh"
+    ended=$?
+    [ $ended = 255 ] || cat "$work/ssh" >&2
+  fi
+  case $ended in
+    0) return 0 ;;
+    3) echo "that computer is set up under another name" > "$why" ;;
+    4) echo "an \"up\" is still at work there, maybe one that was cut off here. Wait a minute, then type it again" > "$why" ;;
+    5) echo "no plan has shown what stands above with *, and it needs the person's yes. Nothing was done there. Type loading-dock plan first" > "$why" ;;
+    255)
+      if [ "$(value always_on)" = true ] && [ "$verb" = check ]; then
+        echo "  broken   it is always on, and it does not answer. To mend it: see whether it runs and is in the network"
+      fi
+      echo "it does not answer over ssh. $(grep . "$work/ssh" | tail -1)" > "$why" ;;
+    *) echo "it stopped with the number $ended" > "$why" ;;
+  esac
+  return 1
+}
+
+for card in Computers/*.json Clients/*/Computers/*.json; do
+  [ -f "$card" ] || continue
+  computer=$(basename "$card" .json)
+  [ -z "$wanted" ] || [ "$wanted" = "$computer" ] || continue
+  part=$work/part-$computer
+  why=$work/why
+  mkdir "$part" 2>/dev/null || fail "Two cards have the name $computer."
+  if ! make_part > "$why" 2>&1; then
+    printf '%s\n  stopped  before any change: %s\n' "$computer" "$(cat "$why")"
+    echo "$computer: its cards have to be mended first" >> "$work/not"
+    continue
+  fi
+  if [ "$verb" = plan ]; then
+    reach > "$work/said"
+    reached=$?
+    cat "$work/said"
+  else
+    reach
+    reached=$?
+  fi
+  if [ $reached != 0 ]; then
+    echo "$computer: $(cat "$why")" >> "$work/not"
+  else
+    echo "$computer" >> "$work/reached"
+    # "up" does what needs a yes only when the last plan has shown it, and one plan is good for one "up".
+    case $verb in
+      plan) mkdir -p "$OWN/cache/shown"; grep '^\* ' "$work/said" > "$shown" ;;
+      up) rm -f "$shown" ;;
+    esac
+  fi
+  rm -rf "${part:?}"
+done
+[ -f "$work/reached" ] || [ -f "$work/not" ] || fail "There is no card Computers/${wanted:-<computer>}.json."
+
+echo
+[ ! -f "$work/reached" ] || echo "Reached: $(paste -s -d , "$work/reached" | sed 's/,/, /g')"
+[ ! -f "$work/not" ] || sed 's/^/Not reached: /' "$work/not"
+if [ "$verb" = plan ]; then
+  echo "Nothing has changed. A line with * needs the person's yes first. To do it: loading-dock up${wanted:+ $wanted}"
+elif [ "$verb" = up ] && [ -d "$OWN/config" ]; then
+  echo "$repository" > "$OWN/config/repository"
+  # The last look is older than this change. The next conversation looks again.
+  rm -f "$OWN/cache/look" "$OWN/cache/look.day"
+fi
+[ ! -f "$work/not" ]

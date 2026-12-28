@@ -1,0 +1,8 @@
+# Read by the invented tools and by the wrapped mv and rm. At the number in $CUT the whole run dies on the spot, as when the power goes.
+if [ -n "$CUT" ] && [ -f "$HOME/.oma/loading-dock/lock/number" ]; then
+  echo x >> "$BED/counted"
+  if [ "$(wc -l < "$BED/counted")" -eq "$CUT" ]; then
+    kill -9 "$(cat "$HOME/.oma/loading-dock/lock/number")" "$PPID"
+    exit 1
+  fi
+fi

@@ -1,0 +1,48 @@
+---
+name: look-after
+description: Looks after computers that Loading Dock has set up. Use when something on them is broken or a conversation begins with what Loading Dock found, for a newer version of a plugin and the way back, and when a plugin, a computer or a client goes. For "is everything all right on my computers", "update them", "take this off", "I no longer work for them".
+---
+
+# Look after
+
+The program is `sh "<the folder of this file>/../../programs/loading-dock"`, below `loading-dock`. Its words and the form of the repository stand in the skill `set-up`. It finds the person's repository by itself, from any folder. Fetch the newest state of the repository before you change it, and commit and push after.
+
+Nothing changes unless the person asks. `loading-dock plan` shows what would come of it, and a line with `*` needs their yes.
+
+## Something is broken
+
+`loading-dock check` says what, and what mends it. Most of the time it is `loading-dock up <computer>`. What waits for somebody else, such as a client's sign-in with their own account, is theirs: say so, and do not ask the person to do it.
+
+- **Cut off before its end:** `up` again. It goes on where it was.
+- **A service does not run after `up`:** read why, on that computer. Linux: `journalctl --user -u <name> -n 50`. Mac: `launchctl print gui/$(id -u)/<name>`.
+- **Somebody has changed a file:** compare it with its copy in `~/.oma/loading-dock/data/<plugin>/files/`. Ask whose change it is. Take it into the repository, or move the file away, and `up`.
+- **Set up under another name:** the card was renamed, or ssh leads to the wrong computer. Find out which. After a new name write it into `~/.oma/loading-dock/config/name` there.
+
+## A newer version
+
+Loading Dock itself comes through the agent program, as every agent plugin does. It brings newer versions of the public plugins along. They wait in `plan` until somebody types `up`.
+
+For one plugin alone, write the new commit as its `version`. Read what changed there before you offer it, and look for what the person has to do.
+
+Try it on one computer first: put the new version on its card, `up` that one, `check`. Then move it into the set.
+
+**The way back** is the old version and `up`. Data that the new version has changed does not come back with it. Copy `~/.oma/<plugin>/data` away before you try something that changes it.
+
+## A plugin goes
+
+Take it out of the set, or write `false` on the card of one computer. `plan`, a yes, `up`. Its program, settings and services go.
+
+Its data stays, and `up` says how large it is and where. Ask about it separately: say what is in it, and that nothing brings it back. Delete it only after a yes to exactly that.
+
+## A computer goes
+
+1. Ask what on it has to be kept, `data` of each plugin included.
+2. While it still answers: empty `sets` and `plugins` on its card, `plan`, a yes, `up`.
+3. Delete the card. Take the name out of `agents_on` of the areas and out of the settings of other plugins, such as `computers` of `front-desk`.
+4. The person takes it out of the private network, and out of the accounts where it was signed in. A lost computer begins here.
+
+## A client goes
+
+The same for each of their computers. What belongs to the client goes back, or is deleted, as was agreed with them. Ask, and do not guess.
+
+Then delete their folder in the repository. The history of the repository keeps it, so tell the person when that matters. The skill `areas` of House Rules says what becomes of the area's card.

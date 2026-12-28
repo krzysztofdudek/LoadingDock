@@ -1,0 +1,8 @@
+#!/bin/sh
+# Invented: the web is the folder "web" of the bed.
+. "$BED/tools/count"
+while [ $# -gt 0 ]; do
+  case $1 in -o) to=$2; shift ;; http*) from=$1 ;; esac
+  shift
+done
+cp "$BED/web/$(basename "$from")" "$to"

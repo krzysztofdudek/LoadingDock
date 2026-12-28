@@ -1,0 +1,122 @@
+---
+name: write-a-plugin
+description: Writes a plugin for Loading Dock, for what the public list does not have. Use when a person wants a tool, a service, their own rules, a skill or a setting on several of their computers, and after "put this on all my machines" when no plugin does it.
+---
+
+# Write a plugin
+
+A plugin is a folder that says how one thing is set up. The person's own lie in `Plugins/<name>/` of their repository. A name has small letters, numbers and hyphens.
+
+First see whether one is needed. What is done once on the computer where the person sits, do by hand. What they want on another one is a plugin. For their own rules and skills the smallest is enough.
+
+## The smallest one
+
+`Plugins/tape-names/plugin.json`
+
+```json
+{ "plugin": 1, "what": "How Marta names a recording" }
+```
+
+`Plugins/tape-names/linux.sh`
+
+```sh
+up() { skill tape-names; }
+```
+
+`Plugins/tape-names/mac.sh`, where nothing differs
+
+```sh
+. "$PLUGIN/linux.sh"
+```
+
+`Plugins/tape-names/tape-names/SKILL.md` is the skill itself.
+
+A skill is read only when it fits the work. A rule that every agent must keep is laid where each program reads at every start, as in `lay "$PLUGIN/rules.md" .claude/rules/tape.md`. Codex reads `.codex/AGENTS.md`, Copilot `.copilot/copilot-instructions.md`. Lay Claude Code's first: at a file of theirs `lay` stops.
+
+## Everything a plugin.json can say
+
+```json
+{
+  "plugin": 1,
+  "what": "What it is, in one line for the person",
+  "opens": "What it opens to other computers, when it does. The person is asked before",
+  "costs": "What it costs, when it does. The person is asked before",
+  "needs": ["basics", "node"],
+  "settings": {
+    "version": { "say": "a commit of the tape desk", "is": "4be1c09" },
+    "shelf":   { "say": "the folder with the recordings" },
+    "rooms":   { "say": "the rooms that have a tape machine", "is": [] }
+  }
+}
+```
+
+`is` is the default. A setting without it has to stand in a set or on a card. A name has small letters and `_`. `data` is there for every plugin, and stands in none. A `~` in your own settings stays a `~`.
+
+A plugin that installs an agent program says `"agent_program": true`, and then comes before all that is given to agent programs.
+
+## The script
+
+It has up to three functions. `up` sets the thing up. `check` looks, and may be left out when the list below is enough. `off` takes it away, and without one the program does it with `undo`.
+
+**It gets** `sh`, `awk` and what the system brings, and as variables
+
+| | |
+|---|---|
+| its settings | `$version`, `$shelf`. A list has one entry on each line |
+| `$COMPUTER`, `$AREA` | the name of the computer, and of its first area |
+| `$PLUGIN` | its own folder, for the files it brings along |
+| `$CONFIG`, `$DATA`, `$CACHE`, `$PROGRAM` | its four folders in `~/.oma/<name>/`. The first three are there |
+
+What stands under `needs` works already when `up` begins. It has no rights of an administrator, and nobody answers a question. Its input is empty.
+
+**The helpers.** What they make is written on a list. By it `check` sees by itself what is missing, `undo` takes it off, and `up` takes away what a newer version no longer makes.
+
+| | |
+|---|---|
+| `fetch <git address> <commit>` | brings a repository into `$PROGRAM` |
+| `archive <https address of a .tar.gz> <sha256>` | unpacks it into `$PROGRAM`, without its outermost folder |
+| `installer <sh or bash> <https address>` | runs the maker's own installer. `off` has to take away what that made. `brought` says whether this plugin ran it |
+| `lay <file> <where>` | writes a file, as in `lay "$PLUGIN/rules.md" .config/tape/rules.md`. It never writes over one of somebody else |
+| `launcher <name> <words…>` | makes the command `<name>` in `~/.local/bin` |
+| `service <name> <words…>` | keeps a program running, also after a restart |
+| `door <port> <local address>` | opens a port with https to the private network |
+| `agent_plugin <name>` | gives the agent plugin that lies in `$PROGRAM` to every agent program here |
+| `skill <folder>` | gives a skill from `$PLUGIN` to every agent program here |
+| `have <command>` | whether it is there. `taken <command>` says whether it is somebody else's |
+| `did "<what>"` | says a change that the script made without a helper |
+| `undo` | takes off all that the helpers made |
+
+**`check` says nothing when all works.** Else it says one of these, and each becomes a line for the agent or the person:
+
+```sh
+check() {
+  tape-desk status >/dev/null 2>&1 || broken "the tape desk does not answer" "tape-desk repair on $COMPUTER"
+  [ -d "$shelf" ] || waits "Connect the disk with the recordings to $COMPUTER"
+}
+```
+
+`broken` is for an agent, `waits` for the person. `up` may say them too, and then returns 1.
+
+**It has to**
+
+- do no harm when it runs again, also after a cut. Every `up` runs it;
+- say each change in one line, and nothing when nothing changed;
+- never print a password or a key, nor write one where others can read it. The person types it into the program itself, on that computer;
+- leave `$DATA` alone when it goes, and keep nothing outside its four folders but what the helpers make or `off` takes away.
+
+`up` stops at the first line that fails, and then the plugin is broken. So it must not end with a question whose answer may be no: write `if have x; then …`, and not `have x && …`.
+
+## Hints for the agent
+
+`Agent.md` in the folder, a few lines: what the person needs before, what only they can do, and what no command shows. Agents read it before they set the plugin up.
+
+## Try it
+
+On one computer that can be spared, a virtual machine if there is one. Put the plugin on its card alone.
+
+1. `loading-dock up <computer>`: it says "works".
+2. The same again: not one line about a change.
+3. `false` on the card, `plan` and `up`: nothing is left but `data`.
+4. Back again, and only then into a set.
+
+The public plugins beside this skill, in `../../Plugins`, are examples: `house-rules` for an agent plugin, `node` for an archive, `claude-code` for an installer, `front-desk` for a service with a page.

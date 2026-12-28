@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [{ "type": "command", "bash": "sh \"${PLUGIN_ROOT}/programs/look\" copilot", "timeoutSec": 10 }]
+  }
+}

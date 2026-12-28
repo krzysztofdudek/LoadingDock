@@ -1,0 +1,190 @@
+#!/bin/sh
+# test/run [word]   the quick tests, or those with the word in their name
+#
+# Each one has throwaway homes for three computers of Marta Quill: desk, where she sits, attic, and booth of a client.
+# A folder in $FIRST goes before the system: with a link there, "sh" or "awk" is another one.
+# sh, awk, git and tar are real. The tools in test/tools are invented. What only the real ones show, test/real tries.
+
+here=$(cd "$(dirname "$0")/.." && pwd)
+root=$(mktemp -d)
+trap 'rm -rf "${root:?}"' EXIT
+trap 'exit 1' HUP INT TERM
+export GIT_AUTHOR_DATE='2026-01-01T12:00:00Z' GIT_COMMITTER_DATE='2026-01-01T12:00:00Z' GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+# Nothing else of this computer is in reach, least of all its own agent programs.
+git=$(command -v git)
+
+wrong() { echo "    $1"; : > "$BED/wrong"; }
+has()   { case $said in *"$1"*) ;; *) wrong "it does not say: $1"; printf '%s\n' "$said" | sed 's/^/    | /' ;; esac; }
+hasnt() { case $said in *"$1"*) wrong "it says: $1"; printf '%s\n' "$said" | sed 's/^/    | /' ;; esac; }
+same()  { [ "$1" = "$2" ] || { wrong "$3"; printf '%s\n' "$1" > "$BED/1"; printf '%s\n' "$2" > "$BED/2"; diff "$BED/1" "$BED/2" | sed 's/^/    | /'; }; }
+is()    { [ "$1" = "$2" ] || wrong "$3: $1 instead of $2"; }
+there() { [ -e "$1" ] || wrong "$1 is not there"; }
+gone()  { [ ! -e "$1" ] || wrong "$1 is still there"; }
+
+# An agent types plan before up, and so do the tests.
+dock() {
+  [ "$1" != up ] || typed plan ${2:+"$2"}
+  typed "$@"
+}
+
+typed() {
+  said=$(cd "$BED/desk/fleet" && HOME=$BED/desk sh "$here/programs/loading-dock" "$@" 2>&1 </dev/null)
+  ended=$?
+}
+
+# Everything that lies in a home, with what is in it. Without what is only cache, and without the name of the bed.
+like() {
+  (cd "$BED/$1" && find . \( -name cache -o -name fleet -o -name .git \) -prune -o -print | sort
+    find . \( -name cache -o -name fleet -o -name .git \) -prune -o -type f -exec grep -H '' {} + | sort) | sed "s|$BED|<bed>|g"
+}
+
+# The same, and which file it is, so that one written anew is seen too. Loading Dock writes its own list anew each time.
+all_of() {
+  like "$1"
+  (cd "$BED/$1" && find . \( -name cache -o -name fleet -o -name .git -o -path ./.oma/loading-dock \) -prune -o -exec ls -id {} + | sort)
+}
+
+put() { mkdir -p "$(dirname "$1")"; cat > "$1"; }
+
+# A lamp that a maker gives away on git: a program, a service, an agent plugin, and data that it writes itself.
+lamp() {
+  mkdir -p "$BED/lamp/.claude-plugin"
+  echo '{ "name": "lamp-market", "plugins": [ { "name": "lamp" } ] }' > "$BED/lamp/.claude-plugin/marketplace.json"
+  echo first > "$BED/lamp/lamp.sh"
+  git -C "$BED/lamp" init -q
+  commit_lamp
+}
+
+commit_lamp() {
+  git -C "$BED/lamp" add -A
+  git -C "$BED/lamp" -c user.name=Maker -c user.email=maker@example.org commit -q -m change
+  git -C "$BED/lamp" rev-parse HEAD
+}
+
+fleet() {
+  SYSTEM=${1:-linux}
+  first=$(lamp)
+  cd "$BED/desk/fleet" || exit 1
+  put Computers/Desk.json <<END
+{ "computer": 1, "name": "Desk", "system": "$SYSTEM", "works_for": ["Own work"], "sets": ["Everyday"] }
+END
+  put Computers/Attic.json <<END
+{ "computer": 1, "name": "Attic", "system": "$SYSTEM", "always_on": true, "reach": { "ssh": "attic" },
+  "works_for": ["Own work"], "sets": ["Everyday"], "plugins": { "lamp": { "port": 4600 } } }
+END
+  put Sets/Everyday.json <<END
+{ "plugins": { "lamp": { "version": "$first", "colour": "it's \"warm\"" }, "tape-names": {} } }
+END
+  put "Areas/Own work.json" <<END
+{ "area": 1, "name": "Own work", "kind": "own" }
+END
+  put Plugins/lamp/plugin.json <<END
+{ "plugin": 1, "what": "A lamp", "opens": "The lamp to the private network",
+  "settings": {
+    "version": { "say": "a commit of the lamp" },
+    "colour": { "say": "its colour", "is": "white" },
+    "port": { "say": "its port, or nothing", "is": "" } } }
+END
+  put Plugins/lamp/linux.sh <<END
+up() {
+  fetch "$BED/lamp" "\$version"
+  launcher lamp sh "\$PROGRAM/lamp.sh"
+  printf '%s\n' "\$colour" > "\$CACHE/colour"
+  lay "\$CACHE/colour" .config/lamp/colour
+  [ -f "\$DATA/evenings" ] || echo 1 > "\$DATA/evenings"
+  service lamp lamp "\$DATA"
+  [ -z "\$port" ] || door "\$port" "http://127.0.0.1:\$port"
+  agent_plugin lamp
+}
+END
+  echo '{ "plugin": 1, "what": "How Marta names a recording" }' | put Plugins/tape-names/plugin.json
+  echo 'up() { skill tape-names; }' | put Plugins/tape-names/linux.sh
+  echo 'Year, place, number.' | put Plugins/tape-names/tape-names/SKILL.md
+  for one in lamp tape-names; do echo '. "$PLUGIN/linux.sh"' > Plugins/$one/mac.sh; done
+}
+
+client() {
+  put "Clients/Tallow Street Radio/Computers/Booth.json" <<END
+{ "computer": 1, "name": "Booth", "system": "linux", "reach": { "ssh": "booth" },
+  "works_for": ["Tallow Street Radio"], "sets": ["Broadcasts"] }
+END
+  put "Clients/Tallow Street Radio/Sets/Broadcasts.json" <<END
+{ "plugins": { "mixer": {}, "tape-names": { "from": "own" } } }
+END
+  put "Clients/Tallow Street Radio/Areas/Tallow Street Radio.json" <<END
+{ "area": 1, "name": "Tallow Street Radio", "kind": "client" }
+END
+  echo '{ "plugin": 1, "what": "A mixer" }' | put "Clients/Tallow Street Radio/Plugins/mixer/plugin.json"
+  echo 'up() { skill mixing; }' | put "Clients/Tallow Street Radio/Plugins/mixer/linux.sh"
+  echo 'Loud first.' | put "Clients/Tallow Street Radio/Plugins/mixer/mixing/SKILL.md"
+}
+
+swap() { sed "s|$2|$3|" "$1" > "$BED/swapped" && cp "$BED/swapped" "$1"; }
+
+# Lets the power go at each moment of "up Attic" and types it again: attic has to end like one without a cut.
+# $1 makes what stands there before, and $2 is the least number of moments that there has to be.
+cuts() {
+  whole=$(BED=$BED/cut-0; one_agent; $1; dock up Attic; like attic)
+  last=0
+  until ls "$BED"/cut-*/whole >/dev/null 2>&1 || [ -f "$BED/wrong" ]; do
+    for more in 1 2 3 4 5 6 7 8; do (one_cut $((last + more)) "$1") & done
+    wait
+    last=$((last + 8))
+  done
+  [ $last -gt "$2" ] || wrong "only $last moments were tried"
+}
+
+one_cut() {
+  all=$BED
+  BED=$all/cut-$1
+  one_agent
+  $2
+  # The sh of a Mac keeps what is set before a function, so it is taken back by hand.
+  export CUT=$1
+  dock up Attic
+  unset CUT
+  [ $ended != 0 ] || : > "$BED/whole"
+  dock up Attic
+  is "$ended" 0 "the end of up after a cut at $1"
+  same "$whole" "$(like attic)" "after a cut at $1 it is not whole"
+  [ ! -f "$BED/wrong" ] || : > "$all/wrong"
+}
+
+# With one agent program instead of three: the other two would only repeat its moments.
+one_agent() {
+  home
+  rm "$BED/tools/codex" "$BED/tools/copilot"
+}
+
+home() {
+  mkdir -p "$BED/desk/fleet" "$BED/attic" "$BED/booth" "$BED/tmp"
+  cp -R "$here/test/tools" "$BED/tools"
+  ln -s "$git" "$BED/tools/git"
+  mkdir -p "$BED/desk/.oma/loading-dock/config"
+  echo Desk > "$BED/desk/.oma/loading-dock/config/name"
+  export BED TMPDIR="$BED/tmp" PATH="$BED/tools:${FIRST:+$FIRST:}/usr/bin:/bin"
+}
+
+. "$here/test/cases.sh"
+
+one_case() {
+  BED=$root/$1
+  ( home; $1 ) > "$root/$1.out" 2>&1 || : > "$BED/wrong"
+  [ ! -f "$BED/wrong" ] || : > "$root/$1.red"
+}
+
+# They run side by side, because each has homes of its own.
+for case in $(sed -n 's/^\([a-z_]*\)() {.*# case$/\1/p' "$here/test/cases.sh"); do
+  case $case in *"$1"*) one_case "$case" & ;; esac
+done
+wait
+
+for red in "$root"/*.red; do
+  [ -f "$red" ] || continue
+  echo "RED   $(basename "$red" .red | tr _ ' ')"
+  cat "${red%.red}.out"
+done
+count=$(ls "$root"/*.out | wc -l | tr -d ' ')
+failed=$(ls "$root"/*.red 2>/dev/null | wc -l | tr -d ' ')
+echo "$count tests, $failed red"
+[ "$failed" = 0 ]

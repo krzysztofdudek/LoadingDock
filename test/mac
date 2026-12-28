@@ -1,0 +1,143 @@
+#!/bin/sh
+# test/mac   the whole of it on the Mac where it stands, with nothing invented but the names: ssh, launchd and the makers' installers
+#
+# It changes the account that runs it and adds a second one, so it starts only where CI=true: on a Mac that is thrown away.
+# The person's own account is Desk. The second one is Attic, where nobody is signed in at the screen.
+
+[ "$CI" = true ] && [ "$(uname)" = Darwin ] || { echo "test/mac changes the Mac it runs on. It runs only in CI."; exit 1; }
+here=$(cd "$(dirname "$0")/.." && pwd)
+PATH=$(printf '%s' "$PATH" | tr : '\n' | grep -v gnubin | paste -s -d : -)
+export PATH
+
+failed=0
+wrong() { failed=$((failed + 1)); echo "RED   $1"; printf '%s\n' "$said" | sed 's/^/    | /'; }
+good()  { echo "good  $1"; }
+says()  { case $said in *"$2"*) good "$1" ;; *) wrong "$1. It does not say: $2" ;; esac; }
+silent() { case $said in *"$2"*) wrong "$1. It says: $2" ;; *) good "$1" ;; esac; }
+desk()  { said=$(cd "$HOME" && sh -c "$1" </dev/null 2>&1); }
+attic() { said=$(printf '%s\n' "$1" | ssh -o BatchMode=yes attic sh -s 2>&1); }
+dock()  { said=$(cd "$HOME/fleet" && sh "$here/programs/loading-dock" "$@" </dev/null 2>&1); }
+
+said=$(sh "$here/test/run" 2>&1) && good "test/run passes" || wrong "test/run is red"
+
+# A fresh Mac of a person has none of these, and the runner may.
+for one in node claude codex copilot; do
+  while at=$(PATH=$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH; command -v $one); do
+    sudo mv "$at" "$at.aside" || break
+  done
+done
+
+sudo sysadminctl -addUser attic -password "$(uuidgen)"
+sudo createhomedir -c -u attic >/dev/null
+sudo systemsetup -setremotelogin on
+sudo launchctl enable system/com.openssh.sshd
+sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist
+sudo dseditgroup -o edit -a attic -t user com.apple.access_ssh
+mkdir -p -m 700 "$HOME/.ssh"
+ssh-keygen -q -t ed25519 -N '' -f "$HOME/.ssh/attic"
+printf 'Host attic\n  HostName 127.0.0.1\n  User attic\n  IdentityFile ~/.ssh/attic\n  StrictHostKeyChecking accept-new\n' >> "$HOME/.ssh/config"
+home=$(eval echo '~attic')
+sudo install -d -m 700 -o attic -g staff "$home/.ssh"
+sudo install -m 600 -o attic -g staff "$HOME/.ssh/attic.pub" "$home/.ssh/authorized_keys"
+attic 'id -un'
+says "Attic answers over ssh" attic
+
+(cd "$HOME" && sh "$here/test/fleet.sh")
+cd "$HOME/fleet" || exit 1
+rm -r Clients
+for one in tape-names odd-words; do echo '. "$PLUGIN/linux.sh"' > Plugins/$one/mac.sh; done
+desk_card() {
+  cat > Computers/Desk.json <<CARD
+{ "computer": 1, "name": "Desk", "system": "macos", "works_for": ["Own work"], "sets": ["agent-programs", "Everyday"],
+  "plugins": { $1 } }
+CARD
+}
+words='"odd-words": { "words": "it'\''s \"5%\" $HOME \\d" }'
+more='"odd-words": { "words": "it'\''s \"5%\" $HOME \\d again" }'
+front='"front-desk": { "page": "http://localhost:4710", "desk_on": "Desk", "person": "Marta Quill" }'
+desk_card "$words, $front"
+cat > Computers/Attic.json <<'CARD'
+{ "computer": 1, "name": "Attic", "system": "macos", "always_on": true, "reach": { "ssh": "attic" },
+  "works_for": ["Own work"], "sets": ["Everyday"], "plugins": { "claude-code": {}, "odd-words": { "words": "up here" } } }
+CARD
+
+look='ls -A .oma/loading-dock/data .local/bin Library/LaunchAgents .config'
+desk "$look"; before=$said
+dock plan
+says "plan reaches both" "Reached: Attic, Desk"
+desk "$look"
+[ "$said" = "$before" ] && good "plan changes nothing on Desk" || wrong "plan changed Desk"
+attic 'ls -A .oma'
+says "plan leaves nothing on Attic" "No such file"
+
+dock up
+says "up reaches both" "Reached: Attic, Desk"
+says "a service waits where nobody is at the screen" "waits    odd-words: Sign in at the screen of Attic"
+silent "and nothing is broken" "broken   "
+dock up
+if printf '%s\n' "$said" | grep -q '^  [a-z0-9-]*: '; then wrong "a second up changes nothing"; else good "a second up changes nothing"; fi
+dock check
+says "check reaches both" "Reached: Attic, Desk"
+says "check says that Attic waits" "waits    odd-words: Sign in at the screen of Attic"
+silent "check finds nothing broken" "broken   "
+
+for one in claude codex copilot; do
+  desk ".local/bin/$one --version"
+  [ $? = 0 ] && good "$one came by its installer" || wrong "$one does not start"
+done
+desk '.local/bin/claude plugin list; .local/bin/codex plugin list; .local/bin/copilot plugin list'
+[ "$(printf '%s\n' "$said" | grep -c house-rules@house-rules-marketplace)" -ge 3 ] && good "all three agent programs have House Rules" || wrong "an agent program lacks House Rules"
+attic 'mkdir -p tapes; sh .oma/house-rules/program/programs/whose tapes'
+case $said in *"does not say that agents may work"*) wrong "House Rules lets no agent work on Attic" ;; *"Own work: "*) good "House Rules knows the area and the computer" ;; *) wrong "House Rules knows no area" ;; esac
+
+odd='it'\''s "5%" $HOME \d'
+desk 'cat .oma/odd-words/data/heard; .local/bin/odd-words'
+[ "$said" = "$odd
+$odd" ] && good "a service and a command get odd words as they are" || wrong "odd words arrive as others"
+desk_card "$more, $front"
+dock up Desk
+desk 'cat .oma/odd-words/data/heard'
+[ "$said" = "$odd again" ] && good "a running service takes a change" || wrong "the service kept the old words"
+number() { launchctl print "gui/$(id -u)/odd-words" 2>/dev/null | awk '$1 == "pid" { print $3 }'; }
+old=$(number)
+[ -n "$old" ] && kill "$old"
+tries=0
+until new=$(number); [ -n "$new" ] && [ "$new" != "$old" ] || [ $tries = 40 ]; do sleep 1; tries=$((tries + 1)); done
+said=$(launchctl print "gui/$(id -u)/odd-words" 2>&1)
+[ -n "$old" ] && [ -n "$new" ] && [ "$new" != "$old" ] && good "a killed service is started again" || wrong "the killed service stays dead"
+desk 'curl -fsS -o /dev/null http://localhost:4710 && echo answers'
+says "Front Desk answers at its page" answers
+
+attic 'git -C .oma/house-rules/program rev-parse HEAD~3'; old=$said
+cp Sets/Everyday.json ../before
+sed "s|\"house-rules\": {}|\"house-rules\": { \"version\": \"$old\" }|" ../before > Sets/Everyday.json
+dock up Attic
+says "another version goes on" "house-rules: brought"
+attic 'git -C .oma/house-rules/program rev-parse HEAD'
+says "it is that version" "$old"
+cp ../before Sets/Everyday.json
+dock up Attic
+says "and back" "house-rules: brought"
+
+desk_card "$more, \"codex\": false"
+dock up
+says "up refuses what no plan has shown" "Not reached: Desk: no plan has shown"
+dock plan
+says "plan names what goes" "* goes     front-desk"
+dock up
+says "Front Desk goes" "front-desk: gone. Its data stays"
+desk 'ls -d .local/bin/claude .local/bin/codex .codex/packages 2>/dev/null'
+[ "$said" = .local/bin/claude ] && good "what an installer brought goes" || wrong "Codex is still there, or more than Codex is gone"
+desk 'ls -A .oma/front-desk'
+[ "$said" = data ] && good "only the data of Front Desk is left" || wrong "more than data is left"
+desk 'ls -A Library/LaunchAgents .config .local/bin; launchctl list; .local/bin/claude plugin list; curl -s http://localhost:4710'
+silent "no plist, service or command of it is left" front-desk
+
+echo 'up() { service odd-words false; }' > Plugins/odd-words/linux.sh
+dock up
+says "a service that dies at once is broken" "broken   odd-words: odd-words stopped right after its start"
+says "and Attic only waits" "waits    odd-words: Sign in at the screen of Attic"
+says "the run goes to its end" "Reached: Attic, Desk"
+
+echo "$failed red"
+[ $failed = 0 ]

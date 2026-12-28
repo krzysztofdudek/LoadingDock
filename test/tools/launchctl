@@ -1,0 +1,14 @@
+#!/bin/sh
+# Invented: like systemctl beside it, with the words of a Mac. A service that has to end is still there until time
+# passes, and launchd refuses a new one until then. With ~/.tools/no-screen nobody is signed in at the screen.
+. "$BED/tools/count"
+running=$HOME/.tools/running
+mkdir -p "$running"
+name=$(basename "${3:-$2}" .plist)
+case $1.$2 in
+  print.gui/*/*)
+    if [ -f "$running/$name.ending" ] || [ -f "$running/$name" ]; then echo "	state = running"; else exit 113; fi ;;
+  print.gui/*) [ ! -f "$HOME/.tools/no-screen" ] ;;
+  bootstrap.*) [ -f "$3" ] && [ ! -f "$running/$name.ending" ] && : > "$running/$name" ;;
+  bootout.*) [ -f "$running/$name" ] && /bin/mv "$running/$name" "$running/$name.ending" ;;
+esac

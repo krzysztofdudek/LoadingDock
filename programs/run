@@ -1,0 +1,416 @@
+#!/bin/sh
+# run plan|up|check   does the work on the computer itself, out of the part that lies beside this file
+#
+# The part: computer (its name, area and system), order, areas/, helpers/, and for each plugin
+# plugins/<name>/ with plugin/ (its folder), settings and about. One from an address has "address" instead, and is brought here.
+# What stands on this computer lies in ~/.oma/loading-dock/data/<name>/ in the same form, with the list of what was made.
+#
+# Ends with 0, or with 3 when this is another computer, with 4 when somebody else is at work here, or with 5 when "up" would do
+# what needs a yes and stands in no plan. Then the part lacks it in "shown", the lines with * that the last plan printed.
+
+part=$(cd "$(dirname "$0")" && pwd) || exit 1
+verb=$1
+TOOLS=$part
+OMA=${HOME:?}/.oma
+OWN=$OMA/loading-dock
+umask 077
+# The person sees one text, in the order in which it happened, also from another computer.
+exec 2>&1
+
+{ IFS= read -r COMPUTER; IFS= read -r AREA; IFS= read -r SYSTEM; } < "$part/computer"
+. "$part/helpers/agents.sh"
+. "$part/helpers/both.sh"
+. "$part/helpers/$SYSTEM.sh"
+
+if [ -f "$OWN/config/name" ] && [ "$(cat "$OWN/config/name")" != "$COMPUTER" ]; then
+  cat "$OWN/config/name"
+  exit 3
+fi
+
+LOCKED=
+WORK=$(mktemp -d) || exit 1
+trap 'rm -rf "${WORK:?}"; [ -z "$LOCKED" ] || rm -rf "${OWN:?}/lock"' EXIT
+trap 'exit 1' HUP INT TERM
+mkdir "$WORK/answers"
+# The cards say on which computers agents may work, and House Rules looks here for the name of this one.
+echo "$COMPUTER" > "$part/areas/This computer.txt"
+
+# --- one plugin -------------------------------------------------------------------------------------------------------
+
+# Sets all that the script of a plugin may count on, and reads the script. Only ever called in a subshell.
+enter() {
+  NAME=${1:?}
+  ON=$OWN/data/$NAME
+  PLUGIN=$ON/plugin
+  ANSWER=$WORK/answers/$NAME
+  PLACE=$OMA/$NAME
+  CONFIG=$PLACE/config DATA=$PLACE/data CACHE=$PLACE/cache PROGRAM=$PLACE/program
+  CHANGED=
+  . "$ON/settings"
+  case $data in
+    '') ;;
+    '~/'*) DATA=$HOME/${data#'~/'} ;;
+    *) DATA=$data ;;
+  esac
+  up() { :; }
+  check() { :; }
+  off() { undo; }
+  # The sh of a Mac would go on behind a script that it cannot read.
+  can_read "$PLUGIN" || exit 1
+  . "$PLUGIN/$SYSTEM.sh"
+}
+
+can_read() {
+  for _script in "$1"/*.sh; do sh -n "$_script" || return 1; done
+}
+
+about() {
+  sed -n "s/^$2$_tab//p" "$1/about"
+}
+
+# Makes sure that a plugin lies in the part and that this computer can read its scripts. Prints an answer, when it does not.
+bring() {
+  _at=$part/plugins/$1
+  if [ -f "$_at/address" ] && [ ! -d "$_at/plugin" ]; then
+    _said=$(from_address "$1") || { printf 'waits\t%s\n' "$_said"; return 1; }
+  fi
+  # Before it is stored: with a script that cannot be read the plugin could not be taken off either.
+  if ! can_read "$_at/plugin" 2> "$WORK/sh"; then
+    printf 'broken\tits script cannot be read: %s. To mend it: mend it in the repository, then loading-dock up %s\n' \
+      "$(sed "s|^$_at/plugin/||; q" "$WORK/sh")" "$COMPUTER"
+    return 1
+  fi
+}
+
+# Brings a plugin out of somebody else's repository. Prints why, when it cannot.
+from_address() {
+  _from=$(sed -n 1p "$_at/address")
+  _version=$(sed -n 2p "$_at/address")
+  _clone=$OWN/cache/from/$1
+  if ! git -C "$_clone" cat-file -e "$_version^{commit}" 2>/dev/null; then
+    [ "$verb" != plan ] || _clone=$WORK/clone-$1
+    rm -rf "${_clone:?}"
+    mkdir -p "$(dirname "$_clone")"
+    if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes' git clone -q "$_from" "$_clone" </dev/null 2> "$WORK/git"; then
+      echo "git on $COMPUTER cannot read $_from: $(grep . "$WORK/git" | tail -1)"
+      return 1
+    fi
+  fi
+  _tree=$WORK/tree-$1
+  mkdir -p "$_tree"
+  git -C "$_clone" archive "$_version" "Plugins/$1" 2>/dev/null | tar -xf - -C "$_tree" 2>/dev/null
+  if [ ! -f "$_tree/Plugins/$1/plugin.json" ]; then
+    echo "$_from has no Plugins/$1/plugin.json at $_version"
+    return 1
+  fi
+  _said=$(awk -v file="$_tree/Plugins/$1/plugin.json" -v given="$_at/given" -v free=version -v out="$_at" -f "$TOOLS/json.awk" -f "$TOOLS/plugin.awk")
+  if [ -n "$_said" ]; then
+    echo "${_said#stop"$_tab"}"
+    return 1
+  fi
+  mv "$_tree/Plugins/$1" "$_at/plugin"
+}
+
+# How a plugin of the part stands here: new, unfinished, same or other.
+state() {
+  _on=$OWN/data/$1
+  if [ ! -d "$_on" ]; then echo new
+  elif [ -f "$_on/now" ] || [ ! -f "$_on/made" ]; then echo unfinished
+  elif diff -r "$part/plugins/$1/plugin" "$_on/plugin" >/dev/null 2>&1 && cmp -s "$part/plugins/$1/settings" "$_on/settings"; then echo same
+  else echo other
+  fi
+}
+
+# Runs one word of a script, and says whether it came to its end. A script may stop at a line that fails, or type exit.
+# Call it on a line of its own: behind "if" and before "||" the shell would go on after a line that failed.
+whole() {
+  rm -f "$WORK/whole"
+  ( set -e; "$1"; : > "$WORK/whole" )
+  [ -f "$WORK/whole" ]
+}
+
+# The first plugin that this one needs and that does not work.
+lacks() {
+  about "$part/plugins/$1" needs | while IFS= read -r _need; do
+    [ "$(cat "$WORK/answers/$_need" 2>/dev/null)" = works ] || { echo "$_need"; break; }
+  done
+}
+
+set_up() (
+  _on=$OWN/data/${1:?}
+  _state=$(state "$1")
+  mkdir -p "$_on"
+  # From here to the end of "up" there is a list "now", and it says that this plugin is not finished.
+  [ ! -f "$_on/now" ] || cat "$_on/now" >> "$_on/made"
+  # An installer runs once, and that it ran counts until the plugin goes.
+  grep -sxF installer "$_on/made" | head -1 > "$_on/now"
+  rm -rf "${_on:?}/plugin" "${_on:?}/why"
+  cp -R "$part/plugins/$1/plugin" "$_on/plugin"
+  cp "$part/plugins/$1/settings" "$part/plugins/$1/about" "$_on/"
+  enter "$1"
+  [ "$_state" = same ] || CHANGED=yes
+  mkdir -p "$CONFIG" "$DATA" "$CACHE"
+  whole up
+  _ended=$?
+  if [ $_ended = 0 ]; then
+    if [ -f "$ON/made" ]; then
+      awk -v now="$ON/now" 'BEGIN { while ((getline line < now) > 0) has[line] = 1 } !($0 in has)' "$ON/made" > "$WORK/left"
+      while IFS= read -r _line; do _take "$_line"; done < "$WORK/left"
+    fi
+    mv -f "$ON/now" "$ON/made"
+  elif [ -s "$ANSWER" ]; then
+    cp "$ANSWER" "$ON/why"
+  else
+    broken "its script stopped before its end" "read what stands above, then loading-dock up $COMPUTER"
+  fi
+)
+
+# At its end it leaves the file "whole". Without that nobody may say that the plugin works.
+look_at() (
+  if [ ! -d "$OWN/data/$1/plugin" ] || [ ! -f "$OWN/data/$1/settings" ]; then
+    printf 'waits\tNobody has set it up here yet: loading-dock up %s\n' "$COMPUTER" > "$WORK/answers/$1"
+    exit
+  fi
+  enter "$1"
+  if [ -f "$ON/now" ]; then
+    if [ -s "$ON/why" ]; then cp "$ON/why" "$ANSWER"
+    else broken "it was cut off before its end" "loading-dock up $COMPUTER"
+    fi
+    exit
+  fi
+  while IFS= read -r _line; do
+    _there "$_line" && continue
+    case $_kind in
+      file) broken "$(_short "$_thing") is gone" "loading-dock up $COMPUTER" ;;
+      service) _service_waits "$_thing" || broken "$_thing does not run" "loading-dock up $COMPUTER, and if that does not help, read why it stopped" ;;
+      door) broken "port $_thing is closed to your private network" "loading-dock up $COMPUTER, once it is in that network" ;;
+      agent) broken "$_thing no longer has the agent plugin ${_more#*"$_tab"}" "loading-dock up $COMPUTER" ;;
+    esac
+  done < "$ON/made"
+  if [ ! -s "$ANSWER" ] && check; then : > "$WORK/whole"; fi
+)
+
+# What is still there of the list, after "off".
+remains() {
+  _made > "$WORK/made"
+  while IFS= read -r _line; do
+    _split "$_line"
+    case $_kind in
+      installer) continue ;;
+      file) _is_ours "$_thing" || continue ;;
+      agent) have "$_thing" || continue ;;
+    esac
+    ! _there "$_line" || printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing"
+  done < "$WORK/made"
+}
+
+# When something of the plugin stays, so does the file "whole" stay away.
+take_off() (
+  if [ -f "$OWN/data/${1:?}/settings" ] && [ -d "$OWN/data/$1/plugin" ]; then
+    enter "$1"
+    mkdir -p "$CACHE"
+    whole off
+    _ended=$?
+    rm -f "$WORK/whole"
+    remains > "$WORK/remains"
+    cat "$WORK/remains"
+    if [ $_ended != 0 ] || [ -s "$WORK/remains" ]; then exit; fi
+    say_farewell
+  fi
+  rm -rf "${OWN:?}/data/${1:?}"
+  : > "$WORK/whole"
+)
+
+say_farewell() {
+  rm -rf "${PLACE:?}/program" "${PLACE:?}/cache" "${PLACE:?}/config"
+  rmdir "${DATA:?}" 2>/dev/null
+  rmdir "${PLACE:?}" 2>/dev/null
+  if [ -d "$DATA" ]; then
+    echo "  $NAME: gone. Its data stays, $(du -sh "$DATA" | cut -f 1 | tr -d ' ') in $(_short "$DATA")"
+  else
+    echo "  $NAME: gone"
+  fi
+}
+
+# --- the whole computer -----------------------------------------------------------------------------------------------
+
+# What stands here and no longer belongs here, the last one first.
+leaving() {
+  [ -f "$OWN/config/order" ] || return 0
+  awk '{ line[NR] = $0 } END { while (NR) print line[NR--] }' "$OWN/config/order" | while IFS= read -r _name; do
+    [ ! -d "$OWN/data/$_name" ] || grep -qxF "$_name" "$part/order" || echo "$_name"
+  done
+}
+
+# Prints the names in a file as one line behind a word.
+in_one_line() {
+  [ ! -s "$2" ] || printf '  %-8s %s\n' "$1" "$(paste -s -d , "$2" | sed 's/,/, /g')"
+}
+
+plan_one() {
+  _at=$part/plugins/$1
+  if ! _why=$(bring "$1"); then
+    printf '* unknown  %s, because nobody can read it yet. %s\n' "$1" "${_why#*"$_tab"}"
+    return
+  fi
+  _crosses=
+  [ ! -f "$_at/crosses" ] || _crosses=" (one of your own plugins, which crosses to this client's computer)"
+  case $(state "$1") in
+    same)
+      if [ -z "$_crosses" ]; then echo "$1" >> "$WORK/same"; else echo "  stays    $1$_crosses"; fi ;;
+    unfinished) echo "  again    $1: it was not finished$_crosses" ;;
+    new)
+      echo "  comes    $1: $(about "$_at" what)$_crosses"
+      about "$_at" opens | sed 's/^/* opens    /'
+      about "$_at" costs | sed 's/^/* costs    /' ;;
+    other)
+      echo "  changes  $1$_crosses"
+      diff "$OWN/data/$1/settings" "$_at/settings" | sed -n 's/^</           before  /p; s/^>/           after   /p'
+      diff -r "$OWN/data/$1/plugin" "$_at/plugin" >/dev/null || echo "           its scripts are other ones"
+      for _word in opens costs; do
+        about "$_at" $_word > "$WORK/after"
+        about "$OWN/data/$1" $_word | cmp -s - "$WORK/after" || sed "s/^/* $_word    /" "$WORK/after"
+      done ;;
+  esac
+}
+
+show_plan() {
+  leaving | sed 's/^/* goes     /'
+  look_at_areas | sed 's/^/* waits    areas: /'
+  others | sed -n "s/^same$_tab//p" | while IFS= read -r card; do
+    case $card in "$OMA"/*) ;; *) echo "  moves    areas: $(_short "$card") to ~/.oma/areas" ;; esac
+  done
+  while IFS= read -r name; do plan_one "$name"; done < "$part/order"
+  in_one_line stays "$WORK/same"
+}
+
+# What needs a yes and was in no plan.
+unseen() {
+  touch "$part/shown"
+  show_plan | awk -v shown="$part/shown" 'BEGIN { while ((getline line < shown) > 0) has[line] = 1 }
+    /^\* (goes|opens|costs) / && !($0 in has)'
+  rm -f "$WORK/same"
+}
+
+lock() {
+  mkdir -p "$OWN/config" "$OWN/data" "$OWN/cache" "$OMA/areas"
+  if ! mkdir "$OWN/lock" 2>/dev/null; then
+    ! kill -0 "$(cat "$OWN/lock/number" 2>/dev/null)" 2>/dev/null || exit 4
+    rm -rf "${OWN:?}/lock"
+    mkdir "$OWN/lock" 2>/dev/null || exit 4
+  fi
+  LOCKED=yes
+  echo $$ > "$OWN/lock/number"
+}
+
+# --- the cards of the areas -------------------------------------------------------------------------------------------
+# One that Loading Dock wrote has the field "here". All others are somebody's, also those in ~/.config/areas, where they lay before.
+
+bare() { tr -d ' \t\r\n' < "$1" | sed 's/"here":"worksfor",//'; }
+
+# Prints each card of somebody else, and each name of this computer: behind "same" when the repository has the same one, else behind "other".
+others() {
+  for _card in "$OMA/areas"/*.json "$HOME/.config/areas"/*.json "$OMA/areas/This computer.txt" "$HOME/.config/areas/This computer.txt"; do
+    [ -f "$_card" ] || continue
+    case $_card in "$OMA"/*) ! grep -q '"here":' "$_card" || continue ;; esac
+    _ours=$part/areas/$(basename "$_card")
+    if [ -f "$_ours" ] && [ "$(bare "$_card")" = "$(bare "$_ours")" ]; then echo "same$_tab$_card"; else echo "other$_tab$_card"; fi
+  done
+}
+
+lay_areas() {
+  for card in "$OMA/areas"/*.json; do
+    if grep -qs '"here":' "$card" && [ ! -f "$part/areas/$(basename "$card")" ]; then
+      rm "$card"
+      echo "  areas: deleted $(_short "$card")"
+    fi
+  done
+  others > "$WORK/others"
+  for card in "$part/areas"/*; do
+    name=$(basename "$card")
+    there=$OMA/areas/$name
+    # Where the old card differs from the new one, nobody could tell which of the two holds.
+    if grep -q "^other$_tab.*/$name\$" "$WORK/others" || cmp -s "$card" "$there"; then continue; fi
+    cp "$card" "$there"
+    echo "  areas: wrote $(_short "$there")"
+  done
+  sed -n "s/^same$_tab//p" "$WORK/others" | while IFS= read -r card; do
+    case $card in "$OMA"/*) continue ;; esac
+    rm "$card"
+    rmdir "$HOME/.config/areas" 2>/dev/null
+    echo "  areas: moved $(_short "$card") to ~/.oma/areas"
+  done
+}
+
+look_at_areas() {
+  others | sed -n "s/^other$_tab//p" | while IFS= read -r card; do
+    case $card in
+      *.txt) echo "$(_short "$card") does not call this computer $COMPUTER. Mend it, or delete it" ;;
+      *) echo "$(_short "$card") is not the card that the repository has. Take it in, or delete it" ;;
+    esac
+  done
+}
+
+prepare() {
+  lock
+  echo "$COMPUTER" > "$OWN/config/name"
+  leaving > "$WORK/leaving"
+  while IFS= read -r name; do
+    rm -f "$WORK/whole"
+    take_off "$name"
+    [ -f "$WORK/whole" ] || {
+      printf '  broken   %s: it had to go, and is not taken off whole. To mend it: read what stands above, then loading-dock up %s. ' "$name" "$COMPUTER"
+      echo "When its script is wrong, name it in the set again with a mended one and up, and then take it out"
+    } >> "$WORK/rest"
+  done < "$WORK/leaving"
+  # What could not be taken off whole stays on the list, so that the next run tries again.
+  { leaving; cat "$part/order"; } > "$WORK/order"
+  mv "$WORK/order" "$OWN/config/order"
+  lay_areas
+}
+
+# Writes the answer of one plugin into $WORK/answers/<name>, and sets it up before that when the word is "up".
+answer_one() {
+  answer=$WORK/answers/$1
+  : > "$answer"
+  if [ "$verb" = up ] && ! why=$(bring "$1"); then
+    printf '%s\n' "$why" > "$answer"
+    return
+  fi
+  if [ -f "$part/plugins/$1/about" ]; then lacking=$(lacks "$1"); else lacking=; fi
+  if [ -z "$lacking" ]; then
+    [ "$verb" != up ] || set_up "$1"
+    rm -f "$WORK/whole"
+    [ -s "$answer" ] || look_at "$1"
+    [ -s "$answer" ] || [ -f "$WORK/whole" ] ||
+      printf 'broken\tits script stopped before its end. To mend it: read what stands above, then loading-dock up %s\n' "$COMPUTER" > "$answer"
+  elif grep -qxF "$lacking" "$part/order"; then printf 'waits\tIt needs %s first\n' "$lacking" > "$answer"
+  else printf 'broken\tIt needs %s. To mend it: name %s before it in the same set\n' "$lacking" "$lacking" > "$answer"
+  fi
+}
+
+answer_all() {
+  look_at_areas | sed 's/^/  waits    areas: /' >> "$WORK/rest"
+  while IFS= read -r name; do
+    answer_one "$name"
+    if [ ! -s "$answer" ]; then
+      echo works > "$answer"
+      echo "$name" >> "$WORK/works"
+    else
+      sort -u "$answer" | sed "s/^broken$_tab/  broken   $name: /; s/^waits$_tab/  waits    $name: /" >> "$WORK/rest"
+    fi
+  done < "$part/order"
+  in_one_line works "$WORK/works"
+  cat "$WORK/rest"
+}
+
+echo "$COMPUTER"
+case $verb in
+  plan) show_plan ;;
+  up)
+    unseen > "$WORK/unseen"
+    if [ -s "$WORK/unseen" ]; then cat "$WORK/unseen"; exit 5; fi
+    prepare
+    answer_all ;;
+  check) answer_all ;;
+esac

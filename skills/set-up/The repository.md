@@ -1,0 +1,131 @@
+# The repository
+
+Marta Quill restores old recordings. Desk is her laptop. Attic is a small computer that is always on. Booth is a virtual machine for one client, Tallow Street Radio.
+
+```
+Computers/Desk.json
+Computers/Attic.json
+Sets/Everyday.json
+Areas/Own work.json
+Plugins/tape-names/                      her own plugin (skill write-a-plugin)
+Clients/Tallow Street Radio/             laid out like the whole
+  Computers/Booth.json
+  Sets/Broadcasts.json
+  Areas/Tallow Street Radio.json
+```
+
+## A computer
+
+`Computers/Desk.json`, where she sits:
+
+```json
+{ "computer": 1, "name": "Desk", "system": "macos",
+  "works_for": ["Own work"], "sets": ["agent-programs", "t3-code", "Everyday"] }
+```
+
+`Computers/Attic.json`:
+
+```json
+{ "computer": 1, "name": "Attic", "system": "linux", "always_on": true, "reach": { "ssh": "attic" },
+  "works_for": ["Own work"], "sets": ["agent-programs", "t3-code", "Everyday"],
+  "plugins": {
+    "codex": false,
+    "front-desk": { "computers": ["Desk=BKedvx…@Own work"] }
+  } }
+```
+
+| Field | |
+|---|---|
+| `computer` | the form of the card, now 1 |
+| `name` | the name of the file. Never the same twice, clients included |
+| `system` | `linux` or `macos` |
+| `works_for` | the areas whose work is done there, the main one first |
+| `sets` | the names of the sets, from `Sets/` or the public list |
+| `plugins` | what only this computer has, or has in another way. `false` takes one away |
+| `reach` | how ssh gets there from here. Without it, it is the computer where the person sits |
+| `always_on` | `true` when silence of this computer means that something is broken |
+
+## A set
+
+Plugins with their settings, under one name. `Sets/Everyday.json`:
+
+```json
+{ "plugins": {
+    "house-rules": {},
+    "front-desk": { "page": "https://attic.example.ts.net:4600", "desk_on": "Attic", "person": "Marta Quill" },
+    "tape-names": {}
+} }
+```
+
+**What wins:** the card over the set, a later set over an earlier one, a set over the plugin's own default. A setting that is missing, or a field or setting that nobody knows, stops that computer before its first change. The program names it.
+
+**Where a plugin comes from:** `Plugins/` of the repository, else the public list. With `"from"` it comes from a git repository of somebody else, which has it in `Plugins/<name>/` too, and then `"version"` names a commit, as in
+
+```json
+{ "plugins": { "tallow-tools": { "from": "https://git.example.org/tallow/agent-tools", "version": "4be1c09" } } }
+```
+
+**Every plugin takes `"data"`,** a path for its large data when that has to lie elsewhere. It begins with `/` or `~/`.
+
+## The public list
+
+It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of a plugin stand in its `plugin.json`, each with what it says and its default. What it needs comes by itself.
+
+| Set | What it holds |
+|---|---|
+| `agent-programs` | `claude-code`, `codex`, `copilot`. Take away with `false` what the person does not use |
+| `t3-code` | `t3-code`, and `tailscale`, by which the phone and the other computers reach it |
+
+| Plugin | What it is |
+|---|---|
+| `house-rules` | how agents and people work together. It reads the areas below |
+| `front-desk` | one page on which agents ask, and the person answers, also from the phone |
+| `tailscale` | the private network |
+| `node`, `basics` | what others need |
+
+## An area
+
+Work that is kept apart. `Areas/Own work.json`:
+
+```json
+{ "area": 1, "name": "Own work", "kind": "own", "lead": "Marta Quill",
+  "agents_on": ["Desk", "Attic"] }
+```
+
+Each computer gets the cards that stand under `works_for`, in `~/.oma/areas`. They tell agents whose work they have in front of them. The skill `areas` of House Rules explains every field. Nothing here makes a Workspace, so `workspace_folder` stays off the card until that folder is on each computer of `agents_on`.
+
+## A client
+
+A client's folder is laid out like the whole. A computer in it is put together from that folder and the public list, and from nothing else, so that nothing of the person or of another client gets there by mistake. The client's own things lie in the client's repository, and that computer fetches them with its own sign-in.
+
+`Clients/Tallow Street Radio/Computers/Booth.json`:
+
+```json
+{ "computer": 1, "name": "Booth", "system": "linux", "reach": { "ssh": "booth" },
+  "works_for": ["Tallow Street Radio"], "sets": ["Broadcasts"] }
+```
+
+Should one plugin of the person stand there too, the client's set says so by name, and only that plugin crosses. Ask the person before you write it. `Clients/Tallow Street Radio/Sets/Broadcasts.json`:
+
+```json
+{ "plugins": { "claude-code": {}, "house-rules": {}, "tape-names": { "from": "own" } } }
+```
+
+`Clients/Tallow Street Radio/Areas/Tallow Street Radio.json`:
+
+```json
+{ "area": 1, "name": "Tallow Street Radio", "kind": "client", "agents_on": ["Booth"],
+  "recognise": { "computers": ["Booth"], "repositories": ["git.example.org/tallow/*"], "words": ["tallow"] } }
+```
+
+## What lies on each computer
+
+```
+~/.oma/
+  areas/          the cards for this computer, and its name
+  front-desk/     config  data  cache  program
+  house-rules/    the same four, as for every plugin
+  loading-dock/   what stands here, with the scripts that take it off
+```
+
+A backup is `config` and `data` of each.

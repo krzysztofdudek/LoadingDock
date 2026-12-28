@@ -1,0 +1,616 @@
+# Each case is a promise, and its name says which.
+
+what_stands_there_is_the_right_thing() { # case
+  fleet
+  dock up
+  is "$ended" 0 "the end of up"
+  has "Reached: Attic, Desk"
+  for one in desk attic; do
+    is "$(cat "$BED/$one/.config/lamp/colour")" "it's \"warm\"" "the colour on $one"
+    is "$(HOME=$BED/$one "$BED/$one/.local/bin/lamp")" "" "what the lamp says on $one"
+    there "$BED/$one/.tools/running/lamp"
+    there "$BED/$one/.claude/skills/tape-names/SKILL.md"
+    is "$(cat "$BED/$one/.tools/claude" "$BED/$one/.tools/codex" "$BED/$one/.tools/copilot" | sort | uniq -c | tr -s ' ')" " 3 lamp@lamp-market" "the agent plugins on $one"
+    there "$BED/$one/.oma/areas/Own work.json"
+  done
+  is "$(wc -l < "$BED/attic/.tools/doors" | tr -d ' ')" 1 "the open ports of attic"
+}
+
+a_second_up_changes_nothing() { # case
+  fleet
+  dock up
+  before=$(all_of desk; all_of attic)
+  dock up
+  same "$before" "$(all_of desk; all_of attic)" "the second up changed something"
+  is "$(printf '%s\n' "$said" | grep -c '^  [a-z-]*: ')" 0 "lines about changes in the second up"
+  dock check
+  same "$before" "$(all_of desk; all_of attic)" "check changed something"
+}
+
+the_same_on_the_words_of_a_mac() { # case
+  fleet macos
+  dock up
+  is "$ended" 0 "the end of up"
+  has "works    lamp, tape-names"
+  there "$BED/desk/Library/LaunchAgents/lamp.plist"
+  swap Sets/Everyday.json 'warm' 'cold'
+  dock up
+  has "works    lamp, tape-names"
+  : > "$BED/desk/.tools/no-screen"
+  swap Sets/Everyday.json 'cold' 'warm'
+  dock up Desk
+  has "waits    lamp: Sign in at the screen of Desk"
+  rm "$BED/desk/.tools/running/lamp"
+  dock check Desk
+  has "waits    lamp: Sign in at the screen of Desk"
+  hasnt "broken"
+  rm "$BED/desk/.tools/no-screen"
+  dock up
+  before=$(all_of desk; all_of attic)
+  dock up
+  same "$before" "$(all_of desk; all_of attic)" "the second up changed something"
+  swap Sets/Everyday.json '"lamp": {[^}]*}, ' ''
+  swap Computers/Attic.json ', "plugins": {.*} }' ''
+  dock up
+  gone "$BED/desk/Library/LaunchAgents/lamp.plist"
+  gone "$BED/desk/.tools/running/lamp"
+}
+
+plan_changes_nothing() { # case
+  fleet
+  before=$(all_of desk; all_of attic)
+  dock plan
+  same "$before" "$(all_of desk; all_of attic)" "plan changed something"
+  has "* opens    The lamp to the private network"
+  has "comes    tape-names: How Marta names a recording"
+  dock up
+  swap Sets/Everyday.json ', "tape-names": {}' ''
+  swap Sets/Everyday.json 'warm' 'cold'
+  before=$(all_of desk; all_of attic)
+  dock plan
+  same "$before" "$(all_of desk; all_of attic)" "the second plan changed something"
+  has "* goes     tape-names"
+  has "after    colour='it'\\''s \"cold\"'"
+}
+
+somebody_elses_file_is_never_overwritten() { # case
+  fleet
+  echo mine | put "$BED/attic/.config/lamp/colour"
+  dock up
+  is "$(cat "$BED/attic/.config/lamp/colour")" mine "the file"
+  has "waits    lamp: On Attic ~/.config/lamp/colour is there already"
+  there "$BED/desk/.tools/running/lamp"
+  gone "$BED/attic/.tools/running/lamp"
+  rm "$BED/attic/.config/lamp/colour"
+  dock up Attic
+  has "works    lamp, tape-names"
+}
+
+a_file_that_somebody_changed_stays() { # case
+  fleet
+  dock up
+  echo mine > "$BED/attic/.config/lamp/colour"
+  swap Sets/Everyday.json warm cold
+  dock up Attic
+  is "$(cat "$BED/attic/.config/lamp/colour")" mine "the file after another setting"
+  has "somebody has changed ~/.config/lamp/colour"
+  swap Sets/Everyday.json '"lamp": {[^}]*}, ' ''
+  swap Computers/Attic.json ', "plugins": {.*} }' ' }'
+  swap Computers/Attic.json ' }$' ''
+  echo '}' >> Computers/Attic.json
+  dock up Attic
+  is "$(cat "$BED/attic/.config/lamp/colour")" mine "the file after the lamp went"
+  has "left ~/.config/lamp/colour"
+}
+
+off_leaves_only_data() { # case
+  fleet
+  dock up Desk
+  echo 2 > "$BED/desk/.oma/lamp/data/evenings"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "lamp: gone. Its data stays"
+  left=$(cd "$BED/desk" && find . -name fleet -prune -o -name .tools -prune -o -path ./.oma/loading-dock -prune -o -path ./.oma/areas -prune -o -type f -print)
+  is "$left" "./.oma/lamp/data/evenings" "what is left"
+  is "$(cat "$BED/desk/.tools/claude" "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot")" "" "the agent plugins"
+  gone "$BED/desk/.tools/running/lamp"
+  gone "$BED/desk/.oma/loading-dock/data/lamp"
+}
+
+a_cut_at_any_moment_is_mended_by_up() { # case
+  cuts fleet 20
+}
+
+a_cut_while_something_goes_is_mended_by_up() { # case
+  the_lamp_goes() {
+    fleet
+    dock up Attic
+    swap Sets/Everyday.json '"lamp": {[^}]*}, ' ''
+    swap Computers/Attic.json '"lamp": {[^}]*}' ''
+  }
+  cuts the_lamp_goes 8
+}
+
+another_version_goes_on_and_back() { # case
+  fleet
+  dock up Desk
+  before=$(like desk)
+  echo second > "$BED/lamp/lamp.sh"
+  second=$(commit_lamp)
+  swap Sets/Everyday.json "$first" "$second"
+  dock up Desk
+  is "$(cat "$BED/desk/.oma/lamp/program/lamp.sh")" second "the lamp"
+  swap Sets/Everyday.json "$second" "$first"
+  dock up Desk
+  same "$before" "$(like desk)" "the way back does not end where it began"
+}
+
+what_a_newer_script_no_longer_makes_goes() { # case
+  fleet
+  dock up Desk
+  swap Plugins/tape-names/linux.sh 'skill tape-names' ':'
+  dock up Desk
+  gone "$BED/desk/.claude/skills/tape-names/SKILL.md"
+  has "works    lamp, tape-names"
+}
+
+the_card_wins_over_the_set_and_the_set_over_the_plugin() { # case
+  fleet
+  swap Computers/Attic.json '"port": 4600' '"port": 4600, "colour": "red"'
+  dock up
+  is "$(cat "$BED/attic/.config/lamp/colour")" red "the colour on the card"
+  swap Computers/Attic.json '"lamp": {[^}]*}' '"lamp": false'
+  dock plan Attic
+  has "* goes     lamp"
+  swap Sets/Everyday.json ', "colour": "[^,]*" }' ' }'
+  dock up Desk
+  is "$(cat "$BED/desk/.config/lamp/colour")" white "the colour of the plugin itself"
+}
+
+a_card_that_is_wrong_stops_its_computer_before_any_change() { # case
+  fleet
+  before=$(all_of attic)
+  for wrong in '"shade": 1' '"port": {}'; do
+    cp Computers/Attic.json "$BED/card"
+    swap Computers/Attic.json '"port": 4600' "$wrong"
+    dock up
+    is "$ended" 1 "the end with $wrong"
+    has "stopped  before any change: "
+    same "$before" "$(all_of attic)" "$wrong changed attic"
+    cp "$BED/card" Computers/Attic.json
+  done
+  swap Sets/Everyday.json '"version": "[^"]*", ' ''
+  dock up Attic
+  has "lamp wants the setting version: a commit of the lamp"
+  same "$before" "$(all_of attic)" "a missing setting changed attic"
+}
+
+nothing_of_the_person_goes_to_a_client() { # case
+  fleet
+  client
+  dock up Booth
+  has "works    mixer, tape-names"
+  mkdir "$BED/sent"
+  tar -xf "$BED/sent-booth.tar" -C "$BED/sent"
+  is "$(ls "$BED/sent/plugins" | tr '\n' ' ')" "mixer tape-names " "the plugins that were sent"
+  is "$(ls "$BED/sent/areas")" "Tallow Street Radio.json" "the areas that were sent"
+  is "$(grep -rl -e Marta -e 'Own work' -e Everyday -e Attic "$BED/sent" "$BED/booth" | grep -v tape-names)" "" "files with something of the person"
+  dock plan Booth
+  has "stays    tape-names (one of your own plugins, which crosses to this client's computer)"
+
+  swap "Clients/Tallow Street Radio/Computers/Booth.json" Broadcasts Everyday
+  dock up Booth
+  has "there is no set Everyday"
+  swap "Clients/Tallow Street Radio/Computers/Booth.json" '"sets": \["Everyday"\]' '"plugins": { "lamp": {} }'
+  dock up Booth
+  has "there is no plugin lamp"
+}
+
+a_key_in_the_repository_stops_everything_and_is_not_shown() { # case
+  fleet
+  key=ghp_$(printf 'a%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20)
+  swap Sets/Everyday.json warm "$key"
+  dock up
+  is "$ended" 1 "the end of up"
+  has "./Sets/Everyday.json:1"
+  hasnt "$key"
+  gone "$BED/desk/.oma/loading-dock/data"
+}
+
+another_computer_and_a_silent_one_are_named() { # case
+  fleet
+  client
+  dock up Attic
+  rm -r "$BED/booth"
+  mv "$BED/attic" "$BED/booth"
+  dock up
+  is "$ended" 1 "the end of up"
+  has "Not reached: Booth: that computer is set up under another name"
+  has "Not reached: Attic: it does not answer over ssh. ssh: connect to host attic port 22: Connection refused"
+  has "Reached: Desk"
+  dock check Attic
+  has "broken   it is always on, and it does not answer"
+}
+
+check_sees_what_is_missing() { # case
+  fleet
+  dock up Attic
+  rm "$BED/attic/.tools/running/lamp" "$BED/attic/.local/bin/lamp"
+  : > "$BED/attic/.tools/doors"
+  : > "$BED/attic/.tools/codex"
+  dock check Attic
+  has "broken   lamp: lamp does not run"
+  has "broken   lamp: ~/.local/bin/lamp is gone"
+  has "broken   lamp: port 4600 is closed"
+  has "broken   lamp: codex no longer has the agent plugin lamp"
+  dock up Attic
+  has "works    lamp, tape-names"
+}
+
+a_script_that_stops_halfway_is_broken() { # case
+  fleet
+  echo 'up() { false; echo behind it; }' > Plugins/tape-names/linux.sh
+  dock up Desk
+  hasnt "behind it"
+  has "broken   tape-names: its script stopped before its end"
+  dock check Desk
+  has "broken   tape-names: it was cut off before its end"
+}
+
+what_is_needed_comes_first_or_it_waits() { # case
+  fleet
+  swap Plugins/lamp/plugin.json '"what"' '"needs": ["tape-names"], "what"'
+  echo 'check() { waits "Put a tape in"; }' > Plugins/tape-names/linux.sh
+  dock up Desk
+  has "waits    lamp: It needs tape-names first"
+  has "waits    tape-names: Put a tape in"
+  gone "$BED/desk/.local/bin/lamp"
+}
+
+a_plugin_comes_from_the_repository_it_names() { # case
+  fleet
+  echo '{ "plugin": 1, "what": "A lens", "settings": { "size": { "say": "its size" } } }' | put "$BED/lamp/Plugins/lens/plugin.json"
+  echo 'up() { echo "$size" > "$CACHE/lens"; lay "$CACHE/lens" .config/lens; }' | put "$BED/lamp/Plugins/lens/linux.sh"
+  at=$(commit_lamp)
+  echo "{ \"plugins\": { \"lens\": { \"from\": \"$BED/lamp\", \"version\": \"$at\", \"size\": 35 } } }" > Sets/Everyday.json
+  swap Computers/Attic.json '"lamp": {[^}]*}' ''
+  dock plan Attic
+  has "comes    lens: A lens"
+  gone "$BED/attic/.oma"
+  dock up Attic
+  is "$(cat "$BED/attic/.config/lens")" 35 "the size"
+  swap Sets/Everyday.json "$BED/lamp" "$BED/nobody"
+  rm -rf "$BED/attic/.oma/loading-dock/cache"
+  dock plan Attic
+  has "* unknown  lens"
+}
+
+an_archive_with_another_sum_is_not_taken() { # case
+  fleet
+  mkdir -p "$BED/web" "$BED/pack/lens-1"
+  echo glass > "$BED/pack/lens-1/lens"
+  tar -czf "$BED/web/lens.tar.gz" -C "$BED/pack" lens-1
+  sum=$(shasum -a 256 "$BED/web/lens.tar.gz" | cut -d ' ' -f 1)
+  echo "up() { archive https://lens.example/lens.tar.gz $sum; }" > Plugins/tape-names/linux.sh
+  dock up Desk
+  is "$(cat "$BED/desk/.oma/tape-names/program/lens")" glass "the archive"
+  echo other >> "$BED/web/lens.tar.gz"
+  echo "up() { archive https://lens.example/lens.tar.gz ${sum}0; }" > Plugins/tape-names/linux.sh
+  dock up Desk
+  has "is not the file it should be"
+  is "$(cat "$BED/desk/.oma/tape-names/program/lens")" glass "the archive after a wrong one"
+}
+
+old_cards_of_the_areas_move_and_those_of_others_wait() { # case
+  fleet
+  put "$BED/attic/.config/areas/Own work.json" < "Areas/Own work.json"
+  dock plan Attic
+  has "moves    areas: ~/.config/areas/Own work.json to ~/.oma/areas"
+  dock up Attic
+  there "$BED/attic/.oma/areas/Own work.json"
+  gone "$BED/attic/.config/areas"
+
+  rm "$BED/attic/.oma/areas/Own work.json"
+  echo '{ "area": 1, "name": "Own work", "kind": "own", "lead": "Marta Quill" }' | put "$BED/attic/.config/areas/Own work.json"
+  echo '{ "area": 1, "name": "Choir" }' | put "$BED/attic/.oma/areas/Choir.json"
+  dock plan Attic
+  has "* waits    areas: ~/.config/areas/Own work.json is not the card that the repository has"
+  dock up Attic
+  has "waits    areas: ~/.oma/areas/Choir.json is not the card that the repository has"
+  has "waits    areas: ~/.config/areas/Own work.json"
+  there "$BED/attic/.oma/areas/Choir.json"
+  gone "$BED/attic/.oma/areas/Own work.json"
+}
+
+two_at_once_do_not_mix() { # case
+  fleet
+  mkdir -p "$BED/attic/.oma/loading-dock/lock"
+  echo $$ > "$BED/attic/.oma/loading-dock/lock/number"
+  dock up Attic
+  has "Not reached: Attic: an \"up\" is still at work there"
+  (exit 0) &
+  wait $!
+  echo $! > "$BED/attic/.oma/loading-dock/lock/number"
+  dock up Attic
+  has "Reached: Attic"
+}
+
+a_conversation_hears_once_a_day_what_is_broken() { # case
+  fleet
+  dock up
+  mkfifo "$BED/ended"
+  rm "$BED/attic/.tools/running/lamp"
+  look() { said=$(HOME=$BED/desk sh "$here/programs/look" "$1"); }
+  look claude
+  is "$said" "" "what the first conversation hears"
+  read -r _ < "$BED/ended"
+  look codex
+  has "- Attic: lamp: lamp does not run"
+  look copilot
+  has '{"additionalContext":"Loading Dock looked'
+  is "$(printf '%s' "$said" | wc -l | tr -d ' ')" 0 "line breaks in the answer for copilot"
+  dock up Attic
+  look claude
+  is "$said" "" "what is heard after it was mended"
+  read -r _ < "$BED/ended"
+}
+
+the_repository_is_found_from_a_folder_that_only_looks_like_it() { # case
+  fleet
+  dock up Desk
+  mkdir -p "$BED/desk/office/Clients/Harbour" "$BED/desk/office/Computers"
+  said=$(cd "$BED/desk/office" && HOME=$BED/desk sh "$here/programs/loading-dock" plan Desk 2>&1)
+  has "stays    lamp, tape-names"
+  said=$(cd "$BED/attic" && HOME=$BED/attic sh "$here/programs/loading-dock" plan 2>&1)
+  has "There is no card of a computer here"
+}
+
+the_examples_in_the_skills_hold() { # case
+  cd "$BED/desk/fleet" || exit 1
+  # Each file stands in a block of its own, behind a line that ends with its path or names it first.
+  for page in "$here/skills/set-up/The repository.md" "$here/skills/write-a-plugin/SKILL.md"; do
+    awk -v out="$BED/blocks" '
+      /^```(json|sh)$/ && path != "" { inside = 1; next }
+      /^```/ { inside = 0; path = ""; next }
+      inside { print path "\t" $0 > out; next }
+      match($0, /`(Computers|Sets|Areas|Clients|Plugins)\/[^`<>*]*\.(json|sh)`/) { path = substr($0, RSTART + 1, RLENGTH - 2) }
+    ' "$page"
+    while IFS="$(printf '\t')" read -r path line; do
+      mkdir -p "$(dirname "$path")"
+      printf '%s\n' "$line" >> "$path"
+    done < "$BED/blocks"
+  done
+  echo 'Year, place, number.' | put Plugins/tape-names/tape-names/SKILL.md
+  dock plan
+  is "$ended" 0 "the end of plan"
+  has "Reached: Attic, Desk, Booth"
+  has "comes    front-desk"
+  has "comes    t3-code"
+  has "comes    tape-names: How Marta names a recording (one of your own plugins"
+}
+
+the_cards_find_the_computer_by_its_name() { # case
+  fleet
+  dock up Attic
+  is "$(cat "$BED/attic/.oma/areas/This computer.txt")" Attic "the name beside the cards"
+  dock up Attic
+  hasnt "areas:"
+
+  echo Attic | put "$BED/attic/.config/areas/This computer.txt"
+  dock up Attic
+  gone "$BED/attic/.config/areas"
+  echo Cellar | put "$BED/attic/.config/areas/This computer.txt"
+  dock plan Attic
+  has "* waits    areas: ~/.config/areas/This computer.txt does not call this computer Attic"
+  dock up Attic
+  is "$(cat "$BED/attic/.config/areas/This computer.txt")" Cellar "the name that somebody wrote"
+}
+
+what_an_installer_brought_goes_and_an_off_that_fails_is_said() { # case
+  fleet
+  echo 'mkdir -p ~/.local/bin; echo : > ~/.local/bin/pen; chmod +x ~/.local/bin/pen' | put "$BED/web/install.sh"
+  put Plugins/tape-names/linux.sh <<'END'
+up() { have pen || installer sh https://pen.example/install.sh; }
+off() { undo; brought || return 0; rm "$HOME/.local/bin/pen"; }
+END
+  dock up Desk
+  dock up Desk
+  swap Sets/Everyday.json ', "tape-names": {}' ''
+  dock up Desk
+  has "tape-names: gone"
+  gone "$BED/desk/.local/bin/pen"
+
+  swap Sets/Everyday.json ' } }$' ', "tape-names": {} } }'
+  echo 'off() { false; undo; }' > Plugins/tape-names/linux.sh
+  dock up Desk
+  swap Sets/Everyday.json ', "tape-names": {}' ''
+  for time in first second; do
+    dock up Desk
+    has "broken   tape-names: it had to go, and is not taken off whole"
+    hasnt "tape-names: gone"
+    there "$BED/desk/.oma/loading-dock/data/tape-names/made"
+  done
+}
+
+what_the_person_set_up_before_stays_theirs() { # case
+  fleet
+  echo lamp@lamp-market | put "$BED/desk/.tools/claude"
+  echo 'https://attic.example.ts.net:4600 (tailnet only)' | put "$BED/attic/.tools/doors"
+  dock up
+  has "waits    lamp: On Desk claude has the agent plugin lamp already"
+  has "waits    lamp: On Attic port 4600 is open already"
+  dock check
+  has "waits    lamp: On Desk claude has the agent plugin lamp already"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  swap Computers/Attic.json ', "plugins": {.*} }' ' }'
+  swap Computers/Attic.json ' }$' ''
+  echo '}' >> Computers/Attic.json
+  dock up
+  is "$(cat "$BED/desk/.tools/claude")" lamp@lamp-market "the agent plugin of the person"
+  is "$(wc -l < "$BED/attic/.tools/doors" | tr -d ' ')" 1 "the open ports of the person"
+}
+
+a_script_works_only_when_it_came_to_its_end() { # case
+  fleet
+  put Plugins/tape-names/linux.sh <<'END'
+up() { skill tape-names; }
+check() { exit 0; }
+END
+  dock up Desk
+  has "broken   tape-names: its script stopped before its end"
+
+  echo 'up() { skill tape-names; ' > Plugins/tape-names/linux.sh
+  dock plan Desk
+  has "* unknown  tape-names"
+  dock up Desk
+  has "broken   tape-names: its script cannot be read: linux.sh"
+  there "$BED/desk/.claude/skills/tape-names/SKILL.md"
+
+  echo 'up() {' > "$BED/desk/.oma/loading-dock/data/tape-names/plugin/linux.sh"
+  dock check Desk
+  has "broken   tape-names: its script stopped before its end"
+  swap Sets/Everyday.json ', "tape-names": {}' ''
+  dock up Desk
+  has "broken   tape-names: it had to go, and is not taken off whole"
+  swap Sets/Everyday.json ' } }$' ', "tape-names": {} } }'
+  echo 'up() { skill tape-names; }' > Plugins/tape-names/linux.sh
+  dock up Desk
+  has "works    lamp, tape-names"
+  swap Sets/Everyday.json ', "tape-names": {}' ''
+  dock up Desk
+  has "tape-names: gone"
+  gone "$BED/desk/.claude/skills/tape-names"
+}
+
+nothing_runs_on_a_computer_before_somebody_says_which_it_is() { # case
+  fleet
+  client
+  swap "Clients/Tallow Street Radio/Computers/Booth.json" ', "reach": { "ssh": "booth" }' ''
+  mv Computers/Desk.json "Computers/Marta's desk.json"
+  swap "Computers/Marta's desk.json" '"Desk"' "\"Marta's desk\""
+  rm -r "$BED/desk/.oma"
+  for one in Booth "Marta's desk"; do
+    dock up "$one"
+    is "$ended" 1 "the end of up $one"
+    has "nobody has said yet that this computer"
+    gone "$BED/desk/.oma"
+  done
+  line=$(printf '%s\n' "$said" | sed -n 's/^Not reached: .* type: //p')
+  HOME=$BED/desk sh -c "$line"
+  dock up "Marta's desk"
+  has "Reached: Marta's desk"
+  dock up Booth
+  has "this one is Marta's desk"
+  gone "$BED/desk/.claude/skills/mixing"
+}
+
+agent_programs_come_before_what_is_given_to_them() { # case
+  fleet
+  mkdir "$BED/away"
+  mv "$BED/tools/claude" "$BED/away/claude"
+  rm "$BED/tools/codex" "$BED/tools/copilot"
+  echo '{ "plugins": { "tape-names": {} } }' > Sets/Everyday.json
+  dock up Desk
+  has "waits    tape-names: There is no agent program on Desk"
+  dock check Desk
+  has "waits    tape-names: There is no agent program on Desk"
+  echo '{ "plugin": 1, "what": "An agent program", "agent_program": true }' | put Plugins/pen/plugin.json
+  echo "up() { launcher claude $BED/away/claude; }" | put Plugins/pen/linux.sh
+  echo '{ "plugins": { "tape-names": {}, "pen": {} } }' > Sets/Everyday.json
+  dock up Desk
+  has "works    pen, tape-names"
+  there "$BED/desk/.claude/skills/tape-names/SKILL.md"
+}
+
+a_field_that_nobody_knows_stops_the_computer() { # case
+  fleet
+  dock up
+  before=$(all_of desk; all_of attic)
+  swap Computers/Attic.json '"sets"' '"set"'
+  dock up Attic
+  has 'stopped  before any change: Computers/Attic.json: nobody knows the field "set"'
+  swap Computers/Attic.json '"set"' '"sets"'
+  swap Computers/Attic.json '"ssh"' '"shh"'
+  dock up Attic
+  has 'nobody knows the field "reach.shh"'
+  swap Sets/Everyday.json '"plugins"' '"plugin"'
+  dock up Desk
+  has 'Sets/Everyday.json: nobody knows the field "plugin"'
+  same "$before" "$(all_of desk; all_of attic)" "a misspelt field changed something"
+}
+
+up_does_nothing_that_needs_a_yes_and_that_no_plan_has_shown() { # case
+  fleet
+  typed up Desk
+  is "$ended" 1 "the end of up"
+  has "Not reached: Desk: no plan has shown"
+  has "* opens    The lamp to the private network"
+  gone "$BED/desk/.config/lamp"
+  dock up Desk
+  has "works    lamp, tape-names"
+  typed up Desk
+  has "works    lamp, tape-names"
+  swap Sets/Everyday.json ', "tape-names": {}' ''
+  typed up Desk
+  has "* goes     tape-names"
+  there "$BED/desk/.claude/skills/tape-names/SKILL.md"
+}
+
+data_lies_where_the_setting_says() { # case
+  fleet
+  swap Sets/Everyday.json '"colour"' '"data": "~/tapes", "colour"'
+  dock up Desk
+  there "$BED/desk/tapes/evenings"
+  gone "$BED/desk/fleet/~"
+  swap Sets/Everyday.json '~/tapes' 'tapes'
+  dock up Desk
+  has "stopped  before any change: lamp wants as data a path that begins with / or ~/"
+}
+
+passwords_of_other_kinds_are_refused_too() { # case
+  fleet
+  cp Sets/Everyday.json "$BED/set"
+  for line in '"from": "https://marta:tape4711@git.example.org/lens"' '"from": "https://tape4711@git.example.org/lens"' \
+    '"access_token": "tape4711"' '"clientSecret": "tape4711"' '"db-password": 4711'; do
+    printf '{ "plugins": { "lens": { %s } } }\n' "$line" > Sets/Everyday.json
+    dock plan
+    is "$ended" 1 "the end with $line"
+    has "./Sets/Everyday.json:1"
+    hasnt 4711
+  done
+  cp "$BED/set" Sets/Everyday.json
+  echo 'export LENS_TOKEN=tape4711tape' > Plugins/tape-names/more.sh
+  dock plan
+  has "./Plugins/tape-names/more.sh:1"
+  echo 'LENS_TOKEN=$(cat "$DATA/token"); git clone ssh://git@git.example.org/lens' > Plugins/tape-names/more.sh
+  dock plan
+  has "Reached: Attic, Desk"
+}
+
+odd_characters_in_a_setting_stay_what_they_are() { # case
+  fleet
+  odd="it's \$HOME \"5%\" \\d & <b>"
+  swap Sets/Everyday.json '"colour": "[^,]*" }' "\"colour\": \"it's \$HOME \\\\\"5%\\\\\" \\\\\\\\d \\& <b>\" }"
+  put Plugins/lamp/linux.sh <<'END'
+up() {
+  launcher lamp printf '%s|' "$colour" end
+  service lamp lamp "$colour" "a
+b"
+}
+END
+  dock up Desk
+  is "$(HOME=$BED/desk "$BED/desk/.local/bin/lamp")" "$odd|end|" "what the command gets"
+  line=$(grep ExecStart= "$BED/desk/.config/systemd/user/lamp.service")
+  is "$line" 'ExecStart=/usr/bin/env "lamp" "it'"'"'s $$HOME \"5%%\" \\d & <b>" "a\nb"' "the line for systemd"
+}
+
+a_service_that_dies_at_once_is_broken() { # case
+  fleet
+  echo lamp | put "$BED/desk/.tools/dies"
+  dock up Desk
+  has "broken   lamp: lamp stopped right after its start"
+  hasnt "lamp: started lamp"
+  rm "$BED/desk/.tools/dies"
+  dock up Desk
+  has "works    lamp, tape-names"
+}

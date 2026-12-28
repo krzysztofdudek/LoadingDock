@@ -1,0 +1,11 @@
+#!/bin/sh
+# Invented: a service runs when its name lies in ~/.tools/running.
+. "$BED/tools/count"
+running=$HOME/.tools/running
+mkdir -p "$running"
+for name; do :; done
+case $* in
+  *is-active*) [ -f "$running/$name" ] ;;
+  *restart*) [ -f "$HOME/.config/systemd/user/$name.service" ] && : > "$running/$name" ;;
+  *disable*) rm -f "$running/$name" ;;
+esac

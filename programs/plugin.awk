@@ -1,0 +1,73 @@
+# Reads the plugin.json of one plugin, and holds against it the settings that the sets and the card give.
+# Runs behind json.awk with these variables:
+#   file     the plugin.json
+#   given    what the sets and the card give, as part.awk wrote it
+#   free     names of settings that need not stand in the plugin.json
+#   out      a folder. Written there: settings, for the shell, and about (what, opens, costs, needs).
+# Prints nothing, or one line that begins with "stop".
+
+function stop(why) {
+  print "stop\t" name " " why
+  exit 1
+}
+
+# A value for the shell. Inside of ' ' only the ' itself has a meaning.
+function quoted(text,   parts, n, i, whole) {
+  n = split(text, parts, "'")
+  whole = parts[1]
+  for (i = 2; i <= n; i++) whole = whole "'\\''" parts[i]
+  return "'" whole "'"
+}
+
+function write_setting(key, value) {
+  print key "=" quoted(value) > (out "/settings")
+}
+
+BEGIN {
+  n = split(file, parts, "/")
+  name = parts[n - 1]
+  text = ""
+  while ((getline line < file) > 0) text = text line "\n"
+  if (!read_json(text, 1)) stop("has a plugin.json that is no JSON")
+  if (VALUE[1, "plugin"] != "1") stop("has a plugin.json of another form than 1")
+
+  while ((getline line < given) > 0) {
+    at = index(line, "\t")
+    if (substr(line, 1, at - 1) == "key") {
+      key = substr(line, at + 1)
+      KEY[++keys] = key
+      VALUES[key] = 0
+    }
+    else GIVEN[key] = GIVEN[key] (VALUES[key]++ ? "\n" : "") substr(line, at + 1)
+  }
+
+  printf "" > (out "/settings")
+  printf "" > (out "/about")
+  if (GIVEN["data"] !~ /^(\/.*|~\/.*)?$/) stop("wants as data a path that begins with / or ~/")
+  write_setting("data", GIVEN["data"])
+  known = " data " free " "
+  for (i = 1; i <= PATHS[1]; i++) {
+    n = split(PATH_AT[1, i], parts, ".")
+    if (parts[1] != "settings" || n != 2) continue
+    key = parts[2]
+    path = "settings." key
+    if (key !~ /^[a-z][a-z_]*$/) stop("has a setting \"" key "\". A name has small letters and _")
+    known = known key " "
+    if (key in VALUES) value = GIVEN[key]
+    else if (KIND[1, path ".is"] == "list") {
+      value = ""
+      for (j = 1; j <= COUNT[1, path ".is"]; j++) value = value (j > 1 ? "\n" : "") VALUE[1, path ".is." j]
+    }
+    else if (KIND[1, path ".is"] != "") value = VALUE[1, path ".is"]
+    else stop("wants the setting " key ": " VALUE[1, path ".say"])
+    write_setting(key, value)
+  }
+  for (i = 1; i <= keys; i++) {
+    if (index(known, " " KEY[i] " ") == 0) stop("knows no setting " KEY[i])
+  }
+
+  for (i = split("what opens costs", parts, " "); i > 0; i--) {
+    if (VALUE[1, parts[i]] != "") print parts[i] "\t" VALUE[1, parts[i]] > (out "/about")
+  }
+  for (i = 1; i <= COUNT[1, "needs"]; i++) print "needs\t" VALUE[1, "needs." i] > (out "/about")
+}
