@@ -1,0 +1,3 @@
+#!/bin/sh
+# Invented: ~/.tools/sleep holds the minutes on the charger.
+[ "$2" != custom ] || printf 'Battery Power:\n sleep                1\nAC Power:\n sleep                %s\n' "$(cat "$HOME/.tools/sleep")"

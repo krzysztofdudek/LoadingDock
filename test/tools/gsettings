@@ -1,0 +1,7 @@
+#!/bin/sh
+# Invented: GNOME is there when ~/.tools/idle is, which holds its one setting.
+[ -f "$HOME/.tools/idle" ] || exit 1
+case $1 in
+  get) cat "$HOME/.tools/idle" ;;
+  set) echo "$4" > "$HOME/.tools/idle" ;;
+esac
