@@ -51,15 +51,20 @@ HOSTS
   return $ended
 }
 
-# The service goes off the list only at the end, with all that is no longer made.
+# "serve" reads config.json again and again, so it goes on without the field. A field that somebody else wrote there
+# stays, and only the end of the service shuts out who it names.
 nobody_asks() {
   ! _there "$computers" || _take "$computers"
-  _service_off concierge
+  [ -z "$(_get field "$CONFIG/config.json" computers)" ] || _service_off concierge
 }
 
-# "serve" connects out to the others, and reads from config.json who may ask.
+# "serve" connects out to the others and runs the person's schedules. It runs without either, because they may name a
+# schedule in config.json at any time. "schedules" and "alarm" there are theirs.
 on_laptop() {
-  [ -n "$allowed" ] || return 0
+  if [ -z "$allowed" ] && [ -n "$(_get field "$CONFIG/config.json" computers)" ] && ! _there "$computers"; then
+    waits "On $COMPUTER the field computers in $(_short "$CONFIG/config.json") names who may use the browser, and Loading Dock did not write it. Name them in hosts on the card, or take the field out. Until then concierge serve does not run"
+    return 0
+  fi
   # A window to sign in needs the desktop, and a browser goes on when the service ends.
   SERVICE_IN_DESKTOP=yes
   service concierge node "$PROGRAM/bin/concierge.mjs" serve

@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Before you upgrade
+
+- **`concierge`** needs Concierge 0.3.0 or newer. If your set names a `version` of its own, take it out or name a newer commit.
+
+### Added
+
+- **`concierge`:** scripts that you name under `schedules` in its `config.json` run by themselves on the computer where you sit. `check` tells when one has an open fault.
+
+### Changed
+
+- **`concierge serve`** keeps running on the computer where you sit, also when `hosts` names nobody.
+
 ## 0.0.13 (2026-12-28)
 
 ### Before you upgrade

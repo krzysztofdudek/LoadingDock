@@ -4327,7 +4327,8 @@ concierge_maker() {
 data=$HOME/.oma/concierge/data
 case $1 in
   status)
-    if grep -q elsewhere "$HOME/.oma/concierge/config/config.json" 2>/dev/null; then
+    if [ -f "$data/fault" ]; then echo 'concierge 0.3.0 is broken: the schedule "new-tools" has an open fault. "concierge schedules" says what happened'; exit 1
+    elif grep -q elsewhere "$HOME/.oma/concierge/config/config.json" 2>/dev/null; then
       if [ -f "$HOME/.tools/heard" ]; then echo 'concierge 0.1.0 waits for you: Desk was connected and is not now, since 14:20 (it may sleep)'
       else echo 'concierge 0.1.0 waits for you: no connection to a computer with a browser is recorded here yet. On the computer with the browser, config.json names this one, "computers": { "attic": { "ssh": "<the word typed after ssh to get here>", "profiles": ["<profile>"] } }, and "concierge serve" runs there'
       fi
@@ -4454,8 +4455,22 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   has "KillMode=process"
   swap Sets/Everyday.json ', "hosts": \[[^]]*\]' ''
   dock up Desk
-  gone "$BED/desk/.config/systemd/user/concierge.service"
+  there "$BED/desk/.config/systemd/user/concierge.service"
   is "$(cat "$config")" '{ "language": "pl" }' "the config without hosts"
+  mine='{ "schedules": { "new-tools": { "profile": "garden" } }, "alarm": ["tell"] }'
+  echo "$mine" > "$config"
+  mkdir -p "$BED/desk/.oma/concierge/data"
+  : > "$BED/desk/.oma/concierge/data/fault"
+  dock up Desk
+  is "$(cat "$config")" "$mine" "the schedules of the person"
+  dock check Desk
+  has 'broken   concierge: concierge 0.3.0 is broken: the schedule "new-tools" has an open fault'
+  rm "$BED/desk/.oma/concierge/data/fault"
+  echo '{ "computers": { "attic": {} } }' > "$config"
+  dock up Desk
+  has "and Loading Dock did not write it"
+  gone "$BED/desk/.tools/running/concierge"
+  echo '{ "language": "pl" }' > "$config"
   swap Sets/Everyday.json '"laptop": "Desk"' '"laptop": "Desk", "hosts": ["Attic=attic"]'
   dock up Desk
   has 'the setting hosts cannot be "Attic=attic"'
@@ -4495,11 +4510,11 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   dock up Desk
   has 'the setting hosts cannot be "Attic=attic: "'
   is "$(cat "$config")" '{ "language": "pl" }' "the config when nobody is left"
-  gone "$BED/desk/.tools/running/concierge"
+  there "$BED/desk/.tools/running/concierge"
   rm "$BED/desk/.tools/no-npm"
   swap Sets/Everyday.json ', "hosts": \[[^]]*\]' ''
   dock up Desk
-  gone "$BED/desk/.config/systemd/user/concierge.service"
+  there "$BED/desk/.config/systemd/user/concierge.service"
 }
 
 a_plugin_reaches_only_the_agent_programs_that_its_card_names() { # case
