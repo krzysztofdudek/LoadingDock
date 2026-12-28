@@ -3614,7 +3614,7 @@ what_cannot_be_kept_whole_is_not_replaced() { # case
 a_settings_file_that_cannot_be_written_whole_stays_as_it_is() { # case
   tapes
   echo 'up() { fields .config/tape.json sound.level 4; block .profile "export TAPE=1"; }' > Plugins/tape-names/linux.sh
-  { echo '{ "sound": {'; long_text | sed 's/\.$//; s/.*number \(.*\)/  "some long name \1": \1,/'; echo '  "last": 1 } }'; } | put "$BED/attic/.config/tape.json"
+  { printf '{ "sound": { "last": 1 }, "long": "'; long_text | tr -d '\n'; echo '" }'; } | put "$BED/attic/.config/tape.json"
   long_text | sed 's/^/# /' > "$BED/attic/.profile"
   before=$(cat "$BED/attic/.config/tape.json" "$BED/attic/.profile" | cksum)
   dock plan Attic
