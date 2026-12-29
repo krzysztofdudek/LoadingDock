@@ -311,6 +311,8 @@ take_access() (
   keep_worked
   [ -n "$_went_on" ] || grep -sxF installer "$ON/made" | head -1 > "$ON/now"
   _make_folders
+  # The plan of these has had its yes, and what goes in again later needs a new one.
+  cp "${2:-$ON}/settings" "$ON/applied"
   _withdraws=yes
   whole _withdraw
   if [ $? != 0 ]; then
@@ -319,7 +321,7 @@ take_access() (
     : > "$WORK/stopped"
   elif [ -z "$_went_on" ] && [ ! -f "$WORK/withdrew" ] &&
     awk -v made="$ON/made" 'BEGIN { while ((getline line < made) > 0) has[line] = 1 } !($0 in has) { more = 1 } END { exit more + 0 }' "$ON/now"; then
-    rm -f "$ON/now" "$ON/owes" "$ON/worked"
+    rm -f "$ON/now" "$ON/owes" "$ON/worked" "$ON/applied"
   fi
 )
 
@@ -356,6 +358,7 @@ set_up() (
   rm -rf "${_on:?}/plugin" "${_on:?}/why"
   cp -R "$part/plugins/$1/plugin" "$_on/plugin"
   cp "$part/plugins/$1/settings" "$part/plugins/$1/about" "$_on/"
+  rm -f "$_on/applied"
   enter "$1"
   [ "$_state" = same ] || CHANGED=before
   _make_folders
@@ -461,7 +464,7 @@ remains() {
 
 # What is noted of an install that is off counts for no later one. What waits in "before" does.
 forget_old() {
-  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/ends" "$1/awaits" "$1/leans" && : > "$1/made"
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/ends" "$1/awaits" "$1/leans" "$1/applied" && : > "$1/made"
 }
 
 # Whether the part has the present script of a plugin that leaves. An older one may take off what must not go, and it is what
@@ -692,7 +695,10 @@ show_access() { # plugin, folder
   _secret=" $({ [ -z "$2" ] || about "$2" secret 2>/dev/null; about "$_at" secret; } | paste -s -d ' ' -) "
   for _word in $({ [ -z "$2" ] || about "$2" opens_by 2>/dev/null; about "$_at" opens_by; } | sort -u); do
     _before=nothing
-    [ -z "$2" ] || _before=$(value_in "$2/settings" "$_word")
+    _settings=$2/settings
+    # "up" was ended after "withdraw", and before these became its settings.
+    [ ! -f "$2/applied" ] || _settings=$2/applied
+    [ -z "$2" ] || _before=$(value_in "$_settings" "$_word")
     _after=$(value_in "$_at/settings" "$_word")
     # One that a new version brings, and that is off, opens nothing.
     [ -z "$2" ] || [ "$_after" != '"false"' ] || grep -qs "^$_word=" "$2/settings" || continue

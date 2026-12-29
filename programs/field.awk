@@ -6,7 +6,8 @@
 #   _VALUE     the new value, as it stands in JSON
 #   _ENDS      "yes" when the file ends with a new line
 #   _PARENTS   a file that says how many objects around the field were made for it
-# Ends with 2 when the file is no JSON object, or something on the way to the field is none.
+# Ends with 2 when the file is no JSON object, or something on the way to the field is none, or stands there twice: a program
+# may read the other one.
 
 # A value on one line, so that the same value written in another way compares as equal.
 function plain(value,   i, sign, inside, out) {
@@ -39,6 +40,7 @@ function names_of(key,   n, ends) {
 
 function parse(   i) {
   for (i in KIND) delete KIND[i]
+  for (i in TWICE) delete TWICE[i]
   PATHS[1] = 0
   if (!read_json(TEXT, 1) || KIND[1, ""] != "object") exit 2
 }
@@ -48,6 +50,7 @@ function reach(   path, deep, further) {
   for (deep = 0; deep < NAMES; deep++) {
     further = deep ? path SEP NAME[deep + 1] : NAME[1]
     if (!((1, further) in KIND)) break
+    if ((1, further) in TWICE) exit 2
     if (deep + 1 < NAMES && KIND[1, further] != "object") exit 2
     path = further
   }

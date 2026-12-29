@@ -3,6 +3,8 @@
 #   VALUE[file, path]   what stands there, for a text or a word
 #   COUNT[file, path]   how many things a list holds
 #   PATHS[file]         how many paths there are, and PATH_AT[file, n] is each of them in its order
+#   TWICE[file, path]   there when a name stands twice in one object. The last one counts, as with every program
+#   DOTTED[file]        a path in which a name holds the sign between two names, so that it could be taken for another path
 #   FROM, UPTO, KEYAT   where a value begins, where it has ended, and where its name begins
 # A caller whose names may hold a . sets SEP to another sign.
 # `file` is a number of the caller's own.
@@ -70,6 +72,8 @@ function read_object(file, path, depth,   key, at, inner) {
     }
     AT++
     inner = path == "" ? key : path SEP key
+    if (index(key, SEP)) DOTTED[file] = inner
+    if ((file, inner) in KIND) TWICE[file, inner] = 1
     KEYAT[file, inner] = at
     read_value(file, inner, depth + 1)
     if (is_last("}")) return
