@@ -3222,6 +3222,20 @@ caretaker_lays_a_damaged_guard_anew() { # case
   is "$(wc -l < "$oma/data/installs" | tr -d ' ')" 2 "how often it was installed"
 }
 
+# Only the bash of a Mac, 3.2, tells of a child that was killed.
+with_bash_as_sh_nothing_is_said_of_a_child_that_was_ended() { # case
+  fleet
+  ln -s /bin/bash "$BED/tools/sh"
+  export SHELL=/bin/bash
+  caretaker_maker '"door": "4747", "for": ["Phone"]'
+  network_of 192.0.2.7
+  dock up Desk
+  has "works    basics, node, caretaker"
+  has "opened port 4747"
+  hasnt "Terminated"
+  hasnt "Killed"
+}
+
 caretaker_opens_no_port_until_somebody_is_named() { # case
   fleet
   caretaker_maker '"door": "4747"'
@@ -5303,14 +5317,29 @@ concierge_waits_for_the_person_and_off_leaves_the_sign_ins() { # case
   before=$(all_of desk)
   dock up Desk
   same "$before" "$(all_of desk)" "the second up changed something"
+  cp -R "$oma/cache/plugin" "$BED/plugin"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   has 'closed the browser of garden'
+  for one in claude codex copilot; do
+    has "took concierge out of $one"
+    is "$(cat "$BED/desk/.tools/$one" 2>/dev/null)" "" "what $one has after off"
+  done
   has "with their sign-ins stay"
   gone "$oma/program"
   gone "$BED/desk/.oma/bin/concierge"
   there "$oma/data/local/profiles/garden"
+  # Up to 0.0.17 off left it in these, and led to a folder of ours that is gone.
+  mkdir -p "$oma/cache" && cp -R "$BED/plugin" "$oma/cache/plugin"
+  for one in claude codex copilot; do
+    HOME=$BED/desk "$one" plugin marketplace add "$oma/cache/plugin" >/dev/null
+    HOME=$BED/desk "$one" plugin install concierge@concierge-marketplace >/dev/null 2>&1 || HOME=$BED/desk "$one" plugin add concierge@concierge-marketplace >/dev/null
+    is "$(cat "$BED/desk/.tools/$one")" concierge@concierge-marketplace "what $one was left with"
+  done
+  rm -rf "$oma/cache"
   concierge_maker
+  dock plan Desk
+  hasnt "is there already"
   dock up Desk
   has "put config.json back"
   has "works    basics, node, concierge"

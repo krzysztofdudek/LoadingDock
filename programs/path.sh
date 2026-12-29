@@ -110,7 +110,7 @@ _ask_shell() {
   (sleep 20; kill -9 $_number) >/dev/null 2>&1 &
   _ended=0
   wait $_number 2>/dev/null || _ended=$?
-  kill $! 2>/dev/null || :
+  _call_off $!
   [ $_ended != 137 ]
 }
 

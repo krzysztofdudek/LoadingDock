@@ -14,6 +14,13 @@ _told()  { [ -n "$LOOK" ] || printf '  %s: %s\n' "$NAME" "$1"; }
 broken() { printf 'broken\t%s. To mend it: %s\n' "$1" "$2" >> "$ANSWER"; }
 waits()  { printf 'waits\t%s\n' "$1" >> "$ANSWER"; }
 
+# _call_off <number>   ends the one that would have stopped what took too long. The bash of a Mac tells of a child that was
+# killed, also in a script, unless somebody waits for it with its errors sent away.
+_call_off() {
+  kill "$1" 2>/dev/null || :
+  wait "$1" 2>/dev/null || :
+}
+
 # A service that was taken over goes on as it runs, so a change before it has to be remembered when "up" is cut in between.
 # "owes" stands beside the list until "up" comes to its end, with the services that have read all of it by now.
 _owe() {
@@ -565,7 +572,12 @@ _agent_is_theirs() {
   _is_at=$(agent "$1" where "$2" "$3" 2>/dev/null) || return 1
   [ "$(printf '%s\n' "$_is_at" | sed -n 2p)" = "$2" ] && [ "$(printf '%s\n' "$_is_at" | sed -n 5p)" = known ] || return 1
   _leads=$(printf '%s\n' "$_is_at" | sed -n 4p)
-  [ "$_leads" != "$PROGRAM" ] && ! [ "$_leads" -ef "$PROGRAM" ]
+  ! _in_our_place "$_leads" && ! [ "$_leads" -ef "$PROGRAM" ]
+}
+
+# Some plugins give the agent programs a folder of their own, beside their program.
+_in_our_place() {
+  case $1 in "$PLACE"/* | "$(cd "$PLACE" 2>/dev/null && pwd -P)"/?*) return 0 ;; *) return 1 ;; esac
 }
 
 # --- files ------------------------------------------------------------------------------------------------------------
@@ -1070,7 +1082,7 @@ _version_of() { # command, path
   _number=$!
   (sleep 20; kill -9 $_number) >/dev/null 2>&1 &
   wait $_number 2>/dev/null || :
-  kill $! 2>/dev/null || :
+  _call_off $!
   _version_in < "$WORK/version"
 }
 
@@ -1468,7 +1480,7 @@ agent_plugin() {
         [ -n "$TAKES" ] || _has_plugin || return 1
         taken_over agent "$_agent $1@$_market"
         _was_theirs=yes
-      elif _there "$_line"; then
+      elif [ -z "$_was_theirs" ] && _there "$_line"; then
         _has_plugin
         return 1
       fi
@@ -1518,7 +1530,7 @@ _out_of() { # program, plugin, marketplace
 
 # How the agent plugin $1 stands in $_agent, into _stands: new, same, other, or unknown. Where it lies comes into _at, its
 # marketplace into _whose, the folder of that into _source, and why it is other into _why, when it is not for its files. With
-# _can a yes may take it out: all that goes with it is seen. _untold says that the files of the program do not tell.
+# _can a yes may take it out: all that goes with it is seen. _was_theirs becomes yes for what is given anew. _untold says that the files of the program do not tell.
 _agent_stands() {
   _stands=unknown
   _at= _why= _can= _source= _whose= _unread= _untold=yes _gone_from=
@@ -1530,6 +1542,10 @@ _agent_stands() {
 $_found
 END
   if [ -n "$_unread" ]; then
+    # What an "off" of ours has left behind: its folder is gone, or this run has brought it anew. Nobody else uses our cache.
+    if [ "$_whose" = "$_market" ] && _in_our_place "$_source"; then
+      case $([ -d "$_source" ] || echo gone).$_source in gone.* | ."$PLACE"/cache/*) _stands=new _was_theirs=yes; return 0 ;; esac
+    fi
     _can=yes
     [ "$_whose" = "$_market" ] || _why="it comes from the marketplace $_whose, and $_why"
   fi
@@ -2295,7 +2311,7 @@ _codex() {
     (sleep 20; kill $_server) >/dev/null 2>&1 3>&- 4<&- &
     _guard=$!
     # However this ends, also with no answer: with bash as sh the one that waits holds open what the caller reads of us.
-    trap 'kill $_guard 2>/dev/null || :' EXIT
+    trap '_call_off $_guard' EXIT
     printf '{"id":1,"method":"initialize","params":{"clientInfo":{"name":"loading-dock","version":"1"}}}\n' >&3
     _answer 1 >/dev/null || exit 1
     printf '{"method":"initialized"}\n{"id":2,"method":"%s","params":%s}\n' "$1" "$2" >&3
@@ -2454,7 +2470,7 @@ _open_door() {
   _number=$!
   (sleep 20; kill $_number) >/dev/null 2>&1 &
   wait $_number 2>/dev/null || :
-  kill $! 2>/dev/null || :
+  _call_off $!
   _door_is_open "$1"
 }
 
