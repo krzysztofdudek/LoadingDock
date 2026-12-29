@@ -1906,6 +1906,33 @@ broken_settings_are_said_and_not_touched() { # case
   has '{ "model": 1, "model": 2'
 }
 
+beside_a_field_that_stands_twice_nothing_is_taken_out() { # case
+  shelf
+  file=$BED/attic/Shelf/a.json
+  while IFS='|' read -r field words text; do
+    shelf_makes "fields Shelf/a.json $field 4"
+    echo '{}' | put "$file"
+    dock up Attic
+    has "works    shelf"
+    echo "$text" > "$file"
+    shelf_off
+    has "$words"
+    is "$(cat "$file")" "$text" "the file"
+    has "still there: field"
+    # Once it is mended, the field goes.
+    echo "{ \"$field\": 4, \"deny\": [2] }" | sed 's/"box.level": 4/"box": { "level": 4 }/' > "$file"
+    dock up Attic
+    has "shelf: gone"
+    is "$(tr -d ' \n' < "$file")" '{"deny":[2]}' "what is left"
+    shelf_again
+  done <<'END'
+level|~/Shelf/a.json has the field deny twice, so nothing in it was changed|{ "level": 4, "deny": [1], "mine": true, "deny": [2] }
+level|~/Shelf/a.json has the field deny twice, so nothing in it was changed|{ "deny": [1], "level": 4, "mine": true, "deny": [2] }
+box.level|~/Shelf/a.json has the field deny twice, so nothing in it was changed|{ "box": { "level": 4 }, "deny": [1], "mine": true, "deny": [2] }
+box.level|because the file cannot be read|{ "box": { "level": 4 }, "mine": true, "box": { "level": 4 } }
+END
+}
+
 codex_trusts_the_hooks_of_what_it_was_given_and_again_after_a_change() { # case
   fleet
   dock up Desk
@@ -2277,6 +2304,32 @@ export TAPE=1
 { "model": "x" }' "the files of the person"
   is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" "{}" "the settings of Copilot"
   for one in .bashrc .profile .claude .codex; do is "$(readlink "$BED/desk/$one")" "dots/$one" "the link"; done
+}
+
+a_block_at_the_end_goes_and_the_one_it_replaced_comes_back() { # case
+  shelf
+  shelf_makes 'block Shelf/rc "TAPE=1" end'
+  dock up Attic
+  dock up Attic
+  has "works    shelf"
+  shelf_off
+  has "shelf: gone"
+  gone "$BED/attic/Shelf/rc"
+  gone "$(notes_of shelf)"
+  # One of the person under our marks, which a yes replaces, and a file that a yes moves aside.
+  printf '%s\n' first '# >>> loading-dock: shelf, at the end >>>' TAPE=9 '# <<< loading-dock: shelf, at the end <<<' last > "$BED/attic/Shelf/rc"
+  echo mine > "$BED/attic/Shelf/one"
+  before=$(cat "$BED/attic/Shelf/rc" "$BED/attic/Shelf/one")
+  echo ours > Plugins/shelf/one
+  shelf_makes 'block Shelf/rc "TAPE=1" end; lay "$PLUGIN/one" Shelf/one'
+  shelf_again
+  agreed
+  has "works    shelf"
+  is "$(tail -n 2 "$BED/attic/Shelf/rc" | head -n 1)" TAPE=1 "the block at the end"
+  shelf_off
+  has "shelf: gone"
+  same "$before" "$(cat "$BED/attic/Shelf/rc" "$BED/attic/Shelf/one")" "the files of the person are not as before"
+  gone "$(notes_of shelf)"
 }
 
 an_older_install_behind_links_is_renewed_and_taken_off() { # case
@@ -2687,6 +2740,11 @@ a_profile_of_t3_goes_in_one_write_and_never_without_its_driver() { # case
   dock plan Desk
   has "* goes     t3-code"
   has "* means    t3-code: ends the child threads that run in claudeWorker"
+  hasnt "may end threads"
+  # 0.0.23 noted nothing of it.
+  rm "$BED/desk/.oma/loading-dock/data/t3-code/ends-work"
+  dock plan Desk
+  has "* means    t3-code: may end threads that run in T3 on this computer"
 }
 
 what_t3_saves_while_its_fields_are_written_stays() { # case
@@ -2725,6 +2783,40 @@ END
   has "works    lamp, tape-names, basics, t3-code"
   said=$(cat "$settings")
   has '"autoCompactWindow": "300000"'
+}
+
+what_somebody_sets_in_t3_while_it_is_written_is_judged_and_stays() { # case
+  t3_bed
+  settings=$BED/desk/.t3/userdata/settings.json
+  worker='"providerInstances": { "claudeWorker": { "driver": "claudeAgent", "displayName": "Claude worker", "enabled": true, "config": { "autoCompactWindow":'
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
+  dock up Desk
+  # Somebody saves once between the reading and the writing.
+  cat > "$BED/tools/cp" <<'END'
+#!/bin/sh
+/bin/cp "$@" || exit
+for last; do :; done
+case $last in
+  */.t3/userdata/settings.json.loading-dock-new) [ ! -f "$BED/saved" ] || mv "$BED/saved" "${last%.loading-dock-new}" ;;
+esac
+END
+  chmod +x "$BED/tools/cp"
+  swap Sets/Everyday.json 400000 300000
+  echo "{ $worker \"500000\" } } } }" > "$BED/saved"
+  dock up Desk
+  gone "$BED/saved"
+  has "was saved by its program again and again, so nothing in it was changed"
+  hasnt "set providerInstances"
+  said=$(cat "$settings")
+  has '"autoCompactWindow": "500000"'
+  # Our fields are as they were, and T3 would reject what stands beside them now.
+  echo "{ $worker \"400000\" } } } }" > "$settings"
+  echo "{ \"workflowsEnabled\": \"no\", $worker \"400000\" } } } }" > "$BED/saved"
+  dock up Desk
+  gone "$BED/saved"
+  has "T3 rejects ~/.t3/userdata/settings.json as it stands: Expected boolean"
+  said=$(cat "$settings")
+  has '"autoCompactWindow": "400000"'
 }
 
 nothing_is_written_that_t3_would_reject() { # case

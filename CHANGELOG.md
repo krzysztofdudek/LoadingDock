@@ -7,7 +7,7 @@
 - Where `concierge` stands, `concierge serve` starts again once with this `up`. Browsers and their sign-ins stay. A command that another computer runs through it ends and has to be asked again.
 - An entry of a list on a card or in a set that stands in `{ }` or `[ ]`, or is empty, stops `plan` and `up` now. So does an empty text in place of a list. Before, it was passed over and nobody told you. Write each entry as one text, with a `\` before each `"` inside it, and `[]` for an empty list.
 - A key with a dot in it, a key that stands twice, and a setting of an unknown name with a blank in it stop `plan` and `up` now, on a card and in a set. Before, some of them were passed over and nobody told you.
-- A JSON file in which `up` sets a field, such as the settings of an agent program, counts as unreadable when that field, or one around it, stands there twice. Take one of them out.
+- A JSON file in which `up` sets a field, such as the settings of an agent program, counts as unreadable when that field, or one around it, stands there twice. `up` also takes no field out while another one beside it stands there twice. Take one of them out.
 
 ### Added
 

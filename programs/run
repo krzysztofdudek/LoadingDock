@@ -464,7 +464,7 @@ remains() {
 
 # What is noted of an install that is off counts for no later one. What waits in "before" does.
 forget_old() {
-  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/ends" "$1/awaits" "$1/leans" "$1/applied" && : > "$1/made"
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/ends-work" "$1/awaits" "$1/leans" "$1/applied" && : > "$1/made"
 }
 
 # Whether the part has the present script of a plugin that leaves. An older one may take off what must not go, and it is what
@@ -577,7 +577,11 @@ show_goes() {
     if [ -z "$_said" ] || grep -qxF "$_name" "$part/off"; then echo "* goes     $_goes"
     else echo "* goes     $_goes. $(system_says "$_said" keep "$_name")"
     fi
-    sed "s/^/* means    $_name: /" "$OWN/data/$_name/ends" 2>/dev/null
+    if [ -f "$OWN/data/$_name/ends-work" ]; then sed "s/^/* means    $_name: /" "$OWN/data/$_name/ends-work"
+    # An older Loading Dock did not note what ends with it.
+    elif [ "$_name" = t3-code ] && [ ! -f "$OWN/data/$_name/never" ] && [ ! -f "$OWN/data/$_name/theirs" ]; then
+      echo "* means    $_name: may end threads that run in T3 on this computer"
+    fi
   done
 }
 

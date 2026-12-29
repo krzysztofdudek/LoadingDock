@@ -2441,9 +2441,10 @@ _get() {
     _source=$WORK/codex.json
   fi
   if [ -n "${_whole:-}" ] && [ "$1" = field ] && [ "$(_behind "$2")" = "$_whole" ]; then _source=$WORK/one.new; fi
-  [ -e "$_source" ] || return 0
-  _FILE=$_source _KEY=$3 LC_ALL=C awk -v op=get -f "$TOOLS/json.awk" -f "$TOOLS/field.awk"
+  _value_in "$_source" "$3"
 }
+
+_value_in() { [ ! -e "$1" ] || _FILE=$1 _KEY=$2 LC_ALL=C awk -v op=get -f "$TOOLS/json.awk" -f "$TOOLS/field.awk"; }
 
 # An empty value takes the field away.
 _put() {
@@ -2487,11 +2488,19 @@ _changed() {
   [ ! -s "$1" ] || [ -z "$(tail -c 1 "$1")" ] || _ends=
   _FILE=$1 _KEY=$3 _VALUE=$4 _ENDS=$_ends _PARENTS=$5 LC_ALL=C \
     awk -v op="$2" -f "$TOOLS/json.awk" -f "$TOOLS/field.awk" > "$WORK/field" || {
-    ! _is_json "$1" || _not_written "$_real"
+    _twice=$(sed -n '1s/^twice: //p' "$WORK/field")
+    if [ -n "$_twice" ]; then _has_twice "$_real" "$_twice"
+    elif _is_json "$1"; then _not_written "$_real"
+    fi
     return 1
   }
   # A file that was cut short is no JSON any more.
   _is_json "$WORK/field" || { _not_written "$_real"; return 1; }
+}
+
+_has_twice() {
+  _told "$(_short "$1") has the field $2 twice, so nothing in it was changed"
+  broken "$(_short "$1") has the field $2 twice, so nothing in it was changed" "mend the file with the person, then loading-dock up $COMPUTER"
 }
 
 _as_read() { rm -f "$2" && { [ ! -e "$1" ] || cat "$1" > "$2"; }; }
@@ -2508,7 +2517,7 @@ _always_other() {
 # What a cut leaves is as before or as after: the records of a field follow behind the file.
 one_write() {
   _whole=$(_behind "$1") _last=$3 _edits=0
-  rm -rf "$WORK/one.edits" && mkdir "$WORK/one.edits" && : > "$WORK/one.records" && _as_read "$_whole" "$WORK/one.old" && _as_read "$_whole" "$WORK/one.new" || return 1
+  rm -rf "$WORK/one.edits" && mkdir "$WORK/one.edits" && : > "$WORK/one.records" && _as_read "$_whole" "$WORK/one.old" && _as_read "$WORK/one.old" "$WORK/one.new" && _as_read "$WORK/one.old" "$WORK/one.first" || return 1
   if "$2" > "$WORK/one.said" && _write_whole; then _ended=0; else _ended=1; fi
   _whole=
   # Of a file that was not written nothing may be told.
@@ -2519,8 +2528,8 @@ one_write() {
 # "take_left" calls it, before what it took is on no list any more.
 _write_whole() {
   [ -n "${_whole:-}" ] || return 0
-  "$_last" "$WORK/one.new" || return 1
   for _time in 1 2 3 4 5; do
+    "$_last" "$WORK/one.new" || return 1
     _ended=0
     if ! _is_as_read "$WORK/one.new" "$WORK/one.old"; then
       mkdir -p "${_whole%/*}"
@@ -2531,16 +2540,22 @@ _write_whole() {
       while IFS=$_tab read -r _kind_of _of _in; do _once_written "$_kind_of" "$_of" "$_in"; done < "$WORK/one.records"
       return 0
     fi
-    [ $_ended = 3 ] && _as_read "$_whole" "$WORK/one.old" && _as_read "$_whole" "$WORK/one.new" || return 1
+    [ $_ended = 3 ] && _as_read "$_whole" "$WORK/one.old" && _as_read "$WORK/one.old" "$WORK/one.new" || return 1
     _real=$_whole
     _one=0
     while [ $_one -lt $_edits ]; do
       _one=$((_one + 1))
+      # What somebody has set there meanwhile is not written over.
+      _is_as_first "$(cat "$WORK/one.edits/$_one.key")" || { _always_other "$_whole"; return 1; }
       _changed "$WORK/one.new" "$(cat "$WORK/one.edits/$_one.op")" "$(cat "$WORK/one.edits/$_one.key")" "$(cat "$WORK/one.edits/$_one.value")" \
         "$(cat "$WORK/one.edits/$_one.parents")" && mv -f "$WORK/field" "$WORK/one.new" || return 1
     done
   done
   _always_other "$_whole"
+}
+
+_is_as_first() {
+  _first_was=$(_value_in "$WORK/one.first" "$1") && _is_now=$(_value_in "$WORK/one.old" "$1") && [ "$(_plain "$_first_was")" = "$(_plain "$_is_now")" ]
 }
 
 # What the records of a field become once its file is written: "ours", or gone with the field.
