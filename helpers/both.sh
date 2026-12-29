@@ -390,7 +390,7 @@ _moves_away() {
 # It lies with the data of the plugin, which stay. Sets _beside. What lies there from before is neither written over nor
 # written into: then it is before.2.
 _lay_aside() {
-  _root=$PLACE/data/before
+  _root=${_aside:-$PLACE/data}/before
   _number=1
   while :; do
     _beside=$_root$2
@@ -399,7 +399,7 @@ _lay_aside() {
       ! _same_thing "$1" "$_beside" || return 0
     fi
     _number=$((_number + 1))
-    _root=$PLACE/data/before.$_number
+    _root=${_aside:-$PLACE/data}/before.$_number
   done
   _whole_copy "$1" "$_beside" || {
     _told "could not lay what stood there before into $(_short "$_beside"). It lies in $(_short "$1")"
@@ -446,7 +446,7 @@ _not_this_one() {
 }
 
 _says_not_this_one() {
-  differs "when $NAME goes, what stood here before Loading Dock comes back, and not this. This is then laid into $(_short "$PLACE/data/before")"
+  differs "when $NAME goes, what stood here before Loading Dock comes back, and not this. This is then laid into $(_short "${_aside:-$PLACE/data}/before")"
 }
 
 # give_back <list>   puts back what stood there before a yes, unless the thing of ours is on that list. What was kept goes only
@@ -1134,6 +1134,20 @@ theirs() {
   if [ -n "$LOOK" ]; then : > "$WORK/theirs"; else : > "$ON/theirs"; fi
 }
 
+# For a program that keeps its own settings and data in ~/.oma/<plugin>. A script calls it outside its functions, so that it
+# holds before anything is made: the settings are no obstacle and stay when the plugin goes, and nobody but the program makes
+# "data". What cannot come back is then laid beside that folder.
+keeps_config() {
+  _keeps=yes
+  _aside=$PLACE
+  [ -z "$LOOK" ] || _note "folder$_tab$PLACE/config"
+}
+
+_make_folders() {
+  mkdir -p "$CONFIG" "$CACHE"
+  [ -n "$_keeps" ] || mkdir -p "$DATA"
+}
+
 # --- what the install of a program itself put here --------------------------------------------------------------------
 # Some programs have an install of their own, and a person may have used it by hand. A plugin that finds the same leaves
 # all of it as it stands, says so with these, and later renews it and takes it off with that install.
@@ -1152,11 +1166,12 @@ _is_named() {
 
 # knows <path>: what lies there in the plugin's own folder is answered for, so it does not keep the plugin away.
 knows() {
+  # A whole folder counts by its name: what runs out of it may make files in it at any moment. One that is a link does not.
+  case $1 in "$PLACE/program" | "$PLACE/config" | "$PLACE/cache")
+    if [ ! -L "$1" ]; then [ -z "$LOOK" ] || _note "folder$_tab$1"; return 0; fi ;;
+  esac
   [ -z "$LOOK" ] || find "$1" ! -type d 2>/dev/null | while IFS= read -r _one; do _note "file$_tab$_one"; done
 }
-
-# knows_all <folder>: the same for all that lies in $PLACE/program, config or cache, which may be very many files.
-knows_all() { [ -z "$LOOK" ] || _note "whole$_tab$1"; }
 
 # own_program <what it is called> <path>…: whether $PLACE/program holds just these paths of the repository in $PROGRAM, as
 # they were at the version that lies there or at an earlier one. Sets own_at to that commit.

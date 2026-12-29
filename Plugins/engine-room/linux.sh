@@ -59,9 +59,9 @@ up() {
   took=
   if by_hand; then took=yes; fi
   # Everything in these is the work of Engine Room, and of whoever wrote its settings.
-  knows_all "$place/cache"
-  knows_all "$place/program"
-  if [ -n "$took" ]; then knows_all "$place/config"
+  knows "$place/cache"
+  knows "$place/program"
+  if [ -n "$took" ]; then knows "$place/config"
   elif [ -d "$kept" ] && ! holds_files "$place/config"; then
     act "its settings and keys back out of $(_short "$kept"), where they were kept" config_back
     [ -z "$LOOK" ] || settings=$kept/computer.json CONFIG=$kept

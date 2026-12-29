@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`records-room`** sets up Records Room, an archive of what you and your agents said at work, and gives its plugin to Claude Code, Codex and Copilot. One computer with Linux keeps the archive when its card says `"store": "true"`. All others bring to it and ask it. Nobody has tried it on a real archive yet.
+- A Records Room that you installed yourself is not replaced before you say which commit it is. An older build never replaces a newer one.
+- **`engine-room`** sets up Engine Room, a queue in which heavy commands of your agents, such as a whole test suite, take turns through the command `lease`. It works on one computer, or on several that share a queue. Nobody has tried it on a real queue yet.
+- An Engine Room that you installed yourself is taken over with its queue, keys and open jobs. One that is newer than the card's is never replaced by an older one.
+- For whoever writes a plugin: on Linux, `unit <name> <file>` runs a service from a systemd user unit file of your own, and `off` takes it away like one of `service`.
+
+### Fixed
+
+- **`concierge`** sets up Concierge 0.4.2. On a Mac, each browser of Concierge put two icons into the menu bar, also without a window. They stay until that browser starts anew.
+- **`caretaker`** sets up Caretaker 0.5.3. On a Linux computer with some hundreds of programs it took more than the 2 % of a processor core that it promises to stay under. It now takes about half as much.
+
 ## 0.0.19 (2026-12-29)
 
 ### Before you upgrade

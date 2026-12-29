@@ -101,6 +101,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `link <target> <where>` | lays a symbolic link, as in `link "$shelf" Shelf`. Both paths count from the home. A target that is not there yet does not make it wait. Like `lay` it never writes over what is somebody else's, and `off` takes only the link away, never what is behind it |
 | `launcher <name> <words…>` | makes the command `<name>` in `~/.oma/bin`, which comes first in what agents run, also over ssh with bash or zsh. The person's own terminal searches it last, unless their card says `"terminal": false` |
 | `service <name> <words…>` | keeps a program running, also after a restart. With `SERVICE_IN_DESKTOP=yes` before it, a Linux service runs with the person's desktop and sees its screen, and what it opened stays when it ends |
+| `unit <name> <file>` | on Linux alone: does with a systemd user unit file of your own what `service` does with the one it writes, as `<name>.service`. The file needs `WantedBy=` under `[Install]`, to start again with the computer. One for the desktop has `graphical-session.target` there and `SERVICE_IN_DESKTOP=yes` before `unit`, which then does not ask to stay on after a sign-out |
 | `runs <service> [address]` | whether it runs, and answers there within 15 seconds. In a look: yes |
 | `door <port> <local address>` | opens a port with https to the private network. A service that trusts only its own computer may refuse what comes through it, so try a real call |
 | `close_doors "<why>"` | closes each port that this plugin opened. `up` opens it again with `door` |
@@ -116,7 +117,8 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `item <file> <key> <value>` | adds one entry to a list in a JSON file |
 | `have <command>` | whether it is there. `taken <command>` says whether it is somebody else's. `taken saw 2.1 "file rasp"` also has `plan` show a sign, when yours, of version 2.1 and with those commands, could stand in for it. After a yes it is no longer taken, so the script goes on and lays yours |
 | `theirs` | for a program that the person installed themselves and that keeps its files in `~/.oma/<name>`: `up` says it and lays nothing, and all of that folder stays when the plugin goes |
-| `own_program`, `own_command`, `own_service`, `stands`, `knows`, `knows_all` | for a program with an install of its own, which the person may have used by hand: whether what stands there is the same, and that it is taken over where it stands. `caretaker` shows how |
+| `keeps_config` | for a program that keeps its own settings and data in `~/.oma/<name>`: its `config` does not keep the plugin away and stays when it goes, and Loading Dock makes no `data` there. Call it at the top of the script, outside the functions |
+| `own_program`, `own_command`, `own_service`, `stands`, `knows` | for a program with an install of its own, which the person may have used by hand: whether what stands there is the same, and that it is taken over where it stands. `caretaker` shows how |
 | `act "<what comes>" <function>` | makes a change for which there is no helper: calls the function, and in a look only names it. The function says `did`. One that stays inside `~/.oma/<plugin>` meets nobody: leave the words empty, and a look says nothing |
 | `did "<what>"` | says a change that the script made without a helper |
 | `undo` | takes off all that the helpers made |
