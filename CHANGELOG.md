@@ -4,6 +4,8 @@
 
 ### Added
 
+- **`records-room`** sets up Records Room, an archive of what you and your agents said at work, and gives its plugin to Claude Code, Codex and Copilot. One computer with Linux keeps the archive when its card says `"store": "true"`. All others bring to it and ask it. Nobody has tried it on a real archive yet.
+- A Records Room that you installed yourself is not replaced before you say which commit it is. An older build never replaces a newer one.
 - For whoever writes a plugin: on Linux, `unit <name> <file>` runs a service from a systemd user unit file of your own, and `off` takes it away like one of `service`.
 
 ### Fixed
