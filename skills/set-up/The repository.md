@@ -96,6 +96,8 @@ It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of 
 |---|---|
 | `house-rules` | how agents and people work together. It reads the areas below |
 | `front-desk` | one page on which agents ask, and the person answers, also from the phone |
+| `lawcheck` | checks the code of a repository against its own rules |
+| `whycheck` | keeps the agreed sentences about how a product works |
 | `caretaker` | sees which conversation takes too much of a computer, and tells its agent to end what it no longer needs |
 | `engine-room` | heavy commands of agents, such as a whole test suite or a build, take turns, on one computer or on several that share a queue |
 | `mail-room` | pages and sign-ins that agents open on other computers come up where the person sits, and files go both ways |
