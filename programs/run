@@ -468,7 +468,8 @@ take_off() (
 )
 
 say_farewell() {
-  rm -rf "${PLACE:?}/program" "${PLACE:?}/cache" "${PLACE:?}/config"
+  rm -rf "${PLACE:?}/program" "${PLACE:?}/cache"
+  if [ -f "$ON/keeps-config" ]; then rmdir "${PLACE:?}/config" 2>/dev/null; else rm -rf "${PLACE:?}/config"; fi
   for _one in new open old commit commit.new commit.old commit.half; do rm -rf "${PLACE:?}/program.$_one"; done
   rmdir "${DATA:?}" 2>/dev/null
   rmdir "${PLACE:?}" 2>/dev/null

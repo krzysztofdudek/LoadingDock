@@ -116,6 +116,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `item <file> <key> <value>` | adds one entry to a list in a JSON file |
 | `have <command>` | whether it is there. `taken <command>` says whether it is somebody else's. `taken saw 2.1 "file rasp"` also has `plan` show a sign, when yours, of version 2.1 and with those commands, could stand in for it. After a yes it is no longer taken, so the script goes on and lays yours |
 | `theirs` | for a program that the person installed themselves and that keeps its files in `~/.oma/<name>`: `up` says it and lays nothing, and all of that folder stays when the plugin goes |
+| `keeps_config` | for a program that keeps its own settings in `~/.oma/<name>/config`: they do not keep the plugin away, and stay when it goes. Call it first in `up` and in `off` |
 | `own_program`, `own_command`, `own_service`, `stands`, `knows` | for a program with an install of its own, which the person may have used by hand: whether what stands there is the same, and that it is taken over where it stands. `caretaker` shows how |
 | `act "<what comes>" <function>` | makes a change for which there is no helper: calls the function, and in a look only names it. The function says `did`. One that stays inside `~/.oma/<plugin>` meets nobody: leave the words empty, and a look says nothing |
 | `did "<what>"` | says a change that the script made without a helper |

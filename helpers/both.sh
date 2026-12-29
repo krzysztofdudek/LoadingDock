@@ -1134,6 +1134,12 @@ theirs() {
   if [ -n "$LOOK" ]; then : > "$WORK/theirs"; else : > "$ON/theirs"; fi
 }
 
+# For a program that keeps its own settings in ~/.oma/<plugin>/config: they are no obstacle, and stay when the plugin goes.
+keeps_config() {
+  knows "$PLACE/config"
+  [ -n "$LOOK" ] || : > "$ON/keeps-config"
+}
+
 # --- what the install of a program itself put here --------------------------------------------------------------------
 # Some programs have an install of their own, and a person may have used it by hand. A plugin that finds the same leaves
 # all of it as it stands, says so with these, and later renews it and takes it off with that install.
@@ -1152,6 +1158,8 @@ _is_named() {
 
 # knows <path>: what lies there in the plugin's own folder is answered for, so it does not keep the plugin away.
 knows() {
+  # A whole folder counts by its name: what runs out of it may make files in it at any moment.
+  case $1 in "$PLACE/program" | "$PLACE/config" | "$PLACE/cache") [ -z "$LOOK" ] || _note "folder$_tab$1"; return 0 ;; esac
   [ -z "$LOOK" ] || find "$1" ! -type d 2>/dev/null | while IFS= read -r _one; do _note "file$_tab$_one"; done
 }
 

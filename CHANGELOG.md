@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`records-room`** sets up Records Room, an archive of what you and your agents said at work, and gives its plugin to Claude Code, Codex and Copilot. One computer with Linux keeps the archive when its card says `"store": "true"`. All others bring to it and ask it.
+- A Records Room that you installed yourself is not replaced before you say which commit it is. An older build never replaces a newer one.
+
 ## 0.0.19 (2026-12-29)
 
 ### Before you upgrade

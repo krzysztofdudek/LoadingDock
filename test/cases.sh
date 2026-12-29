@@ -3233,6 +3233,381 @@ caretaker_lays_a_damaged_guard_anew() { # case
 }
 
 # Only the bash of a Mac, 3.2, tells of a child that was killed.
+# An invented Records Room stands where the real one is brought from. Its node "runs" the packer, which is a shell script here,
+# and its install does what the real one does, in small. ~/.tools/refuses is what the install says before it ends with 1, and
+# ~/.tools/records-says what "records check" says, behind its number in the first line.
+records_maker() { # the further settings of the card, each with a comma before it
+  room=$BED/room
+  mkdir -p "$room/.claude-plugin" "$room/plugin" "$room/install"
+  echo '{ "name": "records-room-marketplace", "plugins": [ { "name": "records-room", "source": "./plugin" } ] }' > "$room/.claude-plugin/marketplace.json"
+  echo first | tee "$room/plugin/note.sh" > "$room/version"
+  put "$room/install/pack.mjs" <<'END'
+mkdir "$1" || exit 1
+cp "$(dirname "$0")/install" "$(dirname "$0")/../version" "$1/"
+[ ! -f "$HOME/.tools/no-net" ] || { echo "Nothing was packed"; exit 1; }
+sum=$(cat "$1"/* | git hash-object --stdin)
+echo "{\"version\":\"0.1.0\",\"sum\":\"$sum\",\"model\":{\"name\":\"m\",\"sum\":\"0\"}}" > "$1/release.json"
+END
+  put "$room/install/install" <<'END'
+here=$(cd "$(dirname "$0")" && pwd -P)
+oma=$HOME/.oma/records-room
+units=$HOME/.config/systemd/user
+agents=$HOME/Library/LaunchAgents
+if [ "$1" = --remove ]; then
+  systemctl --user disable --now records-room
+  systemctl --user disable --now records-room-taker
+  launchctl bootout gui/1/records-room-taker
+  rm -rf "$oma/program" "$oma/cache" "$HOME/.local/bin/records" "$units"/records-room*.service
+  exit 0
+fi
+echo "install $*" >> "$HOME/.tools/installs"
+if [ -f "$HOME/.tools/refuses" ]; then cat "$HOME/.tools/refuses" >&2; exit 1; fi
+[ ! -d "$HOME/.local/share/records-room" ] || [ -e "$oma/data" ] || { mkdir -p "$oma"; mv "$HOME/.local/share/records-room" "$oma/data"; }
+sum=$(sed 's/.*"sum":"\([0-9a-f]\{12\}\).*"model".*/\1/' "$here/release.json")
+name=0.1.0-$sum
+mkdir -p "$oma/program" "$oma/data" "$oma/config" "$HOME/.local/bin" "$units" "$agents"
+[ -d "$oma/program/$name" ] || cp -R "$here" "$oma/program/$name"
+rm -f "$oma/program/current" && ln -s "$name" "$oma/program/current"
+[ -f "$oma/data/key.pem" ] || echo "key $$" > "$oma/data/key.pem"
+if [ "$1" = --store ]; then mkdir -p "$oma/data/archive"; : > "$units/records-room.service"; shift; fi
+[ "$1" != --address ] || echo "$2" > "$oma/config/address.txt"
+[ ! -f "$units/records-room.service" ] || systemctl --user restart records-room
+: > "$units/records-room-taker.service"
+: > "$agents/records-room-taker.plist"
+if [ -f "$HOME/.mac" ]; then launchctl bootstrap gui/1 "$agents/records-room-taker.plist"; else systemctl --user restart records-room-taker; fi
+echo "{\"release\":\"$name\"}" > "$oma/program/started.json"
+[ -f "$HOME/.local/bin/records" ] && ! grep -q 'The command of Records Room' "$HOME/.local/bin/records" && exit 0
+cat > "$HOME/.local/bin/records" <<'RECORDS'
+#!/bin/sh
+# The command of Records Room, written by its installer.
+echo "$*" >> "$HOME/.tools/asked"
+[ -f "$HOME/.tools/records-says" ] || { echo "Works."; exit 0; }
+says=$HOME/.tools/records-says
+[ ! -f "$says.once" ] || { says=$HOME/.tools/records-now; mv "$HOME/.tools/records-says.once" "$says"; }
+sed 1d "$says"
+exit "$(sed -n 1p "$says")"
+RECORDS
+chmod +x "$HOME/.local/bin/records"
+END
+  git -C "$room" init -q
+  later_room first > /dev/null
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$room.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/krzysztofdudek/RecordsRoom
+  put "$BED/tools/node" <<'END'
+#!/bin/sh
+case $1 in -p) echo "$0" ;; */pack.mjs) exec sh "$@" ;; *) echo v24.0.0 ;; esac
+END
+  chmod +x "$BED/tools/node"
+  mkdir -p "$BED/desk/.tools"
+  records_card "$@"
+}
+
+later_room() { # what is in it now. Prints its commit
+  echo "$1" > "$BED/room/version"
+  git -C "$BED/room" add -A
+  git -C "$BED/room" -c user.name=Maker -c user.email=maker@example.org commit -q --allow-empty -m "$1"
+  git -C "$BED/room" rev-parse HEAD
+}
+
+records_card() { # the further settings, the commit
+  put "$BED/desk/fleet/Sets/Everyday.json" <<END
+{ "plugins": { "basics": {}, "node": {}, "records-room": { "version": "${2:-$(git -C "$BED/room" rev-parse HEAD)}"${1:-} } } }
+END
+}
+
+installs_of_records() { cat "$BED/desk/.tools/installs" 2>/dev/null | wc -l | tr -d ' '; }
+
+# Somebody installed it by hand, out of the commit that the repository has now.
+records_by_hand() { # the words for its install
+  (cd "$BED" && export HOME=$BED/desk && sh "$BED/room/install/pack.mjs" "$BED/by-hand" && sh "$BED/by-hand/install" "$@")
+  rm -f "$BED/desk/.tools/installs"
+}
+
+records_room_brings_and_asks_and_off_keeps_what_it_knows() { # case
+  fleet
+  records_maker
+  dock up Desk
+  has "works    basics, node, records-room"
+  hasnt "12 minutes"
+  oma=$BED/desk/.oma/records-room
+  is "$(cat "$BED/desk/.tools/installs")" "install " "how it was installed"
+  is "$(cat "$oma/builds.txt")" "$(readlink "$oma/program/current") $(git -C "$BED/room" rev-parse HEAD)" "the commit that was written down"
+  gone "$oma/cache/release"
+  there "$BED/desk/.oma/bin/records"
+  for one in claude codex copilot; do is "$(cat "$BED/desk/.tools/$one")" "records-room@records-room-marketplace" "the agent plugin in $one"; done
+  before=$(all_of desk | grep -v tools/asked)
+  dock up Desk
+  same "$before" "$(all_of desk | grep -v tools/asked)" "the second up changed something"
+  is "$(installs_of_records)" 1 "how often it was installed"
+  rm "$BED/desk/.tools/running/records-room-taker"
+  dock up Desk
+  is "$(installs_of_records)" 2 "installs after its service stopped"
+  key=$(cat "$oma/data/key.pem")
+  echo 45 > "$oma/config/older-floor.txt"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "records-room: gone. Its data stays"
+  has "Settings, keys, what was not brought yet and an archive stay"
+  gone "$oma/program"
+  gone "$oma/cache"
+  gone "$BED/desk/.oma/bin/records"
+  gone "$BED/desk/.tools/running/records-room-taker"
+  is "$(cat "$oma/config/older-floor.txt") $(cat "$oma/data/key.pem")" "45 $key" "settings and key after off"
+  is "$(cat "$BED/desk/.tools/claude")" "" "the agent plugin after off"
+  records_card
+  dock up Desk
+  has "works    basics, node, records-room"
+  is "$(cat "$oma/data/key.pem")" "$key" "the key after it came back"
+}
+
+the_archive_of_records_room_opens_only_as_the_card_says() { # case
+  fleet
+  records_maker ', "store": "true"'
+  typed plan Desk
+  has "* means    records-room: this computer keeps the archive"
+  has "Records Room and its services, by its own install, command records, agent plugin records-room in claude"
+  hasnt unknown
+  dock up Desk
+  has "may take over 12 minutes"
+  has "works    basics, node, records-room"
+  is "$(cat "$BED/desk/.tools/installs")" "install --store" "how it was installed"
+  records_card ', "store": "true", "address": "192.0.2.7"'
+  typed up Desk
+  has "* opens    records-room: address: before nothing, after \"192.0.2.7\""
+  dock up Desk
+  is "$(tail -n 1 "$BED/desk/.tools/installs")" "install --store --address 192.0.2.7" "how the address was given"
+  dock up Desk
+  is "$(installs_of_records)" 2 "installs with the same address"
+  records_card ', "store": "true"'
+  dock up Desk
+  has "broken   records-room: the archive on Desk still answers other computers"
+  there "$BED/desk/.oma/records-room/config/address.txt"
+  rm "$BED/desk/.oma/records-room/config/address.txt"
+  dock up Desk
+  has "works    basics, node, records-room"
+  # The archive does not go because a word is missing on the card.
+  records_card
+  dock up Desk
+  has 'waits    records-room: Desk keeps an archive of Records Room'
+  there "$BED/desk/.tools/running/records-room"
+  is "$(installs_of_records)" 2 "installs after the card forgot the archive"
+}
+
+records_room_changes_its_role_only_after_a_decision() { # case
+  fleet
+  records_maker
+  dock up Desk
+  records_card ', "store": "true"'
+  dock up Desk
+  has "has to be decided"
+  gone "$BED/desk/.oma/records-room/data/archive"
+  is "$(installs_of_records)" 1 "installs without a decision"
+  printf 'attic.example.net 7373\n-----BEGIN CERTIFICATE-----\n' > "$BED/desk/.oma/records-room/data/store.pem"
+  dock up Desk
+  has "brings to the archive of another computer"
+  hasnt attic.example.net
+  is "$(installs_of_records)" 1 "installs on a computer that belongs to another"
+  records_card
+  dock up Desk
+  has "works    basics, node, records-room"
+  records_card ', "address": "192.0.2.7"'
+  dock up Desk
+  has "Only the computer that keeps the archive has an address"
+  records_card ', "store": "true", "address": "desk.example.net"'
+  dock up Desk
+  has "an address in numbers, never a name"
+}
+
+a_records_room_of_an_unknown_build_waits_until_somebody_names_its_commit() { # case
+  fleet
+  records_maker
+  records_by_hand
+  build=$(readlink "$BED/desk/.oma/records-room/program/current")
+  key=$(cat "$BED/desk/.oma/records-room/data/key.pem")
+  stood=$(git -C "$BED/room" rev-parse HEAD)
+  later_room second > /dev/null
+  records_card
+  before=$(like desk | grep -e '/records-room' -e '/\.local')
+  dock up Desk
+  has "waits    records-room: On Desk Records Room stands already as the build $build"
+  has "\"stood\": \"$build=<commit>\""
+  same "$before" "$(like desk | grep -v loading-dock | grep -e '/records-room' -e '/\.local')" "it was not left as it was"
+  dock check Desk
+  has "nobody has written down its commit"
+  # A word for another build says nothing of this one.
+  records_card ", \"stood\": \"0.1.0-000000000000=$stood\""
+  dock up Desk
+  has "nobody has written down its commit"
+  records_card ", \"stood\": \"$build=$stood\""
+  dock up Desk
+  has "works    basics, node, records-room"
+  is "$(cat "$BED/desk/.oma/records-room/program/current/version")" second "what runs now"
+  is "$(cat "$BED/desk/.oma/records-room/data/key.pem")" "$key" "its key"
+  is "$(installs_of_records)" 1 "installs"
+}
+
+a_records_room_of_the_same_commit_is_taken_over_as_it_runs() { # case
+  fleet
+  records_maker
+  records_by_hand --store
+  build=$(readlink "$BED/desk/.oma/records-room/program/current")
+  records_card ", \"store\": \"true\", \"stood\": \"$build=$(git -C "$BED/room" rev-parse HEAD)\""
+  typed takes Desk
+  has "will	file	~/.oma/records-room/program	records-room"
+  has "will	service	records-room-taker	records-room"
+  dock up Desk
+  has "works    basics, node, records-room"
+  is "$(installs_of_records)" 0 "installs of what is the same"
+  # Once taken over, its commit is written down, and the card needs the word no more.
+  records_card ', "store": "true"'
+  dock up Desk
+  has "works    basics, node, records-room"
+  is "$(installs_of_records)" 0 "installs without the word"
+}
+
+a_records_room_of_before_moves_with_its_data() { # case
+  fleet
+  records_maker
+  old=$BED/desk/.local
+  mkdir -p "$old/share/records-room" "$old/lib/records-room/0.0.9"
+  ln -s 0.0.9 "$old/lib/records-room/current"
+  echo old-key > "$old/share/records-room/key.pem"
+  dock up Desk
+  has "stands already as the build 0.0.9"
+  gone "$BED/desk/.oma/records-room/data"
+  first=$(git -C "$BED/room" rev-parse HEAD)
+  later_room second > /dev/null
+  records_card ", \"stood\": \"0.0.9=$first\""
+  dock up Desk
+  has "works    basics, node, records-room"
+  is "$(cat "$BED/desk/.oma/records-room/data/key.pem")" old-key "the key of before"
+}
+
+an_older_records_room_never_comes_over_a_newer_one() { # case
+  fleet
+  records_maker
+  first=$(git -C "$BED/room" rev-parse HEAD)
+  second=$(later_room second)
+  records_card
+  dock up Desk
+  records_card "" "$first"
+  dock up Desk
+  has "waits    records-room: On Desk stands Records Room of the commit $second"
+  is "$(cat "$BED/desk/.oma/records-room/program/current/version")" second "what stands there"
+  # Nor over the data that a newer one has left.
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  records_card "" "$first"
+  dock up Desk
+  has "stands Records Room of the commit $second"
+  gone "$BED/desk/.oma/records-room/program"
+  third=$(later_room third)
+  records_card
+  dock up Desk
+  has "works    basics, node, records-room"
+  is "$(tail -n 1 "$BED/desk/.oma/records-room/builds.txt" | cut -d ' ' -f 2)" "$third" "the commit that was written down last"
+}
+
+records_room_says_what_waits_and_nothing_that_is_private() { # case
+  fleet
+  records_maker
+  dock up Desk
+  says() { printf '%s\n' "$@" > "$BED/desk/.tools/records-says"; : > "$BED/desk/.tools/asked"; dock check Desk; hasnt velvet; }
+  asked() { is "$(wc -l < "$BED/desk/.tools/asked" | tr -d ' ')" "$1" "how often it was asked"; }
+  says 0 "Works. velvet has not answered since noon."
+  has "works    basics, node, records-room"
+  says 4 "Waits for a person. Nobody has chosen a passphrase for this archive yet. velvet"
+  has "waits    records-room: On Desk, in a terminal of your own, type: records open. There you choose the passphrase"
+  says 4 "Waits for a person. They see it with: records open state"
+  has "type: records open state."
+  says 4 "Waits for a person. velvet"
+  has "type: records check."
+  asked 1
+  says 5 "Not joined yet. On the computer that keeps the archive type: records computers add Desk velvet"
+  has "waits    records-room: Desk belongs to no archive yet"
+  says 1 "Broken. Records Room on velvet does not answer."
+  has "broken   records-room: Records Room on Desk does not answer"
+  asked 2
+  says 1 "Broken. velvet is full."
+  has "broken   records-room: Records Room says that something is broken"
+  asked 1
+  says 1 "Records Room has just started here. Ask the same again in a minute."
+  has "broken   records-room: Records Room has been starting for two minutes"
+  asked 13
+  says 7 "velvet"
+  has "broken   records-room: records check ended with 7"
+  # One that has only just started, or is silent for a moment, works in the end.
+  for one in "Records Room has just started here." "Broken. Records Room does not answer."; do
+    printf '1\n%s\n' "$one" > "$BED/desk/.tools/records-says.once"
+    says 0 Works.
+    has "works    basics, node, records-room"
+    asked 2
+  done
+}
+
+a_records_room_that_is_not_packed_or_not_installed_leaves_nothing_half() { # case
+  fleet
+  records_maker
+  : > "$BED/desk/.tools/no-net"
+  dock up Desk
+  has "broken   records-room: Records Room could not be packed"
+  gone "$BED/desk/.oma/records-room/cache/release"
+  is "$(installs_of_records)" 0 "installs of what was not packed"
+  rm "$BED/desk/.tools/no-net"
+  # What somebody has changed or added in the copy is not packed.
+  echo velvet > "$BED/desk/.oma/records-room/cache/source/version"
+  echo "Nothing was changed: this computer has two names, velvet" > "$BED/desk/.tools/refuses"
+  dock up Desk
+  has "waits    records-room: Desk has two names"
+  hasnt velvet
+  echo "0.1.0 did not start. Desk goes on with the one before. velvet" > "$BED/desk/.tools/refuses"
+  dock up Desk
+  has "broken   records-room: the new Records Room did not start"
+  hasnt velvet
+  rm "$BED/desk/.tools/refuses"
+  dock up Desk
+  has "works    basics, node, records-room"
+  is "$(cat "$BED/desk/.oma/records-room/program/current/version")" first "what was packed"
+  gone "$BED/desk/.oma/records-room/cache/release"
+}
+
+records_room_takes_no_node_that_needs_other_libraries() { # case
+  fleet
+  records_maker
+  printf '#!/bin/sh\n[ "$1" = -p ] || echo v24.0.0\n' > "$BED/tools/node"
+  dock up Desk
+  has "waits    records-room: Records Room takes its Node along"
+  is "$(installs_of_records)" 0 "installs"
+}
+
+the_command_of_another_program_stays_beside_records_room() { # case
+  fleet
+  records_maker
+  printf '#!/bin/sh\necho theirs\n' | put "$BED/desk/.local/bin/records"
+  chmod +x "$BED/desk/.local/bin/records"
+  dock up Desk
+  has "~/.local/bin/records belongs to another program"
+  gone "$BED/desk/.oma/bin/records"
+  is "$(sed -n 2p "$BED/desk/.local/bin/records")" "echo theirs" "their command"
+  rm "$BED/desk/.local/bin/records"
+  dock up Desk
+  has "works    basics, node, records-room"
+  there "$BED/desk/.oma/bin/records"
+}
+
+records_room_on_a_mac_brings_and_keeps_no_archive() { # case
+  fleet macos
+  records_maker ', "store": "true"'
+  : > "$BED/desk/.mac"
+  ln -s /bin/true "$BED/tools/xcode-select"
+  dock up Desk
+  has "Only a computer with Linux keeps the archive"
+  is "$(installs_of_records)" 0 "installs of an archive on a Mac"
+  records_card
+  dock up Desk
+  has "works    basics, node, records-room"
+  there "$BED/desk/.tools/running/records-room-taker"
+}
+
 with_bash_as_sh_nothing_is_said_of_a_child_that_was_ended() { # case
   fleet
   ln -s /bin/bash "$BED/tools/sh"
@@ -4526,7 +4901,7 @@ an_upgrade_alone_changes_nothing() { # case
 
 # What the makers of the public plugins give away on git, invented: an agent plugin beside the marketplace, or in a folder.
 makers() {
-  for one in "HouseRules house-rules ./" "MailRoom mail-room ./plugin" "FrontDesk front-desk ./plugin" "Caretaker caretaker ./plugin" "Concierge concierge ./"; do
+  for one in "HouseRules house-rules ./" "MailRoom mail-room ./plugin" "FrontDesk front-desk ./plugin" "Caretaker caretaker ./plugin" "Concierge concierge ./" "RecordsRoom records-room ./plugin"; do
     # shellcheck disable=SC2086
     set -- $one
     at=$BED/makers/$1
@@ -4576,6 +4951,7 @@ a_look_of_each_public_plugin_changes_nothing() { # case
         front-desk) given="$(made_at FrontDesk), \"page\": \"https://desk.example.ts.net:4600\", \"desk_on\": \"Desk\", \"person\": \"Marta Quill\", \"no_page_for\": [\"Phone\"]" ;;
         concierge) given="$(made_at Concierge), \"laptop\": \"Desk\", \"hosts\": [\"Attic=attic: garden\"]" ;;
         house-rules) given=$(made_at HouseRules) ;;
+        records-room) given="$(made_at RecordsRoom)$([ $system = macos ] || echo ', "store": "true", "address": "192.0.2.7"')" ;;
         mail-room) given="$(made_at MailRoom), \"laptop\": \"$([ $system = macos ] && echo Desk || echo Attic)\", \"hosts\": [\"Attic=attic\"]" ;;
         t3-code) given='"worker": 200000, "route": "true"' ;;
         *) given= ;;
