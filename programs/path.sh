@@ -7,17 +7,25 @@ _has_commands() {
   cat "$OWN"/data/*/made "$OWN"/data/*/now 2>/dev/null | grep -qF "file$_tab$OMA/bin/"
 }
 
-# What the person's own terminal reads, with bash or zsh. A Mac opens it as a sign-in, and then bash reads the first of
-# these three that is there, and not .bashrc.
+# What a bash or zsh that signs in reads last. A bash reads the first of these three that is there.
+_login_file() {
+  case ${SHELL:-} in
+    */zsh) echo .zlogin ;;
+    */bash)
+      if [ -f "$HOME/.bash_profile" ]; then echo .bash_profile
+      elif [ -f "$HOME/.bash_login" ]; then echo .bash_login
+      else echo .profile
+      fi ;;
+  esac
+}
+
+# What the person's own terminal reads, with bash or zsh. A Mac opens it as a sign-in, and then bash reads not .bashrc.
 _terminal_files() {
   case ${SHELL:-} in
     */zsh) echo .zshrc ;;
     */bash)
       echo .bashrc
-      if [ -f "$HOME/.bash_profile" ]; then echo .bash_profile
-      elif [ -f "$HOME/.bash_login" ]; then echo .bash_login
-      else echo .profile
-      fi ;;
+      _login_file ;;
   esac
 }
 
@@ -30,14 +38,18 @@ _plan_agents() {
   _what=
   [ -z "$_who" ] || _what="an entry in the settings of $(printf '%s' "${_who#|}" | sed 's/|/, of /g; s/\(.*\), of /\1 and of /')"
   case ${SHELL:-} in
-    */zsh) _what="${_what:+$_what, and }a block in ~/.zshenv" ;;
-    */bash) _what="${_what:+$_what, and }a block in ~/.bashrc" ;;
+    */zsh) _what="${_what:+$_what, and }a block in ~/.zshenv and in ~/.zlogin" ;;
+    */bash) _what="${_what:+$_what, and }a block in ~/.bashrc and in ~/$(_login_file)" ;;
   esac
   [ -n "$_what" ] || return 0
   if [ -f "$OWN/shell/made" ]; then
     [ -n "$_will" ] || echo "  goes     agents: what made them find the commands in ~/.oma/bin first: $_what"
   elif [ -n "$_will" ]; then
     echo "  comes    agents: they find the commands in ~/.oma/bin first, by $_what"
+  fi
+  # An older Loading Dock laid nothing for a shell of an agent that signs in.
+  if [ -f "$OWN/shell/made" ] && [ -n "$_will" ] && [ -n "$(_login_file)" ] && ! grep -rqs OMA_AGENT "$OWN/shell/ends"; then
+    echo "  comes    agents: a shell of theirs that signs in finds the commands in ~/.oma/bin first too, by $_what"
   fi
 }
 
@@ -51,7 +63,7 @@ plan_terminal() {
   done < "$part/order"
   _plan_agents
   [ "$TERMINAL" != false ] && [ -n "$(_terminal_files)" ] || _will=
-  if grep -qs "^end$_tab" "$OWN/shell/made"; then
+  if grep -rqsF 'PATH="$PATH:$HOME/.oma/bin"' "$OWN/shell/ends"; then
     [ -n "$_will" ] || echo "  goes     terminal: your own terminal no longer searches ~/.oma/bin"
   elif [ -n "$_will" ]; then
     echo "  comes    terminal: your own terminal finds the commands in ~/.oma/bin too, after all of yours"
@@ -67,7 +79,7 @@ _first_path() {
 # The PATH of a shell of the person that is started like this, or nothing. What stands in its files may print, end early,
 # or never end.
 _path_of() {
-  env -i HOME="$HOME" PATH="$(_first_path)" "$SHELL" "$1" 'echo "PATH is $PATH"' > "$WORK/path" 2>/dev/null </dev/null &
+  env -i HOME="$HOME" PATH="$(_first_path)" ${2:+"$2"} "$SHELL" "$1" 'echo "PATH is $PATH"' > "$WORK/path" 2>/dev/null </dev/null &
   _number=$!
   (sleep 20; kill -9 $_number) >/dev/null 2>&1 &
   wait $_number 2>/dev/null || :
@@ -100,10 +112,17 @@ END
   _env=$(quoted "$OWN/env.sh")
   if have claude; then
     read -r _hook <<'END'
-{"hooks": [{"type": "command", "command": "[ -z \"$CLAUDE_ENV_FILE\" ] || echo 'export PATH=$HOME/.oma/bin:$PATH' >> \"$CLAUDE_ENV_FILE\""}]}
+{"hooks": [{"type": "command", "command": "[ -z \"$CLAUDE_ENV_FILE\" ] || echo 'export PATH=$HOME/.oma/bin:$PATH OMA_AGENT=yes' >> \"$CLAUDE_ENV_FILE\""}]}
 END
     item .claude/settings.json hooks.SessionStart "$_hook" || :
   fi
+  # The word by which a shell that signs in knows an agent. The person's own files, or path_helper of a Mac, have put
+  # other folders first by then, and the last lines of the file that it reads last take ours to the front again.
+  case ${SHELL:-} in
+    */bash | */zsh)
+      ! have copilot || fields .copilot/settings.json env.OMA_AGENT '"yes"' || :
+      ! have codex || codex_fields shell_environment_policy.set.OMA_AGENT '"yes"' || : ;;
+  esac
   # Copilot sets BASH_ENV itself and reads no file of ours, but gives each process it starts what "env" says, word for word.
   case ${SHELL:-} in
     */bash | */zsh) ! have copilot || fields .copilot/settings.json env.PATH "$(_whole_path)" || : ;;
@@ -120,12 +139,32 @@ END
     */zsh) block .zshenv '[[ -o interactive ]] || [[ -z $SSH_CONNECTION$SSH_CLIENT ]] || path=($HOME/.oma/bin $path)' ;;
     */bash) block .bashrc 'case $- in *i*) ;; *) [ -z "$SSH_CONNECTION$SSH_CLIENT" ] || PATH="$HOME/.oma/bin:$PATH" ;; esac' ;;
   esac
-  # In the person's own terminal the folder comes last. .profile is read by a dash too.
+  # In the person's own terminal the folder comes last, and in an agent's shell that signs in first. One file may need
+  # both, in one block. .profile is read by a dash too.
+  _last='case $- in *i*) case ":$PATH:" in *":$HOME/.oma/bin:"*) ;; *) PATH="$PATH:$HOME/.oma/bin" ;; esac ;; esac'
+  _first='[ -z "${OMA_AGENT:-}" ] || { case $PATH in "$HOME/.oma/bin":*) ;; *) PATH="$HOME/.oma/bin:$PATH" ;; esac; export PATH OMA_BIN_FIRST=yes; }'
+  _login=$(_login_file)
+  _both=$_first
   if [ "$TERMINAL" != false ]; then
     for _rc in $(_terminal_files); do
-      block "$_rc" 'case $- in *i*) case ":$PATH:" in *":$HOME/.oma/bin:"*) ;; *) PATH="$PATH:$HOME/.oma/bin" ;; esac ;; esac' end || :
+      if [ "$_rc" != "$_login" ]; then block "$_rc" "$_last" end || :
+      else _both="$_last
+$_first"
+      fi
     done
   fi
+  [ -z "$_login" ] || block "$_login" "$_both" end || :
+}
+
+# Asks a shell of an agent that signs in. A file that ends early never comes to our lines.
+_ask_login() {
+  _login=$(_login_file)
+  [ -n "$_login" ] || return 0
+  _got=$(_path_of -lc OMA_AGENT=yes)
+  case $_got: in
+    : | "$OMA/bin":*) ;;
+    *) waits "On $COMPUTER a shell of an agent that signs in does not look into ~/.oma/bin first. See what ends ~/$_login early, or stands behind the block of Loading Dock there" ;;
+  esac
 }
 
 # Asks a shell that is started as ssh starts it. The bash of a Mac cannot be asked like this.
@@ -150,7 +189,8 @@ forget_codex() (
   ANSWER=$WORK/answers/.shell
   for _list in "$ON/made" "$ON/now"; do
     [ -f "$_list" ] || continue
-    grep "^codex$_tab" "$_list" > "$WORK/forget"
+    # The newest first: the first field made the table that both stand in, and it can go only once that is empty.
+    grep "^codex$_tab" "$_list" | awk '{ line[NR] = $0 } END { for (n = NR; n; n--) print line[n] }' > "$WORK/forget"
     while IFS= read -r _line; do _take "$_line"; done < "$WORK/forget"
     awk '!/^codex\t/' "$_list" > "$_list.new" || return 1
     mv -f "$_list.new" "$_list"
@@ -174,6 +214,7 @@ shell_path() (
       take_left
       mv -f "$ON/now" "$ON/made"
       _ask_ssh
+      _ask_login
     else
       undo
       rm -rf "${ON:?}" "${OWN:?}/env.sh"
@@ -181,6 +222,7 @@ shell_path() (
   elif [ -f "$ON/made" ] && _has_commands; then
     look_at_list
     _ask_ssh
+    _ask_login
   fi
   sort -u "$ANSWER" | sed "s/^broken$_tab/  broken   $NAME: /; s/^waits$_tab/  waits    $NAME: /" >> "$WORK/rest"
 )

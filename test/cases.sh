@@ -1520,6 +1520,15 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   is "$said" "/usr/bin:/bin:$BED/desk/.oma/bin" "the PATH of their own terminal"
   said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin bash -lic 'echo "$PATH"' 2>/dev/null)
   case $said in *.oma/bin:*) wrong "a sign-in has the folder before others: $said" ;; *".oma/bin") ;; *) wrong "a sign-in does not find the folder: $said" ;; esac
+  for how in -lc -lic; do
+    said=$(env -i HOME="$BED/desk" PATH=/usr/bin:/bin OMA_AGENT=yes bash $how 'echo "$PATH"' 2>/dev/null)
+    is "${said%%:*}" "$BED/desk/.oma/bin" "the first folder of an agent's bash $how"
+  done
+  for one in .claude/settings.json .copilot/settings.json .codex/config.toml; do
+    # Claude Code gets it by its hook.
+    said=$(cat "$BED/desk/$one")
+    has "OMA_AGENT"
+  done
   said=$(env -i HOME="$BED/desk" SSH_CLIENT=x PATH=/usr/bin:/bin bash -c 'echo "$PATH"')
   has "$BED/desk/.oma/bin:"
   before=$(all_of desk)
@@ -1539,6 +1548,8 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   is "$(cat "$BED/desk/.local/bin/mine")" "echo old" "a command of the person"
   gone "$BED/desk/.oma/loading-dock/env.sh"
   gone "$BED/desk/.profile"
+  said=$(cat "$BED/desk/.claude/settings.json" "$BED/desk/.copilot/settings.json")
+  hasnt "OMA_AGENT"
   # Copilot has its marketplaces in there, so the file was not made for this, and stays.
   is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" "{}" "the settings of Copilot"
   gone "$BED/desk/.codex/config.toml"
@@ -1680,6 +1691,7 @@ the_own_terminal_gets_the_folder_last_unless_the_card_refuses() { # case
   dock up Desk
   has "works    lamp, tape-names"
   is "$(cat "$BED/desk/.zshrc"; echo .)" 'alias ll="ls -l".' ".zshrc as it was"
+  is "$(grep -c OMA_AGENT "$BED/desk/.zlogin")" 1 "the line for agents in .zlogin"
   there "$BED/desk/.oma/bin/lamp"
   dock plan Desk
   hasnt "terminal:"
@@ -1729,6 +1741,59 @@ a_field_in_a_file_that_cannot_be_read_is_not_gone() { # case
   cp "$BED/codex.real" "$BED/tools/codex"
   dock up Desk
   is "$(grep -c BASH_ENV "$BED/desk/.oma/loading-dock/shell/made")" 1 "BASH_ENV on the list once Codex answers again"
+}
+
+a_sign_in_of_an_agent_has_the_folder_first_and_the_persons_own_does_not() { # case
+  fleet
+  export SHELL=/bin/bash
+  printf '. "$HOME/.profile"\nPATH=/own/bin:$PATH\n' > "$BED/desk/.bash_profile"
+  echo 'PATH=/more/bin:$PATH' > "$BED/desk/.profile"
+  dock up Desk
+  # Only the folders of this test: the system's own files add others.
+  signs_in() {
+    env -i HOME="$BED/desk" PATH=/usr/bin:/bin "$@" 2>/dev/null </dev/null | while IFS= read -r line; do
+      printf '%s\n' "$line" | tr ':' '\n' | grep -E '^(/venv|/own|/more)/bin$|/\.oma/bin$' | tr '\n' ' '
+      echo
+    done
+  }
+  said=$(signs_in OMA_AGENT=yes bash -lc 'echo "$PATH"; PATH=/venv/bin:$PATH BASH_ENV=$HOME/.oma/loading-dock/env.sh bash -c "echo \$PATH"')
+  is "$said" "$BED/desk/.oma/bin /own/bin /more/bin 
+/venv/bin $BED/desk/.oma/bin /own/bin /more/bin " "an agent's sign-in and a venv in it"
+  is "$(signs_in bash -lc 'echo "$PATH"')" "/own/bin /more/bin " "the person's sign-in without -i"
+  is "$(signs_in OMA_AGENT=yes dash -c '. "$HOME/.profile"; echo "$PATH"')" "/more/bin " "a dash that reads .profile alone"
+  # The card refuses the person's terminal, and agents keep theirs.
+  swap Computers/Desk.json '"sets"' '"terminal": false, "sets"'
+  dock up Desk
+  hasnt "waits"
+  is "$(signs_in bash -lic 'echo "$PATH"')" "/own/bin /more/bin " "their terminal with terminal false"
+  is "$(signs_in OMA_AGENT=yes bash -lic 'echo "$PATH"')" "$BED/desk/.oma/bin /own/bin /more/bin " "an agent's with terminal false"
+  # A file that ends early never comes to the block.
+  { echo 'return 0'; cat "$BED/desk/.bash_profile"; } > "$BED/early"
+  cp "$BED/early" "$BED/desk/.bash_profile"
+  dock check Desk
+  has "a shell of an agent that signs in does not look into ~/.oma/bin first. See what ends ~/.bash_profile early"
+}
+
+the_block_of_an_older_loading_dock_gets_the_line_for_agents() { # case
+  fleet
+  export SHELL=/bin/bash
+  echo 'export TAPE=1' > "$BED/desk/.profile"
+  dock up Desk
+  made=$BED/desk/.oma/loading-dock/shell
+  # As 0.0.15 left it: the line for the terminal alone.
+  for one in "$BED/desk/.profile" "$made/ends$BED/desk/.profile"; do
+    grep -v OMA_AGENT "$one" > "$BED/older"
+    cp "$BED/older" "$one"
+  done
+  dock plan Desk
+  has "  comes    agents: a shell of theirs that signs in finds the commands in ~/.oma/bin first too"
+  hasnt "somebody has changed"
+  dock up Desk
+  is "$(sed -n 1p "$BED/desk/.profile")" "export TAPE=1" "the line of the person"
+  is "$(grep -c '^# >>> loading-dock: loading-dock, at the end' "$BED/desk/.profile")" 1 "one block at the end"
+  is "$(grep -c OMA_AGENT "$BED/desk/.profile")" 1 "the line for agents"
+  dock plan Desk
+  hasnt "that signs in"
 }
 
 the_folder_comes_first_once_and_a_venv_stays_before_it() { # case
