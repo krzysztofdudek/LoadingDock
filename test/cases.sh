@@ -937,6 +937,245 @@ a_command_of_somebody_stays_and_off_takes_only_what_it_brought() { # case
   same "$theirs" "$(ls -l "$BED/desk/.local/bin")" "a command of somebody is not as it was"
 }
 
+# lamp has its service start a program that lies where only the PATH of the person leads, as node does with nvm.
+wick_fleet() { # system
+  fleet $1
+  swap Plugins/lamp/linux.sh 'service lamp lamp' 'service lamp LAMP=warm wick'
+  # Only the script of one that looks runs in a "plan".
+  swap Plugins/lamp/plugin.json '"plugin": 1,' '"plugin": 1, "looks": true,'
+  outside=$PATH
+  unit_of_lamp=$BED/desk/.config/systemd/user/lamp.service
+  [ "$1" != macos ] || unit_of_lamp=$BED/desk/Library/LaunchAgents/lamp.plist
+}
+
+wick_in() { echo '#!/bin/sh' | put "$1/wick"; chmod +x "$1/wick"; export PATH="$1:$outside"; }
+
+starts() { # the word by which the unit has to name wick
+  case $unit_of_lamp in
+    *.plist) is "$(grep -c "<string>LAMP=warm</string><string>$1</string>" "$unit_of_lamp")" 1 "the program of the service" ;;
+    *) is "$(grep -c "^ExecStart=/usr/bin/env \"LAMP=warm\" \"$1\" " "$unit_of_lamp")" 1 "the program of the service" ;;
+  esac
+}
+
+ends_with() { # the folder that the PATH of the unit ends with
+  case $unit_of_lamp in
+    *.plist) is "$(grep -c ":/usr/bin:/bin:$1</string></dict>" "$unit_of_lamp")" 1 "the end of the PATH of the service" ;;
+    *) is "$(grep -c ":/usr/bin:/bin:$1\"$" "$unit_of_lamp")" 1 "the end of the PATH of the service" ;;
+  esac
+}
+
+a_program_outside_the_path_of_a_service() { # system
+  wick_fleet $1
+  wick_in "$BED/nvm/v24/bin"
+  old=$(cd "$BED/nvm/v24/bin" && pwd -P)/wick
+  dock up Desk
+  has "works    lamp, tape-names"
+  starts "$old"
+  ends_with "${old%/*}"
+  dock plan Desk
+  hasnt "again    lamp"
+  # A way in that does not find it keeps what another one found.
+  export PATH="$outside"
+  dock plan Desk
+  hasnt "again    lamp"
+  dock up Desk
+  hasnt "lamp: started lamp"
+  starts "$old"
+  # fnm leads there by a folder of its own for each session.
+  ln -s "$BED/nvm/v24" "$BED/session"
+  export PATH="$BED/session/bin:$outside"
+  dock plan Desk
+  hasnt "again    lamp"
+  # Another version that this way in finds changes nothing while the noted one is there.
+  wick_in "$BED/nvm/v25/bin"
+  dock plan Desk
+  hasnt "again    lamp"
+  dock up Desk
+  hasnt "lamp: started lamp"
+  starts "$old"
+  # But not for ever: after a stop the next "up" searches anew.
+  echo lamp | put "$BED/desk/.tools/dies"
+  rm "$BED/desk/.tools/running/lamp"
+  dock up Desk
+  has "lamp stopped right after its start"
+  rm "$BED/desk/.tools/dies"
+  dock up Desk
+  starts "$(cd "$BED/nvm/v25/bin" && pwd -P)/wick"
+  rm -r "$BED/nvm/v24" "$BED/nvm/v25"
+  wick_in "$BED/nvm/v26/bin"
+  dock plan Desk
+  has "again    lamp: it has to name a program by another path now"
+  dock up Desk
+  has "started lamp"
+  starts "$(cd "$BED/nvm/v26/bin" && pwd -P)/wick"
+  # Where the short PATH finds it too, "plan" says so before "up" writes the bare name.
+  echo '#!/bin/sh' | put "$BED/desk/.local/bin/wick"
+  chmod +x "$BED/desk/.local/bin/wick"
+  dock plan Desk
+  has "again    lamp: it has to name a program by another path now"
+  dock up Desk
+  starts wick
+  dock plan Desk
+  hasnt "again    lamp"
+  rm "$BED/desk/.local/bin/wick"
+  export PATH="$BED/nvm/v26/bin:$outside"
+  dock up Desk
+  rm -r "$BED/nvm/v26"
+  export PATH="$outside"
+  lacks="the service lamp starts wick, which is found neither in the PATH of a service nor in that of this run"
+  dock plan Desk
+  has "again    lamp: it has to name a program by another path now"
+  has "$lacks"
+  dock up Desk
+  has "broken   lamp: $lacks"
+  hasnt "stopped right after its start"
+  # It is noted as lacking, so that "plan" sees it come back.
+  wick_in "$BED/nvm/v27/bin"
+  dock plan Desk
+  has "again    lamp"
+  hasnt "found neither"
+  export PATH="$outside"
+  # What the plugin makes no more is not looked for.
+  swap Plugins/lamp/linux.sh 'service lamp' ': service lamp'
+  dock up Desk
+  dock plan Desk
+  hasnt "again    lamp"
+}
+
+a_service_on_linux_names_a_program_outside_its_path_by_the_whole_path() { # case
+  a_program_outside_the_path_of_a_service linux
+}
+
+a_service_of_a_mac_names_a_program_outside_its_path_by_the_whole_path() { # case
+  a_program_outside_the_path_of_a_service macos
+}
+
+a_service_that_names_its_program_whole_itself_keeps_no_note() { # case
+  wick_fleet linux
+  wick_in "$BED/nvm/v24/bin"
+  dock up Desk
+  there "$BED/desk/.oma/loading-dock/data/lamp/reached/service-lamp"
+  swap Plugins/lamp/linux.sh 'service lamp LAMP=warm wick' 'service lamp LAMP=warm /bin/sh'
+  rm -r "$BED/nvm/v24"
+  export PATH="$outside"
+  dock up Desk
+  gone "$BED/desk/.oma/loading-dock/data/lamp/reached/service-lamp"
+  dock plan Desk
+  hasnt "again    lamp"
+}
+
+a_service_that_becomes_a_unit_names_no_program_any_more() { # case
+  wick_fleet linux
+  wick_in "$BED/nvm/v24/bin"
+  dock up Desk
+  put Plugins/lamp/lamp.service <<'END'
+[Service]
+ExecStart=/bin/true
+END
+  swap Plugins/lamp/linux.sh 'service lamp LAMP=warm wick' 'unit lamp "$PLUGIN/lamp.service"; :'
+  rm -r "$BED/nvm/v24"
+  export PATH="$outside"
+  dock up Desk
+  gone "$BED/desk/.oma/loading-dock/data/lamp/reached/service-lamp"
+  dock plan Desk
+  hasnt "again    lamp"
+}
+
+a_service_keeps_the_bare_name_of_a_program_that_its_path_finds() { # case
+  wick_fleet linux
+  wick_in "$BED/nvm/v24/bin"
+  echo '#!/bin/sh' | put "$BED/desk/.local/bin/wick"
+  chmod +x "$BED/desk/.local/bin/wick"
+  dock up Desk
+  same "[Unit]
+Description=lamp
+
+[Service]
+Environment=\"PATH=$BED/desk/.oma/bin:$BED/desk/.local/bin:/usr/local/bin:/usr/bin:/bin\"
+ExecStart=/usr/bin/env \"LAMP=warm\" \"wick\" \"$BED/desk/.oma/lamp/data\"
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target" "$(cat "$unit_of_lamp")" "the unit of Linux"
+  dock plan Desk
+  hasnt "again    lamp"
+}
+
+a_service_of_a_mac_keeps_the_bare_name_of_a_program_that_its_path_finds() { # case
+  wick_fleet macos
+  wick_in "$BED/desk/.local/bin"
+  dock up Desk
+  same "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<plist version=\"1.0\"><dict>
+<key>Label</key><string>lamp</string>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>$BED/desk/.oma/bin:$BED/desk/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
+<key>ProgramArguments</key><array><string>/usr/bin/env</string><string>LAMP=warm</string><string>wick</string><string>$BED/desk/.oma/lamp/data</string></array>
+<key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ThrottleInterval</key><integer>10</integer>
+</dict></plist>" "$(cat "$unit_of_lamp")" "the unit of a Mac"
+}
+
+a_service_counts_a_program_that_this_up_brings_as_found() { # case
+  wick_fleet linux
+  swap Plugins/lamp/linux.sh 'service lamp' 'launcher wick true; service lamp'
+  dock plan Desk
+  hasnt "found neither"
+  dock up Desk
+  starts wick
+}
+
+# lamp has a command start such a program.
+a_command_names_a_program_outside_the_plain_path_by_its_whole_path() { # system
+  wick_fleet $1
+  swap Plugins/lamp/linux.sh 'launcher lamp sh "$PROGRAM/lamp.sh"' 'launcher lamp wick "$PROGRAM/lamp.sh"'
+  swap Plugins/lamp/linux.sh 'service lamp LAMP=warm wick' 'service lamp lamp'
+  command=$BED/desk/.oma/bin/lamp
+  runs_by() { is "$(grep -c "^exec '$1' " "$command")" 1 "the program of the command"; }
+  wick_in "$BED/nvm/v24/bin"
+  old=$(cd "$BED/nvm/v24/bin" && pwd -P)/wick
+  dock up Desk
+  has "works    lamp, tape-names"
+  runs_by "$old"
+  is "$(sed -n 2p "$command")" "PATH=\$PATH:\$HOME/.oma/bin:'${old%/*}'" "the PATH of the command"
+  # What the program starts by itself lies beside it.
+  echo '#!/bin/sh' | put "${old%/*}/sibling"
+  chmod +x "${old%/*}/sibling"
+  echo 'command -v sibling >/dev/null' >> "$old"
+  # A shell without the PATH of the person.
+  HOME=$BED/desk PATH=/usr/bin:/bin "$command" || wrong "the command does not start"
+  export PATH="$outside"
+  dock plan Desk
+  hasnt "again    lamp"
+  rm -r "$BED/nvm/v24"
+  wick_in "$BED/nvm/v26/bin"
+  dock plan Desk
+  has "again    lamp: it has to name a program by another path now"
+  dock up Desk
+  runs_by "$(cd "$BED/nvm/v26/bin" && pwd -P)/wick"
+  rm -r "$BED/nvm/v26"
+  export PATH="$outside"
+  lacks="the command lamp starts wick, which is found neither in the PATH of a service nor in that of this run"
+  dock plan Desk
+  has "again    lamp"
+  has "$lacks"
+  dock up Desk
+  has "broken   lamp: $lacks"
+  # Found again where a plain shell looks, the name is enough, and nothing is noted any more.
+  wick_in "$BED/desk/.local/bin"
+  dock up Desk
+  runs_by wick
+  is "$(sed -n 2p "$command")" 'PATH=$PATH:$HOME/.oma/bin' "the PATH of a command that names it bare"
+  gone "$BED/desk/.oma/loading-dock/data/lamp/reached/command-lamp"
+}
+
+a_command_on_linux_names_a_program_outside_the_plain_path_by_its_whole_path() { # case
+  a_command_names_a_program_outside_the_plain_path_by_its_whole_path linux
+}
+
+a_command_of_a_mac_names_a_program_outside_the_plain_path_by_its_whole_path() { # case
+  a_command_names_a_program_outside_the_plain_path_by_its_whole_path macos
+}
+
 a_service_that_dies_at_once_is_broken() { # case
   fleet
   echo lamp | put "$BED/desk/.tools/dies"
@@ -3813,7 +4052,11 @@ records_room_on_a_mac_brings_and_keeps_no_archive() { # case
   fleet macos
   records_maker ', "store": "true"'
   : > "$BED/desk/.mac"
-  ln -s /bin/true "$BED/tools/xcode-select"
+  printf '#!/bin/sh\n' > "$BED/tools/xcode-select"
+  chmod +x "$BED/tools/xcode-select"
+  # On a real Mac the node of Homebrew comes before the invented tools.
+  mkdir -p "$BED/desk/.local/bin"
+  mv "$BED/tools/node" "$BED/desk/.local/bin/node"
   dock up Desk
   has "Only a computer with Linux keeps the archive"
   is "$(installs_of_records)" 0 "installs of an archive on a Mac"
@@ -4271,6 +4514,7 @@ a_front_desk_by_hand_is_taken_over_where_it_stands() { # case
   has "other    command ~/.local/bin/front-desk  ["
   has "other    service front-desk  ["
   has "it is kept, and does not come back when front-desk goes"
+  has "In its place comes a link to ours, ~/.oma/bin/front-desk"
   has "a new start of Front Desk, 0.1.14 in place of 0.1.13. No answer comes into a conversation meanwhile"
   hasnt "The page is away"
   hasnt "which stays)"
@@ -4290,8 +4534,9 @@ a_front_desk_by_hand_is_taken_over_where_it_stands() { # case
   typed up Desk $given
   has "works    basics, node, front-desk"
   same "$mine" "$(of_marta)" "something of Marta was changed"
-  gone "$BED/desk/.local/bin/front-desk"
   there "$BED/desk/.oma/bin/front-desk"
+  is "$(readlink "$BED/desk/.local/bin/front-desk")" "$BED/desk/.oma/bin/front-desk" "the link in the old place"
+  there "$BED/desk/.local/bin/front-desk"
   is "$(grep -c '.oma/front-desk/program/src/programs/service.ts' "$BED/desk/.config/systemd/user/front-desk.service")" 1 "our service"
   there "$BED/desk/.tools/running/front-desk"
   gone "$BED/desk/.oma/loading-dock/data/front-desk/moving"
@@ -4329,6 +4574,37 @@ a_front_desk_by_hand_is_taken_over_where_it_stands() { # case
   same "$data" "$(of_marta data | grep -v ' data/settings/')" "the data"
   is "$(grep -c '"lasting": " lead"' "$place/data/settings/computer.json")" 1 "the settings"
   is "$(find "$place/data/before" -name front-desk.service -exec grep -c __service {} +)" 1 "the kept service"
+}
+
+a_link_by_hand_to_our_command_of_front_desk_is_the_same() { # case
+  desk_of_questions ', "no_page_for": []'
+  mkdir -p "$BED/desk/.local/bin"
+  ln -s "$BED/desk/.oma/bin/front-desk" "$BED/desk/.local/bin/front-desk"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  typed plan Desk
+  hasnt "other    "
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(readlink "$BED/desk/.local/bin/front-desk")" "$BED/desk/.oma/bin/front-desk" "the link"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "front-desk: gone. Its data stays"
+  [ -L "$BED/desk/.local/bin/front-desk" ] || wrong "the link of the person went"
+}
+
+a_link_by_hand_to_our_command_of_front_desk_may_be_taken_away() { # case
+  desk_of_questions ', "no_page_for": []'
+  mkdir -p "$BED/desk/.local/bin"
+  ln -s "$BED/desk/.oma/bin/front-desk" "$BED/desk/.local/bin/front-desk"
+  dock up Desk
+  rm "$BED/desk/.local/bin/front-desk"
+  dock check Desk
+  has "works    basics, node, front-desk"
+  typed plan Desk
+  hasnt "again    front-desk"
+  hasnt "touched  front-desk"
+  gone "$BED/desk/.local/bin/front-desk"
 }
 
 a_desk_that_was_taken_over_never_goes_back_by_itself() { # case
@@ -4540,6 +4816,13 @@ END
   swap "$BED/desk/.tools/status.json" '"desk.example.ts.net."' '"den.example.ts.net."'
   typed plan Desk
   has "it sets EnvironmentFile, NODE_EXTRA_CA_CERTS, PATH, and ours would not"
+  # A t3 beside a node that ours names by its whole path is found by ours too.
+  echo '#!/bin/sh' | put "$BED/tools/t3"
+  chmod +x "$BED/tools/t3"
+  typed plan Desk
+  has "it sets EnvironmentFile, NODE_EXTRA_CA_CERTS, and ours would not"
+  rm "$BED/tools/t3"
+  typed plan Desk
   has "the page has the name desk.example.ts.net, and the door would have den.example.ts.net"
   hasnt QUIET
   hasnt quiet
@@ -4668,7 +4951,8 @@ cut_the_desk() {
   [ $ended != 0 ] || : > "$all/whole-$1"
   # Without the yes again, once anything of theirs was touched.
   touched=
-  [ -e "$BED/desk/.local/bin/front-desk" ] && [ -f "$BED/desk/.tools/running/front-desk" ] || touched=yes
+  there "$BED/desk/.local/bin/front-desk"
+  [ ! -L "$BED/desk/.local/bin/front-desk" ] && [ -f "$BED/desk/.tools/running/front-desk" ] || touched=yes
   typed plan Desk
   if [ -n "$touched" ]; then
     is "$(signs | wc -l | tr -d ' ')" "$(printf '%s\n' "$said" | grep -c 'other    port')" "after a cut at $1: signs for what had a yes"
@@ -4676,7 +4960,7 @@ cut_the_desk() {
   typed up Desk $(signs)
   has "works    basics, node, front-desk"
   same "$mine" "$(of_marta)" "after a cut at $1 something of Marta is other"
-  gone "$BED/desk/.local/bin/front-desk"
+  is "$(readlink "$BED/desk/.local/bin/front-desk")" "$BED/desk/.oma/bin/front-desk" "after a cut at $1: the link"
   is "$(grep -c '.oma/front-desk/program' "$BED/desk/.config/systemd/user/front-desk.service")" 1 "our service"
   is "$(grep -c ^http "$BED/desk/.tools/doors")" 1 "the open ports"
   is "$(find "$BED/desk/.oma/loading-dock/data/front-desk/before/kept" -name what | wc -l | tr -d ' ')" 2 "after a cut at $1: what is kept"

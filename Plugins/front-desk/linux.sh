@@ -279,7 +279,9 @@ unit_fits() {
 
 # Whether our service finds t3, which Front Desk starts by its name, or theirs finds none either.
 path_does() {
-  for one in "$HOME/.oma/bin" "$HOME/.local/bin" /opt/homebrew/bin /usr/local/bin /usr/bin /bin; do [ ! -x "$one/t3" ] || return 0; done
+  # Ours has the folder of node too, where it names node by its whole path.
+  folder=$(_reach "service-$unit" "$(_plain_path)" node; printf %s "${_whole%/*}")
+  ! _on_path t3 "$(_plain_path)${folder:+:$folder}" >/dev/null || return 0
   if their_unit; then cat "$unit_file"; fi | cat - "$WORK/system.unit" | sed "s|%h|$HOME|g" | tr ':"= <>\047' '\n' | grep '^/' > "$WORK/folders"
   while IFS= read -r one; do [ ! -x "$one/t3" ] || return 1; done < "$WORK/folders"
 }
@@ -549,12 +551,37 @@ put_away() {
       return 1
     fi
   fi
-  rm -f "$3" || return 1
+  if [ "$1" = command ]; then link_to_ours || return 1
+  else rm -f "$3" || return 1
+  fi
   did "took away $(_short "$3"), which stood here before. It is kept, and does not come back by itself"
+  [ "$1" != command ] || did "laid the link $(_short "$3") to ~/.oma/bin/front-desk, so that open conversations still find it"
+}
+
+# A link in the old place to our command, whoever laid it.
+leads_to_ours() {
+  [ -L "$their_command" ] && { [ "$(readlink "$their_command")" = "$OMA/bin/front-desk" ] || [ "$their_command" -ef "$OMA/bin/front-desk" ]; }
+}
+
+# One that Loading Dock laid stays as long as the plugin. One laid by hand is left to the person.
+keep_link() {
+  _is_our_link "$their_command" || return 0
+  _note "link$_tab$their_command"
+}
+
+# Over theirs in one step, so that the name is never missing.
+link_to_ours() {
+  _note "link$_tab$their_command" && _note_target "$their_command" "$OMA/bin/front-desk" && _note_way "$their_command" &&
+    rm -f "$their_command.loading-dock-new" && ln -s "$OMA/bin/front-desk" "$their_command.loading-dock-new" &&
+    mv -f "$their_command.loading-dock-new" "$their_command" || {
+    broken "the link $(_short "$their_command") could not be laid" "make room on the disk of $COMPUTER and see that its folder can be written, then loading-dock up $COMPUTER"
+    return 1
+  }
 }
 
 lay_command() {
   set -- front-desk node "$PROGRAM/src/programs/front-desk.ts"
+  if leads_to_ours; then launcher "$@" && keep_link; return; fi
   if ! their_file; then launcher "$@"; return; fi
   if [ -z "$LOOK" ]; then
     launcher "$@"
@@ -563,10 +590,10 @@ lay_command() {
     return
   fi
   # Else it would say that the other one stays.
-  (PATH=/usr/bin:/bin; launcher "$@")
-  has_yes command && return 0
+  (_searched=$PATH; PATH=/usr/bin:/bin; launcher "$@")
+  if has_yes command; then _note "link$_tab$their_command"; return; fi
   in_the_way "On $COMPUTER $(_short "$their_command") starts the Front Desk that stood there before" command "$(_short "$their_command")"
-  differs "it would go, because it starts the program of before. Ours is $(_short "$HOME/.oma/bin/front-desk")"
+  differs "it would go, because it starts the program of before. In its place comes a link to ours, $(_short "$HOME/.oma/bin/front-desk"), so that open conversations still find it"
   differs "it is kept, and does not come back when front-desk goes"
   if _above=$(_link_above "$their_command"); then _no_yes_behind_a_link
   elif ! _cannot_be_kept "$their_command"; then _sign_link "$their_command" nothing

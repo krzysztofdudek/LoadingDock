@@ -339,6 +339,7 @@ set_up() (
   elif [ $_ended = 0 ]; then
     rm -f "$ON/worked"
     mv -f "$ON/now" "$ON/made"
+    _forget_reached
     rm -f "$ON/as-it-ran" "$ON/owes"
   elif [ -s "$ANSWER" ]; then
     cp "$ANSWER" "$ON/why"
@@ -586,6 +587,17 @@ on_other_node() (
   names_other_node "$@"
 )
 
+# Whether a service or a command that names its program by a whole path would name another one now.
+on_other_path() (
+  [ "$verb" = plan ] || exit 1
+  for _file in "$OWN/data/$1/reached"/*; do
+    { IFS= read -r _name && IFS= read -r _was; } 2>/dev/null < "$_file" || continue
+    ! _on_path "$_name" "$(_plain_path)" >/dev/null || exit 0
+    { [ -f "$_was" ] && [ -x "$_was" ]; } || exit 0
+  done
+  exit 1
+)
+
 # What a setting says in a settings file: each entry in " ", or the word nothing.
 value_in() (
   unset "$2"
@@ -653,6 +665,7 @@ plan_one() {
   : > "$WORK/seen"
   [ "$_state" != same ] || ! disturbed "$1" || _state=touched
   [ "$_state" != same ] || ! on_other_node "$1" || _state=moves
+  [ "$_state" != same ] || ! on_other_path "$1" || _state=path
   # For "unseen" only the lines with * count, and a look changes those only where something was taken over.
   _looked=
   if [ "$_state" != same ] && { [ "$verb" != up ] || [ -f "$OWN/data/$1/taken" ]; }; then
@@ -666,6 +679,7 @@ plan_one() {
       [ "$verb" != plan ] || [ ! -f "$OWN/data/$1/offers" ] || offers_of "$1" ;;
     touched) echo "  again    $1: not all of it stands here as it was written$_crosses" ;;
     moves) echo "  again    $1$_crosses" ;;
+    path) echo "  again    $1: it has to name a program by another path now$_crosses" ;;
     unfinished)
       echo "  again    $1: it was not finished$_crosses"
       show_other_yes "$1" ;;
