@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.0.20 (2026-12-29)
+
+### Before you upgrade
+
+- Front Desk, Concierge and Caretaker start again once with this `up`. The page of Front Desk is away for a moment then.
 
 ### Added
 
