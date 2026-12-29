@@ -44,6 +44,10 @@ says that every agent on this computer can use the sign-in while the desktop is 
 
 SHARED = "shared with your helpers"
 ALONE = "and each helper gets one of its own"  # Codex starts a server for each helper too
+# Copilot starts its servers once for its window, and says nothing when the conversation in it is another one.
+LEFT = SHARED + """. After /clear, or a
+switch in the same window, it may still be the one of the conversation before, with
+its sign-ins: tell the person before you use one of those"""
 
 SCREENS = f"""You get a private desktop for this conversation, {SHARED}.
 The desktop tools show it and control it. It starts at your first desktop tool
@@ -556,10 +560,11 @@ def serve() -> None:
             threading.Thread(target=call, args=(rid, params), daemon=True).start()
             continue
         if method == "initialize":
-            codex = str((params.get("clientInfo") or {}).get("name", "")).startswith("codex")
+            client = str((params.get("clientInfo") or {}).get("name", "")).lower()
+            shared = ALONE if client.startswith("codex") else LEFT if "copilot" in client else SHARED
             result = {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
                       "capabilities": {"tools": {}}, "serverInfo": {"name": "desktop", "version": "1"},
-                      "instructions": SCREENS.replace(SHARED, ALONE) if codex else SCREENS}
+                      "instructions": SCREENS.replace(SHARED, shared)}
         elif method == "tools/list":
             result = {"tools": [schema for _, schema in TOOLS.values()]}
         elif method == "ping":

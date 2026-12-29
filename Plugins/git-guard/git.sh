@@ -5,8 +5,8 @@ say() { echo "git-guard: $1" >&2; }
 
 # --- the push, asked by git itself ------------------------------------------------------------------------------------
 
-# Whether everybody can read the repository at this address. What cannot be told counts as yes. Sets $repo.
-is_public() {
+# Takes an address apart into $host and $repo. Fails for a folder of this computer.
+address_of() {
   repo=$1
   case $1 in
     file://*) return 1 ;;
@@ -16,6 +16,11 @@ is_public() {
     *) return 1 ;;
   esac
   repo=${repo#/}; repo=${repo%/}; repo=${repo%.git}
+}
+
+# Whether everybody can read the repository at this address. What cannot be told counts as yes. Sets $repo.
+is_public() {
+  address_of "$1" || return 1
   case ${host%%:*} in github.com | *.github.com) ;; *) return 0 ;; esac
   code=$(curl -q -s -o /dev/null -w '%{http_code}' --max-time 10 "https://github.com/$repo.git/info/refs?service=git-upload-pack")
   case $code in 401 | 404) return 1 ;; esac
@@ -23,12 +28,21 @@ is_public() {
 }
 
 # Reads commits, each as "\1<hash>", author, committer and message, and prints the hashes of those that an AI has signed.
+# With an address behind it only those count that this person, or an AI in their place, has committed: what others did is
+# theirs, and nobody here can take a signature out of it without writing their history anew.
 signed() {
-  LC_ALL=C awk '
-    /^\001/ { id = substr($0, 2); n = 0; next }
+  LC_ALL=C _MINE=${1:-} awk '
+    BEGIN { mine = tolower(ENVIRON["_MINE"]) }
+    function name_of_ai(s) { return s ~ /@(anthropic|openai)\.com>|copilot.*@users\.noreply\.github\.com>|^(claude|claude code|github copilot|copilot|chatgpt|codex) </ }
+    /^\001/ { id = substr($0, 2); n = 0; held = 0; theirs = 0; next }
     { line = tolower($0); n++; found = 0 }
-    n < 3 && line ~ /@(anthropic|openai)\.com>|copilot.*@users\.noreply\.github\.com>|^(claude|claude code|github copilot|copilot|chatgpt|codex) <|\[bot\] </ { found = 1 }
-    n > 2 && line ~ /^(co-authored-by|generated-by|assisted-by):.*(copilot|claude|anthropic|openai|chatgpt|codex|cursor|gemini)/ { found = 1 }
+    n == 2 && mine != "" && !index(line, "<" mine ">") && !name_of_ai(line) { theirs = 1; delete told[id] }
+    n == 1 && mine != "" { held = name_of_ai(line) || line ~ /\[bot\] </; next }
+    n == 2 && held && !theirs { found = 1 }
+    theirs { next }
+    n < 3 && (name_of_ai(line) || line ~ /\[bot\] </) { found = 1 }
+    # A person may be called Claude too.
+    n > 2 && line ~ /^(co-authored-by|generated-by|assisted-by):.*(copilot|anthropic|openai|chatgpt|codex|cursor|gemini|[ \t:]claude[ \t]*(<|\(|$|-|[0-9]|(code|opus|sonnet|haiku|fable)))/ { found = 1 }
     n > 2 && line ~ /^[a-z-]+-by:[ \t]*ai[ \t]*(<|$)/ { found = 1 }
     n > 2 && (line ~ /generated (with|by) .*(claude|copilot|chatgpt|codex|cursor)/ || index($0, "\360\237\244\226")) { found = 1 }
     n > 2 && line ~ /^[^a-z0-9]*generated (with|by):?[ \t]+\[?ai(\]|[ \t]*([.!]?$|\(|<))/ { found = 1 }
@@ -45,8 +59,18 @@ unsigned() {
   "$GG_REAL" for-each-ref --format='^%(objectname)' refs/remotes >> "$work/revs" || return 2
   "$GG_REAL" --no-replace-objects -c log.showsignature=false log --stdin --format='%x01%h%n%an <%ae>%n%cn <%ce>%n%B' \
     < "$work/revs" > "$work/log" || return 2
-  by=$(signed < "$work/log") || return 2
-  [ -z "$by" ]
+  me=$("$GG_REAL" var GIT_COMMITTER_IDENT 2>/dev/null | sed 's/.*<\([^<>]*\)>.*/\1/')
+  by=$(signed "${me:-nobody}" < "$work/log") || return 2
+  [ -n "$by" ] || return 0
+  signature_allowed
+}
+
+# Whether the person has allowed signatures for this repository.
+signature_allowed() {
+  _REPO=$repo awk -F '|' '
+    function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return tolower(s) }
+    trim($1) == "signature" && trim($3) != "" && (trim($2) == "*" || trim($2) == tolower(ENVIRON["_REPO"])) { found = 1 }
+    END { exit !found }' "$CONFIG/allow"
 }
 
 # Writes into $work/text all that would be new at the other end.
@@ -213,7 +237,7 @@ scan() {
       TITLE["address"] = "an address of a private network (rule address)"
       TITLE["home"] = "a home folder of somebody (rule home)"
       TITLE["word"] = "a word of your list (rule word)"
-      split("alice bob carol example user username you yourname name someone shared runner runneradmin other me node ubuntu linuxbrew vscode codespace circleci app dev test pi dashboard john jane johndoe lena tomasz admin ec2-user vagrant docker git www postgres deploy build agent", list, " ")
+      split("alice bob carol example user username you yourname name someone shared runner runneradmin other me node ubuntu linuxbrew vscode codespace circleci app dev test pi dashboard john jane johndoe admin ec2-user vagrant docker git www postgres deploy build agent", list, " ")
       for (i in list) madeup[list[i]] = 1
       wide = sprintf("%c", 260) == "\304\204"
       # Western and Central European Latin, Greek and Cyrillic capitals, then spaces and marks that are no ASCII.
@@ -281,6 +305,7 @@ hook() {
   cat > "$work/refs" || exit 1
   rm -f "$work/there"
   if [ -z "$GG_LOOKED" ] && [ "$AI" = false ]; then
+    address_of "$3" || :
     unsigned
     status=$?
     # A branch that tracks the other end may be missing or old, so it is asked itself before anything is refused.
@@ -294,7 +319,8 @@ hook() {
       0) ;;
       1)
         say "not pushed: an AI or a bot has signed, as author, committer or in the message: $(echo $by)"
-        say "Take the signature out of those commits (git commit --amend --reset-author, or git rebase -i) and push again."
+        say "Was it you, just now? Take the signature out of those commits (git commit --amend, or git rebase -i) and push again."
+        say "Did somebody else write one, or does it stand somewhere else already? Then do not rewrite it. Ask the person for a line in the setting allow: signature | $repo | why"
         exit 1 ;;
       *)
         say "not pushed: the guard itself failed. Tell the person, with what stands above."

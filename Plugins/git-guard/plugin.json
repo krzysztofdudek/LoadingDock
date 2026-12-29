@@ -5,7 +5,7 @@
   "needs": ["basics"],
   "settings": {
     "words": { "say": "words that never go to a public repository, such as the name of a client; =word only standing alone, word* also with endings", "is": [], "secret": true },
-    "allow": { "say": "exceptions, each as: what was found or its rule | owner/name or * | why", "is": [], "secret": true },
+    "allow": { "say": "exceptions, each as: what was found or its rule | owner/name or * | why. signature is the rule of ai_signature", "is": [], "secret": true },
     "ai_signature": { "say": "false refuses to commit or push what an AI or a bot has signed", "is": true }
   }
 }

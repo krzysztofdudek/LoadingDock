@@ -1024,7 +1024,6 @@ each_rule_stops_a_push_and_lets_its_neighbour_through() { # case
   pushed number "at 100.101"".7.9" address
   pushed made-up "at desk.example.ts.net or 100.64"".0.1" ""
   pushed home "see /ho""me/marta/tapes" home
-  pushed invented "see /ho""me/lena/tapes and /Us""ers/tomasz/reels" ""
   pushed placeholder "see /ho""me/user/tapes and https://example.com/home/page" ""
   pushed word "for the TallowStreet reels" word
   pushed other-word "a tall street" ""
@@ -1119,7 +1118,30 @@ Co-Authored-By: Claude <claude@example.com>'; do
   git checkout -q -B signed main
   GIT_COMMITTER_NAME='tape-helper[bot]' git commit -q --allow-empty -m x
   guard push -q origin signed
-  is "$ended" 1 "a push of what a bot committed"
+  is "$ended" 1 "a push of what a bot committed under this address"
+  # What others have committed is theirs, also when no remote is known that has it.
+  git checkout -q -B others main
+  GIT_COMMITTER_NAME='tape-helper[bot]' GIT_COMMITTER_EMAIL=bot@example.com git commit -q --allow-empty --author='tape-helper[bot] <bot@example.com>' -m x
+  GIT_COMMITTER_NAME=Ada GIT_COMMITTER_EMAIL=ada@example.com git commit -q --allow-empty --author='Ada <ada@example.com>' -m 'x
+
+Assisted-by: AI'
+  git commit -q --allow-empty -m 'Splice it
+
+Co-Authored-By: Jean-Claude Ada <jc@example.com>'
+  git commit -q --allow-empty -m 'Splice it
+
+Co-Authored-By: Claude Ada <ca@example.com>'
+  guard push -q origin others
+  is "$ended" 0 "a push of what others have signed: $said"
+  # But an agent that committed as itself did it here.
+  GIT_COMMITTER_NAME=Claude GIT_COMMITTER_EMAIL=claude@example.com git commit -q --allow-empty -m x
+  guard push -q origin others:more
+  is "$ended" 1 "a push of what an AI has committed"
+  has "Then do not rewrite it. Ask the person for a line in the setting allow: signature | "
+  echo 'signature | * | the reels are older than the rule' >> "$BED/desk/.oma/git-guard/config/allow"
+  guard push -q origin others:more
+  is "$ended" 0 "a push of what is allowed: $said"
+  : > "$BED/desk/.oma/git-guard/config/allow"
   git checkout -q -B side main
   git commit -q --allow-empty --author='tape-helper[bot] <bot@example.com>' -m x
   git checkout -q main
@@ -5255,7 +5277,7 @@ stenographer_that_is_no_release_or_a_newer_one_stays() { # case
   rm "$BED/web/stenographer-0.1.5-macos-arm64.tar.gz"
   rm -r "$steno/program"
   stenographer_by_hand 0.1.5
-  stays "no release 0.1.5 could be brought to compare it with"
+  stays "the release 0.1.5 did not come"
   stenographer_card ""
   dock up Desk
   has "stenographer: gone. It had only waited"

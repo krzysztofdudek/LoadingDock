@@ -87,8 +87,15 @@ take_in() {
     release=$CACHE/before
     rm -rf "$release"
     mkdir -p "$release"
-    if [ -z "$now_at" ] || ! curl -fsSL "$(address "$now_at")" -o "$CACHE/before.tar.gz" </dev/null || ! tar -xzf "$CACHE/before.tar.gz" -C "$release" --strip-components 1; then
-      changed "no release ${now_at:-of that version} could be brought to compare it with"
+    if [ -z "$now_at" ]; then
+      changed "it does not say its version"
+      return
+    fi
+    if ! curl -fsSL "$(address "$now_at")" -o "$CACHE/before.tar.gz" </dev/null || ! tar -xzf "$CACHE/before.tar.gz" -C "$release" --strip-components 1; then
+      in_the_way "On $COMPUTER stands Stenographer $now_at, installed by hand, and its release could not be brought to compare it with. It stays as it is. Is the network up? Then loading-dock up $COMPUTER. When there is no release $now_at, it was built from a working copy" \
+        file "$(_short "$place/program")" || return 1
+      now_at=$sum
+      differs "the release $now_at did not come"
       return
     fi
   fi
@@ -142,7 +149,7 @@ unlike() {
 
 # What stands in the way. A look goes on behind it, and names no renewal of what stays.
 changed() {
-  in_the_way "On $COMPUTER Stenographer was installed by hand, and it is no release as its maker gave it out: it was built from a working copy, or somebody changed it. To let the one of Loading Dock stand in its place, type there: bash ~/.oma/stenographer/program/current/off. Settings and meetings stay. Then loading-dock up $COMPUTER, which says how the settings come along" \
+  in_the_way "On $COMPUTER Stenographer was installed by hand, and it is no release as its maker gave it out: it was built from a working copy, or somebody changed it. To let the one of Loading Dock stand in its place, type there: bash ~/.oma/stenographer/program/current/off. Settings and meetings stay. Then loading-dock up $COMPUTER, which says how the settings come along. To keep yours, take stenographer off the card" \
     file "$(_short "$place/program")" || return 1
   now_at=$sum
   differs "$1"

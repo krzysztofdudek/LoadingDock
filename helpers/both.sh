@@ -587,7 +587,7 @@ _offered() { # command, version of ours, the commands that come with it
   else
     ! grep -qsxF "row${_tab}command$_tab$_theirs" "$WORK/seen" || return 1
     _has=$(_version_of "$1" "$_at")
-    _comes="$2${3:+, with $(printf '%s' "$3" | sed 's/ / and /g')}"
+    _comes="$(_is_older "$2" "$_has" && echo 'the older ')$2${3:+, with $(printf '%s' "$3" | sed 's/ / and /g')}"
     printf 'offer\tcommand\t%s\t%s\n' "$_theirs" "$1${_has:+ $_has} at $_theirs (ours would be $_comes)" >> "$WORK/seen"
     printf '%s\n' "$NAME" "command $_theirs" "$_has" "$_comes" | _signed
     grep -qsxF "$(sed -n "\$s/^sign$_tab//p" "$WORK/seen")" "$part/signs" || return 0
@@ -618,6 +618,16 @@ _version_of() { # command, path
   wait $_number 2>/dev/null || :
   kill $! 2>/dev/null || :
   _version_in < "$WORK/version"
+}
+
+# Whether the first version is before the second. What has no numbers is not.
+_is_older() {
+  awk -v one="$1" -v two="$2" 'BEGIN {
+    if (one !~ /^[0-9]/ || two !~ /^[0-9]/) exit 1
+    n = split(one, a, "."); m = split(two, b, ".")
+    for (i = 1; i <= n || i <= m; i++) if (a[i] + 0 != b[i] + 0) exit !(a[i] + 0 < b[i] + 0)
+    exit 1
+  }'
 }
 
 # The first version in a text.
