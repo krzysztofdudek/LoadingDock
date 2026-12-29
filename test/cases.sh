@@ -8576,6 +8576,8 @@ concierge_waits_after_off_before_what_somebody_wrote() { # case
   there "$running"
 }
 
+signs_but_of_node() { printf '%s\n' "$said" | grep -v ' node ' | grep '\[[0-9a-f]\{6\}\]$'; }
+
 concierge_waits_before_a_may_that_somebody_wrote() { # case
   may_bed
   may_card "$both"
@@ -8586,7 +8588,8 @@ concierge_waits_before_a_may_that_somebody_wrote() { # case
   dock plan Desk
   has "says with may what Booth may ask"
   hasnt garden.example
-  hasnt "[0"
+  # The only sign is that of the node.
+  [ -z "$(signs_but_of_node)" ] || wrong "a yes is offered: $(signs_but_of_node)"
   dock up Desk
   has "waits    concierge: On Desk the field computers"
   hasnt garden.example
