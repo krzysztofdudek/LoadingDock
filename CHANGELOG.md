@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- A file of yours named like one that Loading Dock writes, with `.new` at its end, was overwritten or deleted, and if it was a link, the file it led to was overwritten.
 - What a second yes replaced was deleted when the plugin went. It is now laid into `~/.oma/<plugin>/data/before/`, and `up` says where.
 - A skill folder that a yes replaced could come back empty.
 - When you had moved a folder and put a link in its place, taking a plugin off could delete its files in the moved folder.
