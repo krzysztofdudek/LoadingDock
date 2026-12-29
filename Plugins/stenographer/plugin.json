@@ -5,7 +5,7 @@
   "opens": "What an agent reads of your meetings goes to the company whose model it uses. The others in a talk have to be told that it is recorded",
   "needs": ["node", "tools"],
   "settings": {
-    "version": { "say": "a release of Stenographer", "is": "0.1.0" },
-    "sum":     { "say": "the sha256 of its archive for a Mac with Apple silicon, as the release names it", "is": "d40c02f862d936eb7d031f9428238dc7aaf0f868f2ee56996e0507e62b45167d" }
+    "version": { "say": "a release of Stenographer", "is": "0.1.1" },
+    "sum":     { "say": "the sha256 of its archive for a Mac with Apple silicon, as the release names it", "is": "5c3d0608af8070aaeb4f1285c43891894ef700a206d9cedd92a0f7920b850990" }
   }
 }

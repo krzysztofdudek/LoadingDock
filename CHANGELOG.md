@@ -4,7 +4,7 @@
 
 ### Before you upgrade
 
-- Caretaker starts again once with this `up`.
+- Caretaker and Stenographer start again once with this `up`. Stenographer is not renewed while it records a meeting.
 
 ### Added
 
@@ -13,6 +13,10 @@
 ### Changed
 
 - `caretaker` sets up Caretaker 0.5.4. A pause can now stop any job of the queue, whatever runs in it, not only one with a test runner or a compiler. The limit for Caretaker's own program is now 4 % of a processor core, not 2 %, because a healthy one takes up to 2.6 % on a busy computer.
+
+### Fixed
+
+- **`stenographer`** sets up Stenographer 0.1.1. A transcription no longer takes more and more memory. It took at most 5.5 GB for 30 minutes of speech.
 
 ## 0.0.20 (2026-12-29)
 
