@@ -17,6 +17,14 @@
 
 ### Fixed
 
+- `plan` no longer stops at `t3-code` with "script calls rm by itself" when T3's service is there already.
+- Loading Dock uses the system's own `rm`, `mv` and the like, also when a command of yours with that name comes first.
+- `plan` writes nothing outside its own temporary folder. A Caretaker installed by hand is taken over again. Since 0.0.16, `plan` could call its settings different or say that they could not be written.
+- The setting `more` of Caretaker says which settings it cannot hold, and which setting to use instead.
+- `plan` says when an agent program already has a plugin from another marketplace, and offers to replace it or says how to take it out. Before, it said "unknown" and `up` waited for ever.
+- Loading Dock no longer offers to replace your Node, or another program, with an older one.
+- `up` no longer prints "Terminated: 15" lines on a Mac.
+- Taking Concierge off also takes its plugin out of Claude Code, Codex and Copilot. What an earlier version left there no longer blocks a new install.
 - `check` now says what is wrong with Front Desk where it used to call it too old.
 - Caretaker and Mail Room move to the Node of Loading Dock once it is there, and `plan` says that they start again. Before, they kept an older one until their next version.
 - With `before` of `git-guard` set to a path that begins with `~/`, every git command failed in a program that has a home folder of its own or none.
