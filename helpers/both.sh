@@ -2436,7 +2436,7 @@ _get() {
     _codex_config || return 1
     _source=$WORK/codex.json
   fi
-  if [ -n "${_whole:-}" ] && [ "$1" = field ] && [ "$(_behind "$2")" = "$_whole" ]; then _source=$WORK/whole; fi
+  if [ -n "${_whole:-}" ] && [ "$1" = field ] && [ "$(_behind "$2")" = "$_whole" ]; then _source=$WORK/one.new; fi
   [ -e "$_source" ] || return 0
   _FILE=$_source _KEY=$3 LC_ALL=C awk -v op=get -f "$TOOLS/json.awk" -f "$TOOLS/field.awk"
 }
@@ -2462,16 +2462,16 @@ _edit() {
   _real=$(_behind "$2")
   if [ "$_real" = "${_whole:-}" ]; then
     _edits=$((_edits + 1))
-    printf '%s' "$1" > "$WORK/edits/$_edits.op" && printf '%s' "$3" > "$WORK/edits/$_edits.key" &&
-      printf '%s' "$4" > "$WORK/edits/$_edits.value" && printf '%s' "$5" > "$WORK/edits/$_edits.parents" &&
-      _changed "$WORK/whole" "$1" "$3" "$4" "$5" && mv -f "$WORK/field" "$WORK/whole"
+    printf '%s' "$1" > "$WORK/one.edits/$_edits.op" && printf '%s' "$3" > "$WORK/one.edits/$_edits.key" &&
+      printf '%s' "$4" > "$WORK/one.edits/$_edits.value" && printf '%s' "$5" > "$WORK/one.edits/$_edits.parents" &&
+      _changed "$WORK/one.new" "$1" "$3" "$4" "$5" && mv -f "$WORK/field" "$WORK/one.new"
     return
   fi
   mkdir -p "${_real%/*}"
   for _time in 1 2 3 4 5; do
-    _as_read "$_real" "$WORK/read" && _changed "$WORK/read" "$1" "$3" "$4" "$5" || return 1
+    _as_read "$_real" "$WORK/one.old" && _changed "$WORK/one.old" "$1" "$3" "$4" "$5" || return 1
     _ended=0
-    _write_over "$WORK/field" "$_real" "$WORK/read" || _ended=$?
+    _write_over "$WORK/field" "$_real" "$WORK/one.old" || _ended=$?
     [ $_ended = 3 ] || return $_ended
   done
   _always_other "$_real"
@@ -2504,36 +2504,36 @@ _always_other() {
 # What a cut leaves is as before or as after: the records of a field follow behind the file.
 one_write() {
   _whole=$(_behind "$1") _last=$3 _edits=0
-  rm -rf "$WORK/edits" && mkdir "$WORK/edits" && : > "$WORK/written" && _as_read "$_whole" "$WORK/read" && _as_read "$_whole" "$WORK/whole" || return 1
-  if "$2" > "$WORK/told" && _write_whole; then _ended=0; else _ended=1; fi
+  rm -rf "$WORK/one.edits" && mkdir "$WORK/one.edits" && : > "$WORK/one.records" && _as_read "$_whole" "$WORK/one.old" && _as_read "$_whole" "$WORK/one.new" || return 1
+  if "$2" > "$WORK/one.said" && _write_whole; then _ended=0; else _ended=1; fi
   _whole=
   # Of a file that was not written nothing may be told.
-  if [ $_ended = 0 ]; then cat "$WORK/told"; else grep -vF " in $(_short "$1")" "$WORK/told" || :; fi
+  if [ $_ended = 0 ]; then cat "$WORK/one.said"; else grep -vF " $(_short "$1")" "$WORK/one.said" || :; fi
   return $_ended
 }
 
 # "take_left" calls it, before what it took is on no list any more.
 _write_whole() {
   [ -n "${_whole:-}" ] || return 0
-  "$_last" "$WORK/whole" || return 1
+  "$_last" "$WORK/one.new" || return 1
   for _time in 1 2 3 4 5; do
     _ended=0
-    if ! _is_as_read "$WORK/whole" "$WORK/read"; then
+    if ! _is_as_read "$WORK/one.new" "$WORK/one.old"; then
       mkdir -p "${_whole%/*}"
-      _write_over "$WORK/whole" "$_whole" "$WORK/read" || _ended=$?
+      _write_over "$WORK/one.new" "$_whole" "$WORK/one.old" || _ended=$?
     fi
     if [ $_ended = 0 ]; then
       _whole=
-      while IFS=$_tab read -r _kind_of _of _in; do _once_written "$_kind_of" "$_of" "$_in"; done < "$WORK/written"
+      while IFS=$_tab read -r _kind_of _of _in; do _once_written "$_kind_of" "$_of" "$_in"; done < "$WORK/one.records"
       return 0
     fi
-    [ $_ended = 3 ] && _as_read "$_whole" "$WORK/read" && _as_read "$_whole" "$WORK/whole" || return 1
+    [ $_ended = 3 ] && _as_read "$_whole" "$WORK/one.old" && _as_read "$_whole" "$WORK/one.new" || return 1
     _real=$_whole
     _one=0
     while [ $_one -lt $_edits ]; do
       _one=$((_one + 1))
-      _changed "$WORK/whole" "$(cat "$WORK/edits/$_one.op")" "$(cat "$WORK/edits/$_one.key")" "$(cat "$WORK/edits/$_one.value")" \
-        "$(cat "$WORK/edits/$_one.parents")" && mv -f "$WORK/field" "$WORK/whole" || return 1
+      _changed "$WORK/one.new" "$(cat "$WORK/one.edits/$_one.op")" "$(cat "$WORK/one.edits/$_one.key")" "$(cat "$WORK/one.edits/$_one.value")" \
+        "$(cat "$WORK/one.edits/$_one.parents")" && mv -f "$WORK/field" "$WORK/one.new" || return 1
     done
   done
   _always_other "$_whole"
@@ -2541,7 +2541,7 @@ _write_whole() {
 
 # What the records of a field become once its file is written: "ours", or gone with the field.
 _once_written() { # ours, or the kind of what was taken; the record; the file
-  if [ -n "${_whole:-}" ] && [ "$1" != codex ]; then printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}" >> "$WORK/written"
+  if [ -n "${_whole:-}" ] && [ "$1" != codex ]; then printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}" >> "$WORK/one.records"
   elif [ "$1" = ours ]; then [ ! -e "$2.next" ] || mv -f "$2.next" "$2.ours"
   else
     [ "$1" != field ] || _drop_new "$3" "$2.ours"

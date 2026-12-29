@@ -35,5 +35,6 @@ claudeWorker gets the home, sign-in, environment and hidden models of claudeAgen
 A field that somebody sets in claudeWorker by hand stays theirs. A secret variable T3 keeps for each profile alone, so the person
 types it into both.
 For `more`: `t3 policy settings` names most fields with their defaults. T3 leaves out a field that has its default, and that counts
-as set. `up` has T3 judge the whole file first, and writes nothing that T3 would reject. T3 does not judge what stands in the
+as set. `up` has T3 judge the whole file first, and writes nothing that T3 would reject. An older T3 that cannot judge has to be
+renewed first. `plan` hides most values, so read them on the card when you ask the person. T3 does not judge what stands in the
 `config` of a profile. So after a change of `providerInstances` look into T3 whether the provider still answers.

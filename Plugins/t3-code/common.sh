@@ -3,8 +3,10 @@
 # Inside a git copy T3 looks for the server of that copy. On a Mac the app renews its own command, and one on the PATH may be old.
 t3_do() (
   cd "$HOME" || exit 1
-  if [ "$SYSTEM" = mac ] && [ -x "$HOME/.t3/bin/t3" ]; then "$HOME/.t3/bin/t3" "$@"; else t3 "$@"; fi
+  exec "$(t3_command)" "$@"
 ) </dev/null
+
+t3_command() { if [ "$SYSTEM" = mac ] && [ -x "$HOME/.t3/bin/t3" ]; then echo "$HOME/.t3/bin/t3"; else echo t3; fi; }
 
 # T3 reads it while it runs, and writes it anew.
 _settings=$HOME/.t3/userdata/settings.json
@@ -76,19 +78,18 @@ t3_fields() {
       providerInstances.claudeWorker.config.autoCompactWindow "\"$worker\"" || return 1
     follow_agent || return 1
   fi
-  [ ! -s "$WORK/more" ] || {
-    set --
-    while IFS= read -r _one && IFS= read -r _value; do set -- "$@" "$_one" "$_value"; done < "$WORK/more"
-    fields "$_settings" "$@"
-  }
+  [ -s "$WORK/more" ] || return 0
+  set --
+  while IFS= read -r _one && IFS= read -r _value; do set -- "$@" "$_one" "$_value"; done < "$WORK/more"
+  fields "$_settings" "$@"
 }
 
 _of_settings() { [ ! -f "$1" ] || _START="field$_tab$_settings$_tab" awk 'index($0, ENVIRON["_START"]) == 1 { print substr($0, length(ENVIRON["_START"]) + 1) }' "$1"; }
 
 t3_write() {
   t3_fields || return 1
-  _of_settings "$ON/now" > "$WORK/stays"
-  [ -n "$(_of_settings "$ON/made" | awk -v stays="$WORK/stays" 'BEGIN { while ((getline line < stays) > 0) has[line] = 1 } !($0 in has)')" ] || return 0
+  _of_settings "$ON/now" > "$WORK/settings.stays"
+  [ -n "$(_of_settings "$ON/made" | awk -v stays="$WORK/settings.stays" 'BEGIN { while ((getline line < stays) > 0) has[line] = 1 } !($0 in has)')" ] || return 0
   take_left || { [ -s "$ANSWER" ] || broken "what it no longer sets is not taken out of $(_short "$_settings")" "read what stands above, then loading-dock up $COMPUTER"; return 1; }
 }
 
@@ -97,6 +98,7 @@ t3_write() {
 
 t3_last() {
   no_stub
+  if must_be_judged "$1" "$WORK/one.old"; then say_unjudged; return 1; fi
   _why=$(rejects_anew "$1")
   [ -z "$_why" ] || { say_rejected "$_why"; return 1; }
 }
@@ -108,19 +110,47 @@ rejects_anew() {
   printf '%s' "$_why"
 }
 
-# rejects <file>: why T3 would reject it, or nothing, also where T3 cannot be asked. It is asked in a folder of its own.
+# What "more" sets nobody but T3 can judge. So when T3 does not, nothing is written while the card has a "more".
+must_be_judged() { # the file as it would be, the file as it is
+  [ -n "$more" ] && ! _is_as_read "$1" "$2" && ! judges
+}
+
+say_unjudged() {
+  waits "T3 on $COMPUTER does not say which settings it rejects, so nobody knows whether it takes what more has. Nothing in $(_short "$_settings") was changed. See what t3 doctor --dry-run says there. An older T3 has to be renewed first"
+}
+
+# Whether T3 finds the fault in settings that surely have one. Its number at the end is the same for good ones.
+judges() {
+  [ -f "$WORK/t3.judges" ] || {
+    echo '{ "providerInstances": { "codex": {} } }' > "$WORK/t3.wrong"
+    _found=$(rejects "$WORK/t3.wrong")
+    [ -f "$WORK/t3.judges" ] || { [ -n "$_found" ] && echo yes || echo no; } > "$WORK/t3.judges"
+  }
+  [ "$(cat "$WORK/t3.judges")" = yes ]
+}
+
+# rejects <file>: why T3 would reject it, or nothing, also where T3 cannot be asked. It is asked in a folder of its own, and
+# not again once it took too long.
 rejects() {
   [ -s "$1" ] || return 0
   _judged=$WORK/judged.$(cksum < "$1" | tr ' ' .)
   if [ ! -f "$_judged" ]; then
     mkdir -p "$WORK/judge/userdata"
     cat "$1" > "$WORK/judge/userdata/settings.json"
-    t3_do doctor --dry-run --base-dir "$WORK/judge" 2>/dev/null | awk '
+    [ "$(cat "$WORK/t3.judges" 2>/dev/null)" != no ] || return 0
+    (cd "$HOME" && exec "$(t3_command)" doctor --dry-run --base-dir "$WORK/judge") > "$WORK/judge/said" 2>/dev/null </dev/null &
+    _number=$!
+    (_stops_after_20 $_number -9) >/dev/null 2>&1 &
+    _ended=0
+    wait $_number 2>/dev/null || _ended=$?
+    _call_off $!
+    [ $_ended -lt 128 ] || { echo no > "$WORK/t3.judges"; return 0; }
+    awk '
       /^Settings file (rejected|skipped)/ { open = 1; if ($3 == "skipped") begin = "it passes over "; next }
       !open || /^  T3 Code / { next }
       /^  / { sub(/^ +/, ""); words = words (words == "" ? "" : ", ") $0; next }
       { open = 0 }
-      END { if (words != "") print begin words }' > "$_judged"
+      END { if (words != "") print begin words }' "$WORK/judge/said" > "$_judged"
   fi
   cat "$_judged"
 }
@@ -158,12 +188,34 @@ look_at_what_comes() {
     what_ends "$_now_there" "$_settings" > "$WORK/try/ends"
   ) > /dev/null
   while IFS= read -r _words; do printf 'means\t\t\t%s\n' "$_words" >> "$WORK/seen"; done < "$WORK/try/ends"
-  _why=$(rejects_anew "$WORK/try/settings.json")
-  [ -z "$_why" ] || say_rejected "$_why"
+  show_more
+  # Where T3 is yet to come, "up" asks it.
+  if command -v "$(t3_command)" >/dev/null 2>&1; then
+    _why=$(rejects_anew "$WORK/try/settings.json")
+    if [ -n "$_why" ]; then say_rejected "$_why"
+    elif must_be_judged "$WORK/try/settings.json" "$_settings"; then say_unjudged
+    fi
+  fi
   [ -z "$worker" ] || [ -n "$_first" ] || look_at_follow
 }
 
+# Which fields of "more" change. Its values may be secrets that nobody knows by their name. So only that of a field is shown for
+# which T3 names a number, true or false as its default, and which is one itself.
+show_more() {
+  while IFS= read -r _one && IFS= read -r _value; do
+    _name=${_one%%=*} _usual=
+    case $_one in *=*) _usual=${_one#*=} ;; esac
+    _has=$(_plain "$(_get field "$_settings" "$_name")") || continue
+    [ "${_has:-$_usual}" != "$(_plain "$_value")" ] || continue
+    if _is_word "$_usual" && _is_word "$_value"; then _name="$_name=$_value"; else _name="$_name, whose value is not shown"; fi
+    printf 'new\t\t%s\t%s\n' "$_name" "$_name" >> "$WORK/seen"
+  done < "$WORK/more"
+}
+
+_is_word() { case $1 in true | false) ;; '' | *[!0-9.-]*) return 1 ;; esac; }
+
 # T3 stops what runs in a profile when more of it changes than its name, its colour, whether its usage is read, and its models.
+# Other models end it too when what is said of its usage changes with them.
 # A profile that T3 has by itself has the name of its driver, and stands in no file.
 what_ends() { # the file before, the file after
   _OLD=$1 _NEW=$2 LC_ALL=C awk "$(cat "$TOOLS/json.awk")"'
@@ -174,6 +226,8 @@ what_ends() { # the file before, the file after
         n = split(PATH_AT[file, i], p, SEP)
         if (p[1] != "providerInstances" || n < 2) continue
         if (n == 2) { has[file, p[2]] = 1; if (!(p[2] in id)) { id[p[2]] = 1; order[++ids] = p[2] }; continue }
+        if (p[3] == "usageAccess") usage[file, p[2]] = VALUE[file, PATH_AT[file, i]]
+        if (p[3] == "config" && p[4] == "customModels") models[file, p[2]] = models[file, p[2]] "\n" PATH_AT[file, i] " " VALUE[file, PATH_AT[file, i]]
         if (p[3] ~ /^(displayName|accentColor|usageAccess)$/ || (p[3] == "config" && (n == 3 || p[4] == "customModels"))) continue
         what[file, PATH_AT[file, i]] = KIND[file, PATH_AT[file, i]] " " VALUE[file, PATH_AT[file, i]]
       }
@@ -194,7 +248,10 @@ what_ends() { # the file before, the file after
         split(path, p, SEP)
         if (what[file, path] != what[3 - file, path]) other[p[2]] = 1
       }
-      for (i = 1; i <= ids; i++) if (has[1, order[i]] && order[i] in other) print words(order[i])
+      for (i = 1; i <= ids; i++) {
+        one = order[i]
+        if (has[1, one] && ((one in other) || (models[1, one] != models[2, one] && usage[1, one] != usage[2, one]))) print words(one)
+      }
     }
     function words(one) { return "ends the " (one == "claudeWorker" ? "child " : "") "threads that run in " one }' </dev/null
 }
@@ -216,30 +273,35 @@ t3_more() {
   [ -f "$WORK/defaults" ] || t3_do policy settings > "$WORK/defaults" 2>/dev/null || :
   _home=$(quoted "$HOME/")
   _in_home='"~/'
-  _secret='(password|passwd|passphrase|secret|token|api[_-]?key|credentials?|authorization)'
+  _secret='(password|passwd|passphrase|secret|token|key|credentials?|authorization)'
   _further=
+  _number_of=0
   while IFS= read -r _one; do
     [ -n "$_one" ] || continue
+    _number_of=$((_number_of + 1))
     _name=${_one%%=*} _value=${_one#*=}
     # "" stands only around a name that holds a . itself.
     _name=$(printf '%s\n' "$_name" | sed 's/"\([^".]*\)"/\1/g')
-    printf '{"x": %s}\n' "$_value" > "$WORK/value.json"
-    _is=$(_get field "$WORK/value.json" x 2>/dev/null) || _is=
-    _is=$(_plain "$_is")
-    if printf '%s\n' "$_name" | grep -qiE "$_secret(\"|\\.|\$)" || case $_value in *'"sensitive"'*) printf '%s\n' "$_value" | tr -d ' ' | grep -q '"sensitive":true' ;; *) false ;; esac ||
-      case $_value in [\{\[]*) printf '%s\n' "$_value" | grep -qiE "\"[^\"]*$_secret\"" ;; *) false ;; esac; then
+    # No message has the value: it may be a secret.
+    case $_one in *=*) ;; *) _name= ;; esac
+    case $_name in '' | .* | *. | *..* | *[!A-Za-z0-9_.\"-]*)
+      waits "In the setting more of t3-code, entry $_number_of is not <field>=<value in JSON>"
+      return 1 ;;
+    esac
+    if holds_secret; then
       waits "The setting more of t3-code has $_name, which holds a secret. A secret does not belong into this repository: take it out, and type it into the settings of T3 on $COMPUTER"
       return 1
     fi
-    case $_one in *=*) ;; *) _is= ;; esac
-    case $_name in '' | .* | *. | *..* | *[!A-Za-z0-9_.\"-]*) _is= ;; esac
+    printf '{"x": %s}\n' "$_value" > "$WORK/value.json"
+    _is=$(_get field "$WORK/value.json" x 2>/dev/null) || _is=
+    _is=$(_plain "$_is")
     if [ -z "$_is" ] || [ "$_is" != "$(_plain "$_value")" ]; then
-      waits "The setting more of t3-code has \"$_one\", which is not <field>=<value in JSON>"
+      waits "The setting more of t3-code has $_name with a value that is no JSON. A text stands in \" there"
       return 1
     fi
     case $_name in
       providerInstances | providerInstances.claudeWorker | providerInstances.claudeWorker.* | providerModelPreferences | providerModelPreferences.claudeWorker | providerModelPreferences.claudeWorker.*)
-        waits "The setting more of t3-code has \"$_one\", and worker writes there. Name a single field beside it, or take it out"
+        waits "The setting more of t3-code has $_name, and worker writes there. Name a single field beside it, or take it out"
         return 1 ;;
     esac
     for _other in $_further; do
@@ -253,6 +315,9 @@ t3_more() {
     _usual=$(_NAME="$_name = " awk 'index($0, ENVIRON["_NAME"]) == 1 { print substr($0, length(ENVIRON["_NAME"]) + 1); exit }' "$WORK/defaults")
     [ "$_usual" != "(no default)" ] || _usual=
     printf '%s\n%s\n' "$_name${_usual:+=$_usual}" "$_value" >> "$WORK/more"
+    # In a look: a line with one of these is only called other.
+    [ -z "$LOOK" ] || _is_word "$_value" || { printf '%s\n' "$_value"; _get field "$_settings" "$_name" 2>/dev/null; } |
+      sed 's/^"//; s/"$//' | grep . >> "$WORK/secrets" || :
   done <<LIST
 $more
 LIST
@@ -265,6 +330,18 @@ LIST
     waits "The setting more of t3-code has $_name, and T3 has no driver for $_profile in its settings, so it would reject all of them. Write providerInstances.$_profile.driver=\"<driver>\" too. For a profile that T3 has by itself that is its own name, as in providerInstances.codex.driver=\"codex\""
     return 1
   done
+}
+
+# Whether the field $_name with $_value is one for a secret, by its name, by one inside, or because T3 is told so. A name such
+# as sshKey counts too, and one such as monkey does not.
+holds_secret() {
+  _names=$(printf '%s\n' "$_name" | sed 's/\([a-z0-9]\)\([A-Z]\)/\1_\2/g' | tr '."' '\n\n')
+  case $_value in [\[{]*)
+    _names="$_names
+$(printf '%s\n' "$_value" | sed 's/\([a-z0-9]\)\([A-Z]\)/\1_\2/g' | tr '"' '\n')"
+    ! printf '%s\n' "$_value" | tr -d ' \t' | grep -q '"sensitive":true' || return 0 ;;
+  esac
+  printf '%s\n' "$_names" | grep -qiE "(^|[_-])$_secret\$"
 }
 
 # What claudeAgent has of its own and claudeWorker gets too, into $WORK/followed: the field of claudeWorker, and its value. Not
@@ -351,10 +428,11 @@ _is_off() {
   printf '%s %s\n' "$_name" "$2" >> "$WORK/worker.new"
 }
 
-# What is said of it. Only its environment and its config have T3 end what runs there.
+# What is said of it. See "what_ends".
 _follows() {
   printf 'claudeWorker is no longer like claudeAgent. Other: %s. ' "${_off#, }"
-  if grep -E '^providerInstances\.claudeWorker\.(environment|config\.)' "$WORK/worker.old" | grep -qv '\.config\.customModels '; then
+  if grep -E '^providerInstances\.claudeWorker\.(environment|config\.)' "$WORK/worker.old" | grep -qv '\.config\.customModels ' ||
+    { grep -q '\.config\.customModels ' "$WORK/worker.old" && grep -q '\.usageAccess ' "$WORK/worker.old"; }; then
     printf '%s' "It follows only with its sign, and that ends the child threads that run in claudeWorker"
   else printf '%s' "It follows only with its sign, and nothing that runs ends by that"
   fi
@@ -402,13 +480,13 @@ t3_look() {
 
 ask_links() {
   t3_do environment list --json > "$WORK/links.json" 2>/dev/null &&
-    links_of "$TOOLS/json.awk" "$WORK/links.json" "$links" "$COMPUTER" 7 > "$WORK/links"
+    links_of "$TOOLS/json.awk" "$WORK/links.json" "$links" "$COMPUTER" 7 > "$WORK/t3.links"
 }
 
 # The ids of the computers in route_to, as they stand in a call.
 routed_to() {
   _TO=$route_to awk -F "$_tab" 'BEGIN { n = split(ENVIRON["_TO"], to, "\n"); for (i = 1; i <= n; i++) goes[to[i]] = 1 }
-    ($2 in goes) && $5 != "" && $5 != "-" { print "\"" $5 "\"" }' "$WORK/links"
+    ($2 in goes) && $5 != "" && $5 != "-" { print "\"" $5 "\"" }' "$WORK/t3.links"
 }
 
 look_at_links() {
@@ -425,7 +503,7 @@ look_at_links() {
       unreachable) waits "$COMPUTER does not reach $_name at $_url. See that $_name is on and T3 runs there" ;;
       unread) broken "T3 lists its links in a form that Loading Dock does not know" "type t3 environment list on $COMPUTER and look at them yourself" ;;
     esac
-  done < "$WORK/links"
+  done < "$WORK/t3.links"
   if [ -n "$route_to" ]; then
     routed_to > "$WORK/environments"
     cmp -s "$WORK/environments" "$PROGRAM/environments" ||

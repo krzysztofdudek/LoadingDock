@@ -2331,7 +2331,8 @@ case "$1 $2" in
   "environment list") cat "$BED/links.json" ;;
   "policy settings") cat "$BED/defaults" 2>/dev/null ;;
   "doctor --dry-run")
-    echo "judged" >> "$BED/judged"
+    [ ! -f "$BED/hangs" ] || exec /bin/sleep 50
+    [ ! -f "$BED/mute" ] || { echo "Nothing to repair."; exit 1; }
     # As 0.1.18 does it: a profile without its driver, a wrong kind, and half of a pair.
     said=$(tr -d ' \n' < "$4/userdata/settings.json" | awk '
       match($0, /"(codex|claudeWorker)":\{[^{}]*(\{[^{}]*\}[^{}]*)*\}/) && substr($0, RSTART, RLENGTH) !~ /"driver"/ { print "  Missing key\n    at [\"providerInstances\"][\"a profile\"][\"driver\"]"; exit }
@@ -2416,7 +2417,10 @@ a_field_of_t3_from_the_card_stands_also_when_t3_leaves_it_out() { # case
 END
   swap Computers/Desk.json '"sets"' '"plugins": {}, "sets"'
   dock plan Desk
-  has "* opens    t3-code: more is"
+  has "* opens    t3-code: more is set, and is not shown"
+  has "workflowsEnabled=false"
+  has "environmentName, whose value is not shown"
+  hasnt "Attic = 1"
   dock up Desk
   said=$(cat "$settings")
   has '"workflowsEnabled": false'
@@ -2465,7 +2469,8 @@ more_of_t3_takes_no_field_twice_and_none_of_the_worker() { # case
   has "a.b and a, which set the same thing"
   swap Sets/Everyday.json 'a.b=1", "a={}' 'a=yes'
   dock up Desk
-  has 'has "a=yes", which is not <field>=<value in JSON>'
+  has 'has a with a value that is no JSON'
+  hasnt '"a=yes"'
   gone "$BED/desk/.t3/userdata/settings.json"
 }
 
@@ -2695,30 +2700,147 @@ END
   has "broken   t3-code: T3 rejects ~/.t3/userdata/settings.json: Expected boolean"
 }
 
+a_refused_write_takes_nothing_off() { # case
+  t3_bed
+  settings=$BED/desk/.t3/userdata/settings.json
+  echo '{ "defaultAutoPull": true }' > "$settings"
+  cp Sets/Everyday.json "$BED/set"
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
+  dock up Desk
+  before=$(cat "$settings")
+  # worker goes in the same "up" in which T3 would reject what comes.
+  cp "$BED/set" Sets/Everyday.json
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "more": ["workflowsEnabled=\\"no\\""] } }'
+  dock up Desk
+  has "T3 would reject its settings with more"
+  hasnt "took providerInstances"
+  same "$before" "$(cat "$settings")" "T3 rejects it, and it was written"
+  dock check Desk
+  has "broken   t3-code: T3 would reject its settings with more"
+  # And when T3 saves all the time.
+  cat > "$BED/tools/cp" <<'END'
+#!/bin/sh
+/bin/cp "$@" || exit
+for last; do :; done
+case $last in
+  */.t3/userdata/settings.json.loading-dock-new) echo >> "${last%.loading-dock-new}" ;;
+esac
+END
+  chmod +x "$BED/tools/cp"
+  cp "$BED/set" Sets/Everyday.json
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": {} }'
+  dock up Desk
+  has "was saved by its program again and again"
+  hasnt "took providerInstances"
+  same "$before" "$(cat "$settings")" "T3 saves all the time, and it was written"
+  dock check Desk
+  has "broken   t3-code: ~/.t3/userdata/settings.json was saved by its program again and again"
+  rm "$BED/tools/cp"
+  dock up Desk
+  has "works    lamp, tape-names, basics, t3-code"
+  is "$(tr -d ' \n' < "$settings")" '{"defaultAutoPull":true}' "what is left"
+}
+
+what_t3_does_not_judge_is_not_written() { # case
+  t3_bed
+  settings=$BED/desk/.t3/userdata/settings.json
+  echo '{ "defaultAutoPull": true }' > "$settings"
+  before=$(cat "$settings")
+  # The time that T3 gets passes sooner.
+  printf '#!/bin/sh\n[ "$1" != 20 ] || set -- 1\nexec /bin/sleep "$1"\n' > "$BED/tools/sleep"
+  chmod +x "$BED/tools/sleep"
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000, "more": ["workflowsEnabled=true"] } }'
+  for how in mute hangs; do
+    : > "$BED/$how"
+    dock plan Desk
+    has "waits    T3 on Desk does not say which settings it rejects"
+    dock up Desk
+    has "waits    t3-code: T3 on Desk does not say which settings it rejects"
+    same "$before" "$(cat "$settings")" "it was written, and T3 is $how"
+    rm "$BED/$how"
+  done
+  dock up Desk
+  has "works    lamp, tape-names, basics, t3-code"
+  # What stands already needs nobody to judge it, and what worker sets is known.
+  : > "$BED/mute"
+  dock check Desk
+  has "works    lamp, tape-names, basics, t3-code"
+  swap Sets/Everyday.json ', "more": \["workflowsEnabled=true"\]' ''
+  dock up Desk
+  has "works    lamp, tape-names, basics, t3-code"
+}
+
+other_models_end_threads_only_with_other_usage() { # case
+  t3_bed
+  settings=$BED/desk/.t3/userdata/settings.json
+  profile() { echo "{ \"providerInstances\": { \"claudeAgent\": { \"driver\": \"claudeAgent\", \"usageAccess\": \"$2\", \"config\": { \"customModels\": [\"$1\"] } }, \"codex\": { \"driver\": \"codex\" } } }"; }
+  profile one allowed > "$settings"
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
+  dock up Desk
+  swap "$settings" '"customModels": \["one"\] } }, "codex"' '"customModels": ["two"] } }, "codex"'
+  dock plan Desk
+  has "nothing that runs ends by that"
+  swap "$settings" '"claudeAgent", "usageAccess": "allowed", "config": { "customModels": \["two"' '"claudeAgent", "usageAccess": "denied", "config": { "customModels": ["two"'
+  dock plan Desk
+  has "Other: usageAccess, config.customModels"
+  has "that ends the child threads that run in claudeWorker"
+  # The same for a profile of the card.
+  cp Sets/Everyday.json "$BED/set"
+  swap Sets/Everyday.json '"worker": 400000' '"worker": 400000, "more": ["providerInstances.codex.config.customModels=[\\"x\\"]"]'
+  dock plan Desk
+  hasnt "ends the threads that run in codex"
+  cp "$BED/set" Sets/Everyday.json
+  swap Sets/Everyday.json '"worker": 400000' '"worker": 400000, "more": ["providerInstances.codex.config.customModels=[\\"x\\"]", "providerInstances.codex.usageAccess=\\"allowed\\""]'
+  dock plan Desk
+  has "* means    t3-code: ends the threads that run in codex"
+}
+
 a_secret_for_t3_does_not_come_by_the_card() { # case
   t3_bed
   cp Sets/Everyday.json "$BED/set"
+  # Before anything of it goes to a computer.
   while IFS= read -r field; do
     cp "$BED/set" Sets/Everyday.json
     swap Sets/Everyday.json '"tape-names": {} }' "\"tape-names\": {}, \"t3-code\": { \"more\": [$field] } }"
-    dock up Desk
-    has "holds a secret"
-    hasnt marble
-    gone "$BED/desk/.t3/userdata/settings.json"
+    for word in plan up; do
+      typed $word Desk
+      has "Here stands what looks like a password or a key"
+      hasnt marble
+    done
   done <<'END'
 "cloudSpeechCredentials.openai=\\"marble\\""
 "textGenerators.x.\\"apiKey\\"=[\\"marble\\"]"
+"textGenerators={\\"x\\": {\\"apiKey\\": \\"marble\\"}}"
+"textGenerators.x.token=\\"marble-hall\\""
 "providerInstances.codex.environment=[{\\"name\\": \\"ROOM\\", \\"value\\": \\"marble\\", \\"sensitive\\" : true}]"
-"providerInstances.codex.environment=[{\\"name\\": \\"ROOM_TOKEN\\", \\"value\\": \\"marble\\"}]"
+"providerInstances.codex.environment=[{\\"name\\": \\"OPENAI_KEY\\", \\"value\\": \\"marble\\"}]"
+"providerInstances.codex.environment=[{\\"name\\": \\"AWS_SECRET_ACCESS_KEY\\", \\"value\\": \\"marble\\"}]"
 END
-  # And the search for keys sees it also inside of a text.
-  for field in '"textGenerators={\\"x\\": {\\"apiKey\\": \\"marble\\"}}"' '"textGenerators.x.token=\\"marble-hall\\""'; do
+  is "$(grep -rl marble "$BED/desk/.oma" "$BED/desk/.t3" 2>/dev/null)" "" "a file with the secret"
+
+  # The plugin knows more names than the search. And of one that nobody can know no value is shown.
+  while IFS='|' read -r field words; do
     cp "$BED/set" Sets/Everyday.json
     swap Sets/Everyday.json '"tape-names": {} }' "\"tape-names\": {}, \"t3-code\": { \"more\": [$field] } }"
     typed plan Desk
-    has "Here stands what looks like a password or a key"
+    has "$words"
     hasnt marble
-  done
+    typed up Desk
+    hasnt marble
+    is "$(grep -rl marble "$BED/desk/.oma/loading-dock/cache" 2>/dev/null)" "" "a plan with the value"
+  done <<'END'
+"textGenerators.x.sshKey=\\"marble\\""|which holds a secret
+"marble"|entry 1 is not <field>=<value in JSON>
+"environmentName=marble"|environmentName with a value that is no JSON
+"environmentName=\\"marble\\""|environmentName, whose value is not shown
+END
+  # Also not beside what the person has there.
+  echo '{ "environmentName": "granite" }' > "$BED/desk/.t3/userdata/settings.json"
+  swap Sets/Everyday.json marble marble2
+  dock plan Desk
+  has "other    field environmentName"
+  hasnt marble
+  hasnt granite
 }
 
 a_child_thread_of_t3_for_a_named_computer_goes_to_its_worker() { # case
