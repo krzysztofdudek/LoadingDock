@@ -12,7 +12,7 @@ A container or a virtual machine without an address of its own comes under that 
 Give the person the whole path, ~/.oma/bin/front-desk: it works also in a terminal that does not search that folder.
 With talks "true" on a computer the page talks with its agents: whoever reaches it gives them orders and reads their
 answers. Set it only when the person asks, after telling them that, and name under no_page_for every computer on which
-only agents work. Desk and computers take a new version in any order; going back goes one version only.
+only agents work. The desk takes a new version first, then the computers; going back goes one version only.
 The page keeps its address for good.
 A Front Desk that stands there already is taken over with its key, its questions and its answers. Write the card as its
 computer.json and desk.json say it: plan names each field that is other. Its service and its command go after a yes and

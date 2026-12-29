@@ -2,12 +2,22 @@
 
 ## Unreleased
 
+### Before you upgrade
+
+- `front-desk reply <number> "..."` now needs `--waits` or `--settled`. Without one it sends nothing. A script that calls it has to say which.
+
+### Added
+
+- A Front Desk that another tool set up is taken over with its key, questions and answers. `plan` names what differs, and its service and command are replaced only after a yes. One that is newer than the card's is never replaced by an older one.
+
 ### Changed
 
+- `front-desk` sets up Front Desk 0.1.20. Type `up` for the computer of the desk first, then for the others. It now calls your devices at any hour, so use the night mode of your phone.
 - `caretaker` sets up Caretaker 0.5.1.
 
 ### Fixed
 
+- `check` now says what is wrong with Front Desk where it used to call it too old.
 - Caretaker and Mail Room move to the Node of Loading Dock once it is there, and `plan` says that they start again. Before, they kept an older one until their next version.
 - With `before` of `git-guard` set to a path that begins with `~/`, every git command failed in a program that has a home folder of its own or none.
 - On a Mac, a Codex that does not answer no longer holds up each question to it for 20 seconds.
