@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- `up` deleted a card of an area that another tool had laid into `~/.oma/areas`, when it had the field `here`. Now only the cards that Loading Dock wrote itself go.
+- A plugin that left the card and cannot go yet, such as `engine-room` while a job runs, no longer reads as broken: `up` says that it waits and why, `check` goes on saying so, the reason names `plan` before `up`, and what "still there" lists names each field, once.
 - `lawcheck` and `whycheck`: a newer version that you install with npm is now the one that agents run, an `up` over ssh leaves your links alone, a cut renewal mends itself, and `global`, `before` and `min-release-age` in your npm settings no longer stop the install.
 
 ## 0.0.23 (2026-12-29)

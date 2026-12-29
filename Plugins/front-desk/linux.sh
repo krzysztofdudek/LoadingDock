@@ -789,14 +789,14 @@ status_field() { _get field "$WORK/front-desk.json" "$1" 2>/dev/null || :; }
 off() {
   # Loading Dock deletes config behind this, and with it the settings of a Front Desk that is not its own.
   if by_hand && ! is_ours; then
-    did "left $(_short "$PLACE"), which holds a Front Desk that Loading Dock did not set up. Move it away, or keep front-desk on the card"
+    waits "Left $(_short "$PLACE"), which holds a Front Desk that Loading Dock did not set up. Move it away, or keep front-desk on the card"
     return 1
   fi
   taking=
   ! is_ours || taking=yes
   # A cut left theirs running, and it reads the settings that would go.
   if [ -f "$ON/moving" ] && their_unit; then
-    did "left Front Desk on $COMPUTER, because it was taken over only in part. Keep front-desk on the card, loading-dock up $COMPUTER, and take it out then"
+    waits "Left Front Desk on $COMPUTER, because it was taken over only in part. Keep front-desk on the card, loading-dock plan $COMPUTER, then loading-dock up $COMPUTER, and take it out then"
     return 1
   fi
   # In a desk that was taken over the list of who must not see the page stays, whoever wrote it, and so does all else.

@@ -342,6 +342,19 @@ old_cards_of_the_areas_move_and_those_of_others_wait() { # case
   gone "$BED/attic/.oma/areas/Own work.json"
 }
 
+a_card_that_another_tool_lays_for_an_area_stays() { # case
+  fleet
+  echo '{ "here": "holds", "area": 1, "name": "Choir" }' | put "$BED/attic/.oma/areas/Choir.json"
+  dock up Attic
+  hasnt Choir
+  there "$BED/attic/.oma/areas/Choir.json"
+  swap Computers/Attic.json '"works_for": \["Own work"\], ' ''
+  dock up Attic
+  has "areas: deleted ~/.oma/areas/Own work.json"
+  hasnt Choir
+  there "$BED/attic/.oma/areas/Choir.json"
+}
+
 two_at_once_do_not_mix() { # case
   fleet
   mkdir -p "$BED/attic/.oma/loading-dock/lock"
@@ -450,6 +463,45 @@ END
     hasnt "tape-names: gone"
     there "$BED/desk/.oma/loading-dock/data/tape-names/made"
   done
+}
+
+what_cannot_go_yet_waits_and_what_stays_is_named_once() { # case
+  fleet
+  swap Plugins/tape-names/plugin.json '"what"' '"changes_system": "It hums", "what"'
+  put Plugins/tape-names/linux.sh <<'END'
+up() { fields .config/tape.json sound.level 4 sound.tone 2; }
+off() {
+  [ ! -f "$HOME/jobs" ] || { waits "A tape runs on $COMPUTER"; return 1; }
+  [ ! -f "$HOME/fault" ] || return 1
+  undo
+}
+END
+  swap Sets/Everyday.json ', "tape-names": {}' ''
+  on_desk '"tape-names": {}'
+  dock up Desk
+  has "works    lamp, tape-names"
+  # It stands here by no card now, and a set alone does not keep what changes the system.
+  on_desk ''
+  : > "$BED/desk/jobs"
+  dock up Desk
+  has "waits    tape-names: it has to go, and waits: A tape runs on Desk"
+  hasnt "still there"
+  dock check Desk
+  has "waits    tape-names: it waits to go. The last up said: A tape runs on Desk"
+  rm "$BED/desk/jobs"
+  : > "$BED/desk/fault"
+  dock up Desk
+  has "broken   tape-names: it had to go, and is not taken off whole"
+  has "tape-names: still there: field $BED/desk/.config/tape.json sound.level"
+  has "tape-names: still there: field $BED/desk/.config/tape.json sound.tone"
+  is "$(printf '%s\n' "$said" | grep 'still there' | sort | uniq -d)" "" "a line said twice"
+  dock check Desk
+  hasnt "waits to go"
+  rm "$BED/desk/fault"
+  dock up Desk
+  has "tape-names: gone"
+  dock check Desk
+  hasnt "tape-names: it waits"
 }
 
 what_a_plugin_that_stays_needs_stays_too() { # case
@@ -3258,10 +3310,13 @@ caretaker_stays_while_jobs_run_through_it() { # case
   dock plan Desk
   before=$(hand_made caretaker)
   dock up Desk
-  has "stays as it runs, because it names jobs that run through it"
+  has "waits    caretaker: it has to go, and waits: Caretaker on Desk stays as it runs, because it names jobs that run through it"
+  has "then loading-dock plan Desk, then loading-dock up Desk:"
+  hasnt "broken "
   has "your crontab $BED/desk/.config/systemd/user/films.service"
-  has "broken   caretaker: it had to go"
   same "$before" "$(hand_made caretaker)" "something went"
+  dock check Desk
+  has "waits    caretaker: it waits to go. The last up said: Caretaker on Desk stays as it runs"
   there "$BED/desk/.oma/bin/caretaker"
   there "$BED/desk/.oma/caretaker/job.sh"
   is "$(cat "$BED/desk/.tools/claude")" "caretaker@caretaker-marketplace" "the agent plugin"
@@ -3517,6 +3572,7 @@ caretaker_stays_until_its_install_off_is_through_the_guard() { # case
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   has "the install/off of Caretaker failed on Desk"
+  has "broken   caretaker: it had to go, and is not taken off whole"
   gone "$BED/desk/.oma/caretaker/program"
   there "$BED/desk/.oma/bin/caretaker"
   rm "$BED/desk/.tools/full-disk"
@@ -7273,7 +7329,12 @@ stenographer_comes_stays_and_goes_without_losing_settings() { # case
   is "$(cat "$steno/program/current/src/version")" 0.1.0 "the program while it records"
   stenographer_card ""
   dock up Desk
-  has "it is recording. When the meeting is over, loading-dock up Desk takes it off"
+  has "waits    stenographer: it has to go, and waits:"
+  has "it is recording. When the meeting is over, loading-dock plan Desk, then loading-dock up Desk takes it off"
+  hasnt "broken "
+  dock check Desk
+  has "waits    stenographer: it waits to go. The last up said:"
+  has "it is recording."
   there "$steno/program/current/src/version"
   there "$steno/config/config.json"
   there "$BED/desk/.tools/running/oma.stenographer"
@@ -8668,13 +8729,20 @@ engine_room_goes_when_no_job_runs_and_the_queue_goes_last() { # case
   engine_card Desk ""
   : > "$BED/desk/.tools/job"
   dock up Desk
-  has "Engine Room on Desk stays as it is: a job runs or waits there"
+  has "waits    engine-room: it has to go, and waits: Engine Room on Desk stays as it is: a job runs or waits there. When it is over, loading-dock plan Desk, then loading-dock up Desk takes it off"
+  hasnt "broken "
+  hasnt "still there"
+  dock check Desk
+  has "waits    engine-room: it waits to go. The last up said: Engine Room on Desk stays as it is: a job runs or waits there"
   there "$room/config/keys/Desk"
   there "$BED/desk/.tools/running/engine-room.receiver"
   rm "$BED/desk/.tools/job"
   : > "$BED/desk/.tools/no-queue"
   dock up Desk
   has "nobody can tell whether a job runs, because lease status fails and says: the queue does not answer"
+  has "broken   engine-room: it had to go, and is not taken off whole"
+  dock check Desk
+  hasnt "waits to go"
   there "$BED/desk/.oma/engine-room/program/current/node"
   rm "$BED/desk/.tools/no-queue"
   dock up Desk

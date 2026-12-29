@@ -161,7 +161,7 @@ off() {
   if taken concierge; then
     # Loading Dock deletes the settings and the program folder of a plugin that goes, and these serve one from elsewhere.
     if [ -f "$CONFIG/config.json" ] || [ -d "$PROGRAM/browsers" ]; then
-      echo "  concierge: Concierge was installed by hand on $COMPUTER. Take it off the way it came first"
+      waits "Concierge was installed by hand on $COMPUTER. Take it off the way it came first"
       return 1
     fi
     undo
