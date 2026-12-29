@@ -27,7 +27,7 @@ up() {
     elif [ -n "$LOOK" ]; then see used program "T3 that was started from elsewhere, so no service of it is added"
     elif t3_runs; then : > "$_seen"
     fi
-  else rm -f "$_seen"
+  else act "" rm -f "$_seen"
   fi
   t3_settings
 }

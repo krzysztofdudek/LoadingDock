@@ -26,6 +26,7 @@ exec 2>&1
 . "$part/helpers/agents.sh"
 . "$part/helpers/both.sh"
 . "$part/helpers/$SYSTEM.sh"
+. "$part/system.sh"
 . "$part/see.sh"
 . "$part/path.sh"
 

@@ -271,7 +271,7 @@ add_more() {
     for ours in name then machines host look_at door container_label tell.agent tidy.copies_in; do
       case $key. in "$ours".*) taken=yes ;; *) taken= ;; esac
       case $ours. in "$key".*) taken=yes ;; esac
-      [ -z "$taken" ] || { waits "The setting more of caretaker has \"$one\", and $ours is written from the card already. Take it out of more"; return 1; }
+      [ -z "$taken" ] || { waits "The setting more of caretaker has \"$one\", and $ours is written from the card already$(by_setting "$ours"). Take it out of more$(single "$key" "$ours")"; return 1; }
     done
     for ours in $further; do
       case $key. in "$ours".*) taken=yes ;; *) taken= ;; esac
@@ -284,6 +284,16 @@ add_more() {
 $more
 END
 }
+
+by_setting() {
+  case $1 in
+    tell.agent) echo ", by the setting agents" ;;
+    tidy.copies_in) echo ", by the setting tidy_copies_in" ;;
+  esac
+}
+
+# A whole object would write over the one key in it that comes from the card.
+single() { case $2 in "$1".*) echo ", and write each other key of $1 by itself, as $1.<key>=<value in JSON>" ;; esac; }
 
 # The entries of a list, <name>=<address> or <name>=<address>=<program>, as the inside of a JSON object. Prints why not.
 pairs() {

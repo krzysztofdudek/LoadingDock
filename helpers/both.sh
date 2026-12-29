@@ -286,9 +286,15 @@ _remove() {
 
 # _begin <path>   sets _half to where its new content is written first, beside it, and nothing stands there then. Of all names
 # only this one is ours beside a file of the person, and a link of that name would lead what is written elsewhere. "half" is the
-# note by which the next "up" takes away what a cut leaves there.
+# note by which the next "up" takes away what a cut leaves there. A look writes only into its own folder, which goes with it, so it
+# leaves no note: where nothing of Loading Dock stands yet, there is no folder for one either.
 _begin() {
   _half=$1.loading-dock-new
+  if [ -n "$LOOK" ]; then
+    case $1 in "$WORK"/*) _remove "$_half"; return ;; esac
+    see unknown script "writes $(_short "$1") by itself, and nobody knew of it"
+    return 1
+  fi
   printf '%s\n' "$_half" > "$OWN/half" && _remove "$_half"
 }
 
@@ -1006,8 +1012,10 @@ taken() {
     _offered "$@"
     return
   fi
-  [ -z "$LOOK" ] || grep -qsF "used${_tab}command$_tab$1 at " "$WORK/seen" || see used command "$1 at $(_short "$_at")"
+  _is_used "$1"
 }
+
+_is_used() { [ -z "$LOOK" ] || grep -qsF "used${_tab}command$_tab$1 at " "$WORK/seen" || see used command "$1 at $(_short "$_at")"; }
 
 # Whether the system's packages or Homebrew brought a command, which renew it. Not what npm put beside theirs, nor what
 # lies in ~/.oma.
@@ -1031,7 +1039,9 @@ _offered() { # command, version of ours, the commands that come with it
   else
     ! grep -qsxF "row${_tab}command$_tab$_theirs" "$WORK/seen" || return 1
     _has=$(_version_of "$1" "$_at")
-    _comes="$(_is_older "$2" "$_has" && echo 'the older ')$2${3:+, with $(printf '%s' "$3" | sed 's/ / and /g')}"
+    # Nobody is asked whether agents shall get an older one than the person has.
+    if _is_older "$2" "$_has"; then _is_used "$1"; return 0; fi
+    _comes="$2${3:+, with $(printf '%s' "$3" | sed 's/ / and /g')}"
     printf 'offer\tcommand\t%s\t%s\n' "$_theirs" "$1${_has:+ $_has} at $_theirs (ours would be $_comes)" >> "$WORK/seen"
     printf '%s\n' "$NAME" "command $_theirs" "$_has" "$_comes" | _signed
     grep -qsxF "$(sed -n "\$s/^sign$_tab//p" "$WORK/seen")" "$part/signs" || return 0
@@ -1450,6 +1460,9 @@ agent_plugin() {
         _has_plugin || return 1
         _show_agent "$1"
         [ "$_whose" = "$_market" ] || printf 'row\tagent\t%s\n' "$_agent $1@$_whose" >> "$WORK/seen"
+      elif [ -n "$LOOK" ] && [ -n "$_untold" ] && [ -n "$_market" ]; then
+        printf 'unknown\tagent\t%s\t%s\n' "$_agent $1@$_market" \
+          "agent plugin $1@$_market in $_agent, whose files do not tell whether it has one already (if it has, up waits until it is taken out: $(_out_of "$_agent" "$1" "$_market"))" >> "$WORK/seen"
       elif [ -n "$LOOK" ]; then see $_stands agent "$_agent $1${_market:+@$_market}"
       elif [ $_stands = same ]; then
         [ -n "$TAKES" ] || _has_plugin || return 1
@@ -1485,7 +1498,7 @@ agent_plugin() {
 }
 
 _has_plugin() {
-  _way="On $COMPUTER $_agent has the agent plugin ${_line##*"$_tab"} already, and Loading Dock did not put it there. Take it out of $_agent, when this one may stand in its place"
+  _way="On $COMPUTER $_agent has the agent plugin ${_line##*"$_tab"} already, and Loading Dock did not put it there. Take it out of $_agent, when this one may stand in its place: $(_out_of "$_agent" "${_line##*"$_tab"}" "${_whose:-$_market}")"
   if [ -z "${_at:-}" ] && [ -n "${_can:-}" ]; then
     _way="On $COMPUTER $_agent has a marketplace $_market already, and it is not the one of ${_line##*"$_tab"}. Take it out of $_agent, or leave ${_line##*"$_tab"} out"
   elif [ -z "${_at:-}" ] && [ -n "${_why:-}" ]; then
@@ -1494,18 +1507,32 @@ _has_plugin() {
   in_the_way "$_way" agent "$_agent ${_line##*"$_tab"}@$_market"
 }
 
+# The line that takes an agent plugin out of a program by hand.
+_out_of() { # program, plugin, marketplace
+  case $1 in
+    codex) echo "codex plugin remove $2@$3" ;;
+    claude | copilot) echo "$1 plugin uninstall $2@$3" ;;
+    *) echo "$1 plugin uninstall $2" ;;
+  esac
+}
+
 # How the agent plugin $1 stands in $_agent, into _stands: new, same, other, or unknown. Where it lies comes into _at, its
 # marketplace into _whose, the folder of that into _source, and why it is other into _why, when it is not for its files. With
-# _can a yes may take it out: all that goes with it is seen.
+# _can a yes may take it out: all that goes with it is seen. _untold says that the files of the program do not tell.
 _agent_stands() {
   _stands=unknown
-  _at= _why= _can= _source=
+  _at= _why= _can= _source= _whose= _unread= _untold=yes _gone_from=
   _ours_there=$(cat "$ON/made" "$ON/now" 2>/dev/null | awk -F "$_tab" -v agent="$_agent" '$1 == "agent" && $2 == agent { print $4 }')
   _found=$(agent "$_agent" where "$_market" "$1" 2>/dev/null) || return 0
+  _untold=
   if [ -z "$_found" ]; then _stands=new; return 0; fi
-  { IFS= read -r _at; IFS= read -r _whose || :; IFS= read -r _why || :; IFS= read -r _source || :; } <<END
+  { IFS= read -r _at; IFS= read -r _whose || :; IFS= read -r _why || :; IFS= read -r _source || :; IFS= read -r _known || :; IFS= read -r _unread || :; } <<END
 $_found
 END
+  if [ -n "$_unread" ]; then
+    _can=yes
+    [ "$_whose" = "$_market" ] || _why="it comes from the marketplace $_whose, and $_why"
+  fi
   _ours=
   if [ -n "$_market" ] && ! _is_stale "$PROGRAM/."; then _ours=$(_plugin_folder "$PROGRAM" "$1") || _ours=; fi
   if [ -z "$_at" ]; then
@@ -1520,6 +1547,8 @@ END
       [ -z "$_whose" ] || _can=yes
     fi
   fi
+  # Out of a folder that is gone nothing comes back.
+  [ -z "$_source" ] || [ -d "$_source" ] || { _gone_from=$_source _source=; }
   if [ -n "$_why" ]; then _stands=other
   elif [ -z "$_ours" ]; then :
   elif _file=$(_same_plugin_files "$_ours" "$_at"); then _stands=same
@@ -1535,7 +1564,7 @@ _give_way() {
   mkdir -p "$ON/before/agents" || return 1
   _from=$_source _name=$1 _lost=
   if [ -z "$_at" ]; then _name=-; fi
-  if [ "$_whose" = "$_market" ]; then [ -n "$_source" ] || _lost=lost; else _from=; fi
+  if [ "$_whose" = "$_market" ]; then [ -n "$_source" ] || _lost=lost; else _from=; [ -z "$_gone_from" ] || _lost=lost; fi
   _held=$ON/before/agents/$_agent
   _line_of="$_market$_tab$1"
   _origin=$(printf 'back\t%s\t%s\t%s\t%s' "$_line_of" "$_whose" "${_from:--}" "$_name")
@@ -1641,8 +1670,10 @@ _show_agent() {
   fi
   [ -n "$_can" ] || return 0
   ! grep -qsxF "name$_tab$_market$_tab$1" "$KEPT/agents/$_agent" || _says_not_this_one
-  [ "$_whose" != "$_market" ] || [ -n "$_source" ] ||
+  if [ -n "$_gone_from" ]; then differs "it does not come back when $NAME goes: the folder of its marketplace, $(_short "$_gone_from"), is gone"
+  elif [ "$_whose" = "$_market" ] && [ -z "$_source" ]; then
     differs "it does not come back when $NAME goes: its marketplace is no folder of this computer"
+  fi
   if [ -n "$_why" ]; then { printf '%s\n%s\n%s\n' "$NAME" "$_other" "$_why"; } | _signed; else _sign_folder "$_at" "$_ours" ours; fi
 }
 

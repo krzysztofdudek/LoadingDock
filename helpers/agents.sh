@@ -93,7 +93,7 @@ _where() {
   _PROGRAM=$1 _HOME=$HOME _MARKET=$2 _NAME=$3 _OURS=${_ours_there:-} _LEADS=$PLACE/program LC_ALL=C awk -f "$TOOLS/json.awk" -f "$TOOLS/where.awk" </dev/null
 }
 
-# What _where prints, with the folder of the one version in it. Fails when there is not one.
+# What _where prints, with the folder of the one version in it. When there is not one, nobody can tell what Codex reads.
 _one_version() {
   [ -n "$1" ] || return 0
   _cached=$(printf '%s\n' "$1" | sed -n 1p)
@@ -103,7 +103,13 @@ _one_version() {
     # A link is an old version that is kept for the conversations that run.
     [ -L "${_one%/}" ] || [ ! -d "$_one" ] || { _versions=$((_versions + 1)); _version=${_one%/}; }
   done
-  [ $_versions = 1 ] || return 1
-  printf '%s\n' "$_version"
-  printf '%s\n' "$1" | sed 1d
+  if [ $_versions = 1 ]; then
+    printf '%s\n' "$_version"
+    printf '%s\n' "$1" | sed 1d
+  elif [ -n "$(printf '%s\n' "$1" | sed -n 3p)" ]; then printf '%s\n' "$1"
+  else
+    _said="its files are not where Codex keeps them"
+    [ $_versions = 0 ] || _said="Codex has $_versions versions of it, and nobody can tell which one it reads"
+    printf '%s\n' "$1" | awk -v said="$_said" 'NR == 1 { $0 = "-" } NR == 3 { $0 = said } { print } END { print "unread" }'
+  fi
 }

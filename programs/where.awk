@@ -1,6 +1,7 @@
 # Prints where an agent program has an agent plugin: the folder that it reads, the marketplace, and why it cannot be taken
 # over as it is, or nothing, the folder that the marketplace leads to, or nothing, and "known" when its files name that
-# marketplace, a line each. Prints nothing when it has none, and ends with 1 when its files do not tell.
+# marketplace, a line each. When it has the plugin and nobody can tell where its files lie, the first line is "-" and a sixth is
+# "unread". Prints nothing when it has none, and ends with 1 when its files do not tell.
 # When it has none, but something else of the same marketplace, or knows the marketplace from elsewhere, the first line is empty.
 # Runs behind json.awk. In the environment: _PROGRAM, _HOME, _NAME, _MARKET, the marketplace that would bring it, _LEADS, its
 # folder, and _OURS, what Loading Dock itself gave the program out of that marketplace, a name a line.
@@ -15,17 +16,18 @@ BEGIN {
   if (ENVIRON["_PROGRAM"] == "codex") codex()
   choose()
   why = beside()
-  if (Best != "" && Folder[Best] != "") {
+  if (Best != "") {
     if (why == "" && !On[Best]) why = "it is switched off"
     else if (why == "" && From != ENVIRON["_MARKET"] && elsewhere(ENVIRON["_MARKET"])) why = "it has the marketplace " ENVIRON["_MARKET"] " from elsewhere too"
-    print Folder[Best] "\n" From "\n" why "\n" Leads[From] "\n" ((From in Known) ? "known" : "")
+    else if (why == "" && Folder[Best] == "") why = unread = "its files are not where its marketplace says"
+    print (Folder[Best] == "" ? "-" : Folder[Best]) "\n" From "\n" why "\n" Leads[From] "\n" ((From in Known) ? "known" : "") (unread == "" ? "" : "\nunread")
     exit 0
   }
-  if (why != "" || (Best == "" && elsewhere(ENVIRON["_MARKET"]))) {
+  if (why != "" || elsewhere(ENVIRON["_MARKET"])) {
     print "\n" ENVIRON["_MARKET"] "\n" why "\n" Leads[ENVIRON["_MARKET"]] "\n" ((ENVIRON["_MARKET"] in Known) ? "known" : "")
     exit 0
   }
-  exit (Best != "" || Untold)
+  exit (Untold + 0)
 }
 
 # Gives 1 when the file is there and is JSON. Copilot begins its own with lines of remarks.
