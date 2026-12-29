@@ -7,6 +7,7 @@
 - **`t3-code`** takes further settings of T3 under `more`, each as `<field>=<value in JSON>`. `~/` at the beginning of a text becomes the home of each computer.
 - With `route_to` in `t3-code`, a child thread for another computer goes to `claudeWorker` there. In it you name those of your `links` that have the profile.
 - Your agent makes or renews a link between T3 on two computers with one line, and the code for it is never shown. `check` prints that line when a link is missing or ends within 7 days. Your agent still asks you before a new link.
+- With `service` in `t3-code`, T3 comes up as a service also on a computer where the T3 app of another one starts it today.
 
 ### Changed
 
@@ -16,6 +17,17 @@
 
 - In auto mode Claude Code could refuse a child thread that the hook of `route` had changed. The hook now leaves the call alone there.
 - On a Mac, `check` asked an old `t3` command when one was left on the `PATH`. It now asks the one that the app keeps.
+
+## 0.0.23 (2026-12-29)
+
+### Added
+
+- `lawcheck` sets up Lawcheck 0.2.0, the command and its agent plugin. One that you installed with npm is renewed, unless it is newer.
+- `whycheck` sets up Whycheck 0.2.0, the command and its agent plugin. One that you installed with npm is renewed, unless it is newer.
+
+### Fixed
+
+- `records-room` sets up a later commit of Records Room. In the earlier one, questions were slow and the copy made each night could be cut off.
 
 ## 0.0.22 (2026-12-29)
 

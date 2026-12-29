@@ -828,6 +828,98 @@ _take_over() {
   _told "put a file in place of the link $(_short "$_to")"
 }
 
+# --- a command that another one of the same name stands for ------------------------------------------------------------
+# A conversation that runs goes on calling a command where it found it. So a link to ours takes that place.
+
+# link_to_ours <where another one stood> <our command>   over theirs in one step, so that the name is never missing.
+link_to_ours() {
+  _note "link$_tab$1" && _note_target "$1" "$OMA/bin/$2" && _note_way "$1" &&
+    rm -f "$1.loading-dock-new" && ln -s "$OMA/bin/$2" "$1.loading-dock-new" &&
+    mv -f "$1.loading-dock-new" "$1" || {
+    broken "the link $(_short "$1") could not be laid" "make room on the disk of $COMPUTER and see that its folder can be written, then loading-dock up $COMPUTER"
+    return 1
+  }
+}
+
+# Whether such a link stands there, whoever laid it.
+leads_to_ours() { [ -L "$1" ] && { [ "$(readlink "$1")" = "$OMA/bin/$2" ] || [ "$1" -ef "$OMA/bin/$2" ]; }; }
+
+# One that Loading Dock laid stays as long as the plugin. One laid by hand is left to the person.
+keep_link() {
+  _is_our_link "$1" || return 0
+  _note "link$_tab$1"
+}
+
+# --- a command from npm -----------------------------------------------------------------------------------------------
+# npm_command <command> <its file in its package>   The setting "packages" has a line "name version integrity" for the
+# package of that name and for each that it needs, so two computers get the same files. One that the person installed
+# with npm, and that is not newer, is renewed by a link to ours where it stood, and comes back when the plugin goes.
+npm_command() {
+  _wanted=$(printf '%s\n' "$packages" | awk -v name="$1" '$1 == name { print $2 }')
+  [ -n "$_wanted" ] || { broken "the setting packages has no line for $1" "write one under $NAME, such as \"$1 1.0.0 sha512-…\""; return 1; }
+  _theirs=$(_on_path "$1" "$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$OMA/bin" | paste -s -d : -)") || _theirs=
+  _taken_over=
+  if [ -n "$_theirs" ] && leads_to_ours "$_theirs" "$1"; then keep_link "$_theirs"
+  elif [ -n "$_theirs" ]; then
+    _real=$(_behind "$_theirs")
+    case $_real in
+      */node_modules/"$1"/*)
+        _has=$(_get field "${_real%/node_modules/$1/*}/node_modules/$1/package.json" version | tr -d '"')
+        [ ! -w "${_theirs%/*}" ] || _taken_over=yes ;;
+      *) mkdir -p "$WORK/look"; _has=$(_version_of "$1" "$_theirs") ;;
+    esac
+    if _is_older "$_wanted" "$_has"; then
+      waits "On $COMPUTER $1 $_has at $(_short "$_theirs") is newer than $_wanted of the card, and an older one does not take its place. Under $NAME write the commit and the packages of $_has or newer"
+      return 1
+    fi
+  fi
+  act "" _npm_install "$1" || return 1
+  if [ -z "$_taken_over" ]; then launcher "$1" node "$PROGRAM/node_modules/$1/$2"; return; fi
+  [ -n "$LOOK" ] || _keep "$_theirs" || return 1
+  # Else the launcher would say that theirs stays.
+  _searched=$PATH; PATH=/usr/bin:/bin
+  launcher "$1" node "$PROGRAM/node_modules/$1/$2"
+  PATH=$_searched; unset _searched
+  act "a link to ours in place of $(_short "$_theirs"), which is $1 $_has from npm, so that open conversations still find it. Theirs comes back when $NAME goes" _link_in_place "$_theirs" "$1" || return 1
+  [ -z "$LOOK" ] || _note "link$_tab$_theirs"
+}
+
+_link_in_place() {
+  link_to_ours "$1" "$2" && did "laid the link $(_short "$1") to ~/.oma/bin/$2, in place of the one from npm"
+}
+
+# A lock of npm out of the lines of "packages". Without a second word it prints the package.json that belongs to it. All
+# of them are named there: npm installs out of the lock alone only what somebody there asks for.
+_npm_files() { # command, lock
+  printf '%s\n' "$packages" | awk -v command="$1" -v lock="${2:-}" '
+    NF == 3 {
+      n++; name[n] = $1; version[n] = $2; sum[n] = $3
+      needs = needs (needs == "" ? "" : ", ") "\"" $1 "\": \"" $2 "\""
+    }
+    END {
+      root = "\"name\": \"loading-dock-" command "\", \"dependencies\": { " needs " }"
+      if (!lock) { print "{ " root " }"; exit }
+      printf "{ \"name\": \"loading-dock-%s\", \"lockfileVersion\": 3, \"requires\": true, \"packages\": {\n\"\": { %s }", command, root
+      # Without the address npm asks the registry that this computer is set to, and still takes only what has that sum.
+      for (i = 1; i <= n; i++) printf ",\n\"node_modules/%s\": { \"version\": \"%s\", \"integrity\": \"%s\" }", name[i], version[i], sum[i]
+      print "\n} }"
+    }'
+}
+
+# Beside the one that stands, so that a failure leaves that one.
+_npm_install() { # command
+  _npm_files "$1" lock > "$CACHE/package-lock.json"
+  [ ! -d "$PROGRAM/node_modules/$1" ] || ! cmp -s "$CACHE/package-lock.json" "$PROGRAM/package-lock.json" || return 0
+  rm -rf "$PROGRAM.new"
+  mkdir -p "$PROGRAM.new" && _npm_files "$1" > "$PROGRAM.new/package.json" && cp "$CACHE/package-lock.json" "$PROGRAM.new/" || return 1
+  if ! (cd "$PROGRAM.new" && npm_config_cache="$CACHE/npm" npm ci --omit=dev --ignore-scripts --no-audit --no-fund </dev/null > "$CACHE/npm.txt" 2>&1); then
+    broken "npm did not install $1" "read $(_short "$CACHE/npm.txt") on $COMPUTER, then loading-dock up $COMPUTER"
+    return 1
+  fi
+  rm -rf "$PROGRAM" && mv "$PROGRAM.new" "$PROGRAM" || return 1
+  did "installed $1 with npm"
+}
+
 # --- links ------------------------------------------------------------------------------------------------------------
 # link <target> <where>: a symbolic link in the home. A target that is not there yet is no reason to wait: the link is right
 # as soon as the thing comes, such as a disk that is connected, and nothing is written through it before. "targets" beside the
