@@ -3731,6 +3731,43 @@ a_front_desk_by_hand_is_taken_over_where_it_stands() { # case
   is "$(find "$place/data/before" -name front-desk.service -exec grep -c __service {} +)" 1 "the kept service"
 }
 
+a_desk_that_was_taken_over_never_goes_back_by_itself() { # case
+  desk_by_hand
+  whole=', "no_page_for": ["Phone"], "computers": ["Attic=Akey@Own work"]'
+  unit=$BED/desk/.config/systemd/user/front-desk.service
+  older_unit=$(cat "$unit")
+  typed plan Desk
+  typed up Desk $(signs)
+  has "works    basics, node, front-desk"
+  # Another tool lays its own again. A yes would bring it back when front-desk goes, so there is no sign.
+  echo "$older_unit" > "$unit"
+  typed plan Desk
+  has "with a yes it would come back when front-desk goes, on newer data"
+  is "$(signs)" "" "the signs"
+  dock up Desk
+  has "waits    front-desk: On Desk another tool has laid its own service front-desk in the place of ours"
+  is "$(cat "$unit")" "$older_unit" "the unit of the other tool"
+  rm "$unit"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  # One version back is what Front Desk allows, and no more.
+  middle=$questions_version
+  questions_version=$newer; asked "$whole"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  oldest=$(git -C "$maker" rev-parse "$newer~2")
+  questions_version=$oldest; asked "$whole"
+  dock up Desk
+  has "Front Desk 0.1.15 stands or wrote the data there, which is newer than 0.1.13 of the card"
+  is "$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' "$place/program/package.json")" 0.1.15 "the program that stands"
+  dock up Desk
+  has "newer than 0.1.13 of the card"
+  questions_version=$middle; asked "$whole"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(cat "$place/data/version")" 0.1.14 "the version that wrote last"
+}
+
 the_desk_by_hand_is_taken_over_with_all_its_questions() { # case
   desk_by_hand
   still desk

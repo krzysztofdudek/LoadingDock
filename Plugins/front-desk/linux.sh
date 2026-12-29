@@ -53,9 +53,17 @@ up() {
   if ! stands_already; then settings_back; fi
   taking=
   if { by_hand && ! is_ours; } || [ -f "$ON/moving" ]; then taking=yes; fi
+  was_is= was_at=
+  if stands_already && [ -z "$taking" ]; then
+    was_is=$(version_at "$PROGRAM") || was_is=
+    was_at=$(cat "$PROGRAM/.git/loading-dock" 2>/dev/null) || was_at=
+  fi
   fetch https://github.com/krzysztofdudek/FrontDesk "$version"
   if [ -n "$taking" ]; then take_in || return 1
-  elif ! stands_already; then version_fits || return 1
+  elif ! version_fits; then
+    # The service would start with it next time.
+    [ -z "$was_at" ] || fetch https://github.com/krzysztofdudek/FrontDesk "$was_at"
+    return 1
   fi
   lay_command
   if is_ours; then computer_fits || return 1
@@ -263,7 +271,7 @@ unit_fits() {
   differs "it sets $loses, and ours would not"
 }
 
-# Whether our service finds t3, the one program that Front Desk starts, or theirs finds none either.
+# Whether our service finds t3, which Front Desk starts by its name, or theirs finds none either.
 path_does() {
   for one in "$HOME/.oma/bin" "$HOME/.local/bin" /opt/homebrew/bin /usr/local/bin /usr/bin /bin; do [ ! -x "$one/t3" ] || return 0; done
   if their_unit; then cat "$unit_file"; fi | cat - "$WORK/system.unit" | sed "s|%h|$HOME|g" | tr ':"= <>\047' '\n' | grep '^/' > "$WORK/folders"
@@ -476,6 +484,11 @@ version_fits() {
   # The one thing that a look writes, and only that of "up": once the process has ended, nobody could tell it any more.
   if [ -n "$LOOK" ] && [ -n "$LOCKED" ] && [ -d "$DATA" ] && [ -n "$newest" ] && ! _is_older "$newest" "$(noted)"; then note_version "$newest"; fi
   newest_of "$(noted)"
+  newest_of "$was_is"
+  # Our own is known, or there is nothing to hold it against.
+  if stands_already && [ -z "$taking" ]; then untold=; [ -n "$newest" ] || return 0; fi
+  # What this plugin itself set up may go back the one version that Front Desk allows.
+  if [ -n "$was_is" ] && [ "$newest" = "$was_is" ] && one_back "$ours_is" "$was_is"; then return 0; fi
   newest_of "$stood"
   if [ -z "$stood" ] && { [ -n "$untold" ] || { [ -z "$newest" ] && holds_data; }; }; then
     in_the_way "On $COMPUTER nobody can tell which version of Front Desk stands there or wrote its data, and an older one must not come in the place of a newer. Under front-desk write as stood the version that ran there last, such as \"0.1.17\". When nobody knows it, write the newest there is" program "Front Desk" || return 1
@@ -488,6 +501,13 @@ version_fits() {
   differs "ours would be the older $ours_is${commit:+. $newest is $commit}"
 }
 
+one_back() {
+  awk -v to="$1" -v from="$2" 'BEGIN {
+    split(to, a, "."); split(from, b, ".")
+    exit !(a[1] == b[1] && a[2] == b[2] && a[3] + 1 == b[3])
+  }'
+}
+
 commit_of() {
   git -C "$PROGRAM" log --all --format=%H -- package.json 2>/dev/null > "$WORK/commits" || :
   while IFS= read -r one; do
@@ -497,6 +517,7 @@ commit_of() {
 }
 
 their_unit() { [ -n "$taking" ] && { [ -e "$unit_file" ] || [ -L "$unit_file" ]; } && ! _listed "file$_tab$unit_file"; }
+laid_over() { stands_already && [ -z "$taking" ] && _listed "file$_tab$unit_file" && [ -e "$unit_file" ] && ! _is_ours "$unit_file"; }
 their_file() { [ -n "$taking" ] && { [ -e "$their_command" ] || [ -L "$their_command" ]; }; }
 
 has_yes() { grep -qsxF "$1" "$ON/moving"; }
@@ -541,6 +562,13 @@ lay_command() {
 # serve [folder of the desk]: our service, in the place of theirs.
 serve() {
   set -- front-desk node "$PROGRAM/src/programs/service.ts" "$@"
+  if laid_over; then
+    in_the_way "On $COMPUTER another tool has laid its own service front-desk in the place of ours. Stop that tool, then type there: rm $(_short "$unit_file"). Then loading-dock up $COMPUTER" service "$unit" || return 1
+    differs "it was laid after ours, so only the person can take it away: with a yes it would come back when front-desk goes, on newer data"
+    _note "file$_tab$unit_file"
+    _note "service$_tab$unit"
+    return
+  fi
   if ! their_unit; then start_ours "$@"; return; fi
   # As long as anything waits, the old one goes on.
   [ -z "$held" ] || return 1
