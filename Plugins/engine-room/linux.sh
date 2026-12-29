@@ -218,9 +218,15 @@ door_of() {
     sed -n "s/.*[/ ]queue\(\.ts\)\{0,1\}[\"']* \{1,\}[\"']*[^ \"']*engine-room\/data\/queue[\"']* \{1,\}[\"']*\([^ \"'<]*\)[\"']* \{1,\}[\"']*\([0-9]\{1,\}\).*/\2 \3/p" | head -n 1
 }
 
-queue_that_runs() {
-  ps -xwwo command= 2>/dev/null | _ITS=$(cd "$HOME" && pwd -P)/.oma/engine-room/program/ awk '
-    index($0, ENVIRON["_ITS"]) && /\/src\/programs\/queue\.ts / && NF > 2 { print $(NF - 1), $NF; exit }'
+# The address and the port of a queue that runs while no service that starts one does. A script may stand between the two, and
+# then only the queue itself shows.
+queue_by_itself() {
+  { ! unit_there "$queue" || echo "$queue"; strange_units; } > "$WORK/all-units"
+  while IFS= read -r one; do
+    ! starts_queue "$one" || ! _service_runs "$one" || return 0
+  done < "$WORK/all-units"
+  ps -xwwo command= 2>/dev/null | _AS=$program/ _ITS=$(cd "$HOME" && pwd -P)/.oma/engine-room/program/ awk '
+    (index($0, ENVIRON["_ITS"]) == 1 || index($0, ENVIRON["_AS"]) == 1) && /\/src\/programs\/queue\.ts / && $NF ~ /^[0-9]+$/ { print $(NF - 1), $NF; exit }'
 }
 
 # Without a name in the file Engine Room takes that of the system.
@@ -263,11 +269,9 @@ roles_fit() {
       fi
     fi
   done < "$WORK/queues"
-  # A script may stand between the service and the queue, and then only the queue itself shows.
-  door=
-  [ -s "$WORK/queues" ] || door=$(queue_that_runs)
+  door=$(queue_by_itself)
   if [ -n "$door" ]; then
-    in_the_way "On $COMPUTER runs a queue of Engine Room at $door, and no service here names it, so nobody can tell what starts it. Find that and end it, if need be with the tool that laid it. Then loading-dock up $COMPUTER" program "the queue of Engine Room at $door" || return 1
+    in_the_way "On $COMPUTER runs a queue of Engine Room at $door, and no service that names it runs, so nobody can tell what starts it. Find that and end it, if need be with the tool that laid it. Then loading-dock up $COMPUTER" program "the queue of Engine Room at $door" || return 1
     differs "it runs, and nobody can tell what starts it"
   fi
   asks=$(said_here server.address)
@@ -315,6 +319,15 @@ other_units() {
   while IFS= read -r unit; do
     ! grep -qxF "$unit" "$WORK/told" || continue
     file=$units/$unit.$kind
+    if starts_queue "$unit"; then
+      its=$(version_of "$unit")
+      # Only for a queue of its own does the installer keep the state as the older version left it.
+      if [ -z "$its" ] || _is_older "$its" "$wanted"; then
+        in_the_way "On $COMPUTER the service $unit keeps the queue with ${its:-a version that nobody can read}, and the card says $wanted. What a newer one writes the older one may not read, so there would be no way back. Let whoever laid that service bring Engine Room to $wanted first. Then loading-dock up $COMPUTER" service "$unit" || return 1
+        differs "it keeps the queue with ${its:-a version that nobody can read}, and has to be at $wanted before it is taken over"
+        continue
+      fi
+    fi
     if _agreed service "$unit"; then put_away "$unit" "$file" || return 1; continue; fi
     in_the_way "On $COMPUTER the service $unit starts Engine Room, and Engine Room did not write it. Stop the tool that laid it, and take it away" service "$unit" || return 1
     differs "Engine Room brings the services that it needs, and beside them this one would be in the way"
@@ -327,13 +340,23 @@ other_units() {
   done < "$WORK/units"
 }
 
+# The version that a service starts: the one in its path, or the one that "current" leads to.
+version_of() {
+  is=$(sed -n 's/.*engine-room\/program\/\([0-9][0-9.]*\)\/.*/\1/p' "$units/$1.$kind" | head -n 1)
+  echo "${is:-$(version_here)}"
+}
+
 put_away() { # service, its file
   at=$set_aside/$1
   own=$receiver
   ! starts_queue "$1" || own=$queue
   rm -rf "$at.new"
   mkdir -p "$at.new" && _service_state "$1" > "$at.new/state" && echo "$own" > "$at.new/own" || { _not_kept "$2"; return 1; }
-  [ "$1" = "$own" ] || ! unit_there "$own" || : > "$at.new/both"
+  if [ "$1" != "$own" ] && unit_there "$own"; then
+    if _service_runs "$own"; then : > "$at.new/both"
+    else cp -p "$units/$own.$kind" "$at.new/ours" && _service_state "$own" > "$at.new/ours-state" || { _not_kept "$units/$own.$kind"; return 1; }
+    fi
+  fi
   rm -rf "$at" && mv "$at.new" "$at" || return 1
   _service_off "$1"
   if _service_runs "$1"; then
@@ -365,6 +388,16 @@ comes_back() {
       _service_off "$own"
       rm -f "$units/$own.$kind"
     fi
+    if [ -f "$at/ours" ] && [ -f "$at/unit" ] && ! unit_there "$own"; then
+      cp -p "$at/ours" "$at/ours.new" && mv "$at/ours.new" "$units/$own.$kind"
+      _start_again "$own" "$(cat "$at/ours-state")"
+    fi
+    # Whoever laid it may have written it anew meanwhile.
+    if [ -f "$at/unit" ] && unit_there "$unit"; then
+      _service_runs "$unit" || _start_again "$unit" "$(cat "$at/state")"
+      goes_for_good "$at" "kept the service $unit as it was written anew since. The one from before is kept too, and does not come back by itself" || :
+      continue
+    fi
     if [ -f "$at/unit" ] && ! mv "$at/unit" "$units/$unit.$kind"; then
       broken "the service $unit on $COMPUTER is not back in its place" "move $(_short "$at/unit") to $(_short "$units/$unit.$kind") and start it"
       continue
@@ -384,13 +417,13 @@ replaced_for_good() {
   rm -rf "$set_aside"
 }
 
-goes_for_good() {
+goes_for_good() { # its folder, what is said of it
   unit=${1##*/}
   _hold_as later "$1/unit" "files$units/$unit.$kind" || { _not_kept "$1/unit"; return 1; }
   _lost=lost
   _replaced service "$unit"
   _lost=
-  did "took away the service $unit, which another tool had laid. It is kept, and does not come back by itself"
+  did "${2:-took away the service $unit, which another tool had laid. It is kept, and does not come back by itself}"
   rm -rf "$1"
 }
 
@@ -484,8 +517,21 @@ lay_settings() {
   done <<LIST
 $more
 LIST
+  if [ -z "$keeper$member" ] && [ -n "$(said_here server)" ] && [ -z "$(said_here server.address)" ]; then
+    act "$(_short "$settings") without its server, which names no queue. A copy of the file is kept" drop_server || return 1
+  fi
   [ $# != 0 ] || return 0
   fields "$settings" "$@"
+}
+
+# Engine Room installs nothing beside a server without an address. What a person wrote there stays in the copy.
+drop_server() {
+  if [ "$(said_here server | tr -d ' ')" != '{}' ]; then
+    _hold_as later "$settings" "files$settings" || { _not_kept "$settings"; return 1; }
+    did "kept a copy of $(_short "$settings") in $(_short "$_held")"
+  fi
+  _edit del "$settings" server "" "$WORK/none" || return 1
+  did "took server out of $(_short "$settings"), because it names no queue"
 }
 
 # The computer that keeps the queue takes part in it too, and both sides of its key lie on it. Those of the others Loading Dock
@@ -690,8 +736,15 @@ keys_say() {
 }
 
 engine_says() {
-  ended=0
-  ask_whole </dev/null > "$WORK/check.json" 2> "$WORK/check.txt" || ended=$?
+  # For some seconds after an installation its receiver is silent.
+  tries=0
+  while :; do
+    ended=0
+    ask_whole </dev/null > "$WORK/check.json" 2> "$WORK/check.txt" || ended=$?
+    [ $ended != 0 ] && [ $tries -lt 7 ] && grep -q '"receiver-silent"' "$WORK/check.json" || break
+    tries=$((tries + 1))
+    sleep 3
+  done
   [ $ended != 0 ] || return 0
   cat > "$WORK/check.awk" <<'AWK'
 { text = text $0 "\n" }
@@ -775,14 +828,20 @@ off() {
   undo
   # One that names no queue any more is no server, and Engine Room would refuse the file.
   if [ -n "$(said_here server)" ] && [ -z "$(said_here server.address)" ]; then
-    _edit del "$settings" server "" "$WORK/none"
-    did "took server out of $(_short "$settings"), because it names no queue any more"
+    if [ "$(said_here server | tr -d ' ')" = '{}' ]; then drop_server
+    else did "left server in $(_short "$settings"), because Loading Dock did not write all of it. Its address is gone, and the installer of Engine Room refuses it so when it is typed by hand"
+    fi
   fi
 }
 
 stays_as() { echo "  engine-room: Engine Room on $COMPUTER stays as it is: $1"; }
 
 keeps_for_others() {
+  door=$(queue_by_itself)
+  if [ -n "$door" ]; then
+    stays_as "a queue runs there at $door, and no service that names it runs, so nobody can tell what starts it. Find that and end it, if need be with the tool that laid it. Then loading-dock up $COMPUTER"
+    return 1
+  fi
   unit_there "$queue" || return 0
   names=$(ls "$place/config/keys" 2>/dev/null | grep -vxF "$(name_there)" | paste -s -d , - | sed 's/,/, /g')
   [ -n "$names" ] || return 0

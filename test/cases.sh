@@ -8147,6 +8147,9 @@ case "$1 $2" in
       fi
     fi
     if laid engine-room.queue && ! runs engine-room.queue; then wrong queue-service-stopped; fi
+    # Silent for as many questions as it says.
+    left=$(cat "$HOME/.tools/silent" 2>/dev/null || echo 0)
+    if [ "$left" -gt 0 ]; then echo $((left - 1)) > "$HOME/.tools/silent"; wrong receiver-silent; fi
     cat "$HOME/.tools/more-wrong" >> "$HOME/.tools/wrong" 2>/dev/null
     awk -F '\t' '{ all = all (NR > 1 ? "," : "") "{\"code\":\"" $1 "\",\"of\":" ($2 == "" ? "null" : "\"" $2 "\"") "}" }
       END { print "{\"form\":1,\"version\":\"0\",\"receiver_version\":null,\"whole\":" (NR ? "false" : "true") ",\"wrong\":[" all "],\"computers\":[{\"name\":\"Garden\",\"usable\":false,\"why\":\"not-32-bytes\"}]}" }' "$HOME/.tools/wrong"
@@ -8217,6 +8220,7 @@ while [ $# -gt 0 ]; do
 done
 echo "install${door:+ $door}" >> "$HOME/.tools/installer"
 [ ! -f "$HOME/.tools/no-git" ] || stop "it needs git, and this computer has none. Nothing changed"
+if [ -z "$door" ] && grep -s '"server"' "$HOME/.oma/engine-room/config/computer.json" >/dev/null && ! grep -q '"address"' "$HOME/.oma/engine-room/config/computer.json"; then stop "computer.json does not say which queue this computer asks. Nothing changed"; fi
 version=$(sed -n 's/^version //p' "$from/release")
 old=$(readlink "$root/current" 2>/dev/null || :)
 mkdir -p "$root" "$data"
@@ -8236,6 +8240,8 @@ if [ -n "$door" ]; then
   mkdir -p "$data/queue"
   [ -f "$data/queue/line" ] || echo "the jobs that wait" > "$data/queue/line"
   service engine-room.queue "queue '$data/queue' $door"
+  if [ -f "$HOME/.tools/written-anew" ]; then cat "$HOME/.tools/written-anew" > "$units/turns.$kind"; fi
+  [ ! -f "$HOME/.tools/not-ready" ] || stop "the queue was not ready within 2 minutes"
   begins engine-room.queue
 fi
 if [ -f "$units/engine-room.receiver.$kind" ] || grep -qs '"server"' "$HOME/.oma/engine-room/config/computer.json"; then
@@ -8313,7 +8319,7 @@ engine_room_alone_is_its_installer_and_nothing_else() { # case
 END
   # The list names a release that the invented web does not have.
   dock up Attic
-  has "EngineRoom/releases/download/v0.6.0/release is not the file it should be"
+  has "EngineRoom/releases/download/v0.6.1/release is not the file it should be"
   gone "$room/program"
   put Computers/Attic.json <<'END'
 { "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "works_for": ["Own work"], "plugins": { "engine-room": { "sum": "" } } }
@@ -8533,9 +8539,20 @@ engine_room_that_stands_is_taken_over_as_it_runs() { # case
   engine_card Attic ""
   dock up Attic
   has "took Engine Room away with its own installer"
-  has "took server out of ~/.oma/engine-room/config/computer.json"
-  ! grep -q server "$room/config/computer.json" || wrong "a server without an address: $(cat "$room/config/computer.json")"
+  # What the person wrote of the server stays, and Engine Room refuses it so. A later one without a queue goes on all the same.
+  has "left server in ~/.oma/engine-room/config/computer.json, because Loading Dock did not write all of it"
+  grep -q key_file "$room/config/computer.json" || wrong "the key_file that the person wrote: $(cat "$room/config/computer.json")"
   is "$(cksum < "$room/config/key")" "$key" "the key of the one that went"
+  engine_card Attic 0.6.0
+  typed plan Attic
+  has "without its server, which names no queue"
+  grep -q key_file "$room/config/computer.json" || wrong "a plan changed the settings"
+  dock up Attic
+  has "installed Engine Room 0.6.0"
+  has "kept a copy of ~/.oma/engine-room/config/computer.json in"
+  ! grep -q server "$room/config/computer.json" || wrong "a server without an address: $(cat "$room/config/computer.json")"
+  grep -rqs key_file "$BED/attic/.oma/loading-dock/data/engine-room/before" || wrong "no copy of the settings: $said"
+  is "$(cksum < "$room/config/key")" "$key" "the key after a later up"
   # A further one, which the queue knows by the name of its system.
   client
   engine_let_in booth booth-7
@@ -8817,6 +8834,119 @@ engine_room_that_is_newer_and_broken_is_not_made_older() { # case
   gone "$room/program/lacking"
 }
 
+engine_room_brings_no_older_queue_of_another_tool_to_a_newer_version() { # case
+  engines
+  engine_let_in attic Attic
+  engine_by_hand attic 0.6.0
+  engine_odd_queue turns
+  engine_out 0.7.0
+  engine_card Attic 0.7.0 "$shared"
+  before=$(engine_as_it_runs attic)
+  typed plan Attic
+  is "$(signs)" "" "a sign that leaves no way back"
+  has "it keeps the queue with 0.6.0, and has to be at 0.7.0 before it is taken over"
+  typed up Attic
+  has "Let whoever laid that service bring Engine Room to 0.7.0 first"
+  same "$before" "$(engine_as_it_runs attic)" "an older queue of another tool"
+  # One that names its version starts that one, whatever lies beside it.
+  engine_by_hand attic 0.7.0
+  sed "s|program/current|program/0.6.0|g" "$BED/attic/.config/systemd/user/turns.service" > "$BED/turns"
+  cat "$BED/turns" > "$BED/attic/.config/systemd/user/turns.service"
+  typed plan Attic
+  is "$(signs)" "" "a sign for a service that names an older version"
+  engine_odd_queue turns
+  typed plan Attic
+  typed up Attic $(signs)
+  is "$(engine_queues_that_run)" engine-room.queue "the queue once both are at one version"
+}
+
+# A queue of three days in each state that its service can be in.
+engine_in_state() { # state
+  one_agent
+  engines
+  engine_card Attic 0.6.0 "$shared"
+  dock up Attic
+  echo "job 7 is open" > "$room/data/queue/line"
+  echo ended | put "$room/data/queue/record/2026-01"
+  cp "$room/config/keys/Attic" "$room/config/keys/.kept"
+  own=$BED/attic/.config/systemd/user/engine-room.queue.service
+  on=$BED/attic/.tools/running
+  case $1 in ours | ours-stopped | *-beside-ours) ;; *) rm "$own" ;; esac
+  [ "$1" = ours ] || rm "$on/engine-room.queue"
+  case $1 in theirs*) engine_odd_queue turns ;; esac
+  case $1 in theirs-stopped) rm "$on/turns" ;; esac
+  case $1 in none | *-stopped) : > "$BED/attic/.tools/no-queue" ;; esac
+  [ "$1" != process ] || echo "77 $room/program/current/node $room/program/current/src/programs/queue.ts $room/data/queue attic.example.ts.net 4600" > "$BED/processes"
+}
+
+engine_state_now() {
+  its=$(engine_queues_that_run)$([ ! -s "$BED/processes" ] || echo process)
+  echo "${its:-nothing} runs, units: $(cd "$BED/attic/.config/systemd/user" 2>/dev/null && ls | grep -v receiver | sed 's/\.service$//' | paste -s -d , -), jobs: $(cat "$room/data/queue/line" 2>/dev/null || echo gone), record: $(cat "$room/data/queue/record/2026-01" 2>/dev/null || echo gone), key: $(cmp -s "$room/config/key" "$room/config/keys/Attic" && echo there || echo gone)"
+}
+
+engine_room_in_each_state_of_its_queue() { # case
+  all=$BED
+  whole="jobs: job 7 is open, record: ended, key: there"
+  off="jobs: gone, record: ended, key: there"
+  rows=0
+  while read -r state act is; do
+    (
+      BED=$all/$state-$act
+      engine_in_state $state
+      case $act in
+        up) engine_card Attic 0.6.0 "$shared, \"cores\": \"2\"" ;;
+        failed) engine_card Attic 0.6.0 "$shared, \"cores\": \"2\""; : > "$BED/attic/.tools/not-ready"; rm "$room/program/current/src/words" ;;
+        off) engine_card Attic "" ;;
+      esac
+      typed plan Attic
+      typed up Attic $(signs)
+      is "$(engine_state_now)" "$(eval "echo \"$is\"")" "a queue that is $state, after $act"
+      [ ! -f "$BED/wrong" ] || : > "$all/wrong"
+    ) &
+    rows=$((rows + 1))
+    [ $((rows % 3)) != 0 ] || wait
+  done <<'END'
+none up engine-room.queue runs, units: engine-room.queue, $whole
+none failed nothing runs, units: engine-room.queue, $whole
+none off nothing runs, units: , $whole
+ours up engine-room.queue runs, units: engine-room.queue, $whole
+ours failed engine-room.queue runs, units: engine-room.queue, $whole
+ours off nothing runs, units: , $off
+ours-stopped up engine-room.queue runs, units: engine-room.queue, $whole
+ours-stopped failed nothing runs, units: engine-room.queue, $whole
+ours-stopped off nothing runs, units: , $off
+theirs up engine-room.queue runs, units: engine-room.queue, $whole
+theirs failed turns runs, units: turns, $whole
+theirs off turns runs, units: turns, $whole
+theirs-stopped up engine-room.queue runs, units: engine-room.queue, $whole
+theirs-stopped failed nothing runs, units: turns, $whole
+theirs-stopped off nothing runs, units: turns, $whole
+theirs-beside-ours up engine-room.queue runs, units: engine-room.queue, $whole
+theirs-beside-ours failed turns runs, units: engine-room.queue,turns, $whole
+theirs-beside-ours off turns runs, units: engine-room.queue,turns, $whole
+process up process runs, units: , $whole
+process failed process runs, units: , $whole
+process off process runs, units: , $whole
+END
+  wait
+}
+
+engine_room_keeps_a_service_that_was_written_anew() { # case
+  engine_in_state theirs
+  sed 's/Turns/Turns of today/' "$BED/attic/.config/systemd/user/turns.service" > "$BED/attic/.tools/written-anew"
+  : > "$BED/attic/.tools/not-ready"
+  typed plan Attic
+  typed up Attic
+  typed plan Attic
+  typed up Attic $(signs)
+  has "kept the service turns as it was written anew since"
+  hasnt "took away the service"
+  same "$(cat "$BED/attic/.tools/written-anew")" "$(cat "$BED/attic/.config/systemd/user/turns.service")" "the newer file"
+  is "$(engine_queues_that_run)" turns "the queue"
+  gone "$room/cache/set-aside"
+  grep -rqs 'Description=Turns$' "$BED/attic/.oma/loading-dock/data/engine-room/before" || wrong "the older file is not kept"
+}
+
 engine_room_sees_a_queue_that_a_script_starts() { # case
   engines
   engine_let_in attic Attic
@@ -8830,8 +8960,14 @@ engine_room_sees_a_queue_that_a_script_starts() { # case
     typed plan Attic
     is "$(signs)" "" "a sign for a queue of which nobody knows the service"
     typed up Attic
-    has "On Attic runs a queue of Engine Room at attic.example.ts.net 4600, and no service here names it"
+    has "On Attic runs a queue of Engine Room at attic.example.ts.net 4600, and no service that names it runs"
     same "$before" "$(engine_as_it_runs attic)" "a queue that a script starts"
+  done
+  # Another program that only reads that file is no queue.
+  for line in "/usr/bin/vi $room/program/current/src/programs/queue.ts 4600" "$room/program/current/node $room/program/current/src/programs/queue.ts --help"; do
+    echo "79 $line" > "$BED/processes"
+    typed plan Attic
+    hasnt "no service that names it runs"
   done
   # Its own service is known, and then the process is that one's.
   rm "$BED/processes" "$BED/attic/.config/systemd/user/turns.service" "$BED/attic/.tools/running/turns"
@@ -8839,7 +8975,7 @@ engine_room_sees_a_queue_that_a_script_starts() { # case
   there "$BED/attic/.tools/running/engine-room.queue"
   echo "78 $room/program/current/node $room/program/current/src/programs/queue.ts $room/data/queue attic.example.ts.net 4600" > "$BED/processes"
   dock up Attic
-  hasnt "no service here names it"
+  hasnt "no service that names it runs"
 }
 
 engine_room_asks_whether_the_queue_of_a_client_moved() { # case
@@ -8928,6 +9064,18 @@ engine_room_says_what_lease_check_finds() { # case
   finds computer-key-unusable Garden "the queue cannot use the key of Garden, in ~/.oma/engine-room/config/keys: not-32-bytes"
   finds something-new Garden "Engine Room says something-new of Garden"
   finds could-not-ask "" "Engine Room says could-not-ask."
+  # Just after an installation the receiver is silent for some seconds.
+  rm "$BED/attic/.tools/more-wrong"
+  echo 7 > "$BED/attic/.tools/silent"
+  dock check Attic
+  hasnt "does not answer"
+  is "$(cat "$BED/attic/.tools/silent")" 0 "the questions until it answered"
+  echo 99 > "$BED/attic/.tools/silent"
+  dock check Attic
+  has "the receiver of Engine Room does not answer"
+  is "$(cat "$BED/attic/.tools/silent")" 91 "how often a silent one was asked"
+  rm "$BED/attic/.tools/silent"
+  : > "$BED/attic/.tools/more-wrong"
   : > "$BED/attic/.tools/cannot-start"
   dock check Attic
   has "lease check ended with 1 and says: this computer has no room left."
@@ -9094,6 +9242,45 @@ engine_cut_as_it_takes_over() {
 a_cut_of_engine_room_that_takes_over_a_queue() { # case
   moments engine_before_it_takes_over engine_cut_as_it_takes_over 8
   ls "$BED"/without-* >/dev/null 2>&1 || wrong "no cut came while no queue ran"
+}
+
+engine_before_a_state_is_cut() { # state, up or off
+  engine_in_state $1
+  if [ "$2" = off ]; then engine_card Attic ""; else engine_card Attic 0.6.0 "$shared, \"cores\": \"2\""; fi
+  typed plan Attic
+  signs > "$BED/signs"
+  echo "$1 $2" > "$BED/state"
+}
+
+engine_state_is_cut() {
+  read -r state act < "$BED/state"
+  export CUT=$1
+  typed up Attic $(cat "$BED/signs")
+  unset CUT
+  [ $ended != 0 ] || : > "$all/whole-$1"
+  dock up Attic
+  now=$(engine_state_now)
+  case $now in
+    turns,* | *,turns\ runs*) wrong "after a cut at $1 of $state, $act: two queues run: $now" ;;
+    *"key: there") ;;
+    *) wrong "after a cut at $1 of $state, $act: $now" ;;
+  esac
+  case $now in *"record: ended"*) ;; *) wrong "the record after a cut at $1 of $state, $act: $now" ;; esac
+  [ $act = off ] || case $now in *"jobs: job 7"*) ;; *) wrong "the jobs after a cut at $1 of $state: $now" ;; esac
+  [ $state != process ] || case $now in *"jobs: job 7"*) ;; *) wrong "the jobs of a process after a cut at $1: $now" ;; esac
+  typed plan Attic
+  typed up Attic $(signs)
+  now=$(engine_state_now)
+  case $state.$act in
+    process.* | theirs*.off) ;;
+    *.up) case $now in "engine-room.queue runs, units: engine-room.queue, jobs: job 7"*) ;; *) wrong "after a cut at $1 of $state and a further up: $now" ;; esac ;;
+    *.off) case $now in "nothing runs, units: , jobs: gone"*) ;; *) wrong "after a cut at $1 of $state and a further off: $now" ;; esac ;;
+  esac
+  gone "$room/cache/set-aside"
+}
+
+a_cut_of_engine_room_that_takes_over_beside_its_own() { # case
+  moments engine_before_a_state_is_cut engine_state_is_cut 8 theirs-beside-ours up
 }
 
 a_cut_of_engine_room_that_goes_and_is_named_again() { # case

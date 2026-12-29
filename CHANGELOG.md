@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`engine-room`** sets up [Engine Room](https://github.com/krzysztofdudek/EngineRoom): heavy commands of your agents take turns, on one computer or on several that share a queue. One that stands already is taken over with its queue, keys and open jobs. Nobody has tried it on a real queue yet.
+
 ## 0.0.20 (2026-12-29)
 
 ### Before you upgrade
@@ -10,7 +16,6 @@
 
 - **`records-room`** sets up Records Room, an archive of what you and your agents said at work, and gives its plugin to Claude Code, Codex and Copilot. One computer with Linux keeps the archive when its card says `"store": "true"`. All others bring to it and ask it. Nobody has tried it on a real archive yet.
 - A Records Room that you installed yourself is not replaced before you say which commit it is. An older build never replaces a newer one.
-- **`engine-room`** sets up [Engine Room](https://github.com/krzysztofdudek/EngineRoom): heavy commands of your agents take turns, on one computer or on several that share a queue. One that stands already is taken over with its queue, keys and open jobs. Nobody has tried it on a real queue yet.
 - For whoever writes a plugin: on Linux, `unit <name> <file>` runs a service from a systemd user unit file of your own, and `off` takes it away like one of `service`.
 
 ### Fixed

@@ -41,9 +41,10 @@ heavy commands typed without `lease`. Nothing on a card switches them on, and wh
 does not start anew, an older one is renewed, and a newer one waits until the card names it. Its sum: `curl -fsSL <the
 address that check names> | shasum -a 256`. What another tool laid beside it, `plan` names. A service or a command `lease`
 of that tool goes after a yes to its sign; stop that tool first, or it comes back. When the installer fails after the yes,
-the service is laid back and runs again. A queue that `up` finds running without a service that names it is started by a
-script: `systemctl --user status <its process>` on Linux, or its parents in `ps`, tell which. A hook of it the person takes
-out.
+the service is laid back and runs again. One that keeps the queue with an older version than the card names gets no sign,
+because nothing would lead back: whoever laid it brings Engine Room to that version first, then `up` again. A queue that
+`up` finds running without a service that names it is started by a script: `systemctl --user status <its process>` on Linux,
+or its parents in `ps`, tell which. A hook of it the person takes out.
 
 **Back to an older version:** write that version and its sum on the cards, and `up` the computers in the same order. Read the
 changelog of Engine Room before: where it says that the older one cannot read the state of the queue, do not go back. Never
