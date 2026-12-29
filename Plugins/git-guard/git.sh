@@ -42,7 +42,7 @@ signed() {
     theirs { next }
     n < 3 && (name_of_ai(line) || line ~ /\[bot\] </) { found = 1 }
     # A person may be called Claude too.
-    n > 2 && line ~ /^(co-authored-by|generated-by|assisted-by):.*(copilot|anthropic|openai|chatgpt|codex|cursor|gemini|[ \t:]claude[ \t]*(<|\(|$|-|[0-9]|(code|opus|sonnet|haiku|fable)))/ { found = 1 }
+    n > 2 && line ~ /^(co-authored-by|generated-by|assisted-by):.*(copilot|anthropic|openai|chatgpt|codex|cursor|gemini|[ \t:]claude([ \t]*(<|\(|\[|\.|,|$)|[ \t-]*([0-9]|(code|opus|sonnet|haiku|fable|ai|agent|assistant|bot)([^a-z]|$))))/ { found = 1 }
     n > 2 && line ~ /^[a-z-]+-by:[ \t]*ai[ \t]*(<|$)/ { found = 1 }
     n > 2 && (line ~ /generated (with|by) .*(claude|copilot|chatgpt|codex|cursor)/ || index($0, "\360\237\244\226")) { found = 1 }
     n > 2 && line ~ /^[^a-z0-9]*generated (with|by):?[ \t]+\[?ai(\]|[ \t]*([.!]?$|\(|<))/ { found = 1 }
@@ -319,7 +319,7 @@ hook() {
       0) ;;
       1)
         say "not pushed: an AI or a bot has signed, as author, committer or in the message: $(echo $by)"
-        say "Was it you, just now? Take the signature out of those commits (git commit --amend, or git rebase -i) and push again."
+        say "Was it you, just now? Take the signature out of those commits (git commit --amend, with --reset-author when the AI stands there as the author, or git rebase -i) and push again."
         say "Did somebody else write one, or does it stand somewhere else already? Then do not rewrite it. Ask the person for a line in the setting allow: signature | $repo | why"
         exit 1 ;;
       *)
