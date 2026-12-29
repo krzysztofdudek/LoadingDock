@@ -45,10 +45,18 @@ up() {
     waits "On $COMPUTER there is a Front Desk that keeps its files in $(_short "$old"), as before 0.1.9. Renew it in its own way to 0.1.9 or newer and let its service start once, which moves them. Then loading-dock plan $COMPUTER"
     return 1
   fi
+  case $stood in
+    '' | [0-9]*.[0-9]*) ;;
+    *) broken "the setting stood cannot be \"$stood\"" "write the version that ran there last, such as \"0.1.17\", under front-desk"; return 1 ;;
+  esac
+  aside=
+  if ! stands_already; then settings_back; fi
   taking=
   if { by_hand && ! is_ours; } || [ -f "$ON/moving" ]; then taking=yes; fi
   fetch https://github.com/krzysztofdudek/FrontDesk "$version"
-  if [ -n "$taking" ]; then take_in || return 1; fi
+  if [ -n "$taking" ]; then take_in || return 1
+  elif ! stands_already; then version_fits || return 1
+  fi
   lay_command
   if is_ours; then computer_fits || return 1
   elif [ -z "$taking" ]; then
@@ -85,7 +93,26 @@ desk_port() {
 # with "off": what a newer version has written, the older program may not read. "moving" beside the list says until the end of
 # "up" to what the yes was, so that a cut in between needs none again.
 
-by_hand() { [ -e "$CONFIG/computer.json" ] && ! _listed "file$_tab$HOME/.oma/bin/front-desk"; }
+by_hand() { [ -e "$CONFIG/computer.json" ] && ! stands_already; }
+
+stands_already() { _listed "file$_tab$HOME/.oma/bin/front-desk"; }
+
+# What the last "off" put aside, since the config folder goes with the plugin. A look reads it where it lies.
+settings_back() {
+  aside=
+  one=$DATA/settings
+  tries=1
+  while [ -e "$one" ]; do aside=$one; tries=$((tries + 1)); one=$DATA/settings.$tries; done
+  [ -n "$aside" ] && [ -f "$aside/computer.json" ] && [ -z "$(find "$CONFIG" ! -type d 2>/dev/null | sed -n 1p)" ] || { aside=; return 0; }
+  act "the settings of Front Desk back out of $(_short "$aside"), where they were kept" config_back
+  [ -z "$LOOK" ] || CONFIG=$aside
+}
+
+config_back() {
+  [ ! -d "$CONFIG" ] || rmdir "$CONFIG"
+  mv "$aside" "$CONFIG"
+  did "put the settings of Front Desk back"
+}
 
 is_ours() { grep -qsF "file$_tab$(_short "$CONFIG/computer.json")$_tab" "$ON/taken"; }
 
@@ -102,6 +129,8 @@ take_in() {
   fi
   key_fits || return 1
   desk_fits || return 1
+  unit_fits || return 1
+  page_fits || return 1
   runs_once || return 1
   version_fits || return 1
   [ -n "$LOOK" ] || [ -f "$ON/moving" ] || {
@@ -111,7 +140,7 @@ take_in() {
     mv "$ON/moving.new" "$ON/moving"
   } || return 1
   # Behind that note, or after a cut these would pass for taken over already.
-  stays "$CONFIG"/*
+  [ -n "$LOOK" ] && [ -n "$aside" ] || stays "$CONFIG"/*
   stays "$DATA/computer"
   [ "$COMPUTER" != "$desk_on" ] || stays "$DATA/desk"
 }
@@ -223,15 +252,138 @@ desk_fits() {
   other_there "$its" no_page_for "${is:-nothing}" "nothing" "Ask which devices must not see the page, and write their names under front-desk as no_page_for, or [] when every one may"
 }
 
+# Ours would run without what theirs sets for itself. A value may be a secret, so only the names are said.
+unit_fits() {
+  loses=$(lost_names | LC_ALL=C sort -u | paste -s -d , - | sed 's/,/, /g')
+  [ -n "$loses" ] || return 0
+  in_the_way "On $COMPUTER the service front-desk that stands there sets $loses for itself, and ours would run without. $(keep_names)" service "$unit" || return 1
+  differs "it sets $loses, and ours would not"
+}
+
+lost_names() {
+  if their_unit; then names_set < "$unit_file"; fi
+  # The guide of Front Desk writes one for the whole system, which names its account.
+  systemctl cat "$unit.service" > "$WORK/system.unit" 2>/dev/null || return 0
+  ! grep -qx "User=$(id -un)" "$WORK/system.unit" || names_set < "$WORK/system.unit"
+}
+
+keep_names() {
+  printf '%s' "A variable such as NODE_EXTRA_CA_CERTS goes into a file of ~/.config/environment.d, which every service of this account reads. A program that only their PATH finds, such as t3, gets a link in ~/.local/bin. Then take those lines out of that service, or that service away when it is one of the whole system"
+}
+
+names_set() {
+  awk '
+    function names(text,   i, c, open, word) {
+      text = text " "
+      for (i = 1; i <= length(text); i++) {
+        c = substr(text, i, 1)
+        if (c == "\\") { word = word substr(text, ++i, 1); continue }
+        if ((open != "" && c == open) || (open == "" && (c == "\"" || c == "\047"))) { open = (open == "" ? c : ""); continue }
+        if (open != "" || c !~ /[ \t]/) { word = word c; continue }
+        if (match(word, /^[A-Za-z_][A-Za-z0-9_]*=/)) print substr(word, 1, RLENGTH - 1)
+        word = ""
+      }
+    }
+    { line = line $0 }
+    /\\$/ { sub(/\\$/, " ", line); next }
+    line ~ /^[ \t]*EnvironmentFile[ \t]*=/ { print "EnvironmentFile" }
+    line ~ /^[ \t]*Environment[ \t]*=/ { sub(/^[^=]*=/, "", line); names(line) }
+    { line = "" }'
+}
+
+# Ours opens the port under the name of this computer. Under another name something else serves the page, and that would be
+# a second door.
+page_fits() {
+  [ "$COMPUTER" = "$desk_on" ] || return 0
+  case $page in https:*) ;; *) return 0 ;; esac
+  called=${page#https://}
+  called=$(printf '%s' "${called%%[:/]*}" | tr '[:upper:]' '[:lower:]')
+  _tailscale status --json > "$WORK/network.json" 2>/dev/null || : > "$WORK/network.json"
+  own=$(_get field "$WORK/network.json" Self.DNSName 2>/dev/null | tr -d '"' | tr '[:upper:]' '[:lower:]') || own=
+  own=${own%.}
+  [ "$own" != "$called" ] || return 0
+  if [ -n "$own" ]; then
+    say="is called $own there. To let Loading Dock serve the page, write https://$own with a port as page on the cards, and as address into computer.json and desk.json, and take the page out of the other program"
+  else say="has no name there now"
+  fi
+  in_the_way "On $COMPUTER something else serves the page, such as Caddy, and Loading Dock would open a second door beside it: $page is no name of this computer in the private network, which $say. To leave it as it is, take front-desk off the card of $COMPUTER" program "the page $page" || return 1
+  differs "the page has the name $called, and the door would have ${own:-none}"
+}
+
+# Every Front Desk of this account that runs, a line each: "own" when our service or theirs started it, also through a
+# program of its own that waits for it, or "here" when it uses this home, or "untold". One of another home is left out.
+running() {
+  ps -u "$(id -u)" -ww -o pid= -o ppid= -o args= 2>/dev/null | awk -v main="$(main_process)" '
+    { above[$1] = $2 }
+    $3 ~ /(^|\/)node[^\/]*$/ && (/[ \/]src\/programs\/service\.ts( |$)/ || /\/front-desk-service( |$)/) {
+      number[++n] = $1
+      line[n] = $0
+      sub(/^ *[0-9]+ +[0-9]+ +/, "", line[n])
+    }
+    END {
+      for (i = 1; i <= n; i++) {
+        own = 0
+        at = number[i]
+        for (steps = 0; at > 1 && steps < 50; steps++) { if (at == main) own = 1; at = above[at] }
+        print number[i] "\t" (own ? "own" : "") "\t" line[i]
+      }
+    }' > "$WORK/services"
+  while IFS= read -r line; do
+    number=${line%%"$_tab"*}
+    line=${line#*"$_tab"}
+    whose=${line%%"$_tab"*}
+    line=${line#*"$_tab"}
+    [ -n "$whose" ] || whose=$(whose_process "$number" "$line")
+    [ "$whose" = other ] || printf '%s\t%s\t%s\n' "$whose" "$number" "$line"
+  done < "$WORK/services" > "$WORK/running"
+}
+
+whose_process() { # number, its command line
+  root=$(its_root "$1")
+  folder=
+  case $2 in
+    *src/programs/service.ts' '*) folder=${2#*src/programs/service.ts } ;;
+    */front-desk-service' '*) folder=${2#*/front-desk-service } ;;
+  esac
+  case $folder in
+    '') ;;
+    /*) folder=$root$folder ;;
+    *) folder=$(its_folder "$1")/$folder ;;
+  esac
+  if [ -n "$folder" ] && [ "$folder" -ef "$DATA/desk" ]; then echo here; return; fi
+  home=$(its_home "$1")
+  if [ -z "$home" ]; then echo untold
+  elif [ "$root$home" -ef "$HOME" ]; then echo here
+  else echo other
+  fi
+}
+
+# Of a process in a container a path counts from the root that it sees.
+its_root() { echo "/proc/$1/root"; }
+its_folder() { echo "/proc/$1/cwd"; }
+# Without the variable the home is that of the account. Nothing when nobody may read it.
+its_home() { { tr '\000' '\n' < "/proc/$1/environ" && echo "HOME=$HOME"; } 2>/dev/null | sed -n 's/^HOME=//p' | sed -n 1p; }
+
 # Two on the same data: Front Desk ends the later one, and nobody could tell which one that will be.
 runs_once() {
-  number=$(main_process)
-  ps -u "$(id -u)" -ww -o pid= -o args= 2>/dev/null | awk -v main="${number:-0}" '
-    $1 != main && $2 ~ /(^|\/)node[^\/]*$/ && (/\/src\/programs\/service\.ts/ || /\/front-desk-service( |$)/) { print $1; exit }' > "$WORK/beside"
-  number=$(cat "$WORK/beside")
-  [ -n "$number" ] || return 0
-  in_the_way "On $COMPUTER a Front Desk runs that the service front-desk of this account did not start: the process $number. End it and what starts it, which may be a service of the whole system" program "the process $number" || return 1
-  differs "it is a Front Desk that would run beside ours"
+  running
+  grep -v "^own$_tab" "$WORK/running" > "$WORK/beside" || return 0
+  while IFS= read -r line; do
+    whose=${line%%"$_tab"*}
+    line=${line#*"$_tab"}
+    number=${line%%"$_tab"*}
+    line=${line#*"$_tab"}
+    is=$(version_of "$number" "$line") || is=
+    if [ "$whose" = here ]; then
+      say="On $COMPUTER a Front Desk${is:+ $is} runs that the service front-desk of this account did not start: the process $number, $line. End it and what starts it, which may be a service of the whole system"
+    else
+      say="On $COMPUTER the process $number is a Front Desk${is:+ $is}, $line, and nobody can tell whether it uses the files of this account. When it does, end it and what starts it. When it is one of a test or of a container, wait until that has ended"
+    fi
+    in_the_way "$say${is:+. Before that write \"stood\": \"$is\" under front-desk, because nobody can tell the version afterwards}" program "the process $number" || return 1
+    if [ "$whose" = here ]; then differs "it is a Front Desk${is:+ $is} that would run beside ours: $line"
+    else differs "it is a Front Desk${is:+ $is}, and nobody can tell of which home: $line"
+    fi
+  done < "$WORK/beside"
 }
 
 main_process() { systemctl --user show -p MainPID --value "$unit" 2>/dev/null || :; }
@@ -240,23 +392,34 @@ main_process() { systemctl --user show -p MainPID --value "$unit" 2>/dev/null ||
 program_in() {
   at=$1
   case $at in
-    */src/programs/*) at=${at%%/src/programs/*} ;;
-    */front-desk-service*)
-      at=${at%%/front-desk-service*}
-      at=$(_behind "/${at#*/}/front-desk-service")
-      at=${at%/src/programs/*} ;;
+    */src/programs/*) at=${at%%/src/programs/*} behind= ;;
+    */front-desk-service*) at=${at%%/front-desk-service*} behind=/front-desk-service ;;
     *) return 1 ;;
   esac
+  # Before the path the line may have others, such as that of node.
   while case $at in */*) true ;; *) false ;; esac; do
     at=${at#*/}
-    if [ -f "/$at/package.json" ]; then printf '/%s\n' "$at"; return 0; fi
+    place=/$at
+    if [ -n "$behind" ]; then
+      [ -e "$place$behind" ] || continue
+      place=$(_behind "$place$behind")
+      place=${place%/src/programs/*}
+    fi
+    if [ -f "$place/package.json" ]; then printf '%s\n' "$place"; return 0; fi
   done
   return 1
 }
 
+# The version of a program that runs, also of one that was started in its own folder.
+version_of() { # number, its command line
+  it=$(program_in "$2") || case $2 in *' src/programs/service.ts'*) it=$(its_folder "$1") ;; *) return 1 ;; esac
+  version_at "$it"
+}
+
 their_program() {
-  number=$(main_process)
-  case $number in '' | 0) ;; *) program_in "$(ps -p "$number" -ww -o args= 2>/dev/null)" && return 0 ;; esac
+  running
+  sed -n "s/^own$_tab[0-9]*$_tab//p" "$WORK/running" > "$WORK/names"
+  while IFS= read -r line; do program_in "$line" && return 0; done < "$WORK/names"
   for one in "$unit_file" "$their_command"; do
     [ -f "$one" ] || continue
     program_in "$(_behind "$one")" && return 0
@@ -268,22 +431,51 @@ their_program() {
 
 version_at() { _get field "$1/package.json" version 2>/dev/null | tr -d '"'; }
 
-# Front Desk goes back one version only, so an older one never comes in the place of a newer.
+# The version that wrote the data last. It stays with them when the plugin goes.
+wrote=$DATA/version
+
+noted() { sed -n 1p "$wrote" 2>/dev/null || :; }
+note_version() { [ -z "$1" ] || [ "$(noted)" = "$1" ] || echo "$1" > "$wrote"; }
+
+holds_data() { [ -n "$(find "$DATA/desk" "$DATA/computer" -type f 2>/dev/null | sed -n 1p)" ]; }
+
+newest_of() { [ -z "$1" ] || { [ -n "$newest" ] && ! _is_older "$newest" "$1"; } || newest=$1; }
+
+# Front Desk goes back one version only, so an older one never comes in the place of a newer, nor on data that a newer one
+# has written.
 version_fits() {
   ours_is=$(version_at "$PROGRAM")
   theirs_is=
   # After a yes that a cut left behind nobody may ask again, and what stands here may be ours by now.
   [ ! -f "$ON/moving" ] || return 0
-  their_unit || their_file || return 0
-  if ! where=$(their_program) || ! theirs_is=$(version_at "$where") || [ -z "$theirs_is" ]; then
-    in_the_way "On $COMPUTER nobody can tell which version of Front Desk stands there, and an older one must not come in the place of a newer. Start its service front-desk, then loading-dock plan $COMPUTER" program "Front Desk" || return 1
+  untold=
+  newest=
+  if their_unit || their_file; then
+    { where=$(their_program) && theirs_is=$(version_at "$where") && [ -n "$theirs_is" ]; } || { theirs_is=; untold=yes; }
+    newest=$theirs_is
+  fi
+  running
+  while IFS= read -r line; do
+    whose=${line%%"$_tab"*}
+    [ "$whose" != untold ] || continue
+    line=${line#*"$_tab"}
+    is=$(version_of "${line%%"$_tab"*}" "${line#*"$_tab"}") || is=
+    [ -n "$is" ] || { [ "$whose" = own ] && [ -n "$theirs_is" ]; } || untold=yes
+    newest_of "$is"
+  done < "$WORK/running"
+  # The one thing that a look writes, and only that of "up": once the process has ended, nobody could tell it any more.
+  if [ -n "$LOOK" ] && [ -n "$LOCKED" ] && [ -d "$DATA" ] && [ -n "$newest" ] && ! _is_older "$newest" "$(noted)"; then note_version "$newest"; fi
+  newest_of "$(noted)"
+  newest_of "$stood"
+  if [ -z "$stood" ] && { [ -n "$untold" ] || { [ -z "$newest" ] && holds_data; }; }; then
+    in_the_way "On $COMPUTER nobody can tell which version of Front Desk stands there or wrote its data, and an older one must not come in the place of a newer. Under front-desk write as stood the version that ran there last, such as \"0.1.17\". When nobody knows it, write the newest there is" program "Front Desk" || return 1
     differs "its version is not to be found"
     return 0
   fi
-  _is_older "$ours_is" "$theirs_is" || return 0
-  commit=$(commit_of "$theirs_is")
-  in_the_way "On $COMPUTER Front Desk $theirs_is stands, which is newer than $ours_is of the card. Under front-desk write as version ${commit:-a commit of $theirs_is or newer}" program "Front Desk $theirs_is" || return 1
-  differs "ours would be the older $ours_is${commit:+. $theirs_is is $commit}"
+  _is_older "$ours_is" "$newest" || return 0
+  commit=$(commit_of "$newest")
+  in_the_way "On $COMPUTER Front Desk $newest stands or wrote the data there, which is newer than $ours_is of the card. Under front-desk write as version ${commit:-a commit of $newest or newer}" program "Front Desk $newest" || return 1
+  differs "ours would be the older $ours_is${commit:+. $newest is $commit}"
 }
 
 commit_of() {
@@ -339,16 +531,22 @@ lay_command() {
 # serve [folder of the desk]: our service, in the place of theirs.
 serve() {
   set -- front-desk node "$PROGRAM/src/programs/service.ts" "$@"
-  if ! their_unit; then service "$@"; return; fi
+  if ! their_unit; then start_ours "$@"; return; fi
   # As long as anything waits, the old one goes on.
   [ -z "$held" ] || return 1
   if [ -d "$unit_file.d" ]; then
     in_the_way "On $COMPUTER further lines for the service front-desk lie in $(_short "$unit_file.d"), and would count for ours too. Move that folder away" folder "$(_short "$unit_file.d")" || return 1
     differs "its lines would count for our service too"
   fi
+  # The lines side by side would show the values. "unit_fits" has said the names.
+  if [ -n "$LOOK" ] && [ -n "$loses" ]; then
+    _note "file$_tab$unit_file"
+    _note "service$_tab$unit"
+    return
+  fi
   if [ -z "$LOOK" ]; then
     ! has_yes service || put_away service "$unit" "$unit_file" || return 1
-    service "$@"
+    start_ours "$@"
     return
   fi
   if has_yes service; then
@@ -363,6 +561,11 @@ serve() {
   away="No answer comes into a conversation meanwhile"
   [ "$COMPUTER" != "$desk_on" ] || away="The page is away meanwhile, most often a few seconds. up waits 15 for it, and says so when it is not back"
   act "a new start of Front Desk, ${ours_is:-the version of the card}${theirs_is:+ in place of $theirs_is}. $away. Settings, key, questions and answers stay as they are" :
+}
+
+start_ours() {
+  [ -n "$LOOK" ] || note_version "$(version_at "$PROGRAM")"
+  service "$@"
 }
 
 talks_field="field$_tab$CONFIG/computer.json${_tab}talks"
@@ -465,7 +668,7 @@ move_old() {
   [ "$(readlink "$old")" != "$CONFIG" ] || linked=yes
   loose=
   for one in "$DATA"/*; do
-    case ${one##*/} in desk | computer | before | before.* | settings | settings.*) ;; *) [ ! -e "$one" ] || loose=yes ;; esac
+    case ${one##*/} in desk | computer | version | before | before.* | settings | settings.*) ;; *) [ ! -e "$one" ] || loose=yes ;; esac
   done
   [ -z "$linked$loose" ] || act "the files of Front Desk where its new version keeps them" move_files
 }
@@ -482,7 +685,7 @@ move_files() {
   if [ -n "$loose" ]; then
     mkdir -p -m 700 "$DATA/desk"
     for one in "$DATA"/*; do
-      case ${one##*/} in desk | computer | before | before.* | settings | settings.*) ;; *) mv "$one" "$DATA/desk/" ;; esac
+      case ${one##*/} in desk | computer | version | before | before.* | settings | settings.*) ;; *) mv "$one" "$DATA/desk/" ;; esac
     done
   fi
   [ -z "$linked" ] || rm "$old"

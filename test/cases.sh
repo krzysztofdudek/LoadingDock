@@ -3656,8 +3656,8 @@ END
   echo page | put "$BED/web/127.0.0.1:4610"
 }
 
-# What is Marta's: each file of the settings and of the data, byte for byte.
-of_marta() { (cd "$BED/desk/.oma/front-desk" && find ${1:-config data} -type f ! -path 'data/before/*' -exec cksum {} + | sort -k 3); }
+# What is Marta's: each file of the settings and of the data, byte for byte, without our note of the version.
+of_marta() { (cd "$BED/desk/.oma/front-desk" && find ${1:-config data} -type f ! -path 'data/before/*' ! -path data/version -exec cksum {} + | sort -k 3); }
 
 a_front_desk_by_hand_is_taken_over_where_it_stands() { # case
   front_desk_by_hand "" ''
@@ -3755,6 +3755,24 @@ the_desk_by_hand_is_taken_over_with_all_its_questions() { # case
   has "front-desk: gone. Its data stays"
   same "" "$(cat "$BED/desk/.tools/doors")" "the page is open"
   same "$(printf '%s\n' "$mine" | grep ' data/')" "$(of_marta data | grep -v ' data/settings/')" "the data"
+  # When it comes back, so does what "off" put aside, and it is held against the card again.
+  asked ', "no_page_for": ["Phone"], "computers": ["Attic=Akey@Own work"]'
+  settings=$place/data/settings/computer.json
+  swap "$settings" '"name": "Desk"' '"name": "Den"'
+  dock up Desk
+  has "name other than the card, in ~/.oma/front-desk/data/settings/computer.json"
+  swap "$settings" '"name": "Den"' '"name": "Desk"'
+  still desk
+  before=$(whole_of desk)
+  typed takes Desk
+  same "$before" "$(whole_of desk)" "a look changed something"
+  typed plan Desk
+  has "the settings of Front Desk back out of ~/.oma/front-desk/data/settings"
+  typed up Desk
+  has "put the settings of Front Desk back"
+  has "works    basics, node, front-desk"
+  same "$mine" "$(of_marta)" "what came back"
+  same "http://127.0.0.1:4610" "$(sed -n 's/.* proxy //p' "$BED/desk/.tools/doors")" "the port behind the door"
 }
 
 the_desk_by_hand_on_a_mac_is_taken_over_too() { # case
@@ -3776,7 +3794,22 @@ the_desk_by_hand_on_a_mac_is_taken_over_too() { # case
 </plist>
 END
   mine=$(of_marta)
+  # One of this home, by what a Mac tells of a process, and a line that ours would lack.
+  swap "$plist" '<key>Label' '<key>EnvironmentVariables</key><dict><key>NODE_EXTRA_CA_CERTS</key><string>kept quiet</string></dict><key>Label'
+  mkdir -p "$BED/desk/a clone"
+  echo '{ "version": "0.1.15" }' > "$BED/desk/a clone/package.json"
+  echo "72 node src/programs/service.ts" > "$BED/processes"
+  echo "node src/programs/service.ts TERM=none HOME=$BED/desk LANG=C" > "$BED/environment"
+  echo "$BED/desk/a clone" > "$BED/folder"
   typed plan Desk
+  has "it sets NODE_EXTRA_CA_CERTS, and ours would not"
+  hasnt "kept quiet"
+  has "it is a Front Desk 0.1.15 that would run beside ours: node src/programs/service.ts"
+  has "0.1.15 is $newer"
+  echo "node src/programs/service.ts HOME=$BED/attic LANG=C" > "$BED/environment"
+  swap "$plist" '<key>EnvironmentVariables.*</dict><key>Label' '<key>Label'
+  typed plan Desk
+  hasnt "beside ours"
   has "0.1.14 in place of 0.1.13"
   typed up Desk $(signs)
   has "works    basics, node, front-desk"
@@ -3839,13 +3872,97 @@ END
   printf '{ "form": 1, "desk": "%s", "added": null }\n' "$BED/desk/ask" > "$place/data/computer/beside.json"
   dock up Desk
   has "the desk lies in ~/ask"
-  # One more that somebody else starts.
   rm "$place/data/computer/beside.json"
   mv "$BED/desk/ask" "$place/data/desk"
-  echo "72 node /opt/desk/src/programs/service.ts" >> "$BED/processes"
-  dock up Desk
-  has "the process 72"
+  # What the service sets for itself ours would drop, and beside another name of the page ours would be a second door.
+  theirs_was=$(cat "$BED/desk/.config/systemd/user/front-desk.service")
+  doors=$(cat "$BED/desk/.tools/doors")
+  { echo "$theirs_was"; echo 'Environment="NODE_EXTRA_CA_CERTS=/etc/kept QUIET=yes.crt" PATH=/opt/quiet'; } | put "$BED/desk/.config/systemd/user/front-desk.service"
+  printf '[Service]\nUser=%s\nEnvironmentFile=/etc/quiet\n' "$(id -un)" | put "$BED/desk/.tools/system/front-desk.service"
+  swap "$BED/desk/.tools/status.json" '"desk.example.ts.net."' '"den.example.ts.net."'
+  typed plan Desk
+  has "it sets EnvironmentFile, NODE_EXTRA_CA_CERTS, PATH, and ours would not"
+  has "the page has the name desk.example.ts.net, and the door would have den.example.ts.net"
+  hasnt QUIET
+  hasnt quiet
+  typed up Desk $(signs)
+  has "goes into a file of ~/.config/environment.d"
+  has "something else serves the page, such as Caddy"
+  hasnt QUIET
+  hasnt quiet
+  same "$doors" "$(cat "$BED/desk/.tools/doors")" "the door"
   there "$BED/desk/.tools/running/front-desk"
+}
+
+# A process that is there, with a home and a working folder, and the line by which the invented ps names it.
+runs_there() { # home, folder, line
+  (cd "$2" && HOME=$1 exec /bin/sleep 100) &
+  sleepers="${sleepers:-} $!"
+  echo "$! $3" >> "$BED/processes"
+}
+
+a_front_desk_that_somebody_started_counts_in_this_home_alone() { # case
+  desk_by_hand
+  # As the guide of Front Desk has it: installed by npm, with no unit and no command in the home.
+  rm "$BED/desk/.config/systemd/user/front-desk.service" "$BED/desk/.local/bin/front-desk" "$BED/desk/.tools/front-desk.number" "$BED/desk/.tools/running/front-desk" "$BED/processes"
+  mkdir -p "$BED/npm/bin" "$BED/npm/lib/src/programs"
+  echo '{ "version": "0.1.15" }' > "$BED/npm/lib/package.json"
+  : > "$BED/npm/lib/src/programs/service.ts"
+  ln -s ../lib/src/programs/service.ts "$BED/npm/bin/front-desk-service"
+  installed="node --quiet $BED/npm/bin/front-desk-service"
+  runs_there "$BED/attic" "$BED/attic" "$installed .oma/front-desk/data/desk"
+  typed plan Desk
+  hasnt "beside ours"
+  runs_there "$BED/desk" "$BED/desk" "$installed"
+  runs_there "$BED/attic" "$BED/desk" "$installed .oma/front-desk/data/desk"
+  echo "99999999 $installed" >> "$BED/processes"
+  typed plan Desk
+  is "$(printf '%s\n' "$said" | grep -c "it is a Front Desk 0.1.15 that would run beside ours: $installed")" 2 "those of this home"
+  has "it is a Front Desk 0.1.15, and nobody can tell of which home: $installed"
+  has "ours would be the older 0.1.14. 0.1.15 is $newer"
+  dock up Desk
+  has "whether it uses the files of this account"
+  has 'Before that write "stood": "0.1.15" under front-desk'
+  # They have ended, and what "up" has seen still holds.
+  kill $sleepers
+  rm "$BED/processes"
+  dock up Desk
+  has "Under front-desk write as version $newer"
+  rm "$place/data/version"
+  dock up Desk
+  has "write as stood the version that ran there last"
+  more=', "no_page_for": ["Phone"], "computers": ["Attic=Akey@Own work"]'
+  asked "$more, \"stood\": \"0.1.15\""
+  dock up Desk
+  has "Under front-desk write as version $newer"
+  asked "$more, \"stood\": \"0.1.13\""
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(cat "$place/data/version")" 0.1.14 "the version that writes now"
+}
+
+a_service_by_hand_is_known_through_its_node_and_its_wrapper() { # case
+  front_desk_by_hand "" ''
+  swap Sets/Everyday.json '"desk_on": "Desk"' '"desk_on": "Attic"'
+  ln -s "src/programs/service.ts" "$theirs/front-desk-service"
+  rm "$BED/desk/.local/bin/front-desk"
+  echo "71 $BED/tools/node $theirs/front-desk-service" > "$BED/processes"
+  printf '[Service]\nExecStart=%s "%s/front-desk-service"\n' "$BED/tools/node" "$theirs" | put "$BED/desk/.config/systemd/user/front-desk.service"
+  typed plan Desk
+  has "0.1.14 in place of 0.1.13"
+  # Not running, so that the unit alone tells it.
+  rm "$BED/processes"
+  typed plan Desk
+  has "0.1.14 in place of 0.1.13"
+  # The unit names only a program that stays and waits for its child.
+  printf '[Service]\nExecStart=/opt/keep\n' | put "$BED/desk/.config/systemd/user/front-desk.service"
+  printf '71 /bin/sh /opt/keep\n72 /bin/sh -c more\n73 node %s/src/programs/service.ts\n' "$theirs" > "$BED/processes"
+  printf '72 71\n73 72\n' > "$BED/parents"
+  typed plan Desk
+  hasnt "beside ours"
+  has "0.1.14 in place of 0.1.13"
+  typed up Desk $(signs)
+  has "works    basics, node, front-desk"
 }
 
 a_newer_front_desk_by_hand_is_not_replaced_by_an_older_one() { # case
@@ -3854,7 +3971,7 @@ a_newer_front_desk_by_hand_is_not_replaced_by_an_older_one() { # case
   typed plan Desk
   has "ours would be the older 0.1.14. 0.1.15 is $newer"
   typed up Desk $(signs)
-  has "waits    front-desk: On Desk Front Desk 0.1.15 stands, which is newer than 0.1.14 of the card. Under front-desk write as version $newer"
+  has "waits    front-desk: On Desk Front Desk 0.1.15 stands or wrote the data there, which is newer than 0.1.14 of the card. Under front-desk write as version $newer"
   there "$BED/desk/.tools/running/front-desk"
   questions_version=$newer
   asked ''
