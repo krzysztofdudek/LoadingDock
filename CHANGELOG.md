@@ -19,6 +19,7 @@
 
 ### Changed
 
+- `whycheck` sets up Whycheck 0.2.1. `whycheck accept` takes `--shown 2,5,7`, the numbers of the stories you saw, and `--except` now stops with exit 2 and writes nothing when you give it a word, an empty value or a number of no waiting story. Remove them from your scripts.
 - A new `claudeWorker` has the same home, sign-in, environment and hidden models as `claudeAgent`. When you change `claudeAgent` later, `plan` and `check` say so, and `claudeWorker` follows once you say yes. What you set in `claudeWorker` yourself stays. A secret variable you type into both, and `check` tells you when one is missing.
 - `concierge` sets up Concierge 0.5.0. `concierge check` works from your other computers now. Before, it always failed there.
 
