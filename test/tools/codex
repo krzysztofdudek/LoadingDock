@@ -28,7 +28,7 @@ if [ "$1" = app-server ]; then
             [ ! -f "$config" ] || sed -n '/^\[/,$p' "$config" >> "$config.new"
             /bin/mv "$config.new" "$config"
             /bin/rm "$config.json"
-            [ -s "$config" ] || rm -f "$config" ;;
+            [ -s "$config" ] || /bin/rm -f "$config" ;;
         esac
         echo "{\"id\":$id,\"result\":{}}" ;;
       *'"hooks/list"'*)

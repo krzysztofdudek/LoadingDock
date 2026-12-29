@@ -2091,6 +2091,52 @@ a_t3_server_from_elsewhere_stays_alone_and_none_is_put_beside_it() { # case
   : > "$BED/desk/.config/systemd/user/t3code.service"
   dock check Desk
   has "the service of T3 does not run"
+  # Now there is a service, so the note of the other start goes, and a look leaves it.
+  swap Sets/Everyday.json 300000 200000
+  still desk
+  before=$(whole_of desk | grep -v fleet)
+  typed takes Desk
+  same "$before" "$(whole_of desk | grep -v fleet)" "a look changed something"
+  typed plan Desk
+  hasnt "calls rm"
+  hasnt "did not come to its end while it only looked, so more may stand here
+  changes  t3-code"
+  there "$BED/desk/.oma/t3-code/config/started-elsewhere"
+  typed up Desk
+  gone "$BED/desk/.oma/t3-code/config/started-elsewhere"
+}
+
+# Agents have an rm of their own first in the PATH, which says no and writes down who asked. So do some for mv.
+a_guard_of_the_person_before_rm_is_passed_by() { # case
+  tapes
+  desk_too
+  for one in rm mv; do
+    printf '#!/bin/sh\necho "$0 $*" >> "$HOME/asked"\necho "$0 says no"\nexit 1\n' | put "$BED/attic/.local/bin/$one"
+    chmod +x "$BED/attic/.local/bin/$one"
+  done
+  # What an old tool laid as a link is put into a file of its own, and a yes moves another one aside.
+  put "$BED/attic/dots/tape.md" < Plugins/tape-names/tape.md
+  mkdir -p "$BED/attic/.claude/rules"
+  ln -s "$BED/attic/dots/tape.md" "$BED/attic/.claude/rules/tape.md"
+  echo 'Names begin with the year' | put "$BED/attic/.config/tape/rules.md"
+  still attic
+  before=$(whole_of attic)
+  dock plan Attic
+  same "$before" "$(whole_of attic)" "a look changed something"
+  hasnt "says no"
+  typed up Attic $(signs)
+  has "works    tape-names, tape-desk"
+  hasnt "says no"
+  echo 'Say the month.' > Plugins/tape-names/tape.md
+  dock up Attic
+  is "$(cat "$BED/attic/.claude/rules/tape.md")" "Say the month." "the rule"
+  swap Computers/Attic.json '"tape-names": {}, "tape-desk": {}' ''
+  dock up Attic
+  has "tape-names: gone"
+  has "tape-desk: gone"
+  hasnt "says no"
+  is "$(cat "$BED/attic/.config/tape/rules.md")" "Names begin with the year" "what stood there before"
+  gone "$BED/attic/asked"
 }
 
 # Desk as a machine of OrbStack, with its root in the bed. uname, systemctl, findmnt and the packages are invented.
@@ -2861,6 +2907,13 @@ caretaker_writes_the_folders_of_copies_and_further_settings() { # case
   before=$(all_of desk)
   dock up Desk
   same "$before" "$(all_of desk)" "the second up changed something"
+  # Where nothing of Loading Dock stands yet, a look makes no folder for itself, and needs none.
+  echo '{ "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "sets": ["Everyday"] }' > Computers/Attic.json
+  dock plan Attic
+  has "new      Caretaker and its service, by its own install"
+  hasnt "could not be written"
+  hasnt "did not come to its end"
+  gone "$BED/attic/.oma"
   caretaker_maker >/dev/null 2>&1
   dock up Desk
   has "works    basics, node, caretaker"
@@ -2883,6 +2936,10 @@ caretaker_refuses_a_further_setting_that_it_cannot_write() { # case
     has "is written from the card already"
     gone "$BED/desk/.oma/caretaker/config/settings.json"
   done
+  has "Take it out of more"
+  caretaker_maker '"more": ["tell={}"]' >/dev/null 2>&1
+  dock plan Desk
+  has "tell.agent is written from the card already, by the setting agents. Take it out of more, and write each other key of tell by itself, as tell.<key>=<value in JSON>"
   for one in 'limits.cores=3|limits={}' 'limits={}|limits.cores=3' 'limits=5|limits.cores=3' 'tell.jobs=false|tell.jobs=true'; do
     caretaker_maker "\"more\": [\"${one%|*}\", \"${one#*|}\"]" >/dev/null 2>&1
     dock up Desk
@@ -3001,16 +3058,25 @@ caretaker_of_an_earlier_commit_is_renewed_where_it_stands() { # case
 # The same with what the person wrote of tidying and more, and with a yes and a job of their own.
 caretaker_by_hand_with_more_is_taken_over_and_stays_for_its_jobs() { # case
   caretaker_by_hand
-  swap Sets/Everyday.json '"for": \["Phone"\]' '"for": ["Phone"], "tidy_copies_in": ["~/trees", "~/Worktrees"], "more": ["limits.disk_free_gb=60"]'
+  swap Sets/Everyday.json '"for": \["Phone"\]' '"for": ["Phone"], "tidy_copies_in": ["~/trees", "~/Worktrees"], "more": ["limits.disk_free_gb=60", "tell.pause=false"]'
   put "$BED/desk/.oma/caretaker/config/settings.json" <<'END'
 {
     "limits": { "cores": 5, "disk_free_gb": 60 },
     "door": { "for": ["2001:db8::7", "192.0.2.7"], "port": 4747 },
     "tidy": { "leave": ["~/films"], "copies_in": ["~/Worktrees", "~/trees"] },
+    "tell": { "pause": false },
     "then": "elsewhere"
 }
 END
   echo '{ "kinds": [] }' > "$BED/desk/.oma/caretaker/config/tidy.json"
+  dock plan Desk
+  has "takes    caretaker: "
+  # The same with its guard switched on. A look that reads "more" writes no note into the folder of Loading Dock.
+  guard_on
+  still desk
+  before=$(whole_of desk | grep -v fleet)
+  typed takes Desk
+  same "$before" "$(whole_of desk | grep -v fleet)" "a look changed something"
   dock plan Desk
   has "takes    caretaker: "
   before=$(hand_made caretaker)
@@ -3036,6 +3102,17 @@ END
 
 caretaker_installed_by_hand_and_not_the_same_stays() { # case
   caretaker_by_hand
+  # Before the card is right nobody can tell, and nobody is told to move it away.
+  swap Sets/Everyday.json '"for": \["Phone"\]' '"for": ["Phone"], "more": ["tell=1"]'
+  before=$(hand_made caretaker)
+  dock plan Desk
+  has "its script stopped before it looked there"
+  dock up Desk
+  has "tell.agent is written from the card already"
+  has "~/.oma/caretaker/program is there already. Leave it there"
+  hasnt "Move it away"
+  same "$before" "$(hand_made caretaker)" "something changed"
+  swap Sets/Everyday.json ', "more": \["tell=1"\]' ''
   echo mine > "$BED/desk/.oma/caretaker/program/src/caretaker.ts"
   echo Nice=5 >> "$BED/desk/.config/systemd/user/caretaker.service"
   swap Sets/Everyday.json elsewhere "thread:Desk notes"
@@ -3143,6 +3220,20 @@ caretaker_lays_a_damaged_guard_anew() { # case
   dock up Desk
   there "$oma/guard/shell.sh"
   is "$(wc -l < "$oma/data/installs" | tr -d ' ')" 2 "how often it was installed"
+}
+
+# Only the bash of a Mac, 3.2, tells of a child that was killed.
+with_bash_as_sh_nothing_is_said_of_a_child_that_was_ended() { # case
+  fleet
+  ln -s /bin/bash "$BED/tools/sh"
+  export SHELL=/bin/bash
+  caretaker_maker '"door": "4747", "for": ["Phone"]'
+  network_of 192.0.2.7
+  dock up Desk
+  has "works    basics, node, caretaker"
+  has "opened port 4747"
+  hasnt "Terminated"
+  hasnt "Killed"
 }
 
 caretaker_opens_no_port_until_somebody_is_named() { # case
@@ -4278,6 +4369,7 @@ a_look_of_each_public_plugin_changes_nothing() { # case
   echo '{ "model": "old" }' | put "$BED/desk/.gemini/antigravity-cli/settings.json"
   echo "'suspend'" | put "$BED/desk/.tools/idle"
   echo 10 > "$BED/desk/.tools/sleep"
+  : | put "$BED/desk/.config/systemd/user/t3code.service"
   for one in uv unzip xcode-select; do ln -s /bin/true "$BED/tools/$one"; done
   printf '#!/bin/sh\necho v24.24.0\n' > "$BED/tools/node"
   chmod +x "$BED/tools/node"
@@ -4293,7 +4385,7 @@ a_look_of_each_public_plugin_changes_nothing() { # case
         git-guard) given='"words": ["velvet"]' ;;
         tailscale) given='"services": ["speech=Desk:8300 Turns text into speech"]' ;;
         agent-desktops) given='"for": ["Phone"]' ;;
-        caretaker) given="$(made_at Caretaker), \"door\": \"4747\", \"for\": [\"Phone\"]" ;;
+        caretaker) given="$(made_at Caretaker), \"door\": \"4747\", \"for\": [\"Phone\"], \"more\": [\"tell.pause=false\"]" ;;
         front-desk) given="$(made_at FrontDesk), \"page\": \"https://desk.example.ts.net:4600\", \"desk_on\": \"Desk\", \"person\": \"Marta Quill\", \"no_page_for\": [\"Phone\"]" ;;
         concierge) given="$(made_at Concierge), \"laptop\": \"Desk\", \"hosts\": [\"Attic=attic: garden\"]" ;;
         house-rules) given=$(made_at HouseRules) ;;
@@ -4511,6 +4603,62 @@ an_agent_plugin_that_is_other_keeps_the_plugin_away() { # case
   other_press "it lies behind the link ~/.claude/plugins"
 }
 
+# What plan says is what up does: a sign where a yes settles it, else what to do.
+an_agent_plugin_whose_files_cannot_be_told_is_no_riddle() { # case
+  old_press
+  cache=$BED/attic/.codex/plugins/cache/lamp-market/lamp
+  cp -R "$cache/1.0" "$cache/0.9"
+  other_press "other    agent plugin lamp@lamp-market in codex
+                        Codex has 2 versions of it, and nobody can tell which one it reads"
+  has "Take it out of codex, when this one may stand in its place: codex plugin remove lamp@lamp-market"
+  mv "$cache" "$BED/cache"
+  other_press "other    agent plugin lamp@lamp-market in codex
+                        its files are not where Codex keeps them"
+  dock plan Attic
+  typed up Attic $(signs)
+  has "works    tape-press"
+  is "$(cat "$BED/attic/.tools/codex.markets")" "lamp-market	$BED/attic/.oma/tape-press/program" "the marketplace of codex"
+  # It comes back out of its own folder.
+  swap Computers/Attic.json '"tape-press": {}' ''
+  dock up Attic
+  has "gave codex its own lamp back"
+  is "$(cat "$BED/attic/.tools/codex.markets")" "lamp-market	$BED/old-lamp" "the marketplace of codex after it went"
+
+  # Of another marketplace, and for Claude Code and Copilot one whose folder is gone.
+  swap Computers/Attic.json '"plugins": { *}' '"plugins": { "tape-press": {} }'
+  swap Plugins/tape-press/linux.sh 'service.*' ''
+  swap Plugins/tape-press/linux.sh 'door.*' ''
+  for one in claude codex copilot; do
+    HOME=$BED/attic "$one" plugin uninstall lamp@lamp-market
+    HOME=$BED/attic "$one" plugin marketplace remove lamp-market
+  done
+  cp -R "$BED/old-lamp" "$BED/far-lamp"
+  swap "$BED/far-lamp/.claude-plugin/marketplace.json" lamp-market far-market
+  for one in claude codex copilot; do
+    HOME=$BED/attic "$one" plugin marketplace add "$BED/far-lamp"
+    HOME=$BED/attic "$one" plugin install lamp@far-market
+  done
+  cache=$BED/attic/.codex/plugins/cache/far-market/lamp
+  cp -R "$cache/1.0" "$cache/0.9"
+  # Copilot says in its settings alone that it has one from a folder.
+  echo "{ \"enabledPlugins\": { \"lamp@far-market\": true }, \"extraKnownMarketplaces\": { \"far-market\": { \"source\": { \"source\": \"directory\", \"path\": \"$BED/far-lamp\" } } } }" > "$BED/attic/.copilot/settings.json"
+  rm "$BED/attic/.copilot/config.json"
+  mv "$BED/far-lamp" "$BED/gone-lamp"
+  dock plan Attic
+  is "$(signs | wc -l | tr -d ' ')" 3 "the signs"
+  unsigned
+  has "it comes from the marketplace far-market, and Codex has 2 versions of it, and nobody can tell which one it reads"
+  is "$(printf '%s\n' "$said" | grep -c "it comes from the marketplace far-market, and its files are not where its marketplace says")" 2 "the programs whose marketplace is gone"
+  hasnt "unknown"
+  is "$(printf '%s\n' "$said" | grep -c "it does not come back when tape-press goes: the folder of its marketplace, $BED/far-lamp, is gone")" 3 "the programs that hear it before the yes"
+
+  # Files that nobody can read tell nothing, and then plan says what up would wait for.
+  echo '{ "installedPlugins": [' > "$BED/attic/.copilot/config.json"
+  rm "$BED/attic/.copilot/settings.json"
+  dock plan Attic
+  has "agent plugin lamp@lamp-market in copilot, whose files do not tell whether it has one already (if it has, up waits until it is taken out: copilot plugin uninstall lamp@lamp-market)"
+}
+
 another_plugin_of_the_same_marketplace_keeps_the_plugin_away() { # case
   press
   swap Plugins/tape-press/linux.sh 'service.*' ''
@@ -4588,11 +4736,28 @@ a_node_of_the_person_makes_way_for_ours_only_after_a_yes() { # case
 { "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "plugins": { "basics": {}, "node": { "version": "9.9.9", "sums": [$sums] } } }
 END
   for one in node npm npx; do
-    printf '#!/bin/sh\necho v10.1.0\n' | put "$BED/attic/.local/bin/$one"
+    printf '#!/bin/sh\necho v9.1.0\n' | put "$BED/attic/.local/bin/$one"
     chmod +x "$BED/attic/.local/bin/$one"
   done
+  # Nobody is offered an older one than theirs. The same version is.
+  swap "$BED/attic/.local/bin/node" v9.1.0 v10.1.0
   dock plan Attic
-  has "             used     node 10.1.0 at ~/.local/bin/node (ours would be the older 9.9.9, with npm and npx)  ["
+  has "             used     command node at ~/.local/bin/node. It stays when the plugin goes"
+  is "$(signs)" "" "the signs of an older one"
+  hasnt "ours would be"
+  dock up Attic
+  has "works    basics, node"
+  gone "$BED/attic/.oma/bin/node"
+  dock plan Attic
+  has "stays    basics, node"
+  hasnt "Yours, and not renewed here"
+  swap "$BED/attic/.local/bin/node" v10.1.0 v9.9.9
+  dock plan Attic
+  has "node 9.9.9 at ~/.local/bin/node (ours would be 9.9.9, with npm and npx) ["
+  rm -r "$BED/attic/.oma"
+  swap "$BED/attic/.local/bin/node" v9.9.9 v9.1.0
+  dock plan Attic
+  has "             used     node 9.1.0 at ~/.local/bin/node (ours would be 9.9.9, with npm and npx)  ["
   has "With the sign behind one, loading-dock up Attic <sign>"
   hasnt 'What is "other"'
   hasnt "~/.oma/bin/node"
@@ -4608,7 +4773,7 @@ END
   has "stopped  nothing here has the sign 000000"
   typed up Attic "$sign"
   has "works    basics, node"
-  is "$("$BED/attic/.oma/bin/node"), $("$BED/attic/.local/bin/node")" "v9.9.9, v10.1.0" "ours and theirs"
+  is "$("$BED/attic/.oma/bin/node"), $("$BED/attic/.local/bin/node")" "v9.9.9, v9.1.0" "ours and theirs"
   there "$BED/attic/.oma/bin/npx"
   # The yes holds also when somebody deletes ours.
   rm "$BED/attic/.oma/bin/node"
@@ -5458,14 +5623,29 @@ concierge_waits_for_the_person_and_off_leaves_the_sign_ins() { # case
   before=$(all_of desk)
   dock up Desk
   same "$before" "$(all_of desk)" "the second up changed something"
+  cp -R "$oma/cache/plugin" "$BED/plugin"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   has 'closed the browser of garden'
+  for one in claude codex copilot; do
+    has "took concierge out of $one"
+    is "$(cat "$BED/desk/.tools/$one" 2>/dev/null)" "" "what $one has after off"
+  done
   has "with their sign-ins stay"
   gone "$oma/program"
   gone "$BED/desk/.oma/bin/concierge"
   there "$oma/data/local/profiles/garden"
+  # Up to 0.0.17 off left it in these, and led to a folder of ours that is gone.
+  mkdir -p "$oma/cache" && cp -R "$BED/plugin" "$oma/cache/plugin"
+  for one in claude codex copilot; do
+    HOME=$BED/desk "$one" plugin marketplace add "$oma/cache/plugin" >/dev/null
+    HOME=$BED/desk "$one" plugin install concierge@concierge-marketplace >/dev/null 2>&1 || HOME=$BED/desk "$one" plugin add concierge@concierge-marketplace >/dev/null
+    is "$(cat "$BED/desk/.tools/$one")" concierge@concierge-marketplace "what $one was left with"
+  done
+  rm -rf "$oma/cache"
   concierge_maker
+  dock plan Desk
+  hasnt "is there already"
   dock up Desk
   has "put config.json back"
   has "works    basics, node, concierge"

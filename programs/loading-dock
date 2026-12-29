@@ -7,6 +7,7 @@ tab=$(printf '\t')
 umask 077
 # Without this a Mac puts a second file beside each one that it sends to a Linux.
 export COPYFILE_DISABLE=1
+. "$here/programs/system.sh"
 
 usage() {
   cat <<'END'
@@ -131,7 +132,7 @@ make_part() {
   sed -n 's/^ *"version": "\(.*\)".*/\1/p' "$here/plugin.json" > "$part/version"
   cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$here/programs/where.awk" "$here/programs/field.awk" \
     "$here/programs/codex.awk" "$here/programs/difference.awk" "$here/programs/see.sh" \
-    "$here/programs/path.sh" "$part/"
+    "$here/programs/path.sh" "$here/programs/system.sh" "$part/"
   # For one that stands on a computer and that no card and no set holds any more.
   cp "$work/systemic" "$part/systemic"
   rm -r "$part/given" "$part/sources"
@@ -142,7 +143,7 @@ plain=
 ! tar --no-xattrs --no-mac-metadata -cf /dev/null -T /dev/null 2>/dev/null || plain='--no-xattrs --no-mac-metadata'
 
 # What the program over there does with the part that comes in: one line, so that any shell of the person can read it.
-there='d=$(mktemp -d) && tar -xf - -C "$d" && sh "$d/run" '$verb' </dev/null; r=$?; rm -rf "$d"; exit $r'
+there='d=$(mktemp -d) && tar -xf - -C "$d" && sh "$d/run" '$verb' </dev/null; r=$?; command -p rm -rf "$d"; exit $r'
 
 reach() {
   address=$(value ssh)

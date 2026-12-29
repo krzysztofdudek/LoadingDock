@@ -248,7 +248,7 @@ _is_stale() {
 # in plugin.json is the word of its writer.
 refuse_changes() {
   for _word in rm mv cp ln mkdir touch chmod; do
-    eval "$_word() { _harmless $_word \"\$@\" && command $_word \"\$@\"; }"
+    eval "$_word() { _harmless $_word \"\$@\" && \"\$_system_$_word\" \"\$@\"; }"
   done
 }
 
@@ -346,6 +346,12 @@ look_at_place() (
     done)
     fi
     [ -n "$_file" ] || continue
+    # A script that stopped before it came to this folder has not said what in it is its own.
+    if [ ! -f "$WORK/seen.whole" ]; then
+      in_the_way "On $COMPUTER $(_short "$_at") is there already. Leave it there: whether $1 takes it over can be told only once what else is said of $1 is settled" folder "$(_short "$_at")"
+      differs "its script stopped before it looked there"
+      continue
+    fi
     in_the_way "On $COMPUTER $(_short "$_at") is there already, and Loading Dock did not put it there. It would go with $1. Move it away" folder "$(_short "$_at")"
     differs "it has $(_short "$_file"), which this plugin does not lay"
   done

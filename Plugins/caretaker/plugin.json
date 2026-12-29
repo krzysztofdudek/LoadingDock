@@ -15,6 +15,6 @@
     "door_names":      { "opens": true, "say": "whether the door gives titles, projects, folders and names of programs: true or false", "is": "false" },
     "container_label": { "say": "the label of a container that names its conversation", "is": "caretaker.conversation" },
     "tidy_copies_in":  { "say": "the folders in which working copies lie, such as ~/Worktrees, so that Caretaker may list finished ones", "is": [] },
-    "more":            { "say": "further settings of Caretaker, each as <key>=<value in JSON>, such as tell.jobs=false", "is": [] }
+    "more":            { "say": "further settings of Caretaker, each as <key>=<value in JSON> for one key alone, such as tell.jobs=false. Not name, then, machines, host, look_at, door, container_label, tell.agent (that is agents) and tidy.copies_in (that is tidy_copies_in), nor tell or tidy as a whole: these are written from the card", "is": [] }
   }
 }
