@@ -870,7 +870,7 @@ rests_if_asked() {
 # Whether no job runs or waits. In the queue of another computer only those count that were typed here or run here.
 rests() {
   if ! "$program/lease" status --json </dev/null > "$WORK/status.json" 2> "$WORK/status.txt"; then
-    is=$(cat "$WORK/status.txt" "$WORK/status.json" | grep . | head -n 1 | with_tilde)
+    is=$(cat "$WORK/status.txt" "$WORK/status.json" | grep . | head -n 1 | sed 's/^lease: //' | with_tilde)
     stays_as "nobody can tell whether a job runs, because lease status fails${is:+ and says: ${is%.}}. Name engine-room on the card again and up, which mends it, then take it off"
     return 1
   fi

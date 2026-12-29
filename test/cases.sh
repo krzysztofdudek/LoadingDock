@@ -8155,6 +8155,7 @@ case "$1 $2" in
       END { print "{\"form\":1,\"version\":\"0\",\"receiver_version\":null,\"whole\":" (NR ? "false" : "true") ",\"wrong\":[" all "],\"computers\":[{\"name\":\"Garden\",\"usable\":false,\"why\":\"not-32-bytes\"}]}" }' "$HOME/.tools/wrong"
     [ ! -s "$HOME/.tools/wrong" ] ;;
   "status --json")
+    if [ -f "$HOME/.tools/no-queue" ]; then echo "lease: the queue does not answer. Nothing changed" >&2; exit 1; fi
     job=
     # The installer sees nothing of a job on another computer whose command is gone.
     if [ -f "$HOME/.tools/job" ] || [ -f "$HOME/.tools/far-job" ]; then job="{\"number\":\"7\",\"on\":\"$name\",\"typed_on\":\"Garden\"}"; fi
@@ -8668,7 +8669,7 @@ engine_room_goes_when_no_job_runs_and_the_queue_goes_last() { # case
   rm "$BED/desk/.tools/job"
   : > "$BED/desk/.tools/no-queue"
   dock up Desk
-  has "stays as it is: The queue does not answer"
+  has "nobody can tell whether a job runs, because lease status fails and says: the queue does not answer"
   there "$BED/desk/.oma/engine-room/program/current/node"
   rm "$BED/desk/.tools/no-queue"
   dock up Desk
@@ -8914,7 +8915,7 @@ ours failed engine-room.queue runs, units: engine-room.queue, $whole
 ours off nothing runs, units: , $off
 ours-stopped up engine-room.queue runs, units: engine-room.queue, $whole
 ours-stopped failed nothing runs, units: engine-room.queue, $whole
-ours-stopped off nothing runs, units: , $off
+ours-stopped off nothing runs, units: engine-room.queue, $whole
 theirs up engine-room.queue runs, units: engine-room.queue, $whole
 theirs failed turns runs, units: turns, $whole
 theirs off turns runs, units: turns, $whole
@@ -9272,7 +9273,7 @@ engine_state_is_cut() {
   typed up Attic $(signs)
   now=$(engine_state_now)
   case $state.$act in
-    process.* | theirs*.off) ;;
+    process.* | theirs*.off | none.off | ours-stopped.off) ;;
     *.up) case $now in "engine-room.queue runs, units: engine-room.queue, jobs: job 7"*) ;; *) wrong "after a cut at $1 of $state and a further up: $now" ;; esac ;;
     *.off) case $now in "nothing runs, units: , jobs: gone"*) ;; *) wrong "after a cut at $1 of $state and a further off: $now" ;; esac ;;
   esac
