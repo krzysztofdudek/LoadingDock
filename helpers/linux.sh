@@ -31,7 +31,23 @@ service() {
     [ -z "${SERVICE_IN_DESKTOP:-}" ] || printf '\nKillMode=process'
     printf '\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=%s\n' "$_target"
   } > "$CACHE/$_unit.service"
-  _lay_unit "$CACHE/$_unit.service" ".config/systemd/user/$_unit.service" || return 1
+  _keep_unit "$CACHE/$_unit.service"
+}
+
+# For a unit file that the plugin writes itself. One for the desktop says so in the file, and takes SERVICE_IN_DESKTOP=yes too.
+unit() {
+  _unit=$1
+  # In a look, a file out of what was not brought is unknown and not missing.
+  if { [ ! -f "$2" ] || [ ! -s "$2" ]; } && { [ -z "$LOOK" ] || ! _is_stale "$2"; }; then
+    broken "the unit file of $_unit is missing or empty: $(_short "$2")" "mend the plugin, then loading-dock up $COMPUTER"
+    return 1
+  fi
+  _keep_unit "$2"
+}
+
+# What follows the writing of the file of $_unit.
+_keep_unit() {
+  _lay_unit "$1" ".config/systemd/user/$_unit.service" || return 1
   _note "service$_tab$_unit"
   [ -n "${SERVICE_IN_DESKTOP:-}" ] || _stays_on
   [ -z "$LOOK" ] || return 0

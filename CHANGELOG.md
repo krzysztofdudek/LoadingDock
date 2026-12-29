@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- For whoever writes a plugin: on Linux, `unit <name> <file>` runs a service from a systemd user unit file of your own, and `off` takes it away like one of `service`.
+
 ## 0.0.19 (2026-12-29)
 
 ### Before you upgrade
