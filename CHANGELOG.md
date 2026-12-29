@@ -1,11 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.0.23 (2026-12-29)
 
 ### Added
 
 - `lawcheck` sets up Lawcheck 0.2.0, the command and its agent plugin. One that you installed with npm is renewed, unless it is newer.
 - `whycheck` sets up Whycheck 0.2.0, the command and its agent plugin. One that you installed with npm is renewed, unless it is newer.
+
+### Fixed
+
+- `records-room` sets up a later commit of Records Room. In the earlier one, questions were slow and the copy made each night could be cut off.
 
 ## 0.0.22 (2026-12-29)
 
