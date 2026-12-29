@@ -214,7 +214,9 @@ door_of() {
   # As its installer writes it, where a folder may have a space in its name. Then without the quotes.
   is=$(sed -n "s/.*program\/start' queue '[^']*engine-room\/data\/queue' \([^ \"<']*\) \([0-9]*\).*/\1 \2/p" "$units/$1.$kind" 2>/dev/null | head -n 1)
   if [ -n "$is" ]; then echo "$is"; return; fi
+  # In a file of a Mac each word may stand on a line of its own.
   grep -v '^Description=' "$units/$1.$kind" 2>/dev/null |
+    { [ $kind != plist ] || tr '\n' ' '; [ $kind = plist ] || cat; } | sed 's/<\/string>[[:space:]]*<string>/ /g' |
     sed -n "s/.*[/ ]queue\(\.ts\)\{0,1\}[\"']* \{1,\}[\"']*[^ \"']*engine-room\/data\/queue[\"']* \{1,\}[\"']*\([^ \"'<]*\)[\"']* \{1,\}[\"']*\([0-9]\{1,\}\).*/\2 \3/p" | head -n 1
 }
 
@@ -312,7 +314,7 @@ is_strange() {
 }
 
 starts_queue() {
-  [ "$1" = "$queue" ] || grep -v '^\(Description=\|#\|;\)' "$units/$1.$kind" | grep -qE "[/ >\"']queue(\.ts)?([ <\"']|\$)"
+  [ "$1" = "$queue" ] || grep -vE '^(Description=|#|;)' "$units/$1.$kind" | grep -qE "[/ >\"']queue(\.ts)?([ <\"']|\$)"
 }
 
 other_units() {
@@ -321,9 +323,19 @@ other_units() {
     file=$units/$unit.$kind
     if starts_queue "$unit"; then
       its=$(version_of "$unit")
+      sum_of="as sum the sha256 of $(version=$its; release_at)/release"
+      if [ -n "$its" ] && _is_older "$wanted" "$its"; then
+        in_the_way "On $COMPUTER the service $unit keeps the queue with $its, which is newer than $wanted of the card, and the older one may not read what it wrote. Write under engine-room the version \"$its\", and $sum_of. Then loading-dock up $COMPUTER" service "$unit" || return 1
+        differs "it keeps the queue with $its, which is newer than $wanted"
+        continue
+      fi
       # Only for a queue of its own does the installer keep the state as the older version left it.
       if [ -z "$its" ] || _is_older "$its" "$wanted"; then
-        in_the_way "On $COMPUTER the service $unit keeps the queue with ${its:-a version that nobody can read}, and the card says $wanted. What a newer one writes the older one may not read, so there would be no way back. Let whoever laid that service bring Engine Room to $wanted first. Then loading-dock up $COMPUTER" service "$unit" || return 1
+        alone=
+        if [ -n "$its" ] && [ "$its" = "$(version_here)" ] && ! _is_older "$its" "$least"; then
+          alone=". When the tool that laid it is gone, write under engine-room the version \"$its\", and $sum_of, type up with the sign that plan shows then, and raise the card after that"
+        fi
+        in_the_way "On $COMPUTER the service $unit keeps the queue with ${its:-a version that nobody can read}, and the card says $wanted. What a newer one writes the older one may not read, so there would be no way back. Let whoever laid that service bring Engine Room to $wanted first. Then loading-dock up $COMPUTER$alone" service "$unit" || return 1
         differs "it keeps the queue with ${its:-a version that nobody can read}, and has to be at $wanted before it is taken over"
         continue
       fi
@@ -411,10 +423,20 @@ comes_back() {
 
 replaced_for_good() {
   [ -d "$set_aside" ] || return 0
+  again=
   for at in "$set_aside"/*; do
-    [ ! -f "$at/unit" ] || goes_for_good "$at" || return 1
+    [ -f "$at/unit" ] || continue
+    unit=${at##*/}
+    if unit_there "$unit" && is_strange "$unit"; then
+      again="${again:+$again, }$unit"
+      goes_for_good "$at" "kept the file of the service $unit as it was before" || return 1
+    else goes_for_good "$at" || return 1
+    fi
   done
   rm -rf "$set_aside"
+  [ -n "$again" ] || return 0
+  waits "On $COMPUTER another tool has laid $again again while Engine Room was installed, so two may start a queue there. Stop that tool. Then loading-dock up $COMPUTER"
+  return 1
 }
 
 goes_for_good() { # its folder, what is said of it
@@ -639,9 +661,11 @@ lacks_files() {
   return 1
 }
 
-# What a program says may name folders of this account.
+# What a program says may name folders of this account. Behind a link its home has two names, and one may lie within the other,
+# as on a Mac /var in /private/var.
 with_tilde() {
-  _HOMES=$HOME:$(cd "$HOME" && pwd -P) awk 'BEGIN { n = split(ENVIRON["_HOMES"], home, ":") }
+  _HOME=$HOME _ITS=$(cd "$HOME" && pwd -P) awk 'BEGIN { n = 2; home[1] = ENVIRON["_HOME"]; home[2] = ENVIRON["_ITS"]
+      if (length(home[2]) > length(home[1])) { home[1] = home[2]; home[2] = ENVIRON["_HOME"] } }
     { for (i = 1; i <= n; i++) while (home[i] != "" && (at = index($0, home[i]))) $0 = substr($0, 1, at - 1) "~" substr($0, at + length(home[i])); print }'
 }
 
