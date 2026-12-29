@@ -10,6 +10,7 @@
 
 ### Fixed
 
+- Taking over a Front Desk put away its command `~/.local/bin/front-desk`, so conversations of agents that were open then no longer found `front-desk`. A link to the new command now takes its place, until the plugin goes.
 - The page of Front Desk, `concierge serve`, other services and commands such as `front-desk` did not start when their program was only in your own `PATH`, such as a Node from nvm. They now name it by its whole path, `up` renews that after the program has moved, and a program that nobody finds is named. For a plugin of your own, `plan` says this only when the plugin `looks`.
 - **`concierge`** sets up Concierge 0.4.2. On a Mac, each browser of Concierge put two icons into the menu bar, also without a window. They stay until that browser starts anew.
 - **`caretaker`** sets up Caretaker 0.5.3. On a Linux computer with some hundreds of programs it took more than the 2 % of a processor core that it promises to stay under. It now takes about half as much.

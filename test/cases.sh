@@ -4446,6 +4446,7 @@ a_front_desk_by_hand_is_taken_over_where_it_stands() { # case
   has "other    command ~/.local/bin/front-desk  ["
   has "other    service front-desk  ["
   has "it is kept, and does not come back when front-desk goes"
+  has "In its place comes a link to ours, ~/.oma/bin/front-desk"
   has "a new start of Front Desk, 0.1.14 in place of 0.1.13. No answer comes into a conversation meanwhile"
   hasnt "The page is away"
   hasnt "which stays)"
@@ -4465,8 +4466,9 @@ a_front_desk_by_hand_is_taken_over_where_it_stands() { # case
   typed up Desk $given
   has "works    basics, node, front-desk"
   same "$mine" "$(of_marta)" "something of Marta was changed"
-  gone "$BED/desk/.local/bin/front-desk"
   there "$BED/desk/.oma/bin/front-desk"
+  is "$(readlink "$BED/desk/.local/bin/front-desk")" "$BED/desk/.oma/bin/front-desk" "the link in the old place"
+  there "$BED/desk/.local/bin/front-desk"
   is "$(grep -c '.oma/front-desk/program/src/programs/service.ts' "$BED/desk/.config/systemd/user/front-desk.service")" 1 "our service"
   there "$BED/desk/.tools/running/front-desk"
   gone "$BED/desk/.oma/loading-dock/data/front-desk/moving"
@@ -4504,6 +4506,23 @@ a_front_desk_by_hand_is_taken_over_where_it_stands() { # case
   same "$data" "$(of_marta data | grep -v ' data/settings/')" "the data"
   is "$(grep -c '"lasting": " lead"' "$place/data/settings/computer.json")" 1 "the settings"
   is "$(find "$place/data/before" -name front-desk.service -exec grep -c __service {} +)" 1 "the kept service"
+}
+
+a_link_by_hand_to_our_command_of_front_desk_is_the_same() { # case
+  desk_of_questions ', "no_page_for": []'
+  mkdir -p "$BED/desk/.local/bin"
+  ln -s "$BED/desk/.oma/bin/front-desk" "$BED/desk/.local/bin/front-desk"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  typed plan Desk
+  hasnt "other    "
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(readlink "$BED/desk/.local/bin/front-desk")" "$BED/desk/.oma/bin/front-desk" "the link"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "front-desk: gone. Its data stays"
+  [ ! -L "$BED/desk/.local/bin/front-desk" ] || wrong "the link stayed"
 }
 
 a_desk_that_was_taken_over_never_goes_back_by_itself() { # case
@@ -4850,7 +4869,8 @@ cut_the_desk() {
   [ $ended != 0 ] || : > "$all/whole-$1"
   # Without the yes again, once anything of theirs was touched.
   touched=
-  [ -e "$BED/desk/.local/bin/front-desk" ] && [ -f "$BED/desk/.tools/running/front-desk" ] || touched=yes
+  there "$BED/desk/.local/bin/front-desk"
+  [ ! -L "$BED/desk/.local/bin/front-desk" ] && [ -f "$BED/desk/.tools/running/front-desk" ] || touched=yes
   typed plan Desk
   if [ -n "$touched" ]; then
     is "$(signs | wc -l | tr -d ' ')" "$(printf '%s\n' "$said" | grep -c 'other    port')" "after a cut at $1: signs for what had a yes"
@@ -4858,7 +4878,7 @@ cut_the_desk() {
   typed up Desk $(signs)
   has "works    basics, node, front-desk"
   same "$mine" "$(of_marta)" "after a cut at $1 something of Marta is other"
-  gone "$BED/desk/.local/bin/front-desk"
+  is "$(readlink "$BED/desk/.local/bin/front-desk")" "$BED/desk/.oma/bin/front-desk" "after a cut at $1: the link"
   is "$(grep -c '.oma/front-desk/program' "$BED/desk/.config/systemd/user/front-desk.service")" 1 "our service"
   is "$(grep -c ^http "$BED/desk/.tools/doors")" 1 "the open ports"
   is "$(find "$BED/desk/.oma/loading-dock/data/front-desk/before/kept" -name what | wc -l | tr -d ' ')" 2 "after a cut at $1: what is kept"
