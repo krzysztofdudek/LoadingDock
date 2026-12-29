@@ -259,7 +259,8 @@ did_not_install() {
     *'has two names'*) waits "$COMPUTER has two names, one in ~/.oma/areas/This computer.txt and another in ~/.config/areas/This computer.txt. Write the right one into both, $again" ;;
     *'is no address of this computer'*) waits "The address for records-room on the card of $COMPUTER is none of that computer. Write one that it has, $again" ;;
     *'Another program has port'*) broken "another program has port 7373, on which the archive answers" "find it on $COMPUTER with: ss -ltnp 'sport = :7373', and end it when the person agrees, $again" ;;
-    *'Nothing was started, because'*) waits "On $COMPUTER no service can start while nobody is signed in. Somebody with the rights of an administrator types there: sudo loginctl enable-linger $(id -un). On a Mac sign in at its screen. Then loading-dock up $COMPUTER" ;;
+# On a Mac, and where services need an administrator's word, "stays_on" has said what to type.
+    *'Nothing was started, because'*) waits "On $COMPUTER no service can start while nobody is signed in there. Sign in there, $again" ;;
     *) broken "the install of Records Room ended with $ended" "type on $COMPUTER: sh $(_short "$1")/install$([ "$store" != true ] || echo ' --store'), which says why. Mend that, $again" ;;
   esac
 }

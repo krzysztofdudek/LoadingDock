@@ -3563,6 +3563,10 @@ a_records_room_that_is_not_packed_or_not_installed_leaves_nothing_half() { # cas
   dock up Desk
   has "broken   records-room: the new Records Room did not start"
   hasnt velvet
+  echo "Records Room 0.1.0 lies in velvet. Nothing was started, because systemd does not answer" > "$BED/desk/.tools/refuses"
+  dock up Desk
+  has "waits    records-room: On Desk no service can start while nobody is signed in there"
+  hasnt velvet
   rm "$BED/desk/.tools/refuses"
   dock up Desk
   has "works    basics, node, records-room"
