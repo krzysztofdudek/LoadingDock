@@ -5,8 +5,8 @@
 ### Added
 
 - **`t3-code`** takes further settings of T3 under `more`, each as `<field>=<value in JSON>`. `~/` at the beginning of a text becomes the home of each computer.
-- With `route_to`, a child thread for another computer goes to `claudeWorker` there. It names those of your `links` that have the profile.
-- `link.sh` of `t3-code` makes or renews a link between two T3 with one line. `check` prints that line when a link is missing or ends soon. Your agent still asks you before a new link.
+- With `route_to` in `t3-code`, a child thread for another computer goes to `claudeWorker` there. In it you name those of your `links` that have the profile.
+- Your agent makes or renews a link between T3 on two computers with one line, and the code for it is never shown. `check` prints that line when a link is missing or ends within 7 days. Your agent still asks you before a new link.
 
 ### Changed
 
