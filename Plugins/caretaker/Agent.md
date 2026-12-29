@@ -12,6 +12,8 @@ Loading Dock lets Codex trust the hook. Where the plugin was added by hand, the 
 After the first setup, start a new conversation: one that is open gets no notes.
 With `agents` on the card, only those agent programs get the notes; a matter of another one goes to the next in line.
 `caretaker check` says whether it works.
+Its guard, off as installed, refuses an agent that would end a program or container it did not start, or remove a folder
+that many use. Only the person types the yes, `caretaker guard on`: never type it or write `config/guard.json` for them.
 `caretaker tidy` lists what could be removed from the disk. Type `caretaker tidy on` only after the person said yes to
 that list: from then on it goes without asking.
 A job that the person wants to hear about runs as `~/.oma/bin/caretaker run <job> <every> -- <command>`.

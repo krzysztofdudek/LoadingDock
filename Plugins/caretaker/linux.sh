@@ -31,6 +31,8 @@ up() {
   add_more "$CACHE/settings.json" || return 1
   # The person's yes to tidying. Nothing here writes it.
   knows "$PLACE/config/tidy.json"
+  # Nor the yes to the guard, which the person types as `caretaker guard on`.
+  knows "$PLACE/config/guard.json"
   stays_on || return 1
   fetch "$from" "$version"
   wanted=$(git -C "$PROGRAM" rev-parse HEAD)
@@ -45,7 +47,10 @@ up() {
   # A file that the person changed stays, and Caretaker goes on with it.
   kept=yes
   lay_settings || kept=no
-  if [ "$now_at" != "$wanted" ] || [ ! -x "$installed" ] || ! runs "$unit"; then
+  # Caretaker puts a script of its guard that no shell can read aside, and only its install lays it anew.
+  damaged=
+  [ ! -f "$PLACE/guard/shell.sh.damaged" ] || [ -f "$PLACE/guard/shell.sh" ] || damaged=yes
+  if [ "$now_at" != "$wanted" ] || [ -n "$damaged" ] || [ ! -x "$installed" ] || ! runs "$unit"; then
     comes="Caretaker and its service, by its own install"
     [ -z "$stood" ] || comes="Caretaker at $(short "$wanted") in place of the one at $(short "${now_at:-an unknown version}"), by its own install, which starts its service again"
     act "$comes" install_it || return 1
@@ -307,7 +312,8 @@ check() {
     case $why in
       'Nobody can be told'* | *'has not been reached'* | *'no computer asked for it'*) waits "On $COMPUTER: $why" ;;
       # What it says behind the troubles, and also when all works.
-      '' | 'Switched off: '* | 'That is over its limit '* | 'The door answers no other computer: '* | *' does not answer at '* | 'What the host has left '* | 'Notes cannot reach '*) ;;
+      'The guard’s shell.sh was damaged'*) broken "$why" "loading-dock up $COMPUTER" ;;
+      '' | 'Whether the guard stands over ssh is not known.'* | 'Switched off: '* | 'That is over its limit '* | 'The door answers no other computer: '* | *' does not answer at '* | 'What the host has left '* | 'Notes cannot reach '*) ;;
       *) broken "$why" "\`caretaker check\` on $COMPUTER says more" ;;
     esac
   done
@@ -321,19 +327,32 @@ off() {
   fi
   # Its own install takes off what it made, and what Caretaker measured stays. It goes first: while a job runs through
   # Caretaker it refuses and changes nothing, and then nothing here may change either.
-  stopped=
-  if [ -n "$(installed_at)" ]; then
+  stopped= held=
+  # Before its install/off, which takes the rules away.
+  ! guard_held || held=yes
+  if [ -n "$(installed_at)" ] || guard_left; then
     fetch "$from" "$version"
-    if ! sh "$PROGRAM/install/off" </dev/null > "$CACHE/off.txt" 2>&1; then
+    # Outside the cache, which its install/off removes.
+    if ! sh "$PROGRAM/install/off" </dev/null > "$WORK/caretaker.off" 2>&1 && ! all_but_the_lines; then
       stays
       return 1
     fi
+    guard_says
     stopped=yes
     # Its install/off takes the cache, and what comes off below needs the copy of the repository.
     mkdir -p "$CACHE"
     fetch "$from" "$version"
   fi
   undo
+  # The yes to the guard goes with it: a later install starts without one.
+  rm -f "$CONFIG/guard.json" "$PLACE/data/guard/rules"
+  # What its install/off leaves of the guard only passes commands on, for shells that still find it first. Where no shell
+  # ever ran the guard, there is none.
+  if [ -f "$PLACE/guard/off" ]; then
+    if [ -z "$held" ]; then rm -rf "${PLACE:?}/guard"
+    else did "kept $(_short "$PLACE/guard") for the shells that are open, where it only passes commands on. It can go once $COMPUTER has started anew"
+    fi
+  fi
   # What is left is not from here, and the folder goes.
   if [ -f "$settings" ] && [ "$(tr -d ' \t\r\n' < "$settings")" != "{}" ]; then
     mkdir -p "$DATA"
@@ -348,10 +367,35 @@ off() {
   [ -z "$stopped" ] || did "stopped Caretaker and took its program away"
 }
 
+# The guard stands and its install/off has not been through it, whatever became of the program.
+guard_left() { [ -d "$PLACE/guard" ] && [ ! -f "$PLACE/guard/off" ]; }
+
+guard_held() { [ -e "$PLACE/data/guard/rules" ] || [ -n "$(ls "$PLACE/data/guard/seen" 2>/dev/null)" ]; }
+
+# Its install/off also ends with 1 when all is off and only the script for the start files could not run.
+all_but_the_lines() {
+  [ -z "$(installed_at)" ] && ! guard_left && grep -q "^The guard's start-files.sh could not run" "$WORK/caretaker.off"
+}
+
+# What its install/off says of the guard's lines that are left to the person, each in one line.
+guard_says() {
+  while IFS= read -r said; do
+    case $said in
+      *' is a link, so it was not changed. '*) left_lines "${said%% so it was not changed.*} so it was not changed" ;;
+      *' could not be written. These lines have to be taken out of it by hand:') left_lines "${said%% These lines have to be*}" ;;
+      "The guard's "*) did "$said" ;;
+    esac
+  done < "$WORK/caretaker.off"
+}
+
+left_lines() {
+  did "${1%.}. Take the guard's 3 lines, from \"# >>> caretaker guard >>>\" to \"# <<< caretaker guard <<<\", out of it yourself"
+}
+
 stays() {
-  jobs=$(sed -n 's/.*install\/off again:\(.*\)\. Nothing was changed\.$/\1/p' "$CACHE/off.txt")
+  jobs=$(sed -n 's/.*install\/off again:\(.*\)\. Nothing was changed\.$/\1/p' "$WORK/caretaker.off")
   if [ -n "$jobs" ]; then
     echo "  caretaker: Caretaker on $COMPUTER stays as it runs, because it names jobs that run through it: take \`caretaker run\` out of these, then loading-dock up $COMPUTER:$jobs"
-  else echo "  caretaker: the install/off of Caretaker failed on $COMPUTER: $(grep . "$CACHE/off.txt" | tail -n 1)"
+  else echo "  caretaker: the install/off of Caretaker failed on $COMPUTER: $(grep . "$WORK/caretaker.off" | tail -n 1)"
   fi
 }

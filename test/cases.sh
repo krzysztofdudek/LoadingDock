@@ -2689,6 +2689,7 @@ mkdir -p "$bin" "$oma/program" "$oma/config" "$oma/data" "$oma/cache" "$HOME/.co
 cp -R "$(dirname "$0")/../src" "$(dirname "$0")/../package.json" "$oma/program/"
 echo "$mark: $bin/caretaker" > "$oma/program/.caretaker"
 echo ': job' > "$oma/job.sh"
+mkdir -p "$oma/guard" && echo ': guard' > "$oma/guard/shell.sh" && rm -f "$oma/guard/off"
 printf '#!/bin/sh\n# %s\n[ ! -f "%s/.tools/troubles" ] || { cat "%s/.tools/troubles"; exit 1; }\n' "$mark" "$HOME" "$HOME" > "$bin/caretaker"
 chmod +x "$bin/caretaker"
 echo 1 >> "$oma/data/installs"
@@ -2712,6 +2713,19 @@ done
 rm -f "$(sed 's/^made by Caretaker: //' "$HOME/.oma/caretaker/program/.caretaker")"
 rm -rf "$HOME/.oma/caretaker/program" "$HOME/.oma/caretaker/cache" "$HOME/.oma/caretaker/job.sh" "$HOME/.config/systemd/user/caretaker.service"
 systemctl --user disable --now caretaker
+oma=$HOME/.oma/caretaker
+[ -d "$oma/guard" ] && [ ! -f "$oma/guard/off" ] || exit 0
+[ ! -f "$HOME/.tools/full-disk" ] || exit 2
+undone=
+if [ -f "$HOME/.tools/no-start-files" ]; then
+  echo "The guard's start-files.sh could not run: it is missing, or there is no temporary folder. The 3 lines may still stand in your start files; without the guard they do nothing."
+  undone=1
+fi
+cat "$HOME/.tools/start-files-said" 2>/dev/null
+rm -f "$oma/config/guard.json" "$oma/data/guard/rules" "$oma/guard/shell.sh"
+echo 1 > "$oma/guard/off"
+echo 'Caretaker is off.'
+[ -z "$undone" ]
 END
   git -C "$BED/maker" init -q
   git -C "$BED/maker" add -A
@@ -2792,18 +2806,22 @@ caretaker_says_what_waits_for_the_person() { # case
     'cron has not answered since 14:20. What runs by itself is not looked after.' \
     'T3 has not answered since 14:20, so no working copy and no scratch goes.' \
     'config/tidy.json cannot be read, so nothing is removed.' \
-    'The command of `then` has not taken a word since 14:20: it ended badly or did not end.'; do
+    'The command of `then` has not taken a word since 14:20: it ended badly or did not end.' \
+    'The guard does not reach codex: its newest conversation ran commands without it.' \
+    'The guard did not work once in the last day, last at 2 May, 14:20 for kill: judge.sh ended with 127. Such a command runs without it.' \
+    'The guard’s list of shared folders is from 2 May, 11:07.'; do
     echo "$said_by_it" > "$BED/desk/.tools/troubles"
     dock check Desk
     has "broken   caretaker: $said_by_it"
   done
   printf '%s\n' 'Nobody can be told on this computer: set `then`.' 'The disk was last read at 09:05.' 'The service runs, but has written no line yet.' \
-    'Switched off: reading the disk.' 'Attic does not answer at https://attic.example.net:4747.' > "$BED/desk/.tools/troubles"
+    'Switched off: reading the disk.' 'Whether the guard stands over ssh is not known. From another computer, `type kill` must answer.' 'Attic does not answer at https://attic.example.net:4747.' > "$BED/desk/.tools/troubles"
   dock check Desk
   has "waits    caretaker: On Desk: Nobody can be told"
   has "broken   caretaker: The disk was last read at 09:05."
   has "broken   caretaker: The service runs, but has written no line yet."
   hasnt "Switched off"
+  hasnt "over ssh is not known"
   hasnt "Attic does not answer"
 }
 
@@ -3013,6 +3031,97 @@ caretaker_installed_by_hand_and_not_the_same_stays() { # case
   dock up Desk
   has "caretaker: gone. It had only waited"
   same "$before" "$(hand_made caretaker)" "something went"
+}
+
+# The person's yes to the guard, as `caretaker guard on` leaves it, and a shell that ran it.
+guard_on() {
+  oma=$BED/desk/.oma/caretaker
+  echo '{ "rules": ["programs"] }' > "$oma/config/guard.json"
+  put "$oma/data/guard/rules" <<'END'
+programs
+END
+  : | put "$oma/data/guard/seen/one"
+}
+
+caretaker_never_switches_its_guard_on_and_takes_the_yes_back() { # case
+  fleet
+  caretaker_maker
+  dock up Desk
+  oma=$BED/desk/.oma/caretaker
+  there "$oma/guard/shell.sh"
+  gone "$oma/config/guard.json"
+  # Without a shell that ran it, nothing of the guard stays.
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "caretaker: gone. Its data stays"
+  gone "$oma/guard"
+  gone "$oma/config/guard.json"
+  caretaker_maker >/dev/null 2>&1
+  dock up Desk
+  guard_on
+  dock up Desk
+  is "$(cat "$oma/config/guard.json")" '{ "rules": ["programs"] }' "the yes"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "kept ~/.oma/caretaker/guard for the shells that are open"
+  has "caretaker: gone. Its data stays"
+  there "$oma/guard/off"
+  gone "$oma/config"
+  gone "$oma/data/guard/rules"
+}
+
+caretaker_goes_and_tells_of_the_guards_lines_that_stay() { # case
+  fleet
+  caretaker_maker
+  dock up Desk
+  guard_on
+  : > "$BED/desk/.tools/no-start-files"
+  printf '%s\n' '~/.bashrc is a link, so it was not changed. Take these lines out of it yourself:' '  # >>> caretaker guard >>>' \
+    '~/.profile could not be written. These lines have to be taken out of it by hand:' \
+    "The guard's lines in ~/.zshenv were changed, so they stay. Without the guard they do nothing." > "$BED/desk/.tools/start-files-said"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  is "$ended" 0 "the end of up"
+  has "start-files.sh could not run"
+  has ".bashrc is a link, so it was not changed. Take the guard's 3 lines"
+  has ".profile could not be written. Take the guard's 3 lines"
+  has ".zshenv were changed, so they stay"
+  has "caretaker: gone. Its data stays"
+  gone "$BED/desk/.oma/caretaker/program"
+}
+
+caretaker_stays_until_its_install_off_is_through_the_guard() { # case
+  fleet
+  caretaker_maker
+  dock up Desk
+  guard_on
+  # It breaks off in the guard, with the program gone already.
+  : > "$BED/desk/.tools/full-disk"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "the install/off of Caretaker failed on Desk"
+  gone "$BED/desk/.oma/caretaker/program"
+  there "$BED/desk/.oma/bin/caretaker"
+  rm "$BED/desk/.tools/full-disk"
+  dock up Desk
+  has "caretaker: gone. Its data stays"
+  there "$BED/desk/.oma/caretaker/guard/off"
+}
+
+caretaker_lays_a_damaged_guard_anew() { # case
+  fleet
+  caretaker_maker
+  dock up Desk
+  oma=$BED/desk/.oma/caretaker
+  mv "$oma/guard/shell.sh" "$oma/guard/shell.sh.damaged"
+  echo 'The guard’s shell.sh was damaged and is put aside, so no shell is guarded. Run install/up again.' > "$BED/desk/.tools/troubles"
+  dock check Desk
+  has "broken   caretaker: The guard’s shell.sh was damaged"
+  has "To mend it: loading-dock up Desk"
+  rm "$BED/desk/.tools/troubles"
+  dock up Desk
+  there "$oma/guard/shell.sh"
+  is "$(wc -l < "$oma/data/installs" | tr -d ' ')" 2 "how often it was installed"
 }
 
 caretaker_opens_no_port_until_somebody_is_named() { # case
