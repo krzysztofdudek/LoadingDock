@@ -37,6 +37,7 @@
 
 ### Changed
 
+- `records-room` sets up a later commit of Records Room.
 - What goes stands first in `plan`, for each computer.
 
 ### Fixed
