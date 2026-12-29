@@ -6,9 +6,12 @@ withdraw() {
   _listed "service${_tab}concierge" || _listed "$computers" || return 0
   if unread; then
     # "serve" goes on with what it read last. Where the card names others by now, it would keep in whoever is out.
-    if { _listed "$computers" || [ -n "$may" ]; } && { ! was hosts >/dev/null || [ "$(was hosts)" != "$hosts" ] || [ "$(was may)" != "$may" ] || [ "$COMPUTER" != "$laptop" ]; }; then
+    if [ -n "$may" ]; then
       act "" _service_off concierge
-      broken "$(_short "$CONFIG/config.json") cannot be read, and hosts, may or laptop on the card is another one by now, so concierge serve does not run until the file is mended" "mend the file with the person, then loading-dock up $COMPUTER"
+      broken "$(_short "$CONFIG/config.json") $(_why_unread "$CONFIG/config.json"), and the card says with may what a computer may ask, so concierge serve does not run until the file is mended" "mend the file with the person, then loading-dock up $COMPUTER"
+    elif _listed "$computers" && { ! was hosts >/dev/null || [ "$(was hosts)" != "$hosts" ] || [ "$(was may)" != "$may" ] || [ "$COMPUTER" != "$laptop" ]; }; then
+      act "" _service_off concierge
+      broken "$(_short "$CONFIG/config.json") $(_why_unread "$CONFIG/config.json"), and hosts, may or laptop on the card is another one by now, so concierge serve does not run until the file is mended" "mend the file with the person, then loading-dock up $COMPUTER"
     else _unreadable "$CONFIG/config.json"
     fi
     return 1
@@ -57,8 +60,11 @@ who_may_ask() {
   seen='|'
   while IFS= read -r one; do
     [ -n "$one" ] || continue
-    if printf '%s\n' "$one" | LC_ALL=C grep -q '[[:cntrl:]]' || ! printf '%s\n' "$one" | LC_ALL=C grep -qE '^[^=]+=[^-: ][^: ]*: *[a-z0-9][a-z0-9-]*( *, *[a-z0-9][a-z0-9-]*)* *$'; then
-      broken "the setting hosts cannot be \"$(printf '%s' "$one" | tr -d '[:cntrl:]')\"" "write each as name=the word after ssh: profiles, such as Attic=attic: garden, studio"
+    if no_name "$one" "${one%%=*}" || printf '%s\n' "$one" | LC_ALL=C grep -q '[[:cntrl:]]' || ! printf '%s\n' "$one" | LC_ALL=C grep -qE '^[^=]+=[^-: ][^: ]*: *[a-z0-9][a-z0-9-]*( *, *[a-z0-9][a-z0-9-]*)* *$'; then
+      name=${one%%=*}
+      line="the line for $name"
+      ! no_name "$one" "$name" || line="a line"
+      broken "$line in the setting hosts is not written as it has to be" "write each as name=the word after ssh: profiles, such as Attic=attic: garden, studio"
       ended=1
       continue
     fi
@@ -88,9 +94,7 @@ read_may() {
   [ -n "$may" ] || return 0
   while IFS= read -r one; do
     name=${one%%=*}
-    case $one in *=*) ;; *) name= ;; esac
-    # With the = forgotten, the first one may stand inside an address, and nobody is to read that in a sentence.
-    case $name in *[\{\"]*) name= ;; esac
+    ! no_name "$one" "$name" || name=
     if [ -z "$name" ]; then
       broken "an entry of the setting may does not begin with the name of a computer and =, so no computer without a may of its own gets in" "write it as Booth={\"scripts\": {\"new-tools\": []}}"
       stray=yes
@@ -110,6 +114,14 @@ MAY
   return $wrong
 }
 
+# Whether what stands before the first = of an entry is no name. With the = forgotten, that one may stand inside an address,
+# and nobody is to read an address in a sentence.
+no_name() { # entry, what stands before its =
+  case $1 in *=*) ;; *) return 0 ;; esac
+  case $2 in '' | *[\{\"/\\]*) return 0 ;; esac
+  printf '%s\n' "$2" | LC_ALL=C grep -q '[[:cntrl:]]'
+}
+
 # Two names with the same word after ssh are one computer, whatever user stands before it, and it would ask by the one without a "may".
 one_computer_once() {
   _MAY=$may _HOSTS=$hosts awk 'BEGIN {
@@ -119,9 +131,11 @@ one_computer_once() {
     for (i = 1; i <= n; i++) {
       if ((at = index(line[i], "=")) < 2) continue
       name = substr(line[i], 1, at - 1)
+      if (name ~ /[{"\/\\]/) continue
       word = substr(line[i], at + 1)
       sub(/:.*/, "", word)
       sub(/^.*@/, "", word)
+      sub(/\.+$/, "", word)
       word = tolower(word)
       if (name in has) narrow[word] = 1; else wide[word] = 1
       names[word] = names[word] "|" name
@@ -294,11 +308,11 @@ NAMES
   printf '%s\n' "${stands:-$1}"
 }
 
-# "plan" shows each change of the setting may as one that opens. Whose "may" goes altogether it names too.
+# "plan" shows what stands on the card, and a may that is gone looks there like something that goes. So it names who has none.
 unlimited_now() {
   while IFS= read -r one; do
-    [ -n "$one" ] && [ -z "$(may_of "$one")" ] && [ -n "$(_get field "$CONFIG/config.json" "computers.\"$one\".may" 2>/dev/null)" ] || continue
-    case $allowed in *"$(quoted "$one"): {"*) act "$one without a may, so it may ask all that its profiles show" : ;; esac
+    [ -n "$one" ] && [ -z "$(may_of "$one")" ] || continue
+    case $open in *"$(quoted "$one"): {"*) act "$one without a may, so it may ask all that its profiles show" : ;; esac
   done <<NAMES
 $names
 NAMES

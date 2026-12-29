@@ -69,9 +69,13 @@ function folder_of(name, from,   folder) {
 
 # Takes the plugins that a set or a card names. What comes later wins, setting by setting.
 function take(file, path,   i, at, parts, n, name, key) {
+  # A key that is passed over may be the one that keeps somebody out.
+  if (file in DOTTED) stop(path ": a key there holds a dot: " DOTTED[file] ". Write each name by itself, one in the other")
+  if (KIND[file, "plugins"] !~ /^(object)?$/) stop(path ": behind plugins belongs { } with the names of plugins")
   for (i = 1; i <= PATHS[file]; i++) {
     at = PATH_AT[file, i]
     n = split(at, parts, ".")
+    if ((file, at) in TWICE) stop(path ": " at " stands there twice. Take one of them out")
     if (parts[1] != "plugins" || n < 2) continue
     name = parts[2]
     key = parts[3]
@@ -86,10 +90,17 @@ function take(file, path,   i, at, parts, n, name, key) {
       }
     }
     else if (n == 3) {
+      if (key !~ /^[a-z][a-z_]*$/) stop(path ": " name " knows no setting \"" key "\"")
+      if (key == "from" && KIND[file, at] == "list") stop(path ": " name " takes one text as from")
       if (KIND[file, at] == "object") stop(path ": " name " takes a text, a number or a list as " key)
       if (!((name, key) in GIVEN)) KEYS[name, ++KEYS_OF[name]] = key
       GIVEN[name, key] = file SUBSEP at
     }
+    # What lies deeper stands in an entry of a list, and that one was refused before it.
+    else if (KIND[file, at] ~ /^(object|list)$/)
+      stop(name ": entry " parts[4] " of " key " stands in { } or [ ]. Each entry of that list has to be one text or number, in quotes when it holds { } itself")
+    else if (VALUE[file, at] ~ /^[ ]*$/)
+      stop(name ": entry " parts[4] " of " key " is empty. Write what it should say, or take it out. An empty list is []")
   }
 }
 
@@ -102,11 +113,7 @@ function write_given(name,   i, j, key, where, file) {
     if (key == "from") continue
     print "key\t" key > file
     if (KIND[where[1], where[2]] == "list") {
-      for (j = 1; j <= COUNT[where[1], where[2]]; j++) if (KIND[where[1], where[2] "." j] ~ /^(object|list)$/)
-        stop(name ": entry " j " of " key " stands in { } or [ ]. Each entry of that list has to be one text or number, in quotes when it holds { } itself")
-      else if (VALUE[where[1], where[2] "." j] ~ /^[ ]*$/)
-        stop(name ": entry " j " of " key " is empty. Write what it should say, or take it out. An empty list is []")
-      else write_value(name, key, VALUE[where[1], where[2] "." j], file)
+      for (j = 1; j <= COUNT[where[1], where[2]]; j++) write_value(name, key, VALUE[where[1], where[2] "." j], file)
     }
     else write_value(name, key, VALUE[where[1], where[2]], file)
   }

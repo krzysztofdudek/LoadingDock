@@ -59,7 +59,7 @@ BEGIN {
     }
     write_setting("agents", reached)
   }
-  known = " data agents " free " "
+  for (i = split("data agents " free, parts, " "); i > 0; i--) KNOWN[parts[i]] = 1
   for (i = 1; i <= PATHS[1]; i++) {
     n = split(PATH_AT[1, i], parts, ".")
     if (parts[1] != "settings" || n != 2) continue
@@ -67,7 +67,7 @@ BEGIN {
     path = "settings." key
     if (key == "data" || key == "agents") stop("has a setting " key ", which every plugin has already")
     if (key !~ /^[a-z][a-z_]*$/) stop("has a setting \"" key "\". A name has small letters and _")
-    known = known key " "
+    KNOWN[key] = 1
     if (key in VALUES && VALUES[key] && KIND[1, path ".is"] == "list" && GIVEN[key] ~ /^[ ]*$/) stop("takes a list as " key ", and an empty text stands there. An empty list is []")
     if (key in VALUES) value = GIVEN[key]
     else if (KIND[1, path ".is"] == "list") {
@@ -86,7 +86,7 @@ BEGIN {
     if (means != "") print "means\t" means > (out "/about")
   }
   for (i = 1; i <= keys; i++) {
-    if (index(known, " " KEY[i] " ") == 0) stop("knows no setting " KEY[i])
+    if (!(KEY[i] in KNOWN)) stop("knows no setting " KEY[i])
   }
 
   for (i = split("what opens costs", parts, " "); i > 0; i--) {

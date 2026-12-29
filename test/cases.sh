@@ -7061,11 +7061,11 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   echo '{ "language": "pl" }' > "$config"
   swap Sets/Everyday.json '"laptop": "Desk"' '"laptop": "Desk", "hosts": ["Attic=attic"]'
   dock up Desk
-  has 'the setting hosts cannot be "Attic=attic"'
+  has 'the line for Attic in the setting hosts is not written as it has to be'
   is "$(cat "$config")" '{ "language": "pl" }' "the config after a line without profiles"
   swap Sets/Everyday.json 'Attic=attic"' 'Attic=attic: *"'
   dock up Desk
-  has 'the setting hosts cannot be "Attic=attic: *"'
+  has 'the line for Attic in the setting hosts is not written as it has to be'
   swap Sets/Everyday.json '"Attic=attic: \*"' '"Attic=attic: garden", "Booth=booth: garden"'
   dock up Desk
   has "started concierge"
@@ -7096,7 +7096,7 @@ concierge_serves_the_computers_of_hosts_and_leaves_the_rest_of_its_config() { # 
   # A line that cannot be read keeps nobody in either.
   swap Sets/Everyday.json 'attic: garden"' 'attic: "'
   dock up Desk
-  has 'the setting hosts cannot be "Attic=attic: "'
+  has 'the line for Attic in the setting hosts is not written as it has to be'
   is "$(cat "$config")" '{ "language": "pl" }' "the config when nobody is left"
   there "$BED/desk/.tools/running/concierge"
   rm "$BED/desk/.tools/no-npm"
@@ -7338,8 +7338,142 @@ concierge_lets_nobody_in_by_a_may_that_names_nobody() { # case
   computers_are "$attic" "the config with a bell in the name of a script"
   may_card '"Attic=attic: garden", "Bo\u0007oth=booth: garden"'
   dock up Desk
-  has 'the setting hosts cannot be "Booth=booth: garden"'
+  has 'a line in the setting hosts is not written as it has to be'
   computers_are "$attic" "the config with a bell in the name of a computer"
+}
+
+no_key_under_a_plugin_is_passed_over() { # case
+  may_bed
+  may_card "$both"
+  dock up Desk
+  cp Sets/Everyday.json "$BED/set"
+  card='{ "computer": 1, "name": "Desk", "system": "linux", "plugins": { "concierge": { "laptop": "Desk", %s } } }'
+  while IFS='|' read -r one says; do
+    cp "$BED/set" Sets/Everyday.json
+    swap Sets/Everyday.json '"laptop"' "$one, \"laptop\""
+    for word in plan up; do
+      typed $word Desk
+      has "$says"
+      computers_are "$attic, $booth" "the config after $word with $one in the set"
+    done
+    cp "$BED/set" Sets/Everyday.json
+    cp Computers/Desk.json "$BED/card"
+    # shellcheck disable=SC2059
+    printf "$card\n" "$one" > Computers/Desk.json
+    for word in plan up; do
+      typed $word Desk
+      has "$says"
+      computers_are "$attic, $booth" "the config after $word with $one on the card"
+    done
+    cp "$BED/card" Computers/Desk.json
+  done <<'END'
+"may.Booth": "{}"|a key there holds a dot: plugins.concierge.may.Booth
+"may.Booth": {"scripts": {}}|a key there holds a dot: plugins.concierge.may.Booth
+"may.1": "Booth={}"|a key there holds a dot: plugins.concierge.may.1
+"hosts may": ["Booth={}"]|concierge knows no setting "hosts may"
+"May": ["Booth={}"]|concierge knows no setting "May"
+"mаy": ["Booth={}"]|concierge knows no setting "mаy"
+"may ": ["Booth={}"]|concierge knows no setting "may "
+"": ["Booth={}"]|concierge knows no setting ""
+"limit": ["Booth={}"]|knows no setting limit
+"may": ["Booth={}"], "may": []|plugins.concierge.may stands there twice
+END
+  printf '%s\n' '{ "plugins": { "concierge": { "may": ["Booth={}"] }, "concierge": { "laptop": "Desk" } } }' > Sets/Everyday.json
+  for word in plan up; do
+    typed $word Desk
+    has "plugins.concierge stands there twice"
+  done
+  printf '%s\n' '{ "plugins": { "concierge": {} }, "plugins.concierge": { "may": ["Booth={}"] } }' > Sets/Everyday.json
+  for word in plan up; do
+    typed $word Desk
+    has "a key there holds a dot: plugins.concierge"
+  done
+  computers_are "$attic, $booth" "the config at the end"
+}
+
+concierge_ends_where_a_field_stands_twice() { # case
+  may_bed
+  may_card "$both" "$(as_text "Booth=$limit")"
+  for twice in "\"computers\": {$attic, $limited}, \"computers\": {$attic, $booth}" "\"computers\": {$attic, $limited}, \"comp\\u0075ters\": {$attic, $booth}"; do
+    rm -f "$config"
+    dock up Desk
+    there "$running"
+    printf '{%s}\n' "$twice" > "$config"
+    before=$(cat "$config")
+    dock up Desk
+    has "has a field twice, or text where a field with others in it belongs"
+    has "so concierge serve does not run until the file is mended"
+    gone "$running"
+    may_card "$both" "$(as_text "Booth=$narrow")"
+    typed plan Desk
+    has "config.json, which cannot be read"
+    typed up Desk
+    has "has a field twice"
+    is "$(cat "$config")" "$before" "the config of the person"
+    gone "$running"
+    may_card "$both" "$(as_text "Booth=$limit")"
+  done
+}
+
+concierge_asks_again_for_a_may_after_an_up_that_was_cut() { # case
+  may_bed
+  may_card "$both" "$(as_text "Booth=$limit")"
+  dock up Desk
+  may_card "$both" "$(as_text "Booth=$narrow")"
+  cp "$BED/tools/node" "$BED/node"
+  swap "$BED/tools/node" v24.0.0 v18.0.0
+  dock up Desk
+  has "It needs node first"
+  computers_are "$attic, ${booth%\}}, \"may\": $narrow}" "the narrower config"
+  cp "$BED/node" "$BED/tools/node"
+  # Back to the one from before is wider than what holds now.
+  may_card "$both" "$(as_text "Booth=$limit")"
+  typed up Desk
+  has '* opens    concierge: may: before "Booth={"scripts": {}}"'
+  computers_are "$attic, ${booth%\}}, \"may\": $narrow}" "the config before a yes"
+  dock up Desk
+  computers_are "$attic, $limited" "the config after a yes"
+  gone "$BED/desk/.oma/loading-dock/data/concierge/applied"
+  typed plan Desk
+  hasnt "* opens"
+}
+
+concierge_names_who_is_without_a_limit() { # case
+  may_bed
+  free="without a may, so it may ask all that its profiles show"
+  may_card "$both" "$(as_text "Booth=$limit")"
+  dock plan Desk
+  has "Attic $free"
+  hasnt "Booth $free"
+  dock up Desk
+  computers_are "$attic, $limited" "the config of the set"
+  # The may of the card stands in place of the whole one of the set.
+  put Computers/Desk.json <<'END'
+{ "computer": 1, "name": "Desk", "system": "linux", "sets": ["Everyday"], "plugins": { "concierge": { "may": [] } } }
+END
+  dock plan Desk
+  has "* opens    concierge: may: before"
+  has "Attic $free"
+  has "Booth $free"
+  dock up Desk
+  computers_are "$attic, $booth" "the config of the card"
+}
+
+concierge_says_no_address_outside_of_plan() { # case
+  may_bed
+  for one in 'Booth https://garden.example/?a=b' 'Booth {\"a\"=b' 'https://garden.example'; do
+    may_card "\"Attic=attic: garden\", \"$one\""
+    typed plan Desk
+    printf '%s\n' "$said" | grep -v '^\* opens\|^ *after\|^ *before' > "$BED/plan"
+    typed up Desk
+    said="$said$(cat "$BED/plan")"
+    has "a line in the setting hosts is not written as it has to be"
+    hasnt garden.example
+  done
+  may_card "$both" "$(as_text 'https://garden.example/?a=b')"
+  dock up Desk
+  has "does not begin with the name of a computer and ="
+  hasnt garden.example
 }
 
 concierge_lets_one_computer_in_by_one_name() { # case
@@ -7360,6 +7494,11 @@ concierge_lets_one_computer_in_by_one_name() { # case
   dock up Desk
   has "gives Booth and Shed the same computer after ssh"
   computers_are "$attic" "the config with one computer by two users"
+  # Nor does the dot at the end of a whole name.
+  may_card '"Attic=attic: garden", "Booth=booth: garden", "Shed=booth.: studio"' "$(as_text "Booth=$limit")"
+  dock up Desk
+  has "gives Booth and Shed the same computer after ssh"
+  computers_are "$attic" "the config with one computer with and without a dot"
 }
 
 concierge_ends_where_a_field_by_hand_lets_in_whom_the_card_limits() { # case

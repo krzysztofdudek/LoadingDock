@@ -2482,8 +2482,10 @@ _behind() {
   printf '%s' "$_at"
 }
 
+_why_unread() { if _is_json "$1" 2>/dev/null; then echo "has a field twice, or text where a field with others in it belongs"; else echo "cannot be read"; fi; }
+
 _unreadable() {
-  broken "$(_short "$1") cannot be read, so nothing in it was changed" "mend the file with the person, then loading-dock up $COMPUTER"
+  broken "$(_short "$1") $(_why_unread "$1"), so nothing in it was changed" "mend the file with the person, then loading-dock up $COMPUTER"
 }
 
 _field_is_ours() {
