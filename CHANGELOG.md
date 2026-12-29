@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.22 (2026-12-29)
+
+### Before you upgrade
+
+- Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
+- In Codex, trust the hooks of Engine Room once more with `/hooks`.
+
+### Changed
+
+- `engine-room` sets up Engine Room 0.7.0. On a Mac, an agent in Claude Code or GitHub Copilot CLI now hears that `lease guard` has ended its command, why, and what to type in its place.
+
 ## 0.0.21 (2026-12-29)
 
 ### Before you upgrade

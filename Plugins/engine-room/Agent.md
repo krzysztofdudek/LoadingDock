@@ -34,6 +34,10 @@ when its card says both whose code it is and where it may run, such as `"recogni
 computer, and `stays` names what never leaves. A computer by itself needs none of it. Propose the words, and let the person
 decide.
 
+**Whose job it is.** A program of the person that prints who types a job can stand on the card, as `"more":
+["who=[\"~/bin/who-types\"]"]`, from Engine Room 0.7.0 on. `lease` asks it when neither `--as` nor `LEASE_WHO` says a name. A list
+of words, the first a whole path. The program itself is the person's, and nothing here lays it.
+
 **Only the person types** `lease rent`, its limits and its key, and `lease guard on`. Renting costs money, and the guard stops
 heavy commands typed without `lease`. Nothing on a card switches them on, and what is on stays on.
 
