@@ -558,14 +558,14 @@ put_away() {
   [ "$1" != command ] || did "laid the link $(_short "$3") to ~/.oma/bin/front-desk, so that open conversations still find it"
 }
 
-# A link in the old place to our command, whoever laid it: it stays as long as the plugin.
+# A link in the old place to our command, whoever laid it.
 leads_to_ours() {
   [ -L "$their_command" ] && { [ "$(readlink "$their_command")" = "$OMA/bin/front-desk" ] || [ "$their_command" -ef "$OMA/bin/front-desk" ]; }
 }
 
+# One that Loading Dock laid stays as long as the plugin. One laid by hand is left to the person.
 keep_link() {
-  [ -n "$LOOK" ] || _is_our_link "$their_command" ||
-    { _note_target "$their_command" "$(readlink "$their_command")" && _note_way "$their_command"; } || return 1
+  _is_our_link "$their_command" || return 0
   _note "link$_tab$their_command"
 }
 

@@ -1670,7 +1670,7 @@ _found_here() {
 # _reach <note> <plain PATH> <words…>   A service, and a shell that knows only the system, have a short PATH. Sets _whole
 # to the path by which the program has to be named where that PATH does not find it, as with the node of nvm, and
 # _at_word to the place of that word. Sets _lacks to the program where nobody finds it. $ON/reached/<note> keeps the name
-# and the path, for a later run and for "plan".
+# and the path, for a later run and for "plan": an empty path where nobody found it.
 _reach() {
   _noted=$ON/reached/$1
   _its_path=$2
@@ -1686,16 +1686,14 @@ _reach() {
   done
   case $_prog in '' | */* | -*) return 0 ;; esac
   if ! _on_path "$_prog" "$_its_path" >/dev/null && ! { [ -n "$LOOK" ] && grep -qsxF "$_prog" "$WORK/brings"; }; then
-    if ! _whole=$(_found_here "$_prog"); then
-      # This way in may not find what another one did.
-      _whole=
-      { IFS= read -r _was_name && IFS= read -r _was; } 2>/dev/null < "$_noted" &&
-        [ "$_was_name" = "$_prog" ] && [ -x "$_was" ] && _whole=$_was
-      [ -n "$_whole" ] || _lacks=$_prog
+    # The noted one stays: two ways in may find two versions, and each "up" would start the service again.
+    if { IFS= read -r _was_name && IFS= read -r _was; } 2>/dev/null < "$_noted" &&
+      [ "$_was_name" = "$_prog" ] && [ -f "$_was" ] && [ -x "$_was" ]; then _whole=$_was
+    elif ! _whole=$(_found_here "$_prog"); then _whole= _lacks=$_prog
     fi
   fi
   [ -n "$LOOK" ] || {
-    if [ -n "$_whole" ]; then mkdir -p "$ON/reached" && printf '%s\n' "$_prog" "$_whole" > "$_noted"
+    if [ -n "$_whole$_lacks" ]; then mkdir -p "$ON/reached" && printf '%s\n' "$_prog" "$_whole" > "$_noted"
     else rm -f "$_noted"
     fi
   }
@@ -1779,7 +1777,10 @@ _look_again() {
   if [ -n "${_lacks:-}" ]; then _say_lacks "the service $1"; _lacks=; return 0; fi
   sleep 3
   if _service_runs "$1"; then _pass "$1"; _told "started $1"; CHANGED=yes
-  else broken "$1 stopped right after its start" "read why, as the skill look-after says"
+  else
+    # The noted program may be what no longer does, so the next "up" searches anew.
+    rm -f "$ON/reached/service-$1"
+    broken "$1 stopped right after its start" "read why, as the skill look-after says"
   fi
 }
 

@@ -986,13 +986,40 @@ a_program_outside_the_path_of_a_service() { # system
   export PATH="$BED/session/bin:$outside"
   dock plan Desk
   hasnt "again    lamp"
-  rm -r "$BED/nvm/v24"
+  # Another version that this way in finds changes nothing while the noted one is there.
+  wick_in "$BED/nvm/v25/bin"
+  dock plan Desk
+  hasnt "again    lamp"
+  dock up Desk
+  hasnt "lamp: started lamp"
+  starts "$old"
+  # But not for ever: after a stop the next "up" searches anew.
+  echo lamp | put "$BED/desk/.tools/dies"
+  rm "$BED/desk/.tools/running/lamp"
+  dock up Desk
+  has "lamp stopped right after its start"
+  rm "$BED/desk/.tools/dies"
+  dock up Desk
+  starts "$(cd "$BED/nvm/v25/bin" && pwd -P)/wick"
+  rm -r "$BED/nvm/v24" "$BED/nvm/v25"
   wick_in "$BED/nvm/v26/bin"
   dock plan Desk
   has "again    lamp: it has to name a program by another path now"
   dock up Desk
   has "started lamp"
   starts "$(cd "$BED/nvm/v26/bin" && pwd -P)/wick"
+  # Where the short PATH finds it too, "plan" says so before "up" writes the bare name.
+  echo '#!/bin/sh' | put "$BED/desk/.local/bin/wick"
+  chmod +x "$BED/desk/.local/bin/wick"
+  dock plan Desk
+  has "again    lamp: it has to name a program by another path now"
+  dock up Desk
+  starts wick
+  dock plan Desk
+  hasnt "again    lamp"
+  rm "$BED/desk/.local/bin/wick"
+  export PATH="$BED/nvm/v26/bin:$outside"
+  dock up Desk
   rm -r "$BED/nvm/v26"
   export PATH="$outside"
   lacks="the service lamp starts wick, which is found neither in the PATH of a service nor in that of this run"
@@ -1002,6 +1029,12 @@ a_program_outside_the_path_of_a_service() { # system
   dock up Desk
   has "broken   lamp: $lacks"
   hasnt "stopped right after its start"
+  # It is noted as lacking, so that "plan" sees it come back.
+  wick_in "$BED/nvm/v27/bin"
+  dock plan Desk
+  has "again    lamp"
+  hasnt "found neither"
+  export PATH="$outside"
   # What the plugin makes no more is not looked for.
   swap Plugins/lamp/linux.sh 'service lamp' ': service lamp'
   dock up Desk
@@ -1015,6 +1048,23 @@ a_service_on_linux_names_a_program_outside_its_path_by_the_whole_path() { # case
 
 a_service_of_a_mac_names_a_program_outside_its_path_by_the_whole_path() { # case
   a_program_outside_the_path_of_a_service macos
+}
+
+a_service_that_becomes_a_unit_names_no_program_any_more() { # case
+  wick_fleet linux
+  wick_in "$BED/nvm/v24/bin"
+  dock up Desk
+  put Plugins/lamp/lamp.service <<'END'
+[Service]
+ExecStart=/bin/true
+END
+  swap Plugins/lamp/linux.sh 'service lamp LAMP=warm wick' 'unit lamp "$PLUGIN/lamp.service"; :'
+  rm -r "$BED/nvm/v24"
+  export PATH="$outside"
+  dock up Desk
+  gone "$BED/desk/.oma/loading-dock/data/lamp/reached/service-lamp"
+  dock plan Desk
+  hasnt "again    lamp"
 }
 
 a_service_keeps_the_bare_name_of_a_program_that_its_path_finds() { # case
@@ -4522,7 +4572,21 @@ a_link_by_hand_to_our_command_of_front_desk_is_the_same() { # case
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   has "front-desk: gone. Its data stays"
-  [ ! -L "$BED/desk/.local/bin/front-desk" ] || wrong "the link stayed"
+  [ -L "$BED/desk/.local/bin/front-desk" ] || wrong "the link of the person went"
+}
+
+a_link_by_hand_to_our_command_of_front_desk_may_be_taken_away() { # case
+  desk_of_questions ', "no_page_for": []'
+  mkdir -p "$BED/desk/.local/bin"
+  ln -s "$BED/desk/.oma/bin/front-desk" "$BED/desk/.local/bin/front-desk"
+  dock up Desk
+  rm "$BED/desk/.local/bin/front-desk"
+  dock check Desk
+  has "works    basics, node, front-desk"
+  typed plan Desk
+  hasnt "again    front-desk"
+  hasnt "touched  front-desk"
+  gone "$BED/desk/.local/bin/front-desk"
 }
 
 a_desk_that_was_taken_over_never_goes_back_by_itself() { # case

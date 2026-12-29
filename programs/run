@@ -592,9 +592,8 @@ on_other_path() (
   [ "$verb" = plan ] || exit 1
   for _file in "$OWN/data/$1/reached"/*; do
     { IFS= read -r _name && IFS= read -r _was; } 2>/dev/null < "$_file" || continue
-    if _now=$(_found_here "$_name"); then [ "$_now" = "$_was" ] || exit 0
-    else [ -x "$_was" ] || exit 0
-    fi
+    ! _on_path "$_name" "$(_plain_path)" >/dev/null || exit 0
+    { [ -f "$_was" ] && [ -x "$_was" ]; } || exit 0
   done
   exit 1
 )

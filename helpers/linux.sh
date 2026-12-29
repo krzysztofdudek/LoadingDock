@@ -54,6 +54,8 @@ unit() {
     broken "the unit file of $_unit is missing or empty: $(_short "$2")" "mend the plugin, then loading-dock up $COMPUTER"
     return 1
   fi
+  # A service of the same name may have left the note of its program here.
+  [ -n "$LOOK" ] || rm -f "$ON/reached/service-$_unit"
   _keep_unit "$2"
 }
 
