@@ -359,6 +359,8 @@ if [ "$1" = --hook ]; then shift; hook "$@"; fi
 CONFIG=$1
 AI=$2
 shift 2
+# Programs start git with a HOME of their own, or with none. So the home is the one that the path of the settings names.
+home=${CONFIG%/.oma/git-guard/config}
 
 # The command of the person, asked before what an agent types. GG_CALLED marks what git itself starts, and GG_ASKING what that
 # command starts, so neither is asked again. A refusal ends with 128, as git's own faults do: 1 is an answer of git diff --quiet,
@@ -366,7 +368,7 @@ shift 2
 if [ -z "$GG_CALLED$GG_ASKING" ] && [ -f "$CONFIG/before" ]; then
   IFS= read -r ask < "$CONFIG/before"
   written=$ask
-  case $ask in '~/'*) ask=$HOME/${ask#'~/'} ;; esac
+  case $ask in '~/'*) ask=$home/${ask#'~/'} ;; esac
   case $ask in /*) ;; *) ask= ;; esac
   if [ ! -f "$ask" ] || [ ! -x "$ask" ]; then
     say "not run: $written is not there or may not run. It is the command of the setting before, and has to be asked first. Tell the person."
@@ -388,7 +390,7 @@ _ifs=$IFS
 IFS=:
 for dir in $PATH; do
   one=${dir:-.}/git
-  [ -x "$one" ] && [ ! "$one" -ef "$HOME/.oma/bin/git" ] || continue
+  [ -x "$one" ] && [ ! "$one" -ef "$home/.oma/bin/git" ] || continue
   for called in $GG_CALLED; do [ ! "$one" -ef "$called" ] || continue 2; done
   real=$one
   break

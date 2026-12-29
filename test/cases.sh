@@ -6329,6 +6329,9 @@ the_command_before_git_is_asked_and_may_refuse() { # case
   is "$(cat "$BED/asked")" "commit -q -m add notes" "what was asked, and not what the hook ran"
   guard -C "$BED/work" log -1 --format=%s
   is "$said" "add notes" "the same words and folder"
+  # A program may start git with another home, or with none.
+  ( HOME=$BED/nowhere; export HOME; sh "$BED/desk/.oma/bin/git" status --porcelain ) > "$BED/other-home" 2>&1 || wrong "git with another home: $(cat "$BED/other-home")"
+  ( unset HOME; sh "$BED/desk/.oma/bin/git" status --porcelain ) > "$BED/other-home" 2>&1 || wrong "git without a home: $(cat "$BED/other-home")"
   echo body | (guard hash-object --stdin; is "$said" "$(echo body | git hash-object --stdin)" "the input of git")
   rm "$BED/desk/ask"
   guard status

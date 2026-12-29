@@ -5,6 +5,7 @@
 ### Fixed
 
 - Caretaker and Mail Room move to the Node of Loading Dock once it is there, and `plan` says that they start again. Before, they kept an older one until their next version.
+- With `before` of `git-guard` set to a path that begins with `~/`, every git command failed in a program that has a home folder of its own or none.
 - On a Mac, a Codex that does not answer no longer holds up each question to it for 20 seconds.
 
 ## 0.0.17 (2026-12-29)
