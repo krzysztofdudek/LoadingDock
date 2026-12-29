@@ -1,0 +1,3 @@
+#!/bin/sh
+# Invented: the working folder of the one process of which a Mac is asked.
+printf 'p72\nfcwd\nn%s\n' "$(cat "$BED/folder")"

@@ -1,3 +1,9 @@
 #!/bin/sh
-# Invented: the processes of this computer are nobody's business in a test, so there are those of the bed alone.
-cat "$BED/processes" 2>/dev/null || :
+# Invented: the processes of this computer are nobody's business in a test, so there are those of the bed alone. The parent
+# of one stands in "parents", and is 1 without that. What a Mac shows with -E, the variables behind the line, is "environment".
+case $* in
+  *ppid=*) awk -v parents="$BED/parents" 'BEGIN { while ((getline line < parents) > 0) { split(line, two, " "); above[two[1]] = two[2] } }
+    { number = $1; sub(/^ *[^ ]+ /, ""); print number, (number in above ? above[number] : 1), $0 }' "$BED/processes" 2>/dev/null || : ;;
+  *-E*) cat "$BED/environment" 2>/dev/null || : ;;
+  *) cat "$BED/processes" 2>/dev/null || : ;;
+esac
