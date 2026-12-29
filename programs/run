@@ -49,12 +49,13 @@ mkdir "$WORK/answers"
 enter() {
   NAME=${1:?}
   ON=$OWN/data/$NAME
+  KEPT=$ON/before
   _stored=${2:-$ON}
   PLUGIN=$_stored/plugin
   ANSWER=$WORK/answers/$NAME
   PLACE=$OMA/$NAME
   CONFIG=$PLACE/config DATA=$PLACE/data CACHE=$PLACE/cache PROGRAM=$PLACE/program
-  CHANGED= _passed=
+  CHANGED= _passed= _withdraws=
   if [ -n "$LOOK" ]; then
     _stored=$part/plugins/$NAME PLUGIN=$part/plugins/$NAME/plugin ANSWER=$WORK/look.answer CACHE=$WORK/look
     # A look changes nothing, so it passes over the notes of an install that is off.
@@ -220,7 +221,9 @@ take_left() {
 # Of a file that others write too: ours stands in it still, so it could not be written. One that nobody can read may
 # hold it all the same.
 _still_there() {
-  case $1 in field"$_tab"* | codex"$_tab"*) _split "$1"; ! _field_is_unread "$_kind" "$_thing" "$_more" || return 0 ;; esac
+  _split "$1"
+  ! _behind_new_link "$_kind" "$_thing" "$_more" || return 1
+  case $1 in field"$_tab"* | codex"$_tab"*) ! _field_is_unread "$_kind" "$_thing" "$_more" || return 0 ;; esac
   case $1 in field"$_tab"* | codex"$_tab"* | block"$_tab"* | end"$_tab"* | item"$_tab"*) _there "$1" ;; *) return 1 ;; esac
 }
 
@@ -240,6 +243,7 @@ take_access() (
   keep_worked
   [ -n "$_went_on" ] || grep -sxF installer "$ON/made" | head -1 > "$ON/now"
   mkdir -p "$CONFIG" "$DATA" "$CACHE"
+  _withdraws=yes
   whole _withdraw
   if [ $? != 0 ]; then
     [ -s "$ANSWER" ] || broken "what the card no longer allows is not taken away whole" "read what stands above, then loading-dock up $COMPUTER"
@@ -371,10 +375,10 @@ remains() {
   _made > "$WORK/made"
   while IFS= read -r _line; do
     _split "$_line"
+    ! _behind_new_link "$_kind" "$_thing" "$_more" || continue
     case $_kind in
       installer) continue ;;
-      file) _is_ours "$_thing" && ! _came_back "$_thing" || continue ;;
-      link) _is_our_link "$_thing" && ! _led_elsewhere "$_thing" || continue ;;
+      file) _is_ours "$_thing" || continue ;;
       # In a file that nobody can read it may well stand.
       field | codex) ! _field_is_unread "$_kind" "$_thing" "$_more" || { printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing $_more"; continue; } ;;
       agent) have "$_thing" && ! _agent_is_theirs "$_thing" "${_more%"$_tab"*}" "${_more#*"$_tab"}" || continue ;;
@@ -385,7 +389,7 @@ remains() {
 
 # What is noted of an install that is off counts for no later one. What waits in "before" does.
 forget_old() {
-  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" && : > "$1/made"
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" && : > "$1/made"
 }
 
 # When something of the plugin stays, so does the file "whole" stay away.
@@ -410,11 +414,16 @@ take_off() (
     give_back /dev/null || exit
     say_farewell
   fi
+  # What a yes replaced once is the person's, whatever has become of the plugin.
+  if [ -d "$OWN/data/$1/before" ]; then
+    NAME=$1 PLACE=$OMA/$1 ON=$OWN/data/$1 KEPT=$OWN/data/$1/before CACHE=$WORK CHANGED=
+    give_back /dev/null || exit
+  fi
   # In one step, or a cut would leave half of it to be taken off again.
-  rm -rf "${OWN:?}/cache/gone-$1"
+  _remove "${OWN:?}/cache/gone-$1"
   mkdir -p "$OWN/cache"
   [ ! -d "$OWN/data/$1" ] || mv "$OWN/data/$1" "$OWN/cache/gone-$1"
-  rm -rf "${OWN:?}/cache/gone-$1"
+  _remove "${OWN:?}/cache/gone-$1"
   : > "$WORK/whole"
 )
 
@@ -737,7 +746,7 @@ prepare() {
   lock
   echo "$COMPUTER" > "$OWN/config/name"
   cp "$part/version" "$OWN/config/version"
-  rm -rf "${OWN:?}/cache"/gone-*
+  for _one in "${OWN:?}/cache"/gone-*; do _remove "$_one"; done
   clear_told
   leaving > "$WORK/leaving"
   : > "$WORK/held"

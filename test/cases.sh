@@ -4294,7 +4294,7 @@ a_changed_file_of_ours_can_be_written_anew_with_a_yes() { # case
   dock plan Attic
   has "what stood here before Loading Dock comes back, and not this"
   typed up Attic $(signs)
-  is "$(find "$BED/attic/.oma/loading-dock/data/tape-names/before/later" -type f -exec cat {} +)" "Say the hour." "what is kept"
+  is "$(cat "$BED/attic/.oma/loading-dock/data/tape-names/before/kept/2/what")" "Say the hour." "what is kept"
   # Somebody has changed it again, so theirs stays, and the first one is laid beside the data.
   echo 'Say the minute.' > "$BED/attic/.claude/rules/tape.md"
   swap Computers/Attic.json '"tape-names": {}' ''
@@ -4468,7 +4468,7 @@ a_plugin_that_was_cut_while_it_went_can_come_again() { # case
 
 # There is room on attic for all that Loading Dock brings, and none for the long files of the person.
 limited() {
-  export ROOM=200
+  export ROOM=400
   typed "$@"
   unset ROOM
 }
@@ -5505,7 +5505,7 @@ a_link_behind_a_linked_folder_is_left() { # case
   mv "$BED/attic/desk" "$BED/attic/moved"
   ln -s "$BED/attic/moved" "$BED/attic/desk"
   shelf_off
-  has "shelf: left ~/desk/Shelf, because a link that somebody laid leads there now"
+  has "shelf: left ~/desk/Shelf, because a link that was not there before leads there now"
   [ -L "$BED/attic/moved/Shelf" ] || wrong "the link behind a link is gone"
   untouched
 }
@@ -5513,6 +5513,332 @@ a_link_behind_a_linked_folder_is_left() { # case
 a_cut_while_a_link_is_laid_is_mended_by_up() { # case
   linking() { shelf; films; }
   cuts linking 3
+}
+
+shelf_makes() { echo "up() { $1; }" > Plugins/shelf/linux.sh; }
+shelf_again() { swap Computers/Attic.json '"plugins": {[^}]*}*' '"plugins": { "shelf": {} }'; }
+# plan, and up with a yes to all that it shows a sign for.
+agreed() { dock plan Attic; typed up Attic $(signs); }
+notes_of() { echo "$BED/attic/.oma/loading-dock/data/$1"; }
+
+nothing_is_deleted_or_written_through_a_link_that_came_later() { # case
+  shelf
+  echo ours | tee Plugins/shelf/one > Plugins/shelf/two
+  body='lay "$PLUGIN/one" Shelf/one; fields Shelf/tape.json level 4; block Shelf/rc "TAPE=1"; item Shelf/tape.json reels 7'
+  for how in moved copied by-hand older; do
+    shelf_makes "$body"
+    dock up Attic
+    has "works    shelf"
+    mkdir -p "$BED/attic/films"
+    [ $how != older ] || rm "$(notes_of shelf)/folders"
+    if [ $how = copied ]; then cp -R "$BED/attic/Shelf" "$BED/attic/films/Shelf"; else mv "$BED/attic/Shelf" "$BED/attic/films/Shelf"; fi
+    before=$(cd "$BED/attic/films/Shelf" && cksum *)
+    if [ $how = by-hand ]; then
+      ln -s films/Shelf "$BED/attic/Shelf"
+      # Nor is a new version written there.
+      echo newer > Plugins/shelf/one
+      dock up Attic
+      has "waits    shelf: On Attic somebody has changed ~/Shelf/one"
+      echo ours > Plugins/shelf/one
+      shelf_makes ':'
+    else shelf_makes 'link "~/films/Shelf" Shelf'
+    fi
+    agreed
+    has "works    shelf"
+    has "shelf: left ~/Shelf/one, because a link that was not there before leads there now"
+    has "left level in ~/Shelf/tape.json, because a link"
+    has "left the block in ~/Shelf/rc, because a link"
+    same "$before" "$(cd "$BED/attic/films/Shelf" && cksum *)" "what was $how"
+    ! grep -q "Shelf/" "$(notes_of shelf)/made" || wrong "it is still on the list"
+    shelf_off
+    same "$before" "$(cd "$BED/attic/films/Shelf" && cksum *)" "what was $how, after off"
+    rm -rf "$BED/attic/films" "$BED/attic/Shelf"
+    shelf_again
+  done
+}
+
+a_link_of_another_plugin_leads_nothing_of_ours_astray() { # case
+  shelf
+  echo '{ "plugin": 1, "looks": true, "what": "Notes on the films" }' | put Plugins/notes/plugin.json
+  echo ours > Plugins/notes/one
+  echo 'up() { lay "$PLUGIN/one" Shelf/one; }' > Plugins/notes/linux.sh
+  swap Computers/Attic.json '"shelf": {}' '"notes": {}'
+  dock up Attic
+  mkdir "$BED/attic/films"
+  mv "$BED/attic/Shelf" "$BED/attic/films/Shelf"
+  swap Computers/Attic.json '"notes": {}' '"shelf": {}, "notes": {}'
+  dock up Attic
+  has "works    shelf, notes"
+  # Gone behind the link, it is written there only after a yes.
+  rm "$BED/attic/films/Shelf/one"
+  dock up Attic
+  has "~/Shelf/one would now be written behind the link ~/Shelf, which was not there when Loading Dock laid it"
+  gone "$BED/attic/films/Shelf/one"
+  agreed
+  has "works    shelf, notes"
+  there "$BED/attic/films/Shelf/one"
+  # That yes makes it ours there.
+  swap Computers/Attic.json ', "notes": {}' ''
+  dock up Attic
+  gone "$BED/attic/films/Shelf/one"
+  leads Shelf
+}
+
+a_folder_comes_back_whole_also_when_something_in_it_was_kept_before() { # case
+  shelf
+  films
+  echo ours > Plugins/shelf/one
+  echo mine | put "$BED/attic/Shelf/one"
+  echo two > "$BED/attic/Shelf/two"
+  shelf_makes 'lay "$PLUGIN/one" Shelf/one'
+  agreed
+  has "works    shelf"
+  shelf_makes 'link "~/films/Shelf" Shelf'
+  agreed
+  leads Shelf
+  # A second yes: that one does not come back, and is laid where the person finds it.
+  rm "$BED/attic/Shelf"
+  mkdir "$BED/attic/Shelf"
+  echo three > "$BED/attic/Shelf/three"
+  dock plan Attic
+  has "comes back, and not this. This is then laid into ~/.oma/shelf/data/before"
+  typed up Attic $(signs)
+  leads Shelf
+  shelf_off
+  is "$(cd "$BED/attic/Shelf" && cat *)" "mine
+two" "the folder that came back"
+  has "lies in ~/.oma/shelf/data/before$BED/attic/Shelf"
+  is "$(cat "$BED/attic/.oma/shelf/data/before$BED/attic/Shelf/three")" three "what the second yes replaced"
+  untouched
+}
+
+what_a_later_yes_replaced_is_never_deleted() { # case
+  shelf
+  body='lay "$PLUGIN/one" .one; fields .tape.json level 4; block .rc "TAPE=1"'
+  echo ours > Plugins/shelf/one
+  shelf_makes "$body"
+  for turn in 1 2 3; do
+    echo "mine $turn" > "$BED/attic/.one"
+    echo "{ \"level\": 1$turn }" > "$BED/attic/.tape.json"
+    printf '# >>> loading-dock: shelf >>>\nTAPE=1%s\n# <<< loading-dock: shelf <<<\n' $turn > "$BED/attic/.rc"
+    dock plan Attic
+    [ $turn = 1 ] || is "$(printf '%s\n' "$said" | grep -c 'and not this')" 3 "the words before yes $turn"
+    typed up Attic $(signs)
+    has "works    shelf"
+  done
+  # An older Loading Dock kept them so.
+  mkdir -p "$(notes_of shelf)/before/later/files$BED/attic"
+  echo older > "$(notes_of shelf)/before/later/files$BED/attic/.one"
+  shelf_off
+  is "$(cat "$BED/attic/.one")" "mine 1" "the first file"
+  is "$(tr -d ' \n' < "$BED/attic/.tape.json")" '{"level":11}' "the first field"
+  is "$(grep -c TAPE=11 "$BED/attic/.rc")" 1 "the first block"
+  kept=$(cd "$BED/attic/.oma/shelf/data" && find . -type f -exec sh -c 'for one; do cat "$one"; echo; done' sh {} +)
+  for one in "mine 2" "mine 3" 12 13 TAPE=12 TAPE=13 older; do
+    case "
+$kept
+" in *"
+$one
+"*) ;; *) wrong "lost: $one" ;; esac
+  done
+  is "$(printf '%s\n' "$said" | grep -c 'what a yes replaced.* lies in ~/.oma/shelf/data/before')" 7 "how many off names"
+}
+
+a_place_moves_between_a_folder_and_something_in_it() { # case
+  shelf
+  films
+  echo ours > Plugins/shelf/one
+  for words in 'link "~/films/Shelf"' 'lay "$PLUGIN/one"'; do
+    for round in 1 2; do
+      shelf_makes "$words Shelf/deep/films"
+      [ $round = 1 ] || rm -rf "$BED/attic/Shelf"
+      agreed
+      has "works    shelf"
+      [ -e "$BED/attic/Shelf/deep/films" ] || wrong "$words does not stand in the folder"
+      shelf_makes "$words Shelf"
+      case $words in lay*) rm -rf "$BED/attic/Shelf" ;; esac
+      agreed
+      has "works    shelf"
+      [ ! -d "$BED/attic/Shelf" ] || [ -L "$BED/attic/Shelf" ] || wrong "$words does not stand in the place of the folder"
+      dock up Attic
+      hasnt "shelf: "
+    done
+    # Back, with nothing moved by hand.
+    shelf_makes "$words Shelf/deep/films"
+    dock up Attic
+    has "works    shelf"
+    untouched
+    shelf_off
+    rm -rf "$BED/attic/Shelf"
+    shelf_again
+  done
+}
+
+from_a_link_to_files() {
+  shelf
+  films
+  echo theirs > "$BED/attic/films/Shelf/notes"
+  echo ours > Plugins/shelf/notes
+  typed plan Attic
+  typed up Attic
+  shelf_makes 'lay "$PLUGIN/notes" Shelf/notes; fields Shelf/tape.json level 4'
+}
+
+what_a_link_led_to_is_not_written_when_files_take_its_place() { # case
+  from_a_link_to_files
+  dock plan Attic
+  hasnt "other   "
+  dock up Attic
+  has "works    shelf"
+  hasnt "somebody has changed"
+  [ ! -L "$BED/attic/Shelf" ] || wrong "the link still stands"
+  is "$(cat "$BED/attic/Shelf/notes")" ours "the new file"
+  is "$(cd "$BED/attic/films/Shelf" && cat *)" "theirs
+reel" "the films"
+}
+
+a_cut_while_files_take_the_place_of_a_link_is_mended() { # case
+  cuts from_a_link_to_files 3
+}
+
+behind_a_link_from_before() {
+  shelf
+  echo ours > Plugins/shelf/one
+  mkdir "$BED/attic/dots"
+  ln -s dots "$BED/attic/desk"
+  shelf_makes 'lay "$PLUGIN/one" desk/one; fields desk/tape.json level 4; block desk/rc "TAPE=1"; item desk/tape.json reels 7; link films desk/films'
+}
+
+a_link_from_before_is_followed_also_after_a_cut() { # case
+  cuts behind_a_link_from_before 6
+  behind_a_link_from_before
+  dock up Attic
+  # An older Loading Dock has noted no way.
+  rm "$(notes_of shelf)/folders"
+  echo newer > Plugins/shelf/one
+  swap Plugins/shelf/linux.sh 'level 4' 'level 5'
+  dock up Attic
+  has "works    shelf"
+  is "$(cat "$BED/attic/dots/one")" newer "the file"
+  shelf_off
+  is "$(ls -A "$BED/attic/dots")" "" "what stays"
+}
+
+odd_folder() {
+  shelf
+  films
+  echo ours > Plugins/shelf/one
+  mkdir -p "$BED/attic/Shelf/cache/mod"
+  echo mine | tee "$BED/attic/Shelf/notes" > "$BED/attic/Shelf/cache/mod/code"
+  ln -s ../films/Shelf/one "$BED/attic/Shelf/out"
+  ln -s nowhere "$BED/attic/Shelf/broken"
+  chmod 555 "$BED/attic/Shelf/cache/mod" "$BED/attic/Shelf/cache" "$BED/attic/Shelf"
+}
+
+a_folder_with_links_and_read_only_folders_makes_way_and_comes_back() { # case
+  odd_folder
+  before=$(cd "$BED/attic" && ls -lR Shelf)
+  agreed
+  has "works    shelf"
+  leads Shelf
+  shelf_off
+  has "put ~/Shelf back as it was before"
+  same "$before" "$(cd "$BED/attic" && ls -lR Shelf)" "the folder"
+  gone "$(notes_of shelf)"
+  untouched
+  # What nobody can keep has no sign and a true reason.
+  chmod -R u+w "$BED/attic/Shelf"
+  mkfifo "$BED/attic/Shelf/pipe"
+  shelf_again
+  dock plan Attic
+  has "~/Shelf/pipe is a socket, a pipe or a device, which nobody can keep"
+  is "$(signs)" "" "the signs"
+  rm "$BED/attic/Shelf/pipe"
+  chmod -R u+w "$BED/attic"
+}
+
+a_link_never_leads_to_itself() { # case
+  shelf
+  ln -s . "$BED/attic/alias"
+  mkdir -p "$BED/attic/Shelf"
+  echo mine > "$BED/attic/Shelf/notes"
+  for target in "~/alias/Shelf" "~/alias/Shelf/films" "~/Shelf"; do
+    shelf_makes "link \"$target\" Shelf"
+    agreed
+    has "broken   shelf: no link can be laid from \"Shelf\" to \"$target\""
+    is "$(cat "$BED/attic/Shelf/notes")" mine "the folder"
+  done
+  rm -r "$BED/attic/Shelf"
+  shelf_makes 'link "~/alias/Shelf" Shelf'
+  dock up Attic
+  has "no link can be laid"
+  [ ! -L "$BED/attic/Shelf" ] || wrong "it leads to itself"
+}
+
+in_place_of_a_folder() {
+  one_agent
+  shelf
+  films
+  echo ours > Plugins/shelf/one
+  echo mine | put "$BED/attic/Shelf/one"
+  echo two > "$BED/attic/Shelf/two"
+  shelf_makes 'lay "$PLUGIN/one" Shelf/one'
+  typed plan Attic
+  typed up Attic $(signs)
+  shelf_makes 'link "~/films/Shelf" Shelf'
+  [ -z "$1" ] || {
+    typed plan Attic
+    typed up Attic $(signs)
+    rm "$BED/attic/Shelf"
+    echo three > "$BED/attic/Shelf"
+    typed plan Attic
+    typed up Attic $(signs)
+    swap Computers/Attic.json '"shelf": {}' ''
+  }
+  typed plan Attic
+}
+
+cut_in_place() {
+  export CUT=$1
+  typed up Attic $(signs)
+  unset CUT
+  [ $ended != 0 ] || : > "$all/whole-$1"
+  agreed
+  [ ! -d "$(notes_of shelf)" ] || leads Shelf
+  untouched
+  shelf_off
+  is "$(cat "$BED/attic/Shelf/one" "$BED/attic/Shelf/two" | paste -s -d , -)" "mine,two" "the folder after a cut at $1"
+  [ -z "$2" ] || is "$(cat "$BED/attic/.oma/shelf/data/before$BED/attic/Shelf")" three "what a later yes replaced, after a cut at $1"
+  gone "$(notes_of shelf)"
+}
+
+cut_aside() { cut_in_place "$1" later; }
+
+a_cut_while_a_link_takes_the_place_of_a_folder_loses_nothing() { # case
+  moments in_place_of_a_folder cut_in_place 8
+}
+
+a_cut_while_what_a_later_yes_replaced_is_laid_aside_loses_nothing() { # case
+  moments in_place_of_a_folder cut_aside 8 later
+}
+
+what_cannot_be_laid_aside_whole_stays_kept() { # case
+  shelf
+  echo ours > Plugins/shelf/one
+  shelf_makes 'lay "$PLUGIN/one" .one'
+  echo first > "$BED/attic/.one"
+  agreed
+  long_text > "$BED/attic/.one"
+  agreed
+  swap Computers/Attic.json '"shelf": {}' ''
+  dock plan Attic
+  limited up Attic
+  has "could not lay what stood there before into"
+  has "broken   shelf: it had to go, and is not taken off whole"
+  dock up Attic
+  has "shelf: gone"
+  is "$(cat "$BED/attic/.one")" first "the first file"
+  same "$(long_text)" "$(cat "$BED/attic/.oma/shelf/data/before$BED/attic/.one")" "the long file"
 }
 
 # The command of Marta that is asked before git. It refuses a word, and asks git itself, which must not ask it again.
@@ -5539,7 +5865,7 @@ the_command_before_git_is_asked_and_may_refuse() { # case
   is "$ended" 0 "status: $said"
   is "$said" "" "what status prints"
   guard branch forbidden
-  is "$ended" 1 "a refused branch"
+  is "$ended" 128 "a refused branch"
   has "Marta says no to that"
   has "git-guard: not run"
   [ -z "$(git branch --list forbidden)" ] || wrong "git ran"
@@ -5554,7 +5880,7 @@ the_command_before_git_is_asked_and_may_refuse() { # case
   echo body | (guard hash-object --stdin; is "$said" "$(echo body | git hash-object --stdin)" "the input of git")
   rm "$BED/desk/ask"
   guard status
-  is "$ended" 1 "without the command"
+  is "$ended" 128 "without the command"
   has "~/ask is not there or may not run"
   dock check Desk
   has "the command of the setting before, ~/ask, is not there or may not run"

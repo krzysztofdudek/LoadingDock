@@ -178,6 +178,7 @@ No sign, so only the person can take it away or take it in:
 | what lies behind a linked folder | a yes would write into the copy of another tool |
 | what somebody put into `~/.oma/<plugin>` | it would go with the plugin |
 | a folder where a file is to come, and a file that cannot be read | nobody has seen what is in it |
+| a socket, a pipe or a device, also in a folder | nobody could keep it |
 | a service that runs out of another file, or on a Mac has another label | the old one would go on, or its file is the system's |
 | a port behind which more or less than one address stands, or that is open to the internet | nobody could put it back |
 | an agent plugin that is switched off, or whose marketplace has brought others | the person switched it off, and the others would go too |
@@ -195,7 +196,13 @@ A program of the person is `used` and never `other`, so no plugin waits for a ye
 | port | the address that it led to |
 | agent plugin | installed again out of the folder of its marketplace. One whose marketplace is no folder of this computer cannot come back, and `plan` says so before the yes. One from a marketplace of another name keeps that, and is installed again from it |
 
-An entry of a list is only added, so it is never `other`. What stood there first is what comes back. A later yes to a change of our own thing keeps that change in `before/later/`, and `plan` says that it does not come back. When somebody has changed the new thing by the time it goes, theirs stays, and the old one is laid into `~/.oma/<plugin>/data/before/`. That holds for a field and a block too: the place is named, and the value is not printed. An agent plugin whose marketplace somebody has led elsewhere since stays as well.
+An entry of a list is only added, so it is never `other`. What stood there first is what comes back. What a later yes replaces does not come back, and `plan` says so. It is kept like the first until the plugin goes, and is then laid into `~/.oma/<plugin>/data/before/`, and `off` says where. When somebody has changed the new thing by the time it goes, theirs stays, and the old one is laid into `~/.oma/<plugin>/data/before/`. That holds for a field and a block too: the place is named, and the value is not printed. An agent plugin whose marketplace somebody has led elsewhere since stays as well.
+
+**Nothing of the person that was moved aside is ever deleted.** Each kept thing lies in a folder of its own, `before/kept/<number>/`, with a note of what it is, because under their own paths a folder and something in it would be one. What an older Loading Dock kept under paths, in `files/`, `blocks/`, `ends/` and `later/`, is read as before, and what is left of it when the plugin goes is laid into `data/before/` too. A copy is compared without following a link, so a link that is broken or leads out of a folder is no difference. A socket, a pipe or a device cannot be kept, so what holds one gets no sign.
+
+**A link that came later is not followed.** What was laid before a link stood on its way, whoever laid that link, is neither deleted nor written behind it: what lies there is the person's. It leaves the list, and a line says so. When it is gone and would be written there anew, that takes a yes. A link that was there from before, such as `~/.claude`, is followed. `folders` beside the list says for each thing where its way led. What an older Loading Dock laid has no such row, so there a link counts as new when it is younger than the copy of the thing.
+
+**What goes makes way first.** When a file or a link that a plugin no longer makes stands on the way to something new of it, it is taken off before that is laid, and off the list in the same step. Else the new thing would come into what the link leads to.
 
 **Nothing is replaced before its copy is whole, and no copy goes before the thing is back whole.** Copies are written beside their place, compared and renamed. When that fails, as on a full disk, the plugin is broken, `data/<plugin>` stays, and the next `up` goes on. Behind `||` the shell no longer stops at a line that fails, so each step of keeping and writing is asked for its end. After `off` the mark `gone` stands in `data/<plugin>`: from there on things are only given back, and `off` does not run again.
 
