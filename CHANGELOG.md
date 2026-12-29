@@ -13,6 +13,9 @@
 
 ### Fixed
 
+- What a second yes replaced was deleted when the plugin went. It is now laid into `~/.oma/<plugin>/data/before/`, and `up` says where.
+- A skill folder that a yes replaced could come back empty.
+- When you had moved a folder and put a link in its place, taking a plugin off could delete its files in the moved folder.
 - A login shell that an agent starts, with bash or zsh, finds the commands in `~/.oma/bin` first, also when your own files or a Mac put other folders in front. Conversations that already run get this after a restart.
 
 ## 0.0.15 (2026-12-29)
