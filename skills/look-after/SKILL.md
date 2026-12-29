@@ -5,7 +5,7 @@ description: Looks after computers that Loading Dock has set up. Use when someth
 
 # Look after
 
-The program is `sh "<the folder of this file>/../../programs/loading-dock"`, below `loading-dock`. Its words and the form of the repository stand in the skill `set-up`. It finds the person's repository by itself, from any folder. Fetch the newest state of the repository before you change it, and commit and push after.
+The program is `sh "<the folder of this file>/../../programs/loading-dock"`, below `loading-dock`. Its words and the form of the repository stand in the skill `set-up`. It finds the person's repository by itself, from any folder. `git pull` before you change it and before `plan`. Commit and push before `up`.
 
 Nothing changes unless the person asks. `loading-dock plan` shows what would come of it, and a line with `*` needs their yes.
 
@@ -17,6 +17,13 @@ Nothing changes unless the person asks. `loading-dock plan` shows what would com
 - **A service does not run after `up`:** read why, on that computer. Linux: `journalctl --user -u <name> -n 50`. Mac: `launchctl print gui/$(id -u)/<name>`.
 - **Somebody has changed a file:** compare it with its copy in `~/.oma/loading-dock/data/<plugin>/files/`. Ask whose change it is. Take it into the repository, or let ours stand again: `plan` shows the sign for that, as the skill `set-up` says.
 - **Set up under another name:** the card was renamed, or ssh leads to the wrong computer. Find out which. After a new name write it into `~/.oma/loading-dock/config/name` there.
+
+## An older copy
+
+Each computer keeps the commit it was last set up from, and `plan` and `up` from a copy without that commit do nothing there. `git pull`. On a branch or in a worktree, merge the main branch. When it is still refused, the commit was never pushed: look in the other copies, and push it from there.
+
+- **Back to an older state:** never check out an old commit. `git revert`, then `up`.
+- **The commit is gone,** because the history was written anew or a branch was squashed: compare the card with what stands there (`ls ~/.oma/loading-dock/data`), and tell the person what this copy would take off. After their yes to that computer, type there: `rm ~/.oma/loading-dock/config/commit`. Then `plan`.
 
 ## A fault of Loading Dock itself
 

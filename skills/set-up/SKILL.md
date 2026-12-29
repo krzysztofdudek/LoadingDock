@@ -83,7 +83,7 @@ Read `Plugins/<name>/Agent.md` of each plugin that you chose. It lies beside `pr
 
 A plugin that changes the system never comes with a set: `tailscale`, `docker`, `watched-files`, `awake`, `orbstack-machine`, `agent-desktops`, and any that says `changes_system`. Offer it for one computer, say what it changes, and after a yes write it on that card under `plugins`, as `"docker": {}`. `plan` names each one that a set holds and that it leaves out.
 
-Type `loading-dock plan`, and tell them in plain words what comes on which computer. The first time ask one yes for the whole. Later a yes is needed only at a line with `*`: something goes, changes the system, costs money, opens to other computers or lets an agent work without asking. `up` refuses to do that before a `plan` has shown it.
+`git pull` first, when it has a host. Type `loading-dock plan`, and tell them in plain words what comes on which computer. The first time ask one yes for the whole. Later a yes is needed only at a line with `*`: something goes, changes the system, costs money, opens to other computers or lets an agent work without asking. `up` refuses to do that before a `plan` has shown it.
 
 Their own terminal on each computer will find the commands of Loading Dock too, after their own: say so, and that they can refuse it.
 
@@ -109,7 +109,7 @@ Cards of areas in `~/.config/areas` move to `~/.oma/areas` when the repository h
 
 ## 6. Do it
 
-`loading-dock up`. The first time it fetches large programs, some minutes for each computer, so start it in the background if your tool stops long commands. After a cut type it again.
+Commit the repository, and push it when it has a host: `up` does nothing with what is not committed. Then `loading-dock up`. The first time it fetches large programs, some minutes for each computer, so start it in the background if your tool stops long commands. After a cut type it again.
 
 **`broken`** is for you. The line says what mends it.
 
@@ -120,4 +120,4 @@ Cards of areas in `~/.config/areas` move to `~/.oma/areas` when the repository h
 - Never let a password, a key or a code into the talk. Ask for one only in a private window of T3, or give the person one line for their own terminal.
 - On a Mac new terminals may not find what lies in `~/.local/bin`. Then the person's `~/.zprofile` needs the line `export PATH="$HOME/.local/bin:$PATH"`.
 
-At the end commit the repository, and push it when it has a host. Speak of git only when something could be lost. Tell the person what works, what still waits for them, and which computer was not reached. The first conversation of each day here looks at all computers, and the next one hears of it when something is broken.
+Speak of git only when something could be lost. Tell the person what works, what still waits for them, and which computer was not reached. The first conversation of each day here looks at all computers, and the next one hears of it when something is broken.
