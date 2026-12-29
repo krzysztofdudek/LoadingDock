@@ -3099,6 +3099,15 @@ caretaker_installed_by_hand_is_taken_over_as_it_runs() { # case
   hasnt '"door"'
 }
 
+a_cache_that_is_a_link_keeps_caretaker_away() { # case
+  caretaker_by_hand
+  mv "$BED/desk/.oma/caretaker/cache" "$BED/desk/elsewhere"
+  ln -s "$BED/desk/elsewhere" "$BED/desk/.oma/caretaker/cache"
+  dock up Desk
+  has "~/.oma/caretaker/cache is there already, and Loading Dock did not put it there"
+  there "$BED/desk/elsewhere"
+}
+
 caretaker_of_an_earlier_commit_is_renewed_where_it_stands() { # case
   caretaker_by_hand
   echo second | tee "$BED/maker/src/caretaker.ts" > "$BED/maker/plugin/note.sh"
@@ -3322,6 +3331,7 @@ if [ "$1" = --remove ]; then
   exit 0
 fi
 echo "install $*" >> "$HOME/.tools/installs"
+cat "$HOME/.tools/install-says" 2>/dev/null
 if [ -f "$HOME/.tools/refuses" ]; then cat "$HOME/.tools/refuses" >&2; exit 1; fi
 [ ! -d "$HOME/.local/share/records-room" ] || [ -e "$oma/data" ] || { mkdir -p "$oma"; mv "$HOME/.local/share/records-room" "$oma/data"; }
 sum=$(sed 's/.*"sum":"\([0-9a-f]\{12\}\).*"model".*/\1/' "$here/release.json")
@@ -3583,6 +3593,15 @@ records_room_says_what_waits_and_nothing_that_is_private() { # case
   says 4 "Waits for a person. velvet"
   has "type: records check."
   asked 1
+  says 4 "Waits for a person. Nothing comes in from the older archive, because what has to stay free for it is no number."
+  has "~/.oma/records-room/config/older-floor.txt holds no number"
+  # Of several findings the first one names the fault.
+  says 1 "Broken. T3 on velvet is set to delete old commands." "Waits for a person. They see it with: records open state"
+  has "broken   records-room: Records Room says that something is broken"
+  says 1 "Broken. The clocks are apart." "Records Room has just started here."
+  asked 1
+  says 1 "Broken. The archive stands still, because a file of its own cannot be read. Tell the person: records open."
+  has "a file of its own cannot be read"
   says 5 "Not joined yet. On the computer that keeps the archive type: records computers add Desk velvet"
   has "waits    records-room: Desk belongs to no archive yet"
   says 1 "Broken. Records Room on velvet does not answer."
@@ -3633,6 +3652,137 @@ a_records_room_that_is_not_packed_or_not_installed_leaves_nothing_half() { # cas
   has "works    basics, node, records-room"
   is "$(cat "$BED/desk/.oma/records-room/program/current/version")" first "what was packed"
   gone "$BED/desk/.oma/records-room/cache/release"
+}
+
+a_records_room_that_was_never_taken_over_does_not_go() { # case
+  fleet
+  records_maker
+  records_by_hand --store
+  records_card ', "store": "true"' 1234567890123456789012345678901234567890
+  # Git brings nothing, so nobody has compared anything yet.
+  dock up Desk
+  hasnt "works    basics, node, records-room"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "Records Room was installed by hand on Desk. Take it off with its own install first"
+  there "$BED/desk/.tools/running/records-room"
+  there "$BED/desk/.oma/records-room/program/current/install"
+  there "$BED/desk/.local/bin/records"
+}
+
+the_data_of_a_newer_records_room_by_hand_ask_for_its_commit() { # case
+  fleet
+  records_maker
+  first=$(git -C "$BED/room" rev-parse HEAD)
+  dock up Desk
+  second=$(later_room second)
+  third=$(later_room third)
+  records_by_hand
+  build=$(readlink "$BED/desk/.oma/records-room/program/current")
+  records_card "" "$first"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "records-room: gone"
+  records_card "" "$second"
+  dock up Desk
+  has "has left its data, without a program,"
+  has "\"stood\": \"$build=<commit>\""
+  gone "$BED/desk/.oma/records-room/program"
+  records_card ", \"stood\": \"$build=$third\"" "$second"
+  dock up Desk
+  has "stands Records Room of the commit $third"
+  records_card ", \"stood\": \"$build=$third\"" "$third"
+  dock up Desk
+  has "works    basics, node, records-room"
+}
+
+nobody_makes_an_empty_data_folder_before_an_older_records_room() { # case
+  fleet
+  records_maker
+  old=$BED/desk/.local
+  data=$BED/desk/.oma/records-room/data
+  mkdir -p "$old/share/records-room/archive" "$old/lib/records-room/0.0.9" "$BED/desk/.config/systemd/user" "$BED/desk/.tools/running"
+  ln -s 0.0.9 "$old/lib/records-room/current"
+  echo old-key > "$old/share/records-room/key.pem"
+  echo 192.0.2.7 > "$old/share/records-room/archive/address.txt"
+  : > "$BED/desk/.config/systemd/user/records-room.service"
+  : > "$BED/desk/.tools/running/records-room"
+  first=$(git -C "$BED/room" rev-parse HEAD)
+  records_card ", \"store\": \"true\", \"address\": \"192.0.2.7\", \"stood\": \"0.0.9=$first\"" "$(later_room second)"
+  # "up" begins, and stops while it packs.
+  : > "$BED/desk/.tools/no-net"
+  dock up Desk
+  has "could not be packed"
+  gone "$data"
+  # What it needs does not work.
+  mv "$BED/tools/node" "$BED/node.away"
+  printf '#!/bin/sh\nexit 1\n' > "$BED/tools/node"
+  chmod +x "$BED/tools/node"
+  dock up Desk
+  has "waits    records-room: It needs node first"
+  gone "$data"
+  mv "$BED/node.away" "$BED/tools/node"
+  # "withdraw" fails, and names the file where it lies.
+  records_card ", \"store\": \"true\", \"stood\": \"0.0.9=$first\""
+  dock up Desk
+  has "rm ~/.local/share/records-room/archive/address.txt"
+  gone "$data"
+  rm "$old/share/records-room/archive/address.txt" "$BED/desk/.tools/no-net"
+  dock up Desk
+  has "works    basics, node, records-room"
+  is "$(cat "$data/key.pem")" old-key "the key of before"
+}
+
+an_address_that_stays_open_is_said() { # case
+  fleet
+  records_maker ', "store": "true", "address": "192.0.2.7"'
+  dock up Desk
+  still_said() { has "still answers other computers at the address that it had before"; hasnt 192.0.2.7; }
+  echo "Nothing was changed: 192.0.2.8 is no address of this computer." > "$BED/desk/.tools/refuses"
+  records_card ', "store": "true", "address": "192.0.2.8"'
+  dock up Desk
+  has "is none of that computer"
+  still_said
+  dock check Desk
+  has "is none of that computer"
+  still_said
+  records_card ', "store": "true", "address": "desk.example.net"'
+  dock up Desk
+  has "an address in numbers, never a name"
+  still_said
+  rm "$BED/desk/.tools/refuses"
+  records_card ', "store": "true", "address": "192.0.2.8"'
+  dock up Desk
+  has "works    basics, node, records-room"
+}
+
+an_address_that_somebody_opened_by_hand_is_said() { # case
+  fleet
+  records_maker
+  records_by_hand --store --address 192.0.2.7
+  dock up Desk
+  has "Desk keeps an archive of Records Room, and its card does not say so"
+  has "still answers other computers at the address that it had before"
+  records_card ', "store": "true"'
+  dock up Desk
+  has "answers other computers at an address that the card does not name"
+  hasnt "that it had before"
+}
+
+what_the_install_of_records_room_says_beside_its_end_is_passed_on() { # case
+  fleet
+  records_maker ', "store": "true"'
+  printf '%s\n' "The search by meaning does not start here, velvet" "Records Room stays in velvet, because velvet" > "$BED/desk/.tools/install-says"
+  dock up Desk
+  has "records-room: the archive searches by words alone"
+  has "records-room: its data stay in the older folder ~/.local/share/records-room"
+  has "works    basics, node, records-room"
+  hasnt velvet
+  echo "The archive does not answer at velvet, where another program may have port 7373" > "$BED/desk/.tools/install-says"
+  records_card ', "store": "true", "address": "192.0.2.7"'
+  dock up Desk
+  has "broken   records-room: the archive on Desk runs, and does not answer at the address on its card"
+  hasnt velvet
 }
 
 records_room_takes_no_node_that_needs_other_libraries() { # case

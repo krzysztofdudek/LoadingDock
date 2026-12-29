@@ -1,4 +1,5 @@
 In plain words: Records Room keeps what the person and their agents said at work, on one of the person's own computers, and finds it again. That computer keeps the archive. Every other one brings to it what is said there, and asks it.
+Only conversations of T3 (0.1.18 or later) and of Claude Code are brought. Those that somebody has with Codex or Copilot outside T3 are not. Both can still ask the archive.
 The computer with the archive runs Linux and is always on: `"store": "true"` on its card alone, never in a set. `address` there, one of its own addresses in numbers, lets the others reach it. Write either only when the person has said so. A client's computer gets neither.
 Set up and renew the computer with the archive first, then the others. An older archive does not know all that a newer computer asks.
 `up` there may take over 12 minutes, and longer when the build before has to come back. Run it in the background and let it end.

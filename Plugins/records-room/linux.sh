@@ -8,6 +8,8 @@ keeper=records-room
 # Before 0.1.0 it lay here. Its own install moves it.
 older_data=$HOME/.local/share/records-room
 older_program=$HOME/.local/lib/records-room
+# Its settings are its own, and an empty "data" made here would hide from it what an older one of it has.
+keeps_config
 # One line for each build that was installed from here, with its commit, the last one at the end: neither the version nor the
 # name of a build says it. It outlasts "off", as the data do, so that no older build comes back to them.
 builds=$PLACE/builds.txt
@@ -22,12 +24,10 @@ withdraw() {
 }
 
 up() {
-  # An empty one, made for this plugin just now, would hide from Records Room what an older one of it has.
-  [ -n "$LOOK" ] || rmdir "$PLACE/data" 2>/dev/null || :
-  keeps_config
+  left_alone= told_open=
+  trap still_open EXIT
   knows "$program"
   knows "$PLACE/cache"
-  left_alone=
   what_stands
   settings_fit || return 1
   role_fits || return 1
@@ -37,9 +37,7 @@ up() {
   [ -n "$LOOK" ] || [ "$(sed -n 1p "$PROGRAM.sum" 2>/dev/null)" = "$wanted" ] || clean_source
   not_newer || return 1
   [ -z "$left_alone" ] || return 0
-  if [ -n "$(build_here)" ] && [ ! -f "$ON/by-us" ]; then take_in
-  elif [ -z "$LOOK" ]; then : > "$ON/by-us"
-  fi
+  if [ -n "$(build_here)" ] && [ ! -f "$ON/by-us" ]; then take_in; fi
   if [ "$stands_at" != "$wanted" ] || [ "$build" = data ]; then
     find_node || return 1
     stays_on || return 1
@@ -73,16 +71,20 @@ build_here() {
 commit_of() { awk -v build="$1" '$1 == build { commit = $2 } END { print commit }' "$builds" 2>/dev/null; }
 
 # Sets build to what stands here, "data" when only its data are left, and stands_at to its commit when anybody knows it.
+# asks is the word for it in the setting stood: a word for one build says nothing of another one.
 what_stands() {
   build=$(build_here)
+  asks=$build
   stands_at=
   if [ -n "$build" ]; then stands_at=$(commit_of "$build") || stands_at=
   elif holds "$(its_data)"; then
     build=data
+    asks=$(awk '{ last = $1 } END { print last }' "$builds" 2>/dev/null) || asks=
+    asks=${asks:-data}
     stands_at=$(awk '{ commit = $2 } END { print commit }' "$builds" 2>/dev/null) || stands_at=
   else return 0
   fi
-  [ -n "$stands_at" ] || case $stood in "$build="?*) stands_at=${stood#*=} ;; esac
+  [ -n "$stands_at" ] || case $stood in "$asks="?*) stands_at=${stood#*=} ;; esac
 }
 
 # joined, when it brings to another computer. keeps, when the archive is here. brings, when it belongs to none yet.
@@ -94,18 +96,26 @@ role() {
   fi
 }
 
-address_there() {
-  at=$CONFIG/address.txt
-  [ "$(its_data)" != "$older_data" ] || at=$older_data/archive/address.txt
-  cat "$at" 2>/dev/null || :
-}
+address_file() { if [ "$(its_data)" = "$older_data" ]; then echo "$older_data/archive/address.txt"; else echo "$CONFIG/address.txt"; fi; }
+
+address_there() { cat "$(address_file)" 2>/dev/null || :; }
 
 address_asked() { case $address in *:*) echo "[$address]" ;; *) echo "$address" ;; esac; }
 
 open_against_the_card() { [ -z "$address" ] && [ "$(role)" = keeps ] && [ -n "$(address_there)" ]; }
 
 how_to_shut() {
-  echo "to shut it, type on $COMPUTER: rm ~/.oma/records-room/config/address.txt && systemctl --user restart $keeper. To keep it open, write it as address on the card. Then loading-dock up $COMPUTER"
+  echo "to shut it, type on $COMPUTER: rm $(_short "$(address_file)") && systemctl --user restart $keeper. To keep it open, write it as address on the card. Then loading-dock up $COMPUTER"
+}
+
+is_open_otherwise() {
+  [ "$(role)" = keeps ] && _service_runs $keeper && [ -n "$(address_there)" ] && [ "$(address_there)" != "$(address_asked)" ]
+}
+
+# Said at the end of each "up", wherever it stopped. In a look only what stays needs it: all else is about to change.
+still_open() {
+  [ -z "$told_open" ] && { [ -z "$LOOK" ] || [ -n "$left_alone" ]; } && is_open_otherwise || return 0
+  waits "The archive on $COMPUTER still answers other computers at the address that it had before, and not as the card says. If it must not: $(how_to_shut)"
 }
 
 # What stands here goes on as it is, and somebody has to decide. A look ends with it, and so does "up".
@@ -135,8 +145,10 @@ role_fits() {
     false.keeps)
       leave "$COMPUTER keeps an archive of Records Room, and its card does not say so. Write \"store\": \"true\" for records-room on the card of $COMPUTER. It goes on as it runs" "it keeps the archive" ;;
     *)
-      ! open_against_the_card ||
-        leave "The archive on $COMPUTER answers other computers at an address that the card does not name: $(how_to_shut)" "it answers other computers" ;;
+      ! open_against_the_card || {
+        told_open=yes
+        leave "The archive on $COMPUTER answers other computers at an address that the card does not name: $(how_to_shut)" "it answers other computers"
+      } ;;
   esac
 }
 
@@ -146,7 +158,7 @@ not_newer() {
   if [ -z "$stands_at" ]; then
     called="stands already as the build $build"
     [ "$build" != data ] || called="has left its data, without a program,"
-    leave "On $COMPUTER Records Room $called and nobody has written down its commit, so nobody can tell whether the card names a newer one. It stays as it is. Somebody who knows the commit writes for records-room: \"stood\": \"$build=<commit>\". Then loading-dock up $COMPUTER" "its commit is not known"
+    leave "On $COMPUTER Records Room $called and nobody has written down its commit, so nobody can tell whether the card names a newer one. It stays as it is. Somebody who knows the commit writes for records-room: \"stood\": \"$asks=<commit>\". Then loading-dock up $COMPUTER" "its commit is not known"
     return
   fi
   [ "$stands_at" != "$wanted" ] || return 0
@@ -225,6 +237,7 @@ renew() {
   made=$(_get field "$release/release.json" version | tr -d '"')-$(_get field "$release/release.json" sum | tr -d '"' | cut -c 1-12)
   # Before it runs: whatever a cut leaves here is known then.
   remember "$made" "$wanted" || return 1
+  : > "$ON/by-us"
   run_install "$release" || return 1
   rm -rf "$release" "$release.commit"
   did "installed Records Room at $(printf %.7s "$wanted") and started it"
@@ -247,9 +260,20 @@ run_install() {
   if [ -n "$address" ] && [ "$(address_there)" != "$(address_asked)" ]; then set -- "$@" --address "$address"; fi
   ended=0
   sh "$folder/install" "$@" </dev/null > "$WORK/records-room" 2>&1 || ended=$?
-  [ $ended != 0 ] || return 0
+  if [ $ended = 0 ]; then what_it_says; return; fi
   did_not_install "$folder"
   return 1
+}
+
+# It ends with 0 also when something of this is so.
+what_it_says() {
+  while IFS= read -r one; do
+    case $one in
+      *'does not answer at'*) broken "the archive on $COMPUTER runs, and does not answer at the address on its card" "see which program has port 7373 there: ss -ltnp 'sport = :7373'. End it when the person agrees, then on $COMPUTER: systemctl --user restart $keeper" ;;
+      *'The search by meaning does not start here'*) _told "the archive searches by words alone, because the search by meaning lacks OpenSSL 3 or libgomp on $COMPUTER. On Debian and Ubuntu an administrator installs them: apt install libssl3 libgomp1" ;;
+      *'Records Room stays in'*) _told "its data stay in the older folder $(_short "$older_data"), where they could not be moved from. Nothing is lost" ;;
+    esac
+  done < "$WORK/records-room"
 }
 
 did_not_install() {
@@ -259,7 +283,7 @@ did_not_install() {
     *'has two names'*) waits "$COMPUTER has two names, one in ~/.oma/areas/This computer.txt and another in ~/.config/areas/This computer.txt. Write the right one into both, $again" ;;
     *'is no address of this computer'*) waits "The address for records-room on the card of $COMPUTER is none of that computer. Write one that it has, $again" ;;
     *'Another program has port'*) broken "another program has port 7373, on which the archive answers" "find it on $COMPUTER with: ss -ltnp 'sport = :7373', and end it when the person agrees, $again" ;;
-# On a Mac, and where services need an administrator's word, "stays_on" has said what to type.
+    # On a Mac, and where services need an administrator's word, "stays_on" has said what to type.
     *'Nothing was started, because'*) waits "On $COMPUTER no service can start while nobody is signed in there. Sign in there, $again" ;;
     *) broken "the install of Records Room ended with $ended" "type on $COMPUTER: sh $(_short "$1")/install$([ "$store" != true ] || echo ' --store'), which says why. Mend that, $again" ;;
   esac
@@ -270,7 +294,11 @@ did_not_install() {
 # "records check" says it in words that may name folders and computers, so only what is known of them is said here.
 check() {
   # What "up" waited for is said by Loading Dock, and must not go under in what else waits.
-  [ ! -f "$ON/now" ] || return 0
+  if [ -f "$ON/now" ]; then
+    # Of several sentences only the first one would be said again.
+    ! is_open_otherwise || sed -n "s/^waits$_tab//p" "$ON/why" | while IFS= read -r one; do waits "$one"; done
+    return 0
+  fi
   if [ -z "$(build_here)" ]; then broken "Records Room is not there" "loading-dock up $COMPUTER"; return; fi
   if somebody_elses_command; then
     waits "On $COMPUTER ~/.local/bin/records belongs to another program, so the command of Records Room is missing. Move it away, delete nothing of Records Room, then loading-dock up $COMPUTER"
@@ -280,7 +308,9 @@ check() {
   tries=0 once=
   while :; do
     ended=0
-    said=$("$command" check 2>&1 </dev/null) || ended=$?
+    said=$("$command" check 2>/dev/null </dev/null) || ended=$?
+    # Each finding names itself in its first line, and the worst one comes first. The others are not what is said here.
+    said=$(printf '%s\n' "$said" | sed -n 1p)
     case $ended.$said in
       1.*'has just started'*) [ $tries -lt 12 ] || break; tries=$((tries + 1)); sleep 10 ;;
       # Seen once on a computer that worked, and gone 20 seconds later.
@@ -302,7 +332,7 @@ is_broken() {
   case $said in
     *'has just started'*) broken "Records Room has been starting for two minutes" "loading-dock check $COMPUTER in some minutes. If it says the same, $more" ;;
     *'archive.txt names'*) waits "The disk with the archive of $COMPUTER is not there. Connect it. Never set up a new archive in its place" ;;
-    *'records open'*) waits "The archive on $COMPUTER stands still, because a file of its own cannot be read. In a terminal of your own on $COMPUTER type: records open" ;;
+    *'The archive stands still'*) waits "The archive on $COMPUTER stands still, because a file of its own cannot be read. In a terminal of your own on $COMPUTER type: records open" ;;
     *'is too old for the archive'*) broken "Records Room on $COMPUTER is older than the archive needs" "a newer version on the card of $COMPUTER, then loading-dock up $COMPUTER" ;;
     *'is too old for Records Room'*) broken "the archive is older than Records Room on $COMPUTER needs" "loading-dock up for the computer that keeps the archive, with the version of $COMPUTER" ;;
     *'does not know this computer yet'*) broken "the archive does not know $COMPUTER yet" "records check on $COMPUTER prints the line for the computer that keeps the archive. Type it there once the person wants $COMPUTER to join" ;;
@@ -320,14 +350,23 @@ waits_for_a_person() {
     *'does not let'*) waits "The archive does not let $COMPUTER bring all of its conversations. In a terminal of your own, on the computer that keeps the archive, type: records open. If it asks for no yes, the card there does not name $COMPUTER under agents_on" ;;
     *takes_the_rest*) waits "On $COMPUTER more than one card has takes_the_rest, so none of them counts. Leave it on one" ;;
     *'has not answered since'*) waits "The computer that keeps the archive has not answered $COMPUTER for long. Switch it on" ;;
+    *'is no number'*) waits "On $COMPUTER nothing comes in from the older archive, because ~/.oma/records-room/config/older-floor.txt holds no number. Write into it how many GiB have to stay free on the disk, such as 45, and nothing else" ;;
     *'no more room'* | *'older archive'*) waits "Records Room on $COMPUTER needs more room on the disk. Make some there" ;;
     *) waits "$own records check. It says what waits for you" ;;
   esac
 }
 
+is_ours() { [ -f "$ON/by-us" ] || grep -qsF "file$_tab$(_short "$program")$_tab" "$ON/taken"; }
+
 off() {
-  keeps_config
+  if [ -e "$(current)/install" ] && ! is_ours; then
+    echo "  records-room: Records Room was installed by hand on $COMPUTER. Take it off with its own install first: sh $(_short "$(current)")/install --remove, and press Enter at its question, so that settings and data stay"
+    return 1
+  fi
   if [ -e "$(current)/install" ]; then
+    # One that somebody has laid over ours since. Its data stay, and must not pass for those of ours.
+    build=$(build_here)
+    [ -n "$(commit_of "$build")" ] || remember "$build" ""
     # Its install takes the cache away, and the agent programs let go of a marketplace only while its folder is there.
     rm -rf "$WORK/source"
     [ ! -d "$PROGRAM" ] || cp -Rp "$PROGRAM" "$WORK/source"
