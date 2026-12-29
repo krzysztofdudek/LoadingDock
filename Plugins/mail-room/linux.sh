@@ -44,7 +44,7 @@ take_in() {
   side=host
   [ "$COMPUTER" != "$laptop" ] || side=laptop
   restarts=
-  [ $side = host ] || restarts=", which starts its service again"
+  [ $side = host ] || restarts=", which starts its service again, so a sign-in that is open then has to be started again"
   if [ $side = laptop ]; then laptop_settings || return 1; else side_of_host || return 1; fi
   fetch "$from" "$version"
   wanted=$(git -C "$PROGRAM" rev-parse HEAD)
@@ -64,8 +64,9 @@ take_in() {
     now_at=${own_at:-$wanted}
     [ -n "$LOOK" ] || echo "$now_at" > "$stamp"
   fi
-  again=
+  again= other=
   if [ $side = laptop ]; then
+    ! names_other_node "$unit_file" || other=yes
     lay_settings || return 1
     if [ -n "$LOOK" ]; then
       if grep -q "^new${_tab}field$_tab" "$WORK/seen" || would_change; then again=yes; fi
@@ -74,6 +75,7 @@ take_in() {
   fi
   if [ "$now_at" != "$wanted" ]; then
     act "Mail Room at $(printf %.7s "$wanted") in place of the one at $(printf %.7s "${now_at:-an unknown version}"), by its own install$restarts" install_it || return 1
+  elif [ -n "$other" ]; then act "a new start of Mail Room on the node of Loading Dock, by its own install, because its service starts another Node. A sign-in that is open then has to be started again" install_it || return 1
   elif [ -n "$again" ]; then act "a new start of Mail Room, which reads its settings only then" install_it || return 1
   fi
   launcher mailroom "$program/bin/mailroom"

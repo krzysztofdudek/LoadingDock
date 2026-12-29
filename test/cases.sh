@@ -2452,6 +2452,26 @@ grok_gets_its_settings_and_waits_for_a_sign_in() { # case
   gone "$BED/desk/.grok/managed_config.toml"
 }
 
+# A node that says where its program lies, as the real one does.
+fake_node() {
+  printf '#!/bin/sh\ncase $1 in -p) echo "$0" ;; *) echo v24.0.0 ;; esac\n' | put "$1"
+  chmod +x "$1"
+}
+
+# Brings an archive for the node of Loading Dock and names it in the set. "up" lays it only after a yes to its sign.
+node_to_come() {
+  mkdir -p "$BED/web"
+  sums=
+  for one in arm64 x64; do
+    folder=node-v24.0.0-$(uname -s | tr 'A-Z' 'a-z')-$one
+    fake_node "$BED/pack/$folder/bin/node"
+    tar -czf "$BED/web/$folder.tar.gz" -C "$BED/pack" "$folder"
+    sums="$sums${sums:+, }\"${folder#node-v24.0.0-} $(shasum -a 256 "$BED/web/$folder.tar.gz" | cut -d ' ' -f 1)\""
+  done
+  swap Sets/Everyday.json '"node": {}, ' ''
+  swap Sets/Everyday.json '"plugins": {' "\"plugins\": { \"node\": { \"version\": \"24.0.0\", \"sums\": [$sums] },"
+}
+
 # An invented Mail Room. What "status" says is the file ~/.tools/mail-says, and then it ends with the number in mail-ends.
 mail_room() {
   mkdir -p "$BED/mail/bin" "$BED/mail/plugin" "$BED/mail/.claude-plugin"
@@ -2481,11 +2501,12 @@ for one in mailroom mailroom-open; do
   chmod +x "$bin/$one"
 done
 [ "$1" = laptop ] || exit 0
+node=$(command -v node) && node=$("$node" -p process.execPath)
 echo 1 >> "$oma/data/installs"
 cat > "$HOME/.config/systemd/user/mail-room.service" <<UNIT
 # $mark
 [Service]
-ExecStart="$oma/program/src/main.ts" laptop
+ExecStart="$node" "$oma/program/src/main.ts" laptop
 UNIT
 systemctl --user restart mail-room
 MAIL
@@ -2498,9 +2519,9 @@ MAIL
   git -C "$BED/mail" add -A
   git -C "$BED/mail" -c user.name=Maker -c user.email=maker@example.org commit -q -m first
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$BED/mail.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/krzysztofdudek/MailRoom
-  printf '#!/bin/sh\necho v24.0.0\n' > "$BED/tools/node"
+  fake_node "$BED/tools/node"
   printf '#!/bin/sh\n' > "$BED/tools/rsync"
-  chmod +x "$BED/tools/node" "$BED/tools/rsync"
+  chmod +x "$BED/tools/rsync"
   put Sets/Everyday.json <<MAIL
 { "plugins": { "mail-room": { "version": "$(git -C "$BED/mail" rev-parse HEAD)", "laptop": "Desk", "hosts": ["Attic=attic"] } } }
 MAIL
@@ -2687,19 +2708,20 @@ oma=$HOME/.oma/caretaker
 bin=${1:-$HOME/.local/bin}
 mkdir -p "$bin" "$oma/program" "$oma/config" "$oma/data" "$oma/cache" "$HOME/.config/systemd/user" "$HOME/Library/LaunchAgents"
 cp -R "$(dirname "$0")/../src" "$(dirname "$0")/../package.json" "$oma/program/"
+node=$(command -v node) && node=$("$node" -p process.execPath)
 echo "$mark: $bin/caretaker" > "$oma/program/.caretaker"
 echo ': job' > "$oma/job.sh"
 mkdir -p "$oma/guard" && echo ': guard' > "$oma/guard/shell.sh" && rm -f "$oma/guard/off"
-printf '#!/bin/sh\n# %s\n[ ! -f "%s/.tools/troubles" ] || { cat "%s/.tools/troubles"; exit 1; }\n' "$mark" "$HOME" "$HOME" > "$bin/caretaker"
+printf '#!/bin/sh\n# %s\nnode=\047%s\047\n[ ! -f "%s/.tools/troubles" ] || { cat "%s/.tools/troubles"; exit 1; }\n' "$mark" "$node" "$HOME" "$HOME" > "$bin/caretaker"
 chmod +x "$bin/caretaker"
 echo 1 >> "$oma/data/installs"
 cat > "$HOME/.config/systemd/user/caretaker.service" <<UNIT
 # $mark
 [Service]
-ExecStart="$oma/program/src/caretaker.ts" --service
+ExecStart="$node" "$oma/program/src/caretaker.ts" --service
 Restart=always
 UNIT
-: > "$HOME/Library/LaunchAgents/dev.oma.caretaker.plist"
+printf '    <string>%s</string><string>--quiet</string>\n' "$node" > "$HOME/Library/LaunchAgents/dev.oma.caretaker.plist"
 if command -v launchctl >/dev/null && [ -f "$HOME/.mac" ]; then launchctl bootstrap "gui/1" "$HOME/Library/LaunchAgents/dev.oma.caretaker.plist"
 else systemctl --user restart caretaker; fi
 END
@@ -2731,8 +2753,7 @@ END
   git -C "$BED/maker" add -A
   git -C "$BED/maker" -c user.name=Maker -c user.email=maker@example.org commit -q -m first
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$BED/maker.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/krzysztofdudek/Caretaker
-  printf '#!/bin/sh\necho v24.24.0\n' > "$BED/tools/node"
-  chmod +x "$BED/tools/node"
+  fake_node "$BED/tools/node"
   echo "{}" | put "$BED/web/now"
   # $1 is what the set gives to the plugin, as fields of a JSON object.
   put "$BED/desk/fleet/Sets/Everyday.json" <<END
@@ -4995,6 +5016,77 @@ mail_room_that_somebody_renewed_by_hand_is_not_put_back() { # case
   dock up Desk
   is "$(cat "$BED/desk/.oma/mail-room/program/src/main.ts")" second "the program"
   has "Write that version for mail-room: $(git -C "$BED/mail" rev-parse HEAD)"
+}
+
+# How often the invented install of $1 has run, and which node it wrote where.
+installs() { wc -l < "$BED/desk/.oma/$1/data/installs" | tr -d ' '; }
+ours_in() { said=$(cat "$BED/desk/$1") && has "$BED/desk/.oma/node/program/bin/node" && hasnt "$BED/tools/node"; }
+
+caretaker_starts_again_once_on_our_node_after_a_yes() { # case
+  fleet
+  caretaker_maker
+  dock up Desk
+  node_to_come
+  dock up Desk
+  is "$(installs caretaker)" 1 "how often it was installed while the node of the person stays"
+  dock plan Desk
+  hasnt "node of Loading Dock"
+  typed up Desk "$(printf '%s\n' "$said" | sed -n 's/.*(ours would be[^[]*\[\([0-9a-f]*\)\].*/\1/p')"
+  is "$ended" 0 "the end of up"
+  is "$(installs caretaker)" 2 "how often it was installed"
+  ours_in .oma/caretaker/cache/bin/caretaker
+  ours_in .config/systemd/user/caretaker.service
+  dock plan Desk
+  hasnt "a new start"
+  dock up Desk
+  is "$(installs caretaker)" 2 "how often it was installed after that"
+}
+
+caretaker_by_hand_starts_again_on_the_node_that_comes() { # case
+  caretaker_by_hand
+  dock up Desk
+  rm "$BED/tools/node"
+  node_to_come
+  dock plan Desk
+  has "a new start of Caretaker on the node of Loading Dock, by its own install, because it starts another Node"
+  dock up Desk
+  has "works    basics, node, caretaker"
+  is "$(installs caretaker)" 2 "how often it was installed"
+  ours_in .local/bin/caretaker
+  ours_in .config/systemd/user/caretaker.service
+  dock up Desk
+  is "$(installs caretaker)" 2 "how often it was installed after that"
+}
+
+mail_room_by_hand_starts_again_on_the_node_that_comes() { # case
+  fleet
+  mail_room
+  HOME=$BED/desk sh "$BED/mail/install/up" laptop
+  echo '{ "hosts": [ { "name": "Attic", "ssh": "attic" } ], "box": "~/Box" }' | put "$BED/desk/.oma/mail-room/config/laptop.json"
+  HOME=$BED/desk sh "$BED/mail/install/up" laptop
+  dock up Desk
+  is "$(installs mail-room)" 2 "how often it was started while the node of the person stays"
+  rm "$BED/tools/node"
+  node_to_come
+  dock plan Desk
+  has "a new start of Mail Room on the node of Loading Dock"
+  has "A sign-in that is open then has to be started again"
+  dock up Desk
+  is "$(installs mail-room)" 3 "how often it was started"
+  ours_in .config/systemd/user/mail-room.service
+  dock up Desk
+  is "$(installs mail-room)" 3 "how often it was started after that"
+}
+
+another_node_is_read_from_the_service_of_a_mac_too() { # case
+  printf '#!/bin/sh\necho v24.0.0\n' > "$BED/node"
+  mkdir -p "$BED/oma/bin"
+  printf '#!/bin/sh\ncase $1 in -p) echo /ours/bin/node ;; *) echo v24.0.0 ;; esac\n# %s\n' "$BED/oma/node/program/bin/node" > "$BED/oma/bin/node"
+  chmod +x "$BED/oma/bin/node"
+  printf '<key>PATH</key><string>/a/bin/node</string></dict>\n    <string>/theirs/bin/node</string><string>/x.ts</string>\n' > "$BED/theirs"
+  printf '    <string>/ours/bin/node</string><string>/x.ts</string>\n' > "$BED/mine"
+  said=$(OMA=$BED/oma LOOK=; . "$here/helpers/both.sh"; for one in theirs mine; do ! names_other_node "$BED/$one" || echo $one; done)
+  is "$said" theirs "which of the two starts another node"
 }
 
 # An invented Concierge, with an invented node and npm that bring what the real ones bring, in small.

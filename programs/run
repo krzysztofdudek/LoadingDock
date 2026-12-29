@@ -389,7 +389,7 @@ remains() {
 
 # What is noted of an install that is off counts for no later one. What waits in "before" does.
 forget_old() {
-  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" && : > "$1/made"
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" && : > "$1/made"
 }
 
 # When something of the plugin stays, so does the file "whole" stay away.
@@ -534,6 +534,16 @@ disturbed() {
   return 1
 }
 
+# Whether a plugin that has not changed has a command or a service of its own install on another node than ours.
+on_other_node() (
+  [ "$verb" = plan ] && [ -f "$OWN/data/$1/node-files" ] || exit 1
+  LOOK=yes
+  _noted=$OWN/data/$1/node-files
+  set --
+  while IFS= read -r _file; do set -- "$@" "$_file"; done < "$_noted"
+  names_other_node "$@"
+)
+
 # What a setting says in a settings file: each entry in " ", or the word nothing.
 value_in() (
   unset "$2"
@@ -600,6 +610,7 @@ plan_one() {
   _state=$(state "$1")
   : > "$WORK/seen"
   [ "$_state" != same ] || ! disturbed "$1" || _state=touched
+  [ "$_state" != same ] || ! on_other_node "$1" || _state=moves
   # For "unseen" only the lines with * count, and a look changes those only where something was taken over.
   _looked=
   if [ "$_state" != same ] && { [ "$verb" != up ] || [ -f "$OWN/data/$1/taken" ]; }; then
@@ -612,6 +623,7 @@ plan_one() {
       if [ -z "$_crosses" ]; then echo "$1" >> "$WORK/same"; else echo "  stays    $1$_crosses"; fi
       [ "$verb" != plan ] || [ ! -f "$OWN/data/$1/offers" ] || offers_of "$1" ;;
     touched) echo "  again    $1: not all of it stands here as it was written$_crosses" ;;
+    moves) echo "  again    $1$_crosses" ;;
     unfinished)
       echo "  again    $1: it was not finished$_crosses"
       show_other_yes "$1" ;;

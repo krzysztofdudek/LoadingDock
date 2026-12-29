@@ -50,9 +50,13 @@ up() {
   # Caretaker puts a script of its guard that no shell can read aside, and only its install lays it anew.
   damaged=
   [ ! -f "$PLACE/guard/shell.sh.damaged" ] || [ -f "$PLACE/guard/shell.sh" ] || damaged=yes
-  if [ "$now_at" != "$wanted" ] || [ -n "$damaged" ] || [ ! -x "$installed" ] || ! runs "$unit"; then
+  other=
+  ! names_other_node "$installed" "$unit_file" || other=yes
+  if [ "$now_at" != "$wanted" ] || [ -n "$damaged" ] || [ -n "$other" ] || [ ! -x "$installed" ] || ! runs "$unit"; then
     comes="Caretaker and its service, by its own install"
     [ -z "$stood" ] || comes="Caretaker at $(short "$wanted") in place of the one at $(short "${now_at:-an unknown version}"), by its own install, which starts its service again"
+    [ -z "$other" ] || [ "$now_at" != "$wanted" ] ||
+      comes="a new start of Caretaker on the node of Loading Dock, by its own install, because it starts another Node. It measures nothing meanwhile, and a tidying under way is cut off"
     act "$comes" install_it || return 1
   fi
   launcher caretaker sh "$installed"

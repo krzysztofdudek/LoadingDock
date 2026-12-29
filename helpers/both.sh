@@ -1077,6 +1077,25 @@ _is_older() {
 # The first version in a text.
 _version_in() { LC_ALL=C awk 'match($0, /[0-9]+\.[0-9]+(\.[0-9]+)*/) { print substr($0, RSTART, RLENGTH); exit }'; }
 
+# The program of the node of Loading Dock, as an install that asks node for its own path writes it. Fails where ours does not
+# stand, or is too old for such an install. In a look also where this "up" will lay it.
+_our_node() {
+  if grep -qsF "$OMA/node/program/bin/node" "$OMA/bin/node"; then
+    case $("$OMA/bin/node" --version 2>/dev/null) in v2[4-9].* | v[3-9][0-9].*) "$OMA/bin/node" -p process.execPath 2>/dev/null ;; *) return 1 ;; esac
+  elif [ -n "$LOOK" ] && grep -qsxF node "$WORK/brings"; then printf '%s\n' "$OMA/node/program/bin/node"
+  else return 1
+  fi
+}
+
+# names_other_node <file>…: whether a command or a service that such an install wrote starts a node that is not ours. The
+# files are noted, so that "plan" looks at the plugin again for them, also when nothing else has changed.
+names_other_node() {
+  [ -n "$LOOK" ] || printf '%s\n' "$@" > "$ON/node-files"
+  _ours=$(_our_node) || return 1
+  sed -n -e "s/^node='\(.*\/node\)'\$/\1/p" -e 's/^ExecStart="\([^"]*\/node\)" .*/\1/p' \
+    -e 's/.*<string>\([^<]*\/node\)<\/string><string>.*/\1/p' "$@" 2>/dev/null | grep -qvxF "$_ours"
+}
+
 # For a program that the person installed themselves and that keeps its own files in ~/.oma/<plugin>. Then "up" lays nothing,
 # and all of that folder stays when the plugin goes.
 theirs() {
@@ -2244,13 +2263,14 @@ _codex() {
     exec 3> "$WORK/codex.in" 4< "$WORK/codex.out"
     (sleep 20; kill $_server) >/dev/null 2>&1 3>&- 4<&- &
     _guard=$!
+    # However this ends, also with no answer: with bash as sh the one that waits holds open what the caller reads of us.
+    trap 'kill $_guard 2>/dev/null || :' EXIT
     printf '{"id":1,"method":"initialize","params":{"clientInfo":{"name":"loading-dock","version":"1"}}}\n' >&3
     _answer 1 >/dev/null || exit 1
     printf '{"method":"initialized"}\n{"id":2,"method":"%s","params":%s}\n' "$1" "$2" >&3
     _ended=0
     _answer 2 || _ended=1
     exec 3>&-
-    kill $_guard 2>/dev/null || :
     wait $_server 2>/dev/null || :
     exit $_ended
   )
