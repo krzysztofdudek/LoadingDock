@@ -6,6 +6,8 @@
 #   used      somebody else's, relied on and left alone
 #   offer     the same, and ours could stand in for it. Without its sign it is as "used", and nothing waits
 #   unknown   nobody can tell without changing something
+#   means     what "up" ends or lets out, in the words for the person. "up" does it only when a plan has shown it
+#   follow    what "up" does only with its sign, and waits for nothing without it
 #   row       a line of a block that is the same, or of the person's own that a block repeats, for "takes" alone
 # Behind it the kind, the place as "takes" prints it, and the words for "plan". Lines with "differs" belong to the one before.
 
@@ -87,7 +89,7 @@ _agree() {
     BEGIN { while ((getline line < signs) > 0) given[line] = 1 }
     function decide() {
       if (!open) return
-      if (open == "offer") {
+      if (open != "other") {
         if (sign != "" && (sign in given) && waits == "/dev/null") print place
         return
       }
@@ -99,7 +101,7 @@ _agree() {
         if (sentence != "") print sentence (sign == "" ? "" : ". Or let the new one stand: plan shows the sign for it")
       }
     }
-    $1 == "other" || $1 == "offer" { decide(); open = $1; place = $2 "\t" $3; sign = "" }
+    $1 == "other" || $1 == "offer" || $1 == "follow" { decide(); open = $1; place = $2 "\t" $3; sign = "" }
     $1 == "sign" { sign = $2 }
     END { decide(); exit lacking }' "$WORK/seen"
 }
@@ -468,8 +470,8 @@ show_seen() {
     $1 == "differs" { sub(/^differs\t/, ""); told[others] = told[others] "                        " $0 "\n"; next }
     $1 == "other" { other[++others] = $4; offered = 0; next }
     $1 == "offer" { offer[++offers] = $4; offered = 1; next }
-    $1 == "sign" { if (offered) offer[offers] = offer[offers] "  [" $2 "]"; else sign[others] = "  [" $2 "]"; next }
-    $1 == "row" { next }
+    $1 == "sign" { if (offered == 2) next; if (offered) offer[offers] = offer[offers] "  [" $2 "]"; else sign[others] = "  [" $2 "]"; next }
+    $1 == "row" || $1 == "means" || $1 == "follow" { offered = 2; next }
     { list[$1] = list[$1] (n[$1]++ ? ", " : "") $4 }
     END {
       if (n["same"]) say("same", list["same"])
@@ -485,6 +487,27 @@ show_seen() {
   ! awk -F "$_tab" '$1 == "other" { other = 1 } $1 == "offer" { other = 0 } $1 == "sign" && other { found = 1 } END { exit !found }' "$WORK/seen" ||
     : > "$WORK/some-sign"
   ! grep -q "^offer$_tab" "$WORK/seen" || : > "$WORK/some-offer"
+}
+
+# The lines with * for "means" and "follow".
+show_told() {
+  awk -F "$_tab" -v name="$1" '
+    $1 == "means" { print "* means    " name ": " $4 }
+    $1 == "follow" { follows = $4; next }
+    $1 == "sign" && follows != "" { print "* waits    " name ": " follows "  [" $2 "]" }
+    { follows = "" }' "$WORK/seen"
+}
+
+# In "up": whether a plan has shown each of the lines "means". What it has not shown the plugin waits for.
+told_what_ends() {
+  awk -F "$_tab" '$1 == "means" { print $4 }' "$WORK/seen" > "$WORK/means"
+  _unsaid=
+  while IFS= read -r _words; do
+    grep -qsxF "* means    $1: $_words" "$part/shown" && continue
+    printf 'waits\tNo plan has shown that this %s. Type loading-dock plan %s, show it to the person, and then loading-dock up %s\n' "$_words" "$COMPUTER" "$COMPUTER" >> "$WORK/look.answer"
+    _unsaid=yes
+  done < "$WORK/means"
+  [ -z "$_unsaid" ]
 }
 
 # Of a plugin that stays, and has nothing else to say: the programs of the person that ours could stand in for.

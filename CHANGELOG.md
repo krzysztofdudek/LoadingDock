@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`t3-code`** takes further settings of T3 under `more`, each as `<field>=<value in JSON>`. `~/` at the beginning of a text becomes the home of each computer. T3 judges its settings first, and nothing is written that it would reject or cannot judge. `plan` names each field, and shows its value only when that is a number, true or false.
+- With `route_to` in `t3-code`, a child thread for another computer goes to `claudeWorker` there. In it you name those of your `links` that have the profile.
+- Your agent makes or renews a link between T3 on two computers with one line, and the code for it is never shown. `check` prints that line when a link is missing, or when nobody has used it for about three weeks and it soon ends. Your agent still asks you before a new link.
+- With `service` in `t3-code`, T3 comes up as a service also on a computer where the T3 app of another one starts it today.
+
+### Changed
+
+- A new `claudeWorker` has the same home, sign-in, environment and hidden models as `claudeAgent`. When you change `claudeAgent` later, `plan` and `check` say so, and `claudeWorker` follows once you say yes. What you set in `claudeWorker` yourself stays. A secret variable you type into both, and `check` tells you when one is missing.
+
+### Fixed
+
+- A change of `claudeWorker` ended the child threads that ran in it, and no plan said so. `plan` now says it, and without that `up` waits.
+- When `worker` was taken off a card, T3 could briefly reject its settings and run on its defaults. They now change in one step.
+- What T3 saved while `up` wrote into the same file could be lost. `up` now reads the file again.
+- A password or key inside a quoted text on a card is now found, also in a variable such as `OPENAI_KEY`, and nothing is sent to a computer.
+- In auto mode Claude Code could refuse a child thread that the hook of `route` had changed. The hook now leaves the call alone there.
+- On a Mac, `check` asked an old `t3` command when one was left on the `PATH`. It now asks the one that the app keeps.
+
 ## 0.0.24 (2026-12-29)
 
 ### Before you upgrade

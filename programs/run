@@ -280,6 +280,7 @@ take_left() {
       _stuck=yes
     fi
   done < "$WORK/left"
+  _write_whole || return 1
   # What is taken off is on no list any more, before anything comes back in its place. A cut would have it taken off again.
   cp "$ON/now" "$ON/made.new" && mv -f "$ON/made.new" "$ON/made" || return 1
   give_back "$ON/now" && [ -z "$_stuck" ]
@@ -336,7 +337,7 @@ set_up() (
     [ "$_state" != same ] || TAKES=files
     rm -f "$WORK/brings"
     look_through "$1"
-    if ! agree; then
+    if ! agree || ! told_what_ends "$1"; then
       wait_before_it "$1"
       exit
     fi
@@ -460,7 +461,7 @@ remains() {
 
 # What is noted of an install that is off counts for no later one. What waits in "before" does.
 forget_old() {
-  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/awaits" "$1/leans" && : > "$1/made"
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/ends" "$1/awaits" "$1/leans" && : > "$1/made"
 }
 
 # Whether the part has the present script of a plugin that leaves. An older one may take off what must not go, and it is what
@@ -573,6 +574,7 @@ show_goes() {
     if [ -z "$_said" ] || grep -qxF "$_name" "$part/off"; then echo "* goes     $_goes"
     else echo "* goes     $_goes. $(system_says "$_said" keep "$_name")"
     fi
+    sed "s/^/* means    $_name: /" "$OWN/data/$_name/ends" 2>/dev/null
   done
 }
 
@@ -736,7 +738,7 @@ plan_one() {
   case $_state in
     same)
       if [ -z "$_crosses" ]; then echo "$1" >> "$WORK/same"; else echo "  stays    $1$_crosses"; fi
-      [ "$verb" != plan ] || [ ! -f "$OWN/data/$1/offers" ] || offers_of "$1" ;;
+      [ "$verb" != plan ] || [ ! -f "$OWN/data/$1/offers" ] || { offers_of "$1"; show_told "$1"; } ;;
     touched) echo "  again    $1: not all of it stands here as it was written$_crosses" ;;
     came) echo "  again    $1: $(_short "$_file") is there now, and its setting comes$_crosses" ;;
     lost) echo "  again    $1: $(_short "$_file") is not there any more or may not run, and its setting goes until it is$_crosses" ;;
@@ -774,7 +776,7 @@ plan_one() {
       same_plugin "$OWN/data/$1/plugin" "$_at/plugin" || echo "           its scripts are other ones"
       show_other_yes "$1" ;;
   esac
-  [ -z "$_looked" ] || { show_seen "$1"; show_taken_goes "$1"; }
+  [ -z "$_looked" ] || { show_seen "$1"; show_told "$1"; show_taken_goes "$1"; }
 }
 
 show_plan() {

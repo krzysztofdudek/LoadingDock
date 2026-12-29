@@ -19,11 +19,29 @@ t3_app_starts() {
 _seen=$CONFIG/started-elsewhere
 t3_elsewhere() { t3_runs || t3_app_starts || [ -f "$_seen" ]; }
 
+# There when the service came by the setting of that name, beside a server that something else starts.
+_added=$CONFIG/service-added
+
+# T3 says in the note of its process whether the service started it.
+service_serves() { t3_runs && [ "$(_get field "$HOME/.t3/userdata/server-runtime.json" serviceManaged 2>/dev/null)" = true ]; }
+waits_behind() { t3_runs && ! service_serves; }
+
 up() {
+  only service "$service" true
   installer sh https://t3.codes/install.sh t3
+  # The service that has served is from then on as if the person had installed it.
+  if [ -f "$_added" ] && { [ ! -e "$_unit_file" ] || service_serves; }; then act "" rm -f "$_added"; fi
   # Its own program writes this unit, and it stays T3's.
-  if [ ! -e "$_unit_file" ]; then
-    if ! t3_elsewhere; then act "T3 as a service, by t3 service install" t3_service
+  if [ -z "$service" ] && [ -f "$_added" ] && waits_behind; then
+    act "the end of the service of T3, which waits" service_goes
+  elif [ -z "$service" ] && [ -f "$_added" ] && [ -e "$_unit_file" ]; then
+    _told "left the service of T3, because no other server of T3 runs now. An up while one runs takes it off"
+  elif [ ! -e "$_unit_file" ]; then
+    if [ -n "$service" ] && t3_elsewhere; then
+      if t3_runs; then act "T3 as a service, by t3 service install. It waits behind the server that runs now, and serves when that one ends" service_beside
+      else act "T3 as a service, by t3 service install. The T3 app of another computer uses it from then on" service_beside
+      fi
+    elif ! t3_elsewhere; then act "T3 as a service, by t3 service install" t3_service
     elif [ -n "$LOOK" ]; then see used program "T3 that was started from elsewhere, so no service of it is added"
     elif t3_runs; then : > "$_seen"
     fi
@@ -35,13 +53,52 @@ up() {
 t3_service() {
   case $(t3_do service status 2>&1) in
     *"not installed"*)
-      t3_do service install > "$CACHE/service.txt" 2>&1 || { cat "$CACHE/service.txt"; return 1; }
+      if ! t3_do service install > "$CACHE/service.txt" 2>&1; then
+        if grep -q enable-linger "$CACHE/service.txt"; then waits "Type on $COMPUTER: sudo loginctl enable-linger $(id -un). Then loading-dock up $COMPUTER"
+        else cat "$CACHE/service.txt"
+        fi
+        return 1
+      fi
       did "started T3 as a service" ;;
   esac
 }
 
+# Written before, or a cut would leave a service of which nobody knows that it came from here.
+service_beside() {
+  : > "$_added"
+  t3_service || { rm -f "$_added"; return 1; }
+}
+
+# Only one that waits. T3 stops it by that, and one that serves has work running in it.
+service_goes() {
+  t3_do service uninstall > "$CACHE/service.txt" 2>&1 || { cat "$CACHE/service.txt"; return 1; }
+  rm -f "$_added"
+  did "took the service of T3 off, which only waited"
+}
+
+# With the setting: which of the two serves now.
+look_at_service() {
+  if [ ! -e "$_unit_file" ]; then broken "the service of T3 is gone" "loading-dock up $COMPUTER"
+  elif ! systemctl --user is-active -q t3code; then broken "the service of T3 does not run" "t3 service restart on $COMPUTER. A server of T3 that runs there goes on"
+  else
+    # Right after its start T3 has not written its note yet.
+    _waited=0
+    until t3_runs || [ $_waited = 15 ]; do sleep 1; _waited=$((_waited + 1)); done
+    if service_serves; then _told "the service of T3 serves now"
+    elif t3_runs; then
+      _told "a T3 server that was started from elsewhere serves now. The service waits, and takes over within a minute or two after that one ends"
+      ! grep -q '/init\.scope$' "/proc/$_pid/cgroup" 2>/dev/null ||
+        _told "that server runs in /init.scope, where the start of an agent may fail (\"exited with code 1 before it started\"). This ends when the service takes over, at the next start of T3"
+    else broken "the service of T3 waits, and no server of T3 runs" "wait two minutes, then loading-dock check $COMPUTER. When it says the same: t3 service restart there, and then t3 doctor"
+    fi
+  fi
+}
+
 check() {
   if ! have t3; then broken "T3 is gone" "loading-dock up $COMPUTER"
+  elif [ -n "$service" ]; then
+    look_at_service
+    t3_look
   elif systemctl --user is-active -q t3code; then t3_look
   elif t3_runs; then
     _told "a T3 server that was started from elsewhere runs here. It stays, and no service of T3 is added"
@@ -56,9 +113,15 @@ check() {
 }
 
 off() {
-  undo
-  no_stub
-  brought || return 0
+  one_write "$_settings" undo no_stub
+  if ! brought; then
+    if [ ! -f "$_added" ] || [ ! -e "$_unit_file" ]; then :
+    elif service_serves; then did "left the service of T3, because it serves now. To take it off, which ends all work that runs in T3, type: t3 service uninstall"
+    elif t3_runs; then service_goes
+    else did "left the service of T3, because no other server of T3 runs now. To take it off, type: t3 service uninstall"
+    fi
+    return 0
+  fi
   ! have t3 || t3_do uninstall --yes
   did "deleted the program. Its projects and threads stay in ~/.t3"
 }

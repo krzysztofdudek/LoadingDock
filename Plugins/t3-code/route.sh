@@ -10,12 +10,16 @@ field() { _FILE=$1 _KEY=$2 _VALUE=$3 _PARENTS=/dev/null LC_ALL=C awk -v op="$4" 
 cat > "$work/call"
 input=$(field "$work/call" tool_input "" get) || exit 0
 [ -n "$input" ] || exit 0
+# There a changed call may be refused.
+[ "$(field "$work/call" permission_mode "" get)" != '"auto"' ] || exit 0
 printf '%s' "$input" > "$work/input"
-# environmentId: another computer may have no such profile.
-for key in providerInstanceId driverKind environmentId; do
+for key in providerInstanceId driverKind; do
   named=$(field "$work/input" "target.$key" "" get) || exit 0
   [ -z "$named" ] || exit 0
 done
+# Another computer may have no such profile. Those that have it stand in a list.
+named=$(field "$work/input" target.environmentId "" get) || exit 0
+[ -z "$named" ] || grep -qsxF -e "$named" "$dir/environments" || exit 0
 # A model of another maker finds its own provider.
 model=$(field "$work/input" target.model "" get) || exit 0
 case $model in '' | '"claude'* | '"fable'* | '"opus'* | '"sonnet'* | '"haiku'*) ;; *) exit 0 ;; esac
