@@ -230,7 +230,7 @@ runs_once() {
     $1 != main && $2 ~ /(^|\/)node[^\/]*$/ && (/\/src\/programs\/service\.ts/ || /\/front-desk-service( |$)/) { print $1; exit }' > "$WORK/beside"
   number=$(cat "$WORK/beside")
   [ -n "$number" ] || return 0
-  in_the_way "On $COMPUTER a Front Desk runs that the service front-desk of this account did not start: the process $number. End it and what starts it, such as with sudo systemctl disable --now front-desk" program "the process $number" || return 1
+  in_the_way "On $COMPUTER a Front Desk runs that the service front-desk of this account did not start: the process $number. End it and what starts it, which may be a service of the whole system" program "the process $number" || return 1
   differs "it is a Front Desk that would run beside ours"
 }
 
