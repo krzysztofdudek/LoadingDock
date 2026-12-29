@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `lawcheck` and `whycheck`: a newer version that you install with npm is now the one that agents run, an `up` over ssh leaves your links alone, a cut renewal mends itself, and `global`, `before` and `min-release-age` in your npm settings no longer stop the install.
+
 ## 0.0.23 (2026-12-29)
 
 ### Added
