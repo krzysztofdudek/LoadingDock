@@ -851,7 +851,7 @@ access_goes_first_whatever_else_does_not_work() { # case
   swap Sets/Everyday.json ', "Cellar"' ''
   typed up Desk
   has "no plan has shown"
-  has '* opens    lamp: guests: before "Attic", "Booth", "Cellar", "Den", after "Attic", "Booth"'
+  has '* opens    lamp: guests: before "Attic", "Booth", "Cellar", after "Attic", "Booth"'
   dock up Desk
   has "broken   lamp: its script cannot be read"
   is "$(paste -s -d , "$guests")" Attic,Booth "the guests with a script that cannot be read"
@@ -885,7 +885,7 @@ access_goes_also_when_the_repository_of_the_plugin_does_not_answer() { # case
   swap Sets/Everyday.json ', "Cellar", "Den"' ''
   dock plan Desk
   has "* unknown  lamp"
-  has '* opens    lamp: guests: before "Attic", "Booth", "Cellar", "Den", after "Attic", "Booth"'
+  has '* opens    lamp: guests: before "Attic", "Booth", "Cellar", after "Attic", "Booth"'
   dock up Desk
   has "sent home: Cellar,Den"
   is "$(paste -s -d , "$BED/desk/.oma/lamp/data/guests")" Attic,Booth "the guests"
@@ -4019,7 +4019,7 @@ each_public_plugin_with_sudo_says_whether_it_changes_the_system() { # case
     grep -qw sudo "$one"*.sh || continue
     name=$(basename "$one")
     # These only install ordinary packages, or let a service of the person go on after they sign out.
-    case $name in basics | concierge | mail-room | caretaker | tools) continue ;; esac
+    case $name in basics | concierge | mail-room | caretaker | tools | t3-code) continue ;; esac
     grep -q '"changes_system":' "$one/plugin.json" || wrong "$name has a line with sudo, and no changes_system"
   done
   said=$(cat "$here"/Sets/*.json)

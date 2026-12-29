@@ -2440,7 +2440,7 @@ _get() {
     _codex_config || return 1
     _source=$WORK/codex.json
   fi
-  if [ -n "${_whole:-}" ] && [ "$1" = field ] && [ "$(_behind "$2")" = "$_whole" ]; then _source=$WORK/one.new; fi
+  if [ -n "${_one_file:-}" ] && [ "$1" = field ] && [ "$(_behind "$2")" = "$_one_file" ]; then _source=$WORK/one.new; fi
   _value_in "$_source" "$3"
 }
 
@@ -2465,7 +2465,7 @@ _put() {
 # read anew.
 _edit() {
   _real=$(_behind "$2")
-  if [ "$_real" = "${_whole:-}" ]; then
+  if [ "$_real" = "${_one_file:-}" ]; then
     _edits=$((_edits + 1))
     printf '%s' "$1" > "$WORK/one.edits/$_edits.op" && printf '%s' "$3" > "$WORK/one.edits/$_edits.key" &&
       printf '%s' "$4" > "$WORK/one.edits/$_edits.value" && printf '%s' "$5" > "$WORK/one.edits/$_edits.parents" &&
@@ -2474,7 +2474,8 @@ _edit() {
   fi
   mkdir -p "${_real%/*}"
   for _time in 1 2 3 4 5; do
-    _as_read "$_real" "$WORK/one.old" && _changed "$WORK/one.old" "$1" "$3" "$4" "$5" || return 1
+    _as_read "$_real" "$WORK/one.old" || { _not_written "$_real"; return 1; }
+    _changed "$WORK/one.old" "$1" "$3" "$4" "$5" || return 1
     _ended=0
     _write_over "$WORK/field" "$_real" "$WORK/one.old" || _ended=$?
     [ $_ended = 3 ] || return $_ended
@@ -2516,10 +2517,14 @@ _always_other() {
 # its program never reads half of them. <last> gets the file as it would be, may change more in it, and fails when it must not stand.
 # What a cut leaves is as before or as after: the records of a field follow behind the file.
 one_write() {
-  _whole=$(_behind "$1") _last=$3 _edits=0
-  rm -rf "$WORK/one.edits" && mkdir "$WORK/one.edits" && : > "$WORK/one.records" && _as_read "$_whole" "$WORK/one.old" && _as_read "$WORK/one.old" "$WORK/one.new" && _as_read "$WORK/one.old" "$WORK/one.first" || return 1
+  _one_file=$(_behind "$1") _last=$3 _edits=0
+  rm -rf "$WORK/one.edits" && mkdir "$WORK/one.edits" && : > "$WORK/one.records" && _as_read "$_one_file" "$WORK/one.old" && _as_read "$WORK/one.old" "$WORK/one.new" && _as_read "$WORK/one.old" "$WORK/one.first" || {
+    _not_written "$_one_file"
+    _one_file=
+    return 1
+  }
   if "$2" > "$WORK/one.said" && _write_whole; then _ended=0; else _ended=1; fi
-  _whole=
+  _one_file=
   # Of a file that was not written nothing may be told.
   if [ $_ended = 0 ]; then cat "$WORK/one.said"; else grep -vF " $(_short "$1")" "$WORK/one.said" || :; fi
   return $_ended
@@ -2527,31 +2532,32 @@ one_write() {
 
 # "take_left" calls it, before what it took is on no list any more.
 _write_whole() {
-  [ -n "${_whole:-}" ] || return 0
+  [ -n "${_one_file:-}" ] || return 0
   for _time in 1 2 3 4 5; do
     "$_last" "$WORK/one.new" || return 1
     _ended=0
     if ! _is_as_read "$WORK/one.new" "$WORK/one.old"; then
-      mkdir -p "${_whole%/*}"
-      _write_over "$WORK/one.new" "$_whole" "$WORK/one.old" || _ended=$?
+      mkdir -p "${_one_file%/*}"
+      _write_over "$WORK/one.new" "$_one_file" "$WORK/one.old" || _ended=$?
     fi
     if [ $_ended = 0 ]; then
-      _whole=
+      _one_file=
       while IFS=$_tab read -r _kind_of _of _in; do _once_written "$_kind_of" "$_of" "$_in"; done < "$WORK/one.records"
       return 0
     fi
-    [ $_ended = 3 ] && _as_read "$_whole" "$WORK/one.old" && _as_read "$WORK/one.old" "$WORK/one.new" || return 1
-    _real=$_whole
+    [ $_ended = 3 ] || return 1
+    _as_read "$_one_file" "$WORK/one.old" && _as_read "$WORK/one.old" "$WORK/one.new" || { _not_written "$_one_file"; return 1; }
+    _real=$_one_file
     _one=0
     while [ $_one -lt $_edits ]; do
       _one=$((_one + 1))
       # What somebody has set there meanwhile is not written over.
-      _is_as_first "$(cat "$WORK/one.edits/$_one.key")" || { _always_other "$_whole"; return 1; }
+      _is_as_first "$(cat "$WORK/one.edits/$_one.key")" || { _always_other "$_one_file"; return 1; }
       _changed "$WORK/one.new" "$(cat "$WORK/one.edits/$_one.op")" "$(cat "$WORK/one.edits/$_one.key")" "$(cat "$WORK/one.edits/$_one.value")" \
         "$(cat "$WORK/one.edits/$_one.parents")" && mv -f "$WORK/field" "$WORK/one.new" || return 1
     done
   done
-  _always_other "$_whole"
+  _always_other "$_one_file"
 }
 
 _is_as_first() {
@@ -2560,7 +2566,7 @@ _is_as_first() {
 
 # What the records of a field become once its file is written: "ours", or gone with the field.
 _once_written() { # ours, or the kind of what was taken; the record; the file
-  if [ -n "${_whole:-}" ] && [ "$1" != codex ]; then printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}" >> "$WORK/one.records"
+  if [ -n "${_one_file:-}" ] && [ "$1" != codex ]; then printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}" >> "$WORK/one.records"
   elif [ "$1" = ours ]; then [ ! -e "$2.next" ] || mv -f "$2.next" "$2.ours"
   else
     [ "$1" != field ] || _drop_new "$3" "$2.ours"
