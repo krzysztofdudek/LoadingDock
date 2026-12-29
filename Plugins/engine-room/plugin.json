@@ -1,0 +1,19 @@
+{
+  "plugin": 1,
+  "looks": true,
+  "what": "Heavy commands of your agents, such as a whole test suite or a build, take turns through the command lease, on one computer or on several that share a queue",
+  "opens": "Only where several computers share a queue: a port of the computer that keeps it, on your private network alone and to nobody without a key. The code of a job goes through that computer to the one that runs it, and there the job can do whatever your account can",
+  "needs": ["basics"],
+  "settings": {
+    "version":   { "say": "a release of Engine Room, 0.6.0 or newer", "is": "0.6.1" },
+    "sum":       { "say": "the sha256 of the file named release in that release", "is": "673e68f830766ba36722b0a3ec03bca0ce1d0f4d45375cca93fcb4ec3f6b48ff" },
+    "queue_on":  { "opens": true, "say": "when several computers share a queue: the one that keeps it, by the name of its card. On a client's computer leave it out, and write only address and port", "is": "" },
+    "address":   { "opens": true, "say": "the address of that computer in your private network, by which the others reach it, in numbers or as a name", "is": "" },
+    "port":      { "opens": true, "say": "the port of the queue on that computer, such as 4600", "is": "" },
+    "cores":     { "say": "how many cores of this computer its jobs may use together, 0 for none. Nothing: one job at a time", "is": "" },
+    "last":      { "say": "whether this computer gets a job only when no other one can take it: true or false", "is": "false" },
+    "of_others": { "opens": true, "say": "how many jobs typed on other computers may run here at once, 0 for none. Nothing: no limit", "is": "" },
+    "group":     { "opens": true, "say": "for computers that share one processor, such as a Mac and a virtual machine on it: <name>=<cores of all of them together>=<the computer that may take the others out of the queue>, the same on each", "is": "" },
+    "more":      { "opens": true, "say": "further fields of computer.json, each as <field>=<value in JSON>, such as secret_files=[\"~/.netrc\"], the files whose passwords may not leave, or name=\"attic\", when the queue knows this computer by another name than its card. Not what has a setting here", "is": [] }
+  }
+}

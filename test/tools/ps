@@ -4,6 +4,7 @@
 case $* in
   *ppid=*) awk -v parents="$BED/parents" 'BEGIN { while ((getline line < parents) > 0) { split(line, two, " "); above[two[1]] = two[2] } }
     { number = $1; sub(/^ *[^ ]+ /, ""); print number, (number in above ? above[number] : 1), $0 }' "$BED/processes" 2>/dev/null || : ;;
+  "-xwwo command=") sed 's/^ *[0-9]* //' "$BED/processes" 2>/dev/null || : ;;
   *-E*) cat "$BED/environment" 2>/dev/null || : ;;
   *) cat "$BED/processes" 2>/dev/null || : ;;
 esac

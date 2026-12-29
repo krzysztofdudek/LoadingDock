@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.0.21 (2026-12-29)
+
+### Before you upgrade
+
+- Caretaker starts again once with this `up`.
+
+### Added
+
+- **`engine-room`** sets up [Engine Room](https://github.com/krzysztofdudek/EngineRoom): heavy commands of your agents take turns, on one computer or on several that share a queue. One that stands already is taken over with its queue, keys and open jobs. Nobody has tried it on a real queue yet.
 
 ### Changed
 
