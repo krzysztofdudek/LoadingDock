@@ -76,7 +76,7 @@ why() {
     sub(/^https?:\/\/[^ ]*: /, "") { sub(/^failed: /, ""); of_link = $0 }
     $0 == "ERROR" { told = ""; next }
     told == "" { told = $0 }
-    END { print of_link == "" ? told : of_link }')"
+    END { print (of_link == "" ? told : of_link) }')"
 }
 
 work=$(mktemp -d) || exit 1
