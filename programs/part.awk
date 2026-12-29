@@ -98,7 +98,9 @@ function write_given(name,   i, j, key, where, file) {
     if (key == "from") continue
     print "key\t" key > file
     if (KIND[where[1], where[2]] == "list") {
-      for (j = 1; j <= COUNT[where[1], where[2]]; j++) write_value(name, key, VALUE[where[1], where[2] "." j], file)
+      for (j = 1; j <= COUNT[where[1], where[2]]; j++) if (KIND[where[1], where[2] "." j] ~ /^(object|list)$/)
+        stop(name ": entry " j " of " key " stands in { } or [ ]. Each entry of that list has to be one text or number, in quotes when it holds { } itself")
+      else write_value(name, key, VALUE[where[1], where[2] "." j], file)
     }
     else write_value(name, key, VALUE[where[1], where[2]], file)
   }

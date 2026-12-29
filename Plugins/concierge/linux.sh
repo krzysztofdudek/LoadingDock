@@ -2,10 +2,11 @@ computers="field$_tab$CONFIG/config.json${_tab}computers"
 
 # "serve" reads from config.json who may ask, so whoever is no longer in "hosts" loses the browser at once.
 withdraw() {
+  forget_old_serve
   _listed "service${_tab}concierge" || _listed "$computers" || return 0
   if unread; then
     # "serve" goes on with what it read last. Where the card names others by now, it would keep in whoever is out.
-    if _listed "$computers" && { ! was hosts >/dev/null || [ "$(was hosts)" != "$hosts" ] || [ "$(was may)" != "$may" ] || [ "$COMPUTER" != "$laptop" ]; }; then
+    if { _listed "$computers" || [ -n "$may" ]; } && { ! was hosts >/dev/null || [ "$(was hosts)" != "$hosts" ] || [ "$(was may)" != "$may" ] || [ "$COMPUTER" != "$laptop" ]; }; then
       act "" _service_off concierge
       broken "$(_short "$CONFIG/config.json") cannot be read, and hosts, may or laptop on the card is another one by now, so concierge serve does not run until the file is mended" "mend the file with the person, then loading-dock up $COMPUTER"
     else _unreadable "$CONFIG/config.json"
@@ -21,7 +22,11 @@ unread() { ! _get field "$CONFIG/config.json" computers >/dev/null 2>&1; }
 up() {
   refused=
   # One that the person installed themselves stays theirs.
-  if taken concierge; then theirs; return 0; fi
+  if taken concierge; then
+    theirs
+    [ -z "$LOOK" ] || theirs_is_limited
+    return 0
+  fi
   # What "off" put aside, since the config folder goes with the plugin.
   if [ -f "$DATA/config.json" ] && [ ! -f "$CONFIG/config.json" ]; then act "" config_back; fi
   if [ -z "$LOOK" ] && unread; then _unreadable "$CONFIG/config.json"; return 1; fi
@@ -31,6 +36,7 @@ up() {
   [ -z "$refused" ] || return 1
   [ -n "$LOOK" ] || [ -z "$limited" ] || card_knows_may || return 1
   fetch https://github.com/krzysztofdudek/Concierge "$version"
+  forget_old_serve
   act "" dependencies || return 1
   [ "$COMPUTER" != "$laptop" ] || act "" chromium || return 1
   launcher concierge node "$PROGRAM/bin/concierge.mjs"
@@ -47,11 +53,12 @@ who_may_ask() {
   ended=0
   names=$(printf '%s\n' "$hosts" | sed -n 's/^\([^=][^=]*\)=.*/\1/p')
   read_may || ended=1
+  one_computer_once || ended=1
   seen='|'
   while IFS= read -r one; do
     [ -n "$one" ] || continue
-    if ! printf '%s\n' "$one" | LC_ALL=C grep -qE '^[^=]+=[^-: ][^: ]*: *[a-z0-9][a-z0-9-]*( *, *[a-z0-9][a-z0-9-]*)* *$'; then
-      broken "the setting hosts cannot be \"$one\"" "write each as name=the word after ssh: profiles, such as Attic=attic: garden, studio"
+    if printf '%s\n' "$one" | LC_ALL=C grep -q '[[:cntrl:]]' || ! printf '%s\n' "$one" | LC_ALL=C grep -qE '^[^=]+=[^-: ][^: ]*: *[a-z0-9][a-z0-9-]*( *, *[a-z0-9][a-z0-9-]*)* *$'; then
+      broken "the setting hosts cannot be \"$(printf '%s' "$one" | tr -d '[:cntrl:]')\"" "write each as name=the word after ssh: profiles, such as Attic=attic: garden, studio"
       ended=1
       continue
     fi
@@ -78,14 +85,12 @@ read_may() {
   wrong=0
   barred='|'
   told='|'
+  [ -n "$may" ] || return 0
   while IFS= read -r one; do
-    [ -n "$one" ] || continue
     name=${one%%=*}
-    case $one in
-      =* | [\{\[]*) name= ;;
-      *=*) ;;
-      *) name= ;;
-    esac
+    case $one in *=*) ;; *) name= ;; esac
+    # With the = forgotten, the first one may stand inside an address, and nobody is to read that in a sentence.
+    case $name in *[\{\"]*) name= ;; esac
     if [ -z "$name" ]; then
       broken "an entry of the setting may does not begin with the name of a computer and =, so no computer without a may of its own gets in" "write it as Booth={\"scripts\": {\"new-tools\": []}}"
       stray=yes
@@ -105,6 +110,30 @@ MAY
   return $wrong
 }
 
+# Two names with the same word after ssh are one computer, and it would ask by the one without a "may".
+one_computer_once() {
+  _MAY=$may _HOSTS=$hosts awk 'BEGIN {
+    n = split(ENVIRON["_MAY"], line, "\n")
+    for (i = 1; i <= n; i++) if ((at = index(line[i], "=")) > 1) has[substr(line[i], 1, at - 1)] = 1
+    n = split(ENVIRON["_HOSTS"], line, "\n")
+    for (i = 1; i <= n; i++) {
+      if ((at = index(line[i], "=")) < 2) continue
+      name = substr(line[i], 1, at - 1)
+      word = substr(line[i], at + 1)
+      sub(/:.*/, "", word)
+      if (name in has) narrow[word] = 1; else wide[word] = 1
+      names[word] = names[word] "|" name
+    }
+    for (word in narrow) if (word in wide) print names[word]
+  }' > "$CACHE/shared"
+  while IFS= read -r one; do
+    pair=$(printf '%s\n' "${one#|}" | sed 's/|/ and /g')
+    broken "the setting hosts gives $pair the same word after ssh, and not each of them has a may, so none of them gets in" "name that computer once in hosts, or give each name its may"
+    barred="$barred${one#|}|"
+  done < "$CACHE/shared"
+  [ ! -s "$CACHE/shared" ]
+}
+
 may_of() {
   while IFS= read -r one; do
     case $one in "$1="*) printf '%s\n' "${one#*=}"; break ;; esac
@@ -120,45 +149,48 @@ can_be_may() {
     broken "what the setting may says for $name is no JSON object, so $name does not get in" "write it as $name={\"scripts\": {\"new-tools\": []}}"
     return 1
   fi
-  site='"https?://(\*\.)?[^][:space:][/?#@*\"<>^|%:]+(:[0-9]{1,5})?/?"'
+  label='[A-Za-z0-9_-]+'
+  port='(:([0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?'
+  octet='(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])'
+  site="\"https?://(\\*\\.)?$label(\\.$label)*$port/?\""
   word='"[A-Za-z0-9_][A-Za-z0-9_.-]*"'
   script="\"[^/\"\\\\]+\":\\[($word(,$word)*)?\\]"
   sites="\"sites\":\\[($site(,$site)*)?\\]"
   scripts="\"scripts\":\\{($script(,$script)*)?\\}"
   _plain "$1" > "$CACHE/may.json"
-  if LC_ALL=C grep -qE "^\\{($sites(,$scripts)?|$scripts(,$sites)?)?\\}\$" "$CACHE/may.json" &&
+  # What ends in a number is an address of four numbers, or none.
+  sed -E "s#\"https?://$octet(\\.$octet){3}$port/?\"#\"https://garden.example\"#g" "$CACHE/may.json" > "$CACHE/may.names"
+  if ! LC_ALL=C grep -q '[[:cntrl:]]' "$CACHE/may.json" && LC_ALL=C grep -qE "^\\{($sites(,$scripts)?|$scripts(,$sites)?)?\\}\$" "$CACHE/may.json" &&
     ! LC_ALL=C grep -qE '[[,]"(out|wait|most|reads|asked-from-far|asked-from-far-may)"[],]|"\.\.?":\[' "$CACHE/may.json" &&
-    ! LC_ALL=C grep -qiE '//\*\.([^."]*|[0-9.]+(:[0-9]+)?|(ac|co|com|edu|gov|net|org)\.[a-z][a-z](:[0-9]+)?|\.[^"]*|[^"]*\.\.[^"]*|[^"]*\.(:[0-9]+)?)/?"' "$CACHE/may.json"; then return 0; fi
+    ! LC_ALL=C grep -qiE '//([^"]*\.)?([0-9]+|0x[0-9a-f]*)(:[0-9]+)?/?"' "$CACHE/may.names" &&
+    ! LC_ALL=C grep -qiE '//\*\.([^."]*|(ac|co|com|edu|gov|net|org)\.[a-z][a-z](:[0-9]+)?)/?"' "$CACHE/may.json"; then return 0; fi
   broken "Concierge would not take what the setting may says for $name, so $name does not get in" "write only \"sites\", each as https://garden.example or https://*.garden.example, and \"scripts\", each with the names of its arguments, [] for none"
   return 1
 }
 
 # A "serve" from before Concierge 0.5.0 passes over "may", and would let the computer ask all that its profiles show. So
-# whoever has one is let in only once a newer one was started, which "knows-may" says.
+# whoever has one is let in only while our own service runs and was started from a newer one, which "knows-may" says.
 let_in() {
   everybody=$(as_it_stands "{$allowed}")
-  if limits_by_hand; then
-    stopped=
-    if ! knows_may && _listed "service${_tab}concierge"; then
-      act "" _service_off concierge
-      stopped=". Until then concierge serve does not run, because the one here is older than may"
+  if by_hand; then
+    if [ "$(_plain "$everybody")" != "$standing" ]; then can_replace || return 1
+    else
+      knows_may || ! _listed "service${_tab}concierge" || act "" _service_off concierge
+      fields "$CONFIG/config.json" computers "$everybody" || return 1
+      # Before "up" takes it over it is still theirs.
+      if [ -n "$LOOK" ] || ! _there "$computers"; then return 0; fi
     fi
-    if [ "$(_plain "$everybody")" != "$standing" ]; then
-      waits "On $COMPUTER the field computers in $(_short "$CONFIG/config.json") says with may what ${whose:-one of its computers} may ask. Loading Dock did not write it, and the card says something else. Copy what stands there behind \"may\" into the setting may on the card, as name={…}, and see that hosts names the same computers and profiles. Or take the field out$stopped"
-      return 1
-    fi
-  elif [ -n "$limited" ] && ! knows_may && { _listed "service${_tab}concierge" || _service_runs concierge; }; then
+  fi
+  if [ -n "$limited" ] && ! knows_may; then
     everybody="{$open}"
-    [ -n "$_withdraws" ] || _told "$limited may ask nothing until a concierge serve that knows may has started"
+    [ -n "$_withdraws" ] || ! _listed "service${_tab}concierge" || _told "$limited may ask nothing until a concierge serve that knows may has started"
   fi
   fields "$CONFIG/config.json" computers "$everybody"
 }
 
-knows_may() {
-  [ -z "$LOOK" ] || return 0
-  if ! has_may "$PROGRAM"; then rm -f "$CACHE/knows-may"; fi
-  [ -f "$CACHE/knows-may" ]
-}
+knows_may() { [ -n "$LOOK" ] || { [ -f "$CACHE/knows-may" ] && has_may "$PROGRAM" && _service_runs concierge; }; }
+
+forget_old_serve() { [ -n "$LOOK" ] || has_may "$PROGRAM" || rm -f "$CACHE/knows-may"; }
 
 has_may() {
   has=$(_get field "$1/package.json" version 2>/dev/null | tr -d '"')
@@ -178,38 +210,84 @@ card_knows_may() {
   }
 }
 
-# Whether somebody else wrote a "may" into config.json. Sets standing to the field, and whose to those of hosts whose "may"
-# there is not the one of the card.
-limits_by_hand() {
+# Whether the field that stands is one that somebody else wrote or changed. Sets standing to it.
+by_hand() {
   standing=$(_plain "$(_get field "$CONFIG/config.json" computers)")
-  case $standing in *'"'[mM][aA][yY]'":'* | *\\u*) ;; *) return 1 ;; esac
-  ! _there "$computers" || return 1
-  whose=
+  [ -n "$standing" ] && ! _there "$computers"
+}
+
+holds_may() { case $standing in *'"'[mM][aA][yY]'":'* | *\\u*) ;; *) return 1 ;; esac; }
+
+# Fails where a "may" stands in the field of somebody else, or on the card: neither is ever dropped, and no yes to a sign
+# does it. "serve" ends when it could let somebody ask more than the card says.
+can_replace() {
+  holds_may || [ -n "$may" ] || return 0
+  unlike= without=
   while IFS= read -r one; do
+    [ -n "$one" ] || continue
     there=$(_plain "$(_get field "$CONFIG/config.json" "computers.\"$one\".may" 2>/dev/null)")
-    [ -z "$there" ] || [ "$there" = "$(_plain "$(may_of "$one")")" ] || whose="$whose${whose:+, }$one"
+    limit=$(_plain "$(may_of "$one")")
+    if [ -n "$there" ]; then [ "$there" = "$limit" ] || unlike="$unlike${unlike:+, }$one"
+    elif [ -n "$limit" ] && [ -n "$(_get field "$CONFIG/config.json" "computers.\"$one\"" 2>/dev/null)" ]; then without="$without${without:+, }$one"
+    fi
   done <<NAMES
 $names
 NAMES
+  until=
+  if [ -n "$may" ] || ! knows_may; then
+    until=". Until then Loading Dock starts no concierge serve"
+    if _listed "service${_tab}concierge"; then
+      act "" _service_off concierge
+      until=". Until then concierge serve does not run"
+    fi
+  fi
+  field="On $COMPUTER the field computers in $(_short "$CONFIG/config.json")"
+  [ -z "$without" ] || waits "$field lets $without in without the may that the card gives, and Loading Dock did not write it so. Take the field out, then loading-dock up $COMPUTER writes it from the card$until"
+  if [ -n "$unlike" ] || { [ -z "$without" ] && holds_may; }; then
+    waits "$field says with may what ${unlike:-one of its computers} may ask. Loading Dock did not write it, and the card says something else. Copy what stands there behind \"may\" into the setting may on the card, as name={…}, and see that hosts names the same computers and profiles. Or take the field out$until"
+  elif [ -z "$without" ]; then
+    waits "$field is not what hosts and may on the card say, and Loading Dock did not write it. Take the field out, then loading-dock up $COMPUTER writes it from the card$until"
+  fi
+  return 1
+}
+
+# For a Concierge that the person installed, whose config.json is theirs. "status" says its version.
+theirs_is_limited() {
+  [ "$COMPUTER" = "$laptop" ] && [ -n "$may" ] || return 0
+  who_may_ask || :
+  open_there=
+  has=$(concierge status 2>&1 | _version_in)
+  while IFS= read -r one; do
+    limit=$(_plain "$(may_of "$one")")
+    [ -n "$limit" ] || continue
+    if _is_older "${has:-0}" 0.5.0 || [ "$limit" != "$(_plain "$(_get field "$CONFIG/config.json" "computers.\"$one\".may" 2>/dev/null)")" ]; then open_there="$open_there${open_there:+, }$one"; fi
+  done <<NAMES
+$names
+NAMES
+  [ -z "$open_there" ] ||
+    waits "On $COMPUTER Concierge was installed by hand, so Loading Dock does not apply may for $open_there. Write it as \"may\" into the entry under computers in $(_short "$CONFIG/config.json"), with Concierge 0.5.0 or newer, and start its concierge serve again. Until then that file alone says what $open_there may ask"
 }
 
 # The field as it stands, when it says the same in another order. Else what is given. With the same length and all that
 # is given in it, there is room for nothing else.
 as_it_stands() {
   stands=$(_get field "$CONFIG/config.json" computers) || :
-  one=$(_plain "$stands")
+  was=$(_plain "$stands")
   other=$(_plain "$1")
-  if [ ${#one} = ${#other} ] && [ "$one" != "$other" ]; then
+  if [ ${#was} = ${#other} ] && [ "$was" != "$other" ]; then
     printf '{"computers": %s}\n' "$1" > "$CACHE/computers.json"
     while IFS= read -r one; do
-      for key in ssh profiles may.sites may.scripts; do
+      [ -n "$one" ] || continue
+      # A name that cannot be asked for would be nothing on both sides.
+      [ -n "$(_get field "$CONFIG/config.json" "computers.\"$one\".ssh" 2>/dev/null)" ] || stands=
+      for key in ssh profiles may; do
         key="computers.\"$one\".$key"
         [ "$(_plain "$(_get field "$CONFIG/config.json" "$key" 2>/dev/null)")" = "$(_plain "$(_get field "$CACHE/computers.json" "$key" 2>/dev/null)")" ] || stands=
       done
     done <<NAMES
 $names
 NAMES
-  elif [ "$one" != "$other" ]; then stands=
+  elif [ "$was" != "$other" ]; then stands=
   fi
   printf '%s\n' "${stands:-$1}"
 }
@@ -243,7 +321,7 @@ on_laptop() {
   service concierge node "$PROGRAM/bin/concierge.mjs" serve
   [ -n "$late" ] || return 0
   if ! runs concierge; then
-    [ -z "$limited" ] || waits "$limited may ask nothing yet, because concierge serve did not start on $COMPUTER. Sign in to its desktop, then loading-dock up $COMPUTER"
+    [ -z "$limited" ] || waits "$limited may ask nothing yet, because the concierge serve of Loading Dock does not run on $COMPUTER. End another one that runs there, or sign in to its desktop, then loading-dock up $COMPUTER"
     return 0
   fi
   : > "$CACHE/knows-may"
@@ -252,9 +330,9 @@ on_laptop() {
 
 # Whether somebody else wrote who may ask into config.json, and says so.
 named_by_hand() {
-  [ -n "$(_get field "$CONFIG/config.json" computers)" ] && ! _there "$computers" || return 1
+  by_hand || return 1
   with=
-  ! limits_by_hand || with=", and copy what stands there behind \"may\" into the setting may, as name={…}"
+  ! holds_may || with=", and copy what stands there behind \"may\" into the setting may, as name={…}"
   waits "On $COMPUTER the field computers in $(_short "$CONFIG/config.json") names who may use the browser, and Loading Dock did not write it. Name them in hosts on the card$with, or take the field out. Until then concierge serve does not run"
 }
 
@@ -315,11 +393,14 @@ system_has_it() {
 check() {
   [ "$COMPUTER" != "$laptop" ] || system_has_it || return 0
   if [ "$COMPUTER" = "$laptop" ] && [ -z "$hosts" ] && ! taken concierge && named_by_hand; then return 0; fi
+  ! taken concierge || theirs_is_limited
   ended=0
   said=$(concierge status 2>&1) || ended=$?
   # Its own words name sites.
   case $ended.$said in 1.*'ask nothing'*)
-    broken "On $laptop Concierge lets $([ "$COMPUTER" = "$laptop" ] && echo "a computer" || echo "$COMPUTER") ask nothing, because of what stands in config.json there" "see hosts and may on the card of $laptop, then loading-dock up $laptop"
+    whom=$COMPUTER
+    if [ "$COMPUTER" = "$laptop" ]; then whom=$(printf '%s\n' "$said" | sed -n '1s/^[^"]*the computer "\([^"]*\)" may ask nothing.*/\1/p'); fi
+    broken "On $laptop Concierge lets ${whom:-a computer} ask nothing, because of what stands in config.json there" "see hosts and may on the card of $laptop, then loading-dock up $laptop"
     return ;;
   esac
   case $ended in

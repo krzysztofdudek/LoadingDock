@@ -7200,6 +7200,10 @@ everything
 {"sites": ["https://*.example"]}
 {"sites": ["https://*.co.uk"]}
 {"sites": ["https://*.192.0.2.7"]}
+{"sites": ["https://192.0.2.777"]}
+{"sites": ["https://garden.example:65536"]}
+{"sites": ["https://garden.exampleó"]}
+{"sites": ["https://192.0.2.7.9"]}
 {"sites": null}
 {"sites": [], "sites": ["https://garden.example"]}
 {"scripts": ["new-tools"]}
@@ -7214,8 +7218,215 @@ END
 {"scripts": {}}
 {"sites": []}
 {"sites":["https://garden.example/","https://*.files.example"]}
+{"sites": ["https://192.0.2.7:65535"]}
 {"scripts": {"new tools": ["days", "out-of"], "read-list": []}, "sites": ["http://garden.example:8080"]}
 END
+}
+
+an_entry_of_a_list_is_one_text() { # case
+  may_bed
+  may_card "$both"
+  dock up Desk
+  for one in '{"Booth": {"scripts": {}}}' '["Booth={}"]' '"Attic={}", {"Booth": {}}'; do
+    may_card "$both" "$one"
+    for word in plan up; do
+      typed $word Desk
+      has "of may stands in { } or [ ]. Each entry of that list has to be one text or number"
+    done
+    computers_are "$attic, $booth" "the config with $one"
+  done
+  put Computers/Desk.json <<'END'
+{ "computer": 1, "name": "Desk", "system": "linux", "plugins": { "git-guard": { "words": ["velvet", ["tallow"]] } } }
+END
+  typed plan Desk
+  has "git-guard: entry 2 of words stands in { } or [ ]"
+}
+
+concierge_lets_nobody_in_by_a_may_that_names_nobody() { # case
+  may_bed
+  may_card "$both"
+  dock up Desk
+  # An empty one stands for somebody too.
+  may_card "$both" "\"\", $(as_text "Attic=$narrow")"
+  dock up Desk
+  has "does not begin with the name of a computer and ="
+  computers_are "${attic%\}}, \"may\": $narrow}" "the config with an empty one"
+  # The first = of these stands inside an address, and is not to be read outside of plan.
+  for one in 'Booth {"sites": ["https://garden.example/?a=b"]}' '"https://garden.example/?a=b"'; do
+    may_card "$both" "$(as_text "$one")"
+    typed plan Desk
+    printf '%s\n' "$said" | grep -v '^\* opens\|^ *after\|^ *before' > "$BED/plan"
+    typed up Desk
+    said="$said$(cat "$BED/plan")"
+    has "does not begin with the name of a computer and ="
+    hasnt garden.example
+    ! grep -q Booth "$config" 2>/dev/null || wrong "Booth is in with $one"
+  done
+  # A sign that JSON does not take would shut out Attic too.
+  may_card "$both" '"Booth={\"scripts\": {\"new\u0007tools\": []}}"'
+  dock up Desk
+  has "Concierge would not take what the setting may says for Booth"
+  computers_are "$attic" "the config with a bell in the name of a script"
+  may_card '"Attic=attic: garden", "Bo\u0007oth=booth: garden"'
+  dock up Desk
+  has 'the setting hosts cannot be "Booth=booth: garden"'
+  computers_are "$attic" "the config with a bell in the name of a computer"
+}
+
+concierge_lets_one_computer_in_by_one_name() { # case
+  may_bed
+  shed='"Attic=attic: garden", "Booth=booth: garden", "Shed=booth: studio"'
+  may_card "$shed" "$(as_text "Booth=$limit")"
+  typed plan Desk
+  has "the setting hosts gives Booth and Shed the same word after ssh"
+  typed up Desk
+  has "the setting hosts gives Booth and Shed the same word after ssh, and not each of them has a may, so none of them gets in"
+  computers_are "$attic" "the config with one computer by two names"
+  may_card "$shed" "$(as_text "Booth=$limit"), $(as_text "Shed=$narrow")"
+  dock up Desk
+  hasnt "same word"
+  computers_are "$attic, $limited, \"Shed\": {\"ssh\": \"booth\", \"profiles\": [\"studio\"], \"may\": $narrow}" "the config with a may for each name"
+}
+
+concierge_ends_where_a_field_by_hand_lets_in_whom_the_card_limits() { # case
+  may_bed
+  # The may taken out by hand.
+  may_card "$both" "$(as_text "Booth=$limit")"
+  dock up Desk
+  there "$running"
+  echo "{\"computers\": {$attic, $booth}}" > "$config"
+  # The card is the same, so it is "check" that tells of it before "up".
+  typed check Desk
+  has "somebody has changed the field computers"
+  ends_for_booth same
+  # Changed by hand, and then the card limits.
+  rm "$config"
+  may_card "$both"
+  dock up Desk
+  there "$running"
+  echo "{\"computers\": {${attic%]\}}, \"studio\"]}, $booth}}" > "$config"
+  may_card "$both" "$(as_text "Booth=$limit")"
+  ends_for_booth
+  # Written by hand while hosts was empty.
+  rm "$config"
+  may_card ''
+  dock up Desk
+  there "$running"
+  echo "{\"computers\": {$booth}}" > "$config"
+  may_card "$both" "$(as_text "Booth=$limit")"
+  ends_for_booth
+  # By another name nobody can tell who it is.
+  echo "{\"computers\": {\"booth\": {\"ssh\": \"booth\", \"profiles\": [\"garden\"]}}}" > "$config"
+  dock up Desk
+  has "is not what hosts and may on the card say"
+  gone "$running"
+  # A further key of the same length is not the same.
+  other=$(printf '%s' "$limited" | sed 's/"may": {/"mai": {/')
+  echo "{\"computers\": {$other, $attic}}" > "$config"
+  dock up Desk
+  has "lets Booth in without the may that the card gives"
+  gone "$running"
+  # Nor one that nobody can read any more.
+  rm "$config"
+  dock up Desk
+  there "$running"
+  computers_are "$attic, $limited" "the config that was written anew"
+}
+
+ends_for_booth() {
+  before=$(cat "$config")
+  dock plan Desk
+  if [ -z "${1:-}" ]; then
+    has "lets Booth in without the may that the card gives, and Loading Dock did not write it so"
+    has "Until then concierge serve does not run"
+  fi
+  there "$running"
+  typed up Desk
+  has "waits    concierge: On Desk the field computers in ~/.oma/concierge/config/config.json lets Booth in without the may that the card gives"
+  is "$(cat "$config")" "$before" "the field of the person"
+  gone "$running"
+}
+
+concierge_says_that_may_does_not_reach_one_installed_by_hand() { # case
+  may_bed
+  put "$BED/desk/.local/bin/concierge" <<'END'
+#!/bin/sh
+echo "concierge $(cat "$HOME/.tools/version") works: 1 profile, garden"
+END
+  chmod +x "$BED/desk/.local/bin/concierge"
+  echo 0.5.0 | put "$BED/desk/.tools/version"
+  echo "{\"computers\": {$attic, $booth}}" | put "$config"
+  may_card "$both" "$(as_text "Booth=$limit")"
+  dock plan Desk
+  has "Concierge was installed by hand, so Loading Dock does not apply may for Booth"
+  for word in up check; do
+    typed $word Desk
+    has "waits    concierge: On Desk Concierge was installed by hand, so Loading Dock does not apply may for Booth"
+    hasnt garden.example
+  done
+  echo "{\"computers\": {$attic, $limited}}" > "$config"
+  typed check Desk
+  has "works    basics, node, concierge"
+  echo 0.4.2 > "$BED/desk/.tools/version"
+  typed check Desk
+  has "does not apply may for Booth"
+}
+
+concierge_holds_back_a_limit_until_its_own_serve_runs() { # case
+  may_bed
+  # Another serve, on no list, may read the file from the first moment on.
+  : | put "$BED/desk/.tools/no-npm"
+  may_card "$both" "$(as_text "Booth=$limit")"
+  dock up Desk
+  has "npm did not install"
+  computers_are "$attic" "the config before the first start"
+  rm "$BED/desk/.tools/no-npm"
+  dock up Desk
+  computers_are "$attic, $limited" "the config after it"
+  # A step back forgets what the newer one knew, also where it does not come to its end.
+  concierge_is 0.4.2 "$both"
+  : > "$BED/desk/.tools/no-npm"
+  dock up Desk
+  gone "$BED/desk/.oma/concierge/cache/knows-may"
+  computers_are "$attic, $booth" "the config of the old one"
+  concierge_is 0.5.0 "$both" "$(as_text "Booth=$limit")"
+  for word in first second; do
+    dock up Desk
+    has "npm did not install"
+    computers_are "$attic" "the config at the $word up after a step back"
+  done
+  rm "$BED/desk/.tools/no-npm"
+  dock up Desk
+  computers_are "$attic, $limited" "the config after the way back"
+  # Where our own does not run, it may be another one that reads the file.
+  rm "$running"
+  : > "$BED/desk/.tools/no-npm"
+  concierge_is 0.5.1 "$both" "$(as_text "Booth=$limit")"
+  dock up Desk
+  computers_are "$attic" "the config while our own does not run"
+  rm "$BED/desk/.tools/no-npm"
+  dock up Desk
+  computers_are "$attic, $limited" "the config when it runs again"
+}
+
+concierge_waits_after_off_before_what_somebody_wrote() { # case
+  may_bed
+  may_card "$both" "$(as_text "Booth=$limit")"
+  dock up Desk
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$config"
+  echo "{\"computers\": {$booth}}" | put "$BED/desk/.oma/concierge/data/config.json"
+  may_card "$both" "$(as_text "Booth=$limit")"
+  dock up Desk
+  has "lets Booth in without the may that the card gives"
+  has "Until then Loading Dock starts no concierge serve"
+  computers_are "$booth" "the field of the person"
+  gone "$running"
+  rm "$config"
+  dock up Desk
+  computers_are "$attic, $limited" "the config after off and back"
+  there "$running"
 }
 
 concierge_waits_before_a_may_that_somebody_wrote() { # case
@@ -7239,8 +7450,12 @@ concierge_waits_before_a_may_that_somebody_wrote() { # case
   is "$(cat "$config")" "$before" "the config of the person when the card has another one"
   # The same in another order is the same.
   turned="{ \"alarm\": [\"tell\"], \"computers\": {\"Booth\": {\"may\": $limit, \"profiles\": [\"garden\"], \"ssh\": \"booth\"}, $attic} }"
-  echo "$turned" > "$config"
+  gone "$running"
+  rm "$config"
   may_card "$both" "$(as_text "Booth=$limit")"
+  dock up Desk
+  there "$running"
+  echo "$turned" > "$config"
   dock up Desk
   hasnt "says with may"
   is "$(cat "$config")" "$turned" "the config that says the same"
@@ -7368,6 +7583,14 @@ END
   : > "$BED/attic/.tools/shut"
   dock check Attic
   has "On Desk Concierge lets Attic ask nothing"
+  hasnt garden.example
+  put "$BED/concierge/bin/concierge.mjs" <<'END'
+echo 'concierge 0.5.0 is broken: the computer "Booth" may ask nothing, its entry is broken: its "may": "sites" holds "garden.example/all", which is no site'
+exit 1
+END
+  concierge_is 0.5.0 '"Booth=booth: garden"'
+  dock up Desk
+  has "On Desk Concierge lets Booth ask nothing"
   hasnt garden.example
 }
 

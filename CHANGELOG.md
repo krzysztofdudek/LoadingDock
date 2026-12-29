@@ -5,10 +5,11 @@
 ### Before you upgrade
 
 - Where `concierge` stands, `concierge serve` starts again once with this `up`. Browsers and their sign-ins stay. A command that another computer runs through it ends and has to be asked again.
+- An entry of a list on a card or in a set that stands in `{ }` or `[ ]` stops `plan` and `up` now. Before, it was passed over and nobody told you. Write each entry as one text, with a `\` before each `"` inside it.
 
 ### Added
 
-- `concierge` has a setting `may`. It says for a computer in `hosts` which sites it may open in your browser, and which scripts it may run with which arguments. You are asked before each change of it. Without a `may` a computer may ask what it could before. A `may` that cannot be read keeps its computer out.
+- `concierge` has a setting `may`. It says for a computer in `hosts` which sites it may open in your browser, and which scripts it may run with which arguments. You are asked before each change of it. Without a `may` a computer may ask what it could before. A `may` that cannot be read keeps its computer out. For a Concierge that you installed yourself, `may` is not applied, and you are told so.
 
 ### Changed
 
