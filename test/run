@@ -8,11 +8,14 @@
 here=$(cd "$(dirname "$0")/.." && pwd)
 # Where the temporary folder lies in memory, what a run holds or leaves is taken from everybody.
 away() { chmod -R u+w "${1:?}" 2>/dev/null; rm -rf "${1:?}"; }
-for left in "${TMPDIR:-/tmp}"/loading-dock-test.*; do
+# The one of a Mac ends with a slash, and a path with two of them is another text.
+tmp=${TMPDIR:-/tmp}
+tmp=${tmp%/}
+for left in "$tmp"/loading-dock-test.*; do
   [ -O "$left" ] && owner=$(cat "$left/number" 2>/dev/null) && ! kill -0 "$owner" 2>/dev/null || continue
   away "$left"
 done
-root=$(mktemp -d "${TMPDIR:-/tmp}/loading-dock-test.XXXXXX")
+root=$(mktemp -d "$tmp/loading-dock-test.XXXXXX")
 echo $$ > "$root/number"
 trap 'away "$root"' EXIT
 trap 'exit 1' HUP INT TERM
