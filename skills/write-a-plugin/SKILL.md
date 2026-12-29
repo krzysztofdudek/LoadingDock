@@ -97,6 +97,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `bring <folder>` | copies a folder of the plugin into `$PROGRAM`, or with a `.` behind it only what the folder holds |
 | `installer <sh or bash> <https address> <command>` | runs the maker's own installer when there is no such command. One that the person has already is used and stays. `off` has to take away what that made. `brought` says whether this plugin ran it |
 | `lay <file> <where>` | writes a file, as in `lay "$PLUGIN/rules.md" .config/tape/rules.md`. It never writes over one of somebody else. With `looks` the same file is taken over |
+| `link <target> <where>` | lays a symbolic link, as in `link "$shelf" Shelf`. Both paths count from the home. A target that is not there yet does not make it wait. Like `lay` it never writes over what is somebody else's, and `off` takes only the link away, never what is behind it |
 | `launcher <name> <words…>` | makes the command `<name>` in `~/.oma/bin`, which comes first in what agents run, also over ssh with bash or zsh. The person's own terminal searches it last, unless their card says `"terminal": false` |
 | `service <name> <words…>` | keeps a program running, also after a restart. With `SERVICE_IN_DESKTOP=yes` before it, a Linux service runs with the person's desktop and sees its screen, and what it opened stays when it ends |
 | `runs <service> [address]` | whether it runs, and answers there within 15 seconds. In a look: yes |

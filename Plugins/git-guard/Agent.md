@@ -6,3 +6,5 @@ are added together.
 At a push it looks for an AI's signature only in what was committed under the address that git has here now.
 An exception is for the person to decide. Ask, and write it into `allow` only on their word.
 Whether an agent gets it, its own shell says: `command -v git` has to print `~/.oma/bin/git` with the whole path.
+With `before`, a command of the person is asked first and may refuse any git command you type. What it prints says why:
+keep to it, and do not go round it.

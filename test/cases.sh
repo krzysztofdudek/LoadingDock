@@ -5373,3 +5373,204 @@ stenographer_of_the_same_release_taken_over_and_cut_goes_on() { # case
   whole=$(BED=$BED/cut-0; stenographer_older_by_hand 0.1.0; dock up Desk; stenographer_left)
   moments stenographer_older_by_hand stenographer_cut 0 0.1.0
 }
+
+# A plugin "shelf" on Attic that lays one link, ~/Shelf, to a folder of films.
+shelf() {
+  fleet
+  export SHELL=/bin/sh
+  put Computers/Attic.json <<'END'
+{ "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "plugins": { "shelf": {} } }
+END
+  put Plugins/shelf/plugin.json <<'END'
+{ "plugin": 1, "looks": true, "what": "The films at hand" }
+END
+  echo 'up() { link "~/films/Shelf" Shelf; }' | put Plugins/shelf/linux.sh
+}
+
+films() { mkdir -p "$BED/attic/films/Shelf"; echo reel > "$BED/attic/films/Shelf/one"; }
+shelf_off() { swap Computers/Attic.json '"shelf": {}' ''; dock up Attic; }
+leads() { is "$(readlink "$BED/attic/$1")" "$BED/attic/films/Shelf" "where $1 leads"; }
+untouched() { is "$(cd "$BED/attic/films/Shelf" && ls -A && cat one)" "one
+reel" "the films"; }
+
+a_link_is_laid_checked_and_taken_off() { # case
+  shelf
+  dock plan Attic
+  has "new      link ~/Shelf"
+  dock up Attic
+  has "shelf: laid the link ~/Shelf to ~/films/Shelf"
+  leads Shelf
+  # The target was not there yet. Now it is.
+  films
+  dock up Attic
+  hasnt "shelf: "
+  dock plan Attic
+  has "stays    shelf"
+  rm "$BED/attic/Shelf"
+  dock check Attic
+  has "the link ~/Shelf is gone"
+  dock up Attic
+  leads Shelf
+  rm "$BED/attic/Shelf"
+  ln -s films "$BED/attic/Shelf"
+  dock check Attic
+  has "~/Shelf does not lead where Loading Dock laid it"
+  dock plan Attic
+  has "other    link ~/Shelf"
+  shelf_off
+  has "shelf: left ~/Shelf, because somebody has changed it"
+  is "$(readlink "$BED/attic/Shelf")" films "their link"
+  untouched
+}
+
+a_link_moves_with_its_target_and_off_takes_only_the_link() { # case
+  shelf
+  films
+  mkdir -p "$BED/attic/films/Other"
+  dock up Attic
+  swap Plugins/shelf/linux.sh films/Shelf films/Other
+  dock up Attic
+  is "$(readlink "$BED/attic/Shelf")" "$BED/attic/films/Other" "the new target"
+  gone "$BED/attic/films/Shelf/Other"
+  swap Plugins/shelf/linux.sh films/Other films/Shelf
+  dock up Attic
+  leads Shelf
+  shelf_off
+  [ ! -L "$BED/attic/Shelf" ] || wrong "the link is still there"
+  untouched
+}
+
+the_same_link_is_taken_over_and_named_by_takes() { # case
+  shelf
+  films
+  ln -s "$BED/attic/films/Shelf" "$BED/attic/Shelf"
+  dock plan Attic
+  has "takes    shelf: 1 thing stands here already and is the same"
+  dock takes Attic
+  has "link"
+  has "~/Shelf"
+  dock up Attic
+  has "works    shelf"
+  hasnt "laid the link"
+  shelf_off
+  has "shelf: deleted the link ~/Shelf"
+  untouched
+}
+
+what_stands_in_the_place_of_a_link_needs_a_sign_and_comes_back() { # case
+  shelf
+  films
+  for kind in folder file link; do
+    case $kind in
+      folder) mkdir "$BED/attic/Shelf"; echo mine > "$BED/attic/Shelf/notes" ;;
+      file) echo mine > "$BED/attic/Shelf" ;;
+      link) mkdir -p "$BED/attic/mine"; echo mine > "$BED/attic/mine/notes"; ln -s "$BED/attic/mine" "$BED/attic/Shelf" ;;
+    esac
+    before=$(cd "$BED/attic" && ls -lR Shelf mine 2>/dev/null | awk '{ $6 = $7 = $8 = "" } 1')
+    dock plan Attic
+    sign=$(signs)
+    dock up Attic
+    has "waits    shelf: On Attic ~/Shelf is there already"
+    [ -n "$sign" ] || wrong "no sign for a $kind"
+    dock up Attic "$sign"
+    has "works    shelf"
+    leads Shelf
+    untouched
+    swap Computers/Attic.json '"shelf": {}' ''
+    dock up Attic
+    has "put ~/Shelf back as it was before"
+    case $kind in
+      folder) is "$(cat "$BED/attic/Shelf/notes")" mine "the folder" ;;
+      file) is "$(cat "$BED/attic/Shelf")" mine "the file" ;;
+      link) is "$(readlink "$BED/attic/Shelf")" "$BED/attic/mine" "their link"; is "$(cat "$BED/attic/mine/notes")" mine "behind their link" ;;
+    esac
+    untouched
+    rm -rf "$BED/attic/Shelf"
+    swap Computers/Attic.json '"plugins": {  }' '"plugins": { "shelf": {} }'
+  done
+}
+
+a_link_behind_a_linked_folder_is_left() { # case
+  shelf
+  films
+  swap Plugins/shelf/linux.sh '" Shelf;' '" desk/Shelf;'
+  mkdir -p "$BED/attic/old"
+  ln -s "$BED/attic/films/Shelf" "$BED/attic/old/Shelf"
+  ln -s "$BED/attic/old" "$BED/attic/desk"
+  dock up Attic
+  has "is the same already, but lies behind the link ~/desk"
+  rm "$BED/attic/desk"
+  dock up Attic
+  leads desk/Shelf
+  mv "$BED/attic/desk" "$BED/attic/moved"
+  ln -s "$BED/attic/moved" "$BED/attic/desk"
+  shelf_off
+  has "shelf: left ~/desk/Shelf, because a link that somebody laid leads there now"
+  [ -L "$BED/attic/moved/Shelf" ] || wrong "the link behind a link is gone"
+  untouched
+}
+
+a_cut_while_a_link_is_laid_is_mended_by_up() { # case
+  linking() { shelf; films; }
+  cuts linking 3
+}
+
+# The command of Marta that is asked before git. It refuses a word, and asks git itself, which must not ask it again.
+asking() {
+  guarded
+  put "$BED/desk/ask" <<END
+#!/bin/sh
+git rev-parse --git-dir > /dev/null
+echo "\$*" >> "$BED/asked"
+case " \$* " in *" forbidden "*) echo "Marta says no to that"; exit 1 ;; esac
+echo "nobody sees this"
+END
+  chmod +x "$BED/desk/ask"
+  cd "$BED/desk/fleet" || exit 1
+  swap Sets/Everyday.json '"ai_signature": false' '"ai_signature": false, "before": "~/ask"'
+  dock up Desk
+  has "works    basics, git-guard"
+  cd "$BED/work" || exit 1
+}
+
+the_command_before_git_is_asked_and_may_refuse() { # case
+  asking
+  guard status --porcelain
+  is "$ended" 0 "status: $said"
+  is "$said" "" "what status prints"
+  guard branch forbidden
+  is "$ended" 1 "a refused branch"
+  has "Marta says no to that"
+  has "git-guard: not run"
+  [ -z "$(git branch --list forbidden)" ] || wrong "git ran"
+  printf '#!/bin/sh\ngit status > /dev/null\n' > .git/hooks/pre-commit
+  chmod +x .git/hooks/pre-commit
+  : > "$BED/asked"
+  guard add-and-commit notes "one"
+  is "$ended" 0 "a commit with a hook: $said"
+  is "$(cat "$BED/asked")" "commit -q -m add notes" "what was asked, and not what the hook ran"
+  guard -C "$BED/work" log -1 --format=%s
+  is "$said" "add notes" "the same words and folder"
+  echo body | (guard hash-object --stdin; is "$said" "$(echo body | git hash-object --stdin)" "the input of git")
+  rm "$BED/desk/ask"
+  guard status
+  is "$ended" 1 "without the command"
+  has "is not there or may not run"
+  dock check Desk
+  has "the command of the setting before, ~/ask, is not there or may not run"
+  # Loading Dock's own git is not asked about, so "up" goes on.
+  cd "$BED/desk/fleet" || exit 1
+  echo '{ "plugin": 1, "what": "Asks git" }' | put Plugins/asker/plugin.json
+  echo 'up() { git version > "$DATA/version"; }' | put Plugins/asker/linux.sh
+  swap Sets/Everyday.json '"git-guard":' '"asker": {}, "git-guard":'
+  dock up Desk
+  hasnt "git-guard: not run"
+  has "asker"
+  there "$BED/desk/.oma/asker/data/version"
+  swap Sets/Everyday.json ', "before": "~/ask"' ''
+  dock up Desk
+  gone "$BED/desk/.oma/git-guard/config/before"
+  cd "$BED/work" || exit 1
+  guard status --porcelain
+  is "$ended" 0 "without the setting: $said"
+}

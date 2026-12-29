@@ -16,6 +16,9 @@ TOOLS=$part
 OMA=${HOME:?}/.oma
 OWN=$OMA/loading-dock
 umask 077
+# The git of Loading Dock is not typed by an agent, so git-guard does not ask the command of the person about it. Else a
+# command that is gone or says no could keep "up" from mending it.
+export GG_ASKING=yes
 # The person sees one text, in the order in which it happened, also from another computer.
 exec 2>&1
 
@@ -325,6 +328,10 @@ look_at_list() {
     fi
     case $_kind in
       file) broken "$(_short "$_thing") is gone" "loading-dock up $COMPUTER" ;;
+      link)
+        if [ ! -e "$_thing" ] && [ ! -L "$_thing" ]; then broken "the link $(_short "$_thing") is gone" "loading-dock up $COMPUTER"
+        else waits "On $COMPUTER $(_short "$_thing") does not lead where Loading Dock laid it. Move away what stands there, then loading-dock up $COMPUTER"
+        fi ;;
       service) _service_waits "$_thing" || broken "$_thing does not run" "loading-dock up $COMPUTER, and if that does not help, read why it stopped" ;;
       door) _may_not_open || broken "port $_thing is closed to your private network" "loading-dock up $COMPUTER, once it is in that network" ;;
       agent) broken "$_thing no longer has the agent plugin ${_more#*"$_tab"}" "loading-dock up $COMPUTER" ;;
@@ -367,6 +374,7 @@ remains() {
     case $_kind in
       installer) continue ;;
       file) _is_ours "$_thing" && ! _came_back "$_thing" || continue ;;
+      link) _is_our_link "$_thing" && ! _led_elsewhere "$_thing" || continue ;;
       # In a file that nobody can read it may well stand.
       field | codex) ! _field_is_unread "$_kind" "$_thing" "$_more" || { printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing $_more"; continue; } ;;
       agent) have "$_thing" && ! _agent_is_theirs "$_thing" "${_more%"$_tab"*}" "${_more#*"$_tab"}" || continue ;;
@@ -510,6 +518,10 @@ disturbed() {
   while IFS= read -r _file; do
     [ ! -e "$_file" ] || cmp -s "$_file" "$OWN/data/$1/files$_file" || return 0
   done < "$WORK/files"
+  sed -n "s/^link$_tab//p" "$OWN/data/$1/made" > "$WORK/links"
+  while IFS= read -r _file; do
+    { [ ! -e "$_file" ] && [ ! -L "$_file" ]; } || (ON=$OWN/data/$1; _is_our_link "$_file") || return 0
+  done < "$WORK/links"
   return 1
 }
 

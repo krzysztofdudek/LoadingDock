@@ -360,6 +360,24 @@ CONFIG=$1
 AI=$2
 shift 2
 
+# The command of the person, asked before what an agent types. GG_CALLED marks what git itself starts, and GG_ASKING what that
+# command starts, so neither is asked again.
+if [ -z "$GG_CALLED$GG_ASKING" ] && [ -f "$CONFIG/before" ]; then
+  IFS= read -r ask < "$CONFIG/before"
+  case $ask in '~/'*) ask=$HOME/${ask#'~/'} ;; esac
+  case $ask in /*) ;; *) ask= ;; esac
+  if [ ! -f "$ask" ] || [ ! -x "$ask" ]; then
+    say "not run: the command of the setting before is not there or may not run, and it has to be asked first. Tell the person."
+    exit 1
+  fi
+  # Its input is empty, or it would take what was meant for git.
+  answer=$(GG_ASKING=yes "$ask" "$@" 2>&1 < /dev/null) || {
+    [ -z "$answer" ] || printf '%s\n' "$answer" >&2
+    say "not run: the command of the setting before, $ask, refused it."
+    exit 1
+  }
+fi
+
 # Another program may stand before git in the same way, and call the next git on the PATH. That is this one again, and
 # they would call each other for ever. So GG_CALLED lists whom it has called, and it never calls one of them twice. When it
 # is called again it only looks at a push: the other one may have put its own hooks in the place of the first ones here.
