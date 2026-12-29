@@ -8,7 +8,7 @@
 
 ### Changed
 
-- `caretaker` sets up Caretaker 0.5.5. `caretaker jobs --json` gives a program every job, or one by name, and Caretaker no longer stops with an error when `systemctl`, `launchctl` or Docker gives an empty or half answer.
+- `caretaker` sets up Caretaker 0.5.6. `caretaker jobs --json` gives a program every job, or one by name, and Caretaker no longer stops with an error when `systemctl`, `launchctl` or Docker gives an empty or half answer.
 
 ## 0.0.25 (2026-12-30)
 
