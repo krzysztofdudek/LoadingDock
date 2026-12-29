@@ -6,8 +6,15 @@
 # sh, awk, git and tar are real. The tools in test/tools are invented. What only the real ones show, test/real tries.
 
 here=$(cd "$(dirname "$0")/.." && pwd)
-root=$(mktemp -d)
-trap 'rm -rf "${root:?}"' EXIT
+# Where the temporary folder lies in memory, what a run holds or leaves is taken from everybody.
+away() { chmod -R u+w "${1:?}" 2>/dev/null; rm -rf "${1:?}"; }
+for left in "${TMPDIR:-/tmp}"/loading-dock-test.*; do
+  [ -O "$left" ] && owner=$(cat "$left/number" 2>/dev/null) && ! kill -0 "$owner" 2>/dev/null || continue
+  away "$left"
+done
+root=$(mktemp -d "${TMPDIR:-/tmp}/loading-dock-test.XXXXXX")
+echo $$ > "$root/number"
+trap 'away "$root"' EXIT
 trap 'exit 1' HUP INT TERM
 export GIT_AUTHOR_DATE='2026-01-01T12:00:00Z' GIT_COMMITTER_DATE='2026-01-01T12:00:00Z' GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 # Nothing else of this computer is in reach, least of all its own agent programs.
@@ -215,6 +222,7 @@ one_case() {
   BED=$root/$1
   ( home; $1 ) > "$root/$1.out" 2>&1 || : > "$BED/wrong"
   [ ! -f "$BED/wrong" ] || : > "$root/$1.red"
+  away "$BED"
 }
 
 # They run side by side, because each has homes of its own. Not all at once: a Mac lets one person start only so many programs.
