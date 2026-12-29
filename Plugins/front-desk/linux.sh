@@ -51,6 +51,7 @@ up() {
   esac
   aside=
   if ! stands_already; then settings_back; fi
+  area_here
   taking=
   if { by_hand && ! is_ours; } || [ -f "$ON/moving" ]; then taking=yes; fi
   was_is= was_at=
@@ -168,6 +169,9 @@ other_there() {
   in_the_way "On $COMPUTER the Front Desk that stands there has $2 other than the card, in $(_short "$1"): $3 there, $4 on the card. $5" field "$(_short "$1")" "$2" || return 1
   differs "$3 there, $4 on the card"
 }
+
+# A card that works for no area says nothing of it. Then the one that Front Desk knows here holds.
+area_here() { [ -n "$AREA" ] || AREA=$(_get field "$CONFIG/computer.json" area 2>/dev/null | tr -d '"') || AREA=; }
 
 computer_fits() {
   its=$CONFIG/computer.json
@@ -752,6 +756,7 @@ check() {
   fi
   if [ "$(status_field desk.knows_this_computer)" = false ]; then
     key=$(status_field key.public | tr -d '"')
+    area_here
     broken "the desk does not know $COMPUTER" "write \"$COMPUTER=$key@$AREA\" on the card of $desk_on, in the list computers of front-desk. Then loading-dock up $desk_on"
     return
   fi

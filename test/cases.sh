@@ -3869,6 +3869,22 @@ END
   gone "$BED/desk/.tools/running/front-desk.ending"
 }
 
+a_card_without_an_area_leaves_the_one_that_front_desk_knows() { # case
+  desk_by_hand
+  swap Computers/Desk.json '"works_for": \["Own work"\], ' ''
+  echo mine | put "$BED/desk/.config/areas/Home.json"
+  mine=$(of_marta)
+  typed plan Desk
+  hasnt "field area"
+  typed up Desk $(signs)
+  has "works    basics, node, front-desk"
+  same "$mine" "$(of_marta)" "something of Marta was changed"
+  is "$(cat "$BED/desk/.config/areas/Home.json")" mine "the cards of the areas"
+  : > "$BED/desk/.tools/stranger"
+  dock check Desk
+  has 'write "Desk=Bkey@Own work" on the card of Desk'
+}
+
 a_front_desk_by_hand_that_says_something_else_waits() { # case
   desk_by_hand
   mine=$(of_marta)

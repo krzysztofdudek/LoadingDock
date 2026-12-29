@@ -13,6 +13,7 @@
 ### Fixed
 
 - When a Claude Code plugin is also installed for single projects, `plan` names them and says what you can do.
+- A Front Desk that stands already could not be taken over on a computer whose card names no `works_for`. Its area now stays as Front Desk knows it.
 - What waits for a program that does not answer goes away together with it, and no longer stays behind for up to 20 seconds.
 
 ## 0.0.18 (2026-12-29)
