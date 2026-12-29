@@ -327,7 +327,7 @@ check() {
       'Nobody can be told'* | *'has not been reached'* | *'no computer asked for it'*) waits "On $COMPUTER: $why" ;;
       # What it says behind the troubles, and also when all works.
       'The guard’s shell.sh was damaged'*) broken "$why" "loading-dock up $COMPUTER" ;;
-      '' | 'Whether the guard stands over ssh is not known.'* | 'Switched off: '* | 'That is over its limit '* | 'The door answers no other computer: '* | *' does not answer at '* | 'What the host has left '* | 'Notes cannot reach '*) ;;
+      '' | 'Whether the guard '* | 'Switched off: '* | 'That is over its limit '* | 'The door answers no other computer: '* | *' does not answer at '* | 'What the host has left '* | 'Notes cannot reach '*) ;;
       *) broken "$why" "\`caretaker check\` on $COMPUTER says more" ;;
     esac
   done

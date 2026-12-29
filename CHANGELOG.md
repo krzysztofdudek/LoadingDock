@@ -15,7 +15,7 @@
 ### Changed
 
 - `front-desk` sets up Front Desk 0.1.20. Type `up` for the computer of the desk first, then for the others. It now calls your devices at any hour, so use the night mode of your phone.
-- `caretaker` sets up Caretaker 0.5.1.
+- `caretaker` sets up Caretaker 0.5.2.
 
 ### Fixed
 
