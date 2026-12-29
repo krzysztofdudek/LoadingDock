@@ -4,7 +4,7 @@
   "what": "Stops an agent that is about to push a key or something private to a public repository. It guards against mistakes, not against somebody who means to get round it",
   "needs": ["basics"],
   "settings": {
-    "before": { "say": "your own command, with its whole path, asked before each git command of an agent; git runs only when it ends with 0", "is": "" },
+    "before": { "say": "your own command, with its whole path, asked before each git command of an agent; git runs only when it ends with 0. Programs that use the PATH of agents are asked too, and git waits as long as the command takes", "is": "" },
     "words": { "say": "words that never go to a public repository, such as the name of a client; =word only standing alone, word* also with endings", "is": [], "secret": true },
     "allow": { "say": "exceptions, each as: what was found or its rule | owner/name or * | why. signature, at a push alone, is the rule of ai_signature", "is": [], "secret": true },
     "ai_signature": { "say": "false refuses to commit or push what an AI or a bot has signed", "is": true }

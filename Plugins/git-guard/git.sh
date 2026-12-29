@@ -361,7 +361,8 @@ AI=$2
 shift 2
 
 # The command of the person, asked before what an agent types. GG_CALLED marks what git itself starts, and GG_ASKING what that
-# command starts, so neither is asked again.
+# command starts, so neither is asked again. A refusal ends with 128, as git's own faults do: 1 is an answer of git diff --quiet,
+# check-ignore and config --get.
 if [ -z "$GG_CALLED$GG_ASKING" ] && [ -f "$CONFIG/before" ]; then
   IFS= read -r ask < "$CONFIG/before"
   written=$ask
@@ -369,13 +370,13 @@ if [ -z "$GG_CALLED$GG_ASKING" ] && [ -f "$CONFIG/before" ]; then
   case $ask in /*) ;; *) ask= ;; esac
   if [ ! -f "$ask" ] || [ ! -x "$ask" ]; then
     say "not run: $written is not there or may not run. It is the command of the setting before, and has to be asked first. Tell the person."
-    exit 1
+    exit 128
   fi
   # Its input is empty, or it would take what was meant for git.
   answer=$(GG_ASKING=yes "$ask" "$@" 2>&1 < /dev/null) || {
     [ -z "$answer" ] || printf '%s\n' "$answer" >&2
     say "not run: the command of the setting before, $ask, refused it."
-    exit 1
+    exit 128
   }
 fi
 

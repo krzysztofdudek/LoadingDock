@@ -161,6 +161,7 @@ differ() {
   if [ -d "$1" ]; then differs "a folder stands there"
   elif [ ! -e "$1" ]; then differs "a link stands there that leads nowhere"
   elif [ ! -r "$1" ]; then differs "it cannot be read"
+  elif [ ! -f "$1" ]; then differs "it is no file"
   elif cmp -s "$1" "$2"; then differs "the content is the same, and the right to run it is not"
   else
     diff "$1" "$2" 2>/dev/null |
@@ -361,7 +362,9 @@ look_alone() (
   refuse_changes
   # "up" begins with it, and says again what still holds.
   if [ -n "$_stood" ] && command -v withdraw >/dev/null; then
+    _withdraws=yes
     whole withdraw
+    _withdraws=
     : > "$ANSWER"
   fi
   whole up
