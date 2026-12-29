@@ -5766,6 +5766,43 @@ nothing_is_deleted_or_written_through_a_link_that_came_later() { # case
   done
 }
 
+our_own_folder_may_lie_behind_a_link_that_came_later() { # case
+  shelf
+  echo ours > Plugins/shelf/one
+  shelf_makes 'lay "$PLUGIN/one" .oma/shelf/program/one; launcher one sh "$PROGRAM/one"'
+  dock up Attic
+  has "works    shelf"
+  # As 0.0.15 left it, no way is noted.
+  rm "$(notes_of shelf)/folders"
+  mkdir "$BED/attic/dots"
+  mv "$BED/attic/.oma" "$BED/attic/dots/oma"
+  ln -s dots/oma "$BED/attic/.oma"
+  echo newer > Plugins/shelf/one
+  dock up Attic
+  has "works    shelf"
+  is "$(cat "$BED/attic/dots/oma/shelf/program/one")" newer "the program behind the link"
+  shelf_off
+  gone "$BED/attic/dots/oma/shelf/program/one"
+}
+
+what_has_no_way_back_is_told_and_stays_kept() { # case
+  shelf
+  echo ours > Plugins/shelf/one
+  shelf_makes 'lay "$PLUGIN/one" Shelf/one'
+  echo mine | put "$BED/attic/Shelf/one"
+  dock plan Attic
+  dock up Attic $(signs)
+  has "works    shelf"
+  rm -r "$BED/attic/Shelf"
+  echo "a file by now" > "$BED/attic/Shelf"
+  everything_goes
+  dock plan Attic
+  dock up Attic
+  hasnt "parameter"
+  is "$(cat "$BED/attic/Shelf")" "a file by now" "what stands there now"
+  grep -rqx mine "$BED/attic/.oma" || wrong "the first file is nowhere"
+}
+
 a_link_of_another_plugin_leads_nothing_of_ours_astray() { # case
   shelf
   echo '{ "plugin": 1, "looks": true, "what": "Notes on the films" }' | put Plugins/notes/plugin.json

@@ -301,6 +301,7 @@ _clear_half() {
 
 # _whole_copy <from> <to>   fails without a trace at <to>.
 _whole_copy() {
+  _half=$2.loading-dock-new
   if mkdir -p "$(dirname "$2")" && _begin "$2" && cp -pPR "$1" "$_half" 2>/dev/null && _same_thing "$1" "$_half" &&
     _remove "$2" && mv "$_half" "$2"; then return 0; fi
   _remove "$_half"
@@ -573,6 +574,8 @@ _is_ours() {
 # person's, and is followed. "folders" says where the way led then. For what an older Loading Dock laid it says nothing: there
 # a link counts as new when it is younger than the copy, which was written together with the thing.
 _led_elsewhere() {
+  # That folder is made for this and holds nothing of the person that equals ours, wherever they keep it.
+  case $1 in "$OMA"/*) return 1 ;; esac
   _links=$(_links_to "$@")
   case $1 in "$HOME"/*) [ -n "$_links" ] || return 1 ;; esac
   # An old tool lays a skill as a link, and behind it lies its own copy.
