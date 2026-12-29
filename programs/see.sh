@@ -277,12 +277,23 @@ _throwaway() {
 # "withdraw" and "up" go through much of the same, so a look may meet one thing twice. The one that "up" met stays, with
 # what belongs to it.
 said_once() {
-  awk -F "$_tab" '
-    $1 != "differs" && $1 != "sign" { head[++n] = $0; last[$0] = n; next }
+  [ -f "$WORK/look.waits" ] || : > "$WORK/look.waits"
+  # Each "other" has its sentence in the other file, in the same order.
+  awk -F "$_tab" -v waits="$WORK/look.waits" -v kept="$WORK/once.waits" '
+    BEGIN { printf "" > kept }
+    $1 != "differs" && $1 != "sign" {
+      head[++n] = $0
+      last[$0] = n
+      if ($1 == "other") { line = ""; told[n] = (getline line < waits) > 0; sentence[n] = line }
+      next
+    }
     { body[n] = body[n] $0 "\n" }
-    END { for (i = 1; i <= n; i++) if (last[head[i]] == i) printf "%s\n%s", head[i], body[i] }
-  ' "$WORK/seen" > "$WORK/once" && cat "$WORK/once" > "$WORK/seen"
-  [ ! -f "$WORK/look.waits" ] || { awk '!said[$0]++' "$WORK/look.waits" > "$WORK/once" && cat "$WORK/once" > "$WORK/look.waits"; }
+    END {
+      for (i = 1; i <= n; i++) if (last[head[i]] == i) {
+        printf "%s\n%s", head[i], body[i]
+        if (told[i]) print sentence[i] > kept
+      }
+    }' "$WORK/seen" > "$WORK/once" && cat "$WORK/once" > "$WORK/seen" && cat "$WORK/once.waits" > "$WORK/look.waits"
 }
 
 looks() { [ "$(about "$part/plugins/$1" looks)" = true ]; }
