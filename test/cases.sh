@@ -9358,3 +9358,285 @@ a_cut_of_engine_room_that_begins() { # case
   whole=$(BED=$BED/cut-0; engine_before_a_cut; dock up Attic; engine_left)
   moments engine_before_a_cut engine_cut 8
 }
+
+# The laptop has two copies: "fleet", where the lens comes to Attic and is committed, and "older", a worktree from before that.
+two_copies() {
+  fleet
+  echo '{ "plugin": 1, "what": "A lens" }' | put Plugins/lens/plugin.json
+  echo 'up() { launcher lens echo glass; }' | put Plugins/lens/linux.sh
+  saved . "the lamp"
+  git worktree add -q -b older "$BED/desk/older"
+  swap Computers/Attic.json '"plugins": { ' '"plugins": { "lens": {}, '
+}
+
+an_older_copy_of_the_repository_changes_nothing() { # case
+  two_copies
+  saved . "the lens"
+  dock up
+  has "Reached: Attic, Desk"
+  is "$(cat "$BED/attic/.oma/loading-dock/config/commit")" "$(git rev-parse HEAD)" "what attic keeps"
+  is "$(grep -rl -e Marta -e "the lens" -e older -e desk/fleet "$BED/attic/.oma/loading-dock/config")" "" "more than the commit"
+  git clone -q -b older . "$BED/desk/clone" 2>/dev/null
+  before=$(all_of attic)
+  for copy in older clone; do
+    for word in plan up; do
+      in_copy "$BED/desk/$copy" typed $word Attic
+      is "$ended" 1 "the end of $word in the $copy"
+      has "Not reached: Attic: it was last set up from a commit that this copy of the repository does not have"
+      has "Type git pull here, or merge the main branch, then loading-dock plan"
+      hasnt "lens"
+    done
+  done
+  same "$before" "$(all_of attic)" "an older copy changed attic"
+  in_copy "$BED/desk/older" dock check Attic
+  hasnt "Not reached"
+  main=$(git rev-parse --abbrev-ref HEAD)
+  git -C "$BED/desk/older" merge -q "$main"
+  in_copy "$BED/desk/older" dock up Attic
+  has "works    lamp, tape-names, lens"
+}
+
+up_does_nothing_with_what_is_not_committed() { # case
+  two_copies
+  dock plan Attic
+  has "commit   first: Computers/Attic.json. Until that is committed, up does nothing on Attic"
+  has "comes    lens"
+  before=$(all_of attic)
+  typed up Attic
+  is "$ended" 1 "the end of up"
+  has "Not reached: Attic: not committed yet: Computers/Attic.json. Nothing was done there"
+  same "$before" "$(all_of attic)" "what is not committed changed attic"
+  # What is not read for Desk keeps nobody there from it.
+  dock up Desk
+  is "$ended" 0 "up of another computer: $said"
+  for one in Sets/Everyday.json Plugins/lens/linux.sh "Areas/Own work.json"; do
+    saved . "all"
+    echo >> "$one"
+    typed plan Attic
+    has "commit   first: "
+    has "$one"
+  done
+  saved . "all"
+  echo '{ "plugin": 1, "what": "Not named" }' | put Plugins/reel/plugin.json
+  dock up Attic
+  has "works    lamp, tape-names, lens"
+}
+
+a_repository_without_a_commit_waits_for_the_first_and_one_without_git_goes_on() { # case
+  fleet
+  dock up Attic
+  is "$ended" 0 "up without git"
+  gone "$BED/attic/.oma/loading-dock/config/commit"
+  git init -q
+  dock up Attic
+  has "Not reached: Attic: not committed yet: "
+  saved . "the lamp"
+  # Attic was set up without a commit, and the first one is noted.
+  dock up Attic
+  is "$(cat "$BED/attic/.oma/loading-dock/config/commit")" "$(git rev-parse HEAD)" "the first commit"
+  mkdir "$BED/desk/unpacked"
+  cp -R Areas Computers Plugins Sets "$BED/desk/unpacked"
+  in_copy "$BED/desk/unpacked" dock up Attic
+  has "this folder has no history, so nobody can tell whether it is older"
+}
+
+a_branch_waits_for_a_merge_and_a_way_back_is_a_new_commit() { # case
+  two_copies
+  saved . "the lens"
+  dock up Attic
+  echo note > "$BED/desk/older/README.md"
+  saved "$BED/desk/older" "another branch"
+  in_copy "$BED/desk/older" dock plan Attic
+  has "this copy is older, or another branch"
+  main=$(git rev-parse --abbrev-ref HEAD)
+  git checkout -q --detach HEAD~1
+  dock up Attic
+  has "Not reached: Attic: it was last set up from a commit"
+  git checkout -q "$main"
+  git -c user.name=Marta -c user.email=marta@example.org revert --no-edit HEAD > /dev/null
+  dock up Attic
+  has "works    lamp, tape-names"
+  gone "$BED/attic/.oma/bin/lens"
+  # The history written anew has no commit that attic knows, and the note goes by hand.
+  git checkout -q --orphan anew
+  saved . "all anew"
+  dock up Attic
+  has "Not reached: Attic: it was last set up from a commit"
+  rm "$BED/attic/.oma/loading-dock/config/commit"
+  dock up Attic
+  is "$ended" 0 "up after the note went: $said"
+}
+
+a_copy_with_half_a_history_is_told_how_to_get_the_rest() { # case
+  two_copies
+  saved . "the lens"
+  dock up Attic
+  saved . "one more"
+  git clone -q --depth 1 "file://$BED/desk/fleet" "$BED/desk/short"
+  in_copy "$BED/desk/short" dock plan Attic
+  has "git fetch --unshallow brings the rest"
+  git -C "$BED/desk/short" fetch -q --unshallow
+  in_copy "$BED/desk/short" dock up Attic
+  is "$ended" 0 "up with the whole history: $said"
+}
+
+a_client_goes_by_the_history_of_the_whole_repository() { # case
+  fleet
+  client
+  saved . "the mixer"
+  git worktree add -q -b older "$BED/desk/older"
+  saved . "Marta Quill moves"
+  dock up Booth
+  has "works    mixer, tape-names"
+  is "$(cat "$BED/booth/.oma/loading-dock/config/commit")" "$(git rev-parse HEAD)" "what booth keeps"
+  is "$(grep -rl -e "Marta Quill" -e "the mixer" -e example.org -e desk/fleet "$BED/booth/.oma/loading-dock")" "" "files with something of the repository"
+  mkdir "$BED/sent"
+  tar -xf "$BED/sent-booth.tar" -C "$BED/sent"
+  is "$(tr -d '0-9a-f\n' < "$BED/sent/history")" "" "what is sent beside ids"
+  in_copy "$BED/desk/older" dock up Booth
+  has "Not reached: Booth: it was last set up from a commit"
+  echo more >> "Clients/Tallow Street Radio/Plugins/mixer/mixing/SKILL.md"
+  dock up Booth
+  has "Not reached: Booth: not committed yet: Clients/Tallow Street Radio/Plugins/mixer/mixing/SKILL.md"
+}
+
+a_plan_counts_only_for_the_copy_it_was_typed_in() { # case
+  two_copies
+  saved . "the lens"
+  main=$(git rev-parse --abbrev-ref HEAD)
+  git -C "$BED/desk/older" merge -q "$main"
+  typed plan Attic
+  in_copy "$BED/desk/older" typed up Attic
+  is "$ended" 1 "up after the plan of another copy"
+  has "or only one from another copy of the repository"
+  gone "$BED/attic/.oma/bin/lens"
+  typed up Attic
+  is "$ended" 0 "up after its own plan: $said"
+}
+
+several_up_at_once_never_work_side_by_side() { # case
+  fleet
+  echo 'up() { mkdir "$HOME/inside" || : > "$HOME/together"; skill tape-names; rmdir "$HOME/inside"; }' > Plugins/tape-names/linux.sh
+  dock up Desk
+  has "works    lamp, tape-names"
+  # The lock of one that was cut stands there.
+  (exit 0) &
+  wait $!
+  echo $! | put "$BED/desk/.oma/loading-dock/lock/number"
+  for one in 1 2 3 4 5 6; do (typed up Desk; printf '%s\n' "$said" > "$BED/up-$one") & done
+  wait
+  gone "$BED/desk/together"
+  is "$(cat "$BED"/up-* | grep -c -e '^Reached: Desk' -e 'an "up" is still at work there')" 6 "those that did it or were told"
+  grep -q '^Reached: Desk' "$BED"/up-* || wrong "nobody got the lock"
+  gone "$BED/desk/.oma/loading-dock/lock"
+}
+
+a_worktree_is_used_only_while_somebody_stands_in_it() { # case
+  two_copies
+  noted=$BED/desk/.oma/loading-dock/config/repository
+  in_copy "$BED/desk/older" dock up Desk
+  is "$(cat "$noted")" "$(pwd -P)" "the copy that is noted after up in a worktree"
+  git clone -q . "$BED/desk/clone"
+  in_copy "$BED/desk/clone" dock up Desk
+  is "$(cat "$noted")" "$(pwd -P)" "the copy that is noted after up in a clone"
+  # An older Loading Dock noted the worktree.
+  echo "$BED/desk/older" > "$noted"
+  in_copy "$BED" dock plan Attic
+  has "comes    lens"
+  saved . "the lens"
+  dock up Desk
+  is "$(cat "$noted")" "$(pwd -P)" "the note of before after up"
+  rm -rf "$BED/desk/gone"
+  echo "$BED/desk/gone" > "$noted"
+  dock up Desk
+  is "$(cat "$noted")" "$(pwd -P)" "the note after its copy was deleted"
+}
+
+what_goes_stands_first_in_plan() { # case
+  fleet
+  dock up Attic
+  echo 0.0.0 > "$BED/attic/.oma/loading-dock/config/version"
+  swap Sets/Everyday.json ', "tape-names": {}' ''
+  swap Sets/Everyday.json warm cold
+  dock plan Attic
+  is "$(printf '%s\n' "$said" | sed -n 2p)" "* goes     tape-names" "the first line of Attic"
+}
+
+the_archive_of_records_room_does_not_go_by_the_card_alone() { # case
+  fleet
+  records_maker ', "store": "true"'
+  dock up Desk
+  has "works    basics, node, records-room"
+  oma=$BED/desk/.oma/records-room
+  before=$(like desk | grep -e '/records-room' -e tools/running)
+  for card in '{ "plugins": {} }' '{ "plugins": { "basics": {}, "node": {} } }'; do
+    echo "$card" > Sets/Everyday.json
+    dock up Desk
+    has "Desk keeps the archive of Records Room, and no card alone ends that"
+    has "sh ~/.oma/records-room/program/current/install --remove"
+    there "$BED/desk/.tools/running/records-room"
+    there "$BED/desk/.tools/running/records-room-taker"
+    there "$BED/desk/.oma/bin/records"
+    is "$(cat "$BED/desk/.tools/claude")" "records-room@records-room-marketplace" "the agent plugin"
+  done
+  same "$before" "$(like desk | grep -e '/records-room' -e tools/running)" "something of the archive changed"
+  (export HOME=$BED/desk && sh "$oma/program/current/install" --remove)
+  dock up Desk
+  has "records-room: gone. Its data stays"
+  there "$oma/data/archive"
+}
+
+plan_names_who_uses_what_goes() { # case
+  fleet
+  echo '{ "plugin": 1, "what": "A bell", "settings": { "laptop": { "say": "where" }, "hosts": { "say": "who", "is": [] } } }' | put Plugins/bell/plugin.json
+  echo 'up() { launcher bell echo ring; }' | put Plugins/bell/linux.sh
+  cp Sets/Everyday.json "$BED/set"
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": {}, "bell": { "laptop": "Desk", "hosts": ["Attic=attic: garden", "Booth=booth"] }'
+  dock up
+  cp "$BED/set" Sets/Everyday.json
+  dock plan
+  has "* goes     bell, which other computers use from here: Attic, Booth"
+  is "$(printf '%s\n' "$said" | grep -cxF '* goes     bell')" 1 "the line of the computer that only used it"
+}
+
+git_guard_goes_on_without_a_command_that_is_not_there_yet() { # case
+  guarded
+  cd "$BED/desk/fleet" || exit 1
+  # Another plugin lays the file, and needs git-guard.
+  echo '{ "plugin": 1, "looks": true, "what": "What is asked before git", "needs": ["git-guard"] }' | put Plugins/asks/plugin.json
+  echo 'up() { [ ! -f "$HOME/ready" ] || { cp "$PLUGIN/ask" "$CACHE/ask"; chmod +x "$CACHE/ask"; lay "$CACHE/ask" ask; }; }' | put Plugins/asks/linux.sh
+  printf '#!/bin/sh\necho "$*" >> "%s"\n' "$BED/asked" | put Plugins/asks/ask
+  swap Sets/Everyday.json '"ai_signature": false } }' '"ai_signature": false, "before": "~/ask" }, "asks": {} }'
+  : > "$BED/desk/ready"
+  dock plan Desk
+  has "~/ask, the command of the setting before, is not there or may not run"
+  dock up Desk
+  has "waits    git-guard: On Desk ~/ask, the command of the setting before, is not there or may not run, so git-guard does not ask it yet, and git goes on without it"
+  has "works    basics, asks"
+  hasnt "It needs git-guard first"
+  gone "$BED/desk/.oma/git-guard/config/before"
+  there "$BED/desk/ask"
+  (cd "$BED/work" && guard status --porcelain; is "$ended" 0 "git without the command: $said")
+  gone "$BED/asked"
+  dock plan Desk
+  has "again    git-guard: ~/ask is there now, and its setting comes"
+  dock up Desk
+  has "works    basics, git-guard, asks"
+  (cd "$BED/work" && guard status --porcelain; is "$ended" 0 "git with the command: $said")
+  is "$(cat "$BED/asked")" "status --porcelain" "what was asked"
+  dock plan Desk
+  hasnt "again    git-guard"
+  # Another command that is not there leaves the one of before.
+  swap Sets/Everyday.json '"~/ask"' '"~/other"'
+  dock up Desk
+  has "and ~/ask is asked as before"
+  is "$(cat "$BED/desk/.oma/git-guard/config/before")" "~/ask" "the command that is asked"
+  swap Sets/Everyday.json '"~/other"' '"other"'
+  dock up Desk
+  has "waits    git-guard: The setting before of git-guard, other, is not a whole path"
+  dock check Desk
+  hasnt "It needs git-guard first"
+  # One that vanishes later still refuses.
+  rm "$BED/desk/ask"
+  (cd "$BED/work" && guard status; is "$ended" 128 "git after the command vanished")
+}

@@ -5,7 +5,8 @@
 #   public   the folder of Loading Dock
 #   card     the card
 #   out      an empty folder. Written there: order, sources (name, where from, version) and given/<name>, one for each plugin.
-# Prints "system", "ssh", "always_on", "terminal", "area", "named" and "off" lines, or one line that begins with "stop". "named"
+# Prints "read" lines, the places in the repository that it asks for something, whether or not it is there. Then "system", "ssh",
+# "always_on", "terminal", "area", "named" and "off" lines, or one line that begins with "stop". "named"
 # is a plugin that the card itself names under "plugins", "off" one that is set to false.
 
 function stop(why) {
@@ -47,6 +48,7 @@ function fields(path, known,   file, i, parts, n, field) {
 }
 
 function set_file(name) {
+  print "read\t" root "/Sets/" name ".json"
   if (is_there(root "/Sets/" name ".json")) return root "/Sets/" name ".json"
   if (is_there(public "/Sets/" name ".json")) return public "/Sets/" name ".json"
   stop("there is no set " name ", neither in " root "/Sets nor in the public list")
@@ -55,9 +57,11 @@ function set_file(name) {
 function folder_of(name, from,   folder) {
   if (from == "own") {
     folder = own "/Plugins/" name
+    print "read\t" folder
     if (own == "" || !is_there(folder "/plugin.json")) stop("no plugin " name " lies in the person's own Plugins/")
     return folder
   }
+  print "read\t" root "/Plugins/" name
   if (is_there(root "/Plugins/" name "/plugin.json")) return root "/Plugins/" name
   if (is_there(public "/Plugins/" name "/plugin.json")) return public "/Plugins/" name
   stop("there is no plugin " name ", neither in " root "/Plugins nor in the public list")
@@ -171,5 +175,8 @@ BEGIN {
   print "terminal\t" VALUE[file, "terminal"]
   print "ssh\t" VALUE[file, "reach.ssh"]
   print "always_on\t" VALUE[file, "always_on"]
-  for (i = 1; i <= COUNT[file, "works_for"]; i++) print "area\t" VALUE[file, "works_for." i]
+  for (i = 1; i <= COUNT[file, "works_for"]; i++) {
+    print "area\t" VALUE[file, "works_for." i]
+    print "read\t" root "/Areas/" VALUE[file, "works_for." i] ".json"
+  }
 }

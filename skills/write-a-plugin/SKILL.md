@@ -120,6 +120,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `keeps_config` | for a program that keeps its own settings and data in `~/.oma/<name>`: its `config` does not keep the plugin away and stays when it goes, and Loading Dock makes no `data` there. Call it at the top of the script, outside the functions |
 | `own_program`, `own_command`, `own_service`, `stands`, `knows` | for a program with an install of its own, which the person may have used by hand: whether what stands there is the same, and that it is taken over where it stands. `caretaker` shows how |
 | `act "<what comes>" <function>` | makes a change for which there is no helper: calls the function, and in a look only names it. The function says `did`. One that stays inside `~/.oma/<plugin>` meets nobody: leave the words empty, and a look says nothing |
+| `awaits <file> "<sentence>"` | for `up`, when all but one setting works without a file that may come later. The script goes on without that setting, what needs the plugin does not wait, and `plan` says when the file is there. `check` says the sentence with `waits` |
 | `did "<what>"` | says a change that the script made without a helper |
 | `undo` | takes off all that the helpers made |
 

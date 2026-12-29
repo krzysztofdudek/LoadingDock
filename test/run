@@ -39,7 +39,7 @@ dock() {
 }
 
 typed() {
-  said=$(cd "$BED/desk/fleet" && HOME=$BED/desk sh "$here/programs/loading-dock" "$@" 2>&1 </dev/null)
+  said=$(cd "${COPY:-$BED/desk/fleet}" && HOME=$BED/desk sh "$here/programs/loading-dock" "$@" 2>&1 </dev/null)
   ended=$?
   # What a shell itself says, such as the bash of a Mac of a child that was killed.
   # A script that is wrong on purpose has its syntax error told.
@@ -57,6 +57,14 @@ all_of() {
   like "$1"
   (cd "$BED/$1" && find . \( -name cache -o -name fleet -o -name .git -o -path ./.oma/loading-dock \) -prune -o -exec ls -id {} + | sort)
 }
+
+# Marta's repository in git. "in_copy" types in another copy of it.
+saved() { # in which folder, the message
+  [ -e "$1/.git" ] || git -C "$1" init -q
+  git -C "$1" add -A
+  git -C "$1" -c user.name=Marta -c user.email=marta@example.org commit -q --allow-empty -m "$2"
+}
+in_copy() { COPY=$1; shift; "$@"; COPY=; }
 
 put() { mkdir -p "$(dirname "$1")"; cat > "$1"; }
 
