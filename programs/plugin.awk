@@ -68,6 +68,7 @@ BEGIN {
     if (key == "data" || key == "agents") stop("has a setting " key ", which every plugin has already")
     if (key !~ /^[a-z][a-z_]*$/) stop("has a setting \"" key "\". A name has small letters and _")
     known = known key " "
+    if (key in VALUES && VALUES[key] && KIND[1, path ".is"] == "list" && GIVEN[key] ~ /^[ ]*$/) stop("takes a list as " key ", and an empty text stands there. An empty list is []")
     if (key in VALUES) value = GIVEN[key]
     else if (KIND[1, path ".is"] == "list") {
       value = ""

@@ -110,7 +110,7 @@ MAY
   return $wrong
 }
 
-# Two names with the same word after ssh are one computer, and it would ask by the one without a "may".
+# Two names with the same word after ssh are one computer, whatever user stands before it, and it would ask by the one without a "may".
 one_computer_once() {
   _MAY=$may _HOSTS=$hosts awk 'BEGIN {
     n = split(ENVIRON["_MAY"], line, "\n")
@@ -121,6 +121,8 @@ one_computer_once() {
       name = substr(line[i], 1, at - 1)
       word = substr(line[i], at + 1)
       sub(/:.*/, "", word)
+      sub(/^.*@/, "", word)
+      word = tolower(word)
       if (name in has) narrow[word] = 1; else wide[word] = 1
       names[word] = names[word] "|" name
     }
@@ -128,7 +130,7 @@ one_computer_once() {
   }' > "$CACHE/shared"
   while IFS= read -r one; do
     pair=$(printf '%s\n' "${one#|}" | sed 's/|/ and /g')
-    broken "the setting hosts gives $pair the same word after ssh, and not each of them has a may, so none of them gets in" "name that computer once in hosts, or give each name its may"
+    broken "the setting hosts gives $pair the same computer after ssh, and not each of them has a may, so none of them gets in" "name that computer once in hosts, or give each name its may"
     barred="$barred${one#|}|"
   done < "$CACHE/shared"
   [ ! -s "$CACHE/shared" ]
@@ -420,7 +422,7 @@ off() {
   if taken concierge; then
     # Loading Dock deletes the settings and the program folder of a plugin that goes, and these serve one from elsewhere.
     if [ -f "$CONFIG/config.json" ] || [ -d "$PROGRAM/browsers" ]; then
-      echo "  concierge: Concierge was installed by hand on $COMPUTER. Take it off the way it came first"
+      waits "Concierge was installed by hand on $COMPUTER. Take it off the way it came first"
       return 1
     fi
     undo

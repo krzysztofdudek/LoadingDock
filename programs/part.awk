@@ -100,6 +100,8 @@ function write_given(name,   i, j, key, where, file) {
     if (KIND[where[1], where[2]] == "list") {
       for (j = 1; j <= COUNT[where[1], where[2]]; j++) if (KIND[where[1], where[2] "." j] ~ /^(object|list)$/)
         stop(name ": entry " j " of " key " stands in { } or [ ]. Each entry of that list has to be one text or number, in quotes when it holds { } itself")
+      else if (VALUE[where[1], where[2] "." j] ~ /^[ ]*$/)
+        stop(name ": entry " j " of " key " is empty. Write what it should say, or take it out. An empty list is []")
       else write_value(name, key, VALUE[where[1], where[2] "." j], file)
     }
     else write_value(name, key, VALUE[where[1], where[2]], file)

@@ -317,7 +317,7 @@ set_up() (
   mkdir -p "$_on"
   keep_worked
   [ ! -f "$_on/gone" ] || forget_old "$_on" || exit
-  rm -f "$_on/never" "$_on/theirs" "$_on/gone" "$_on/offers"
+  rm -f "$_on/never" "$_on/theirs" "$_on/gone" "$_on/offers" "$_on/waiting"
   # From here to the end of "up" there is a list "now", and it says that this plugin is not finished.
   [ ! -f "$_on/now" ] || cat "$_on/now" >> "$_on/made" || {
     printf 'broken\tIts list could not be written, so nothing was done. To mend it: make room on the disk of %s, then loading-dock up %s\n' "$COMPUTER" "$COMPUTER" > "$WORK/answers/$1"
@@ -421,7 +421,10 @@ remains() {
       installer) continue ;;
       file) _is_ours "$_thing" || continue ;;
       # In a file that nobody can read it may well stand.
-      field | codex) ! _field_is_unread "$_kind" "$_thing" "$_more" || { printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing $_more"; continue; } ;;
+      field | codex)
+        { _field_is_unread "$_kind" "$_thing" "$_more" || _there "$_line"; } &&
+          printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing $_more"
+        continue ;;
       agent) have "$_thing" && ! _agent_is_theirs "$_thing" "${_more%"$_tab"*}" "${_more#*"$_tab"}" || continue ;;
     esac
     ! _there "$_line" || printf '  %s: still there: %s %s\n' "$NAME" "$_kind" "$_thing"
@@ -433,9 +436,11 @@ forget_old() {
   rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" && : > "$1/made"
 }
 
-# When something of the plugin stays, so does the file "whole" stay away.
+# When something of the plugin stays, so does the file "whole" stay away. An "off" that says with "waits" why it cannot
+# go now, and returns 1, has taken nothing: that is noted in "waiting", for this "up" and every "check" after it.
 take_off() (
-  if [ -f "$OWN/data/${1:?}/never" ]; then echo "  $1: gone. It had only waited, and nothing of it was here"
+  rm -f "$OWN/data/${1:?}/waiting"
+  if [ -f "$OWN/data/$1/never" ]; then echo "  $1: gone. It had only waited, and nothing of it was here"
   elif [ -f "$OWN/data/$1/theirs" ]; then echo "  $1: gone from here. What the person installed themselves stays as it is"
   elif [ -f "$OWN/data/$1/settings" ] && [ -d "$OWN/data/$1/plugin" ]; then
     enter "$1"
@@ -443,10 +448,15 @@ take_off() (
     # Once all of it is off, "gone" says so. A cut behind that must not take off what has come back.
     if [ ! -f "$ON/gone" ]; then
       [ "$1" != codex ] || forget_codex
+      : > "$ANSWER"
       whole off
       _ended=$?
       rm -f "$WORK/whole"
-      remains > "$WORK/remains"
+      if [ $_ended != 0 ] && grep -q "^waits$_tab" "$ANSWER" && ! grep -qv "^waits$_tab" "$ANSWER"; then
+        cp "$ANSWER" "$ON/waiting"
+        exit
+      fi
+      remains | awk '!seen[$0]++' > "$WORK/remains"
       cat "$WORK/remains"
       if [ $_ended != 0 ] || [ -s "$WORK/remains" ]; then exit; fi
       : > "$ON/gone" || exit
@@ -494,7 +504,8 @@ leave_out() {
     _said=
     [ ! -f "$_at/about" ] || _said=$(about "$_at" system)
     # What stands here is looked after until "up" has taken it off.
-    if [ -z "$_said" ] || grep -qxF "$name" "$part/named" || { [ "$verb" = check ] && [ -d "$OWN/data/$name" ]; }; then echo "$name"
+    if [ -z "$_said" ] || grep -qxF "$name" "$part/named" ||
+      { [ "$verb" = check ] && [ -d "$OWN/data/$name" ] && [ ! -f "$OWN/data/$name/waiting" ]; }; then echo "$name"
     else echo "$name$_tab$_said" >> "$WORK/out"
     fi
   done < "$part/order" > "$WORK/kept"
@@ -757,7 +768,10 @@ lock() {
 }
 
 # --- the cards of the areas -------------------------------------------------------------------------------------------
-# One that Loading Dock wrote has the field "here". All others are somebody's, also those in ~/.config/areas, where they lay before.
+# One that Loading Dock wrote says "here": "works for". All others are somebody's, also those in ~/.config/areas, where they
+# lay before. One with another word there, such as "holds", says itself what it is, so nobody is asked about it.
+
+wrote_card() { grep -qs '"here": *"works for"' "$1"; }
 
 bare() { tr -d ' \t\r\n' < "$1" | sed 's/"here":"worksfor",//'; }
 
@@ -767,15 +781,16 @@ others() {
   ls "$part/areas"/*.json >/dev/null 2>&1 || return 0
   for _card in "$OMA/areas"/*.json "$HOME/.config/areas"/*.json "$OMA/areas/This computer.txt" "$HOME/.config/areas/This computer.txt"; do
     [ -f "$_card" ] || continue
-    case $_card in "$OMA"/*) ! grep -q '"here":' "$_card" || continue ;; esac
+    case $_card in "$OMA"/*) ! wrote_card "$_card" || continue ;; esac
     _ours=$part/areas/${_card##*/}
+    [ -f "$_ours" ] || ! grep -q '"here":' "$_card" || continue
     if [ -f "$_ours" ] && [ "$(bare "$_card")" = "$(bare "$_ours")" ]; then echo "same$_tab$_card"; else echo "other$_tab$_card"; fi
   done
 }
 
 lay_areas() {
   for card in "$OMA/areas"/*.json; do
-    if grep -qs '"here":' "$card" && [ ! -f "$part/areas/${card##*/}" ]; then
+    if wrote_card "$card" && [ ! -f "$part/areas/${card##*/}" ]; then
       rm "$card"
       echo "  areas: deleted $(_short "$card")"
     fi
@@ -830,8 +845,11 @@ prepare() {
     [ -f "$WORK/whole" ] || {
       echo "$name" >> "$WORK/stuck"
       about "$OWN/data/$name" needs 2>/dev/null >> "$WORK/held"
-      printf '  broken   %s: it had to go, and is not taken off whole. To mend it: read what stands above, then loading-dock up %s. ' "$name" "$COMPUTER"
-      echo "When its script is wrong, name it in the set again with a mended one and up, and then take it out"
+      if [ -f "$OWN/data/$name/waiting" ]; then say_waiting "$name" "it has to go, and waits"
+      else
+        printf '  broken   %s: it had to go, and is not taken off whole. To mend it: read what stands above, then loading-dock up %s. ' "$name" "$COMPUTER"
+        echo "When its script is wrong, name it in the set again with a mended one and up, and then take it out"
+      fi
     } >> "$WORK/rest"
   done < "$WORK/leaving"
   [ ! -f "$WORK/stay" ] || echo "  stays    $(paste -s -d , "$WORK/stay" | sed 's/,/, /g'), needed by what is not taken off: $(paste -s -d , "$WORK/stuck" | sed 's/,/, /g')" >> "$WORK/rest"
@@ -839,6 +857,17 @@ prepare() {
   { leaving; cat "$part/order"; } > "$WORK/order"
   mv "$WORK/order" "$OWN/config/order"
   lay_areas
+}
+
+say_waiting() { # name, words
+  sed "s/^waits$_tab/  waits    $1: $2: /" "$OWN/data/$1/waiting"
+}
+
+# What stays because its "off" said at the last "up" that it cannot go yet.
+show_waiting() {
+  leaving | while IFS= read -r _name; do
+    [ ! -f "$OWN/data/$_name/waiting" ] || say_waiting "$_name" "it waits to go. The last up said"
+  done
 }
 
 # Writes the answer of one plugin into $WORK/answers/<name>, and sets it up before that when the word is "up".
@@ -919,7 +948,9 @@ case $verb in
     forget_brought
     # What was made for plugins that are gone now, and holds nothing.
     rmdir "$OWN/data" "$OWN/cache/from" "$OWN/cache/git" "$OWN/cache/past" "$OWN/cache" "$OMA/areas" 2>/dev/null || : ;;
-  check) answer_all ;;
+  check)
+    show_waiting >> "$WORK/rest"
+    answer_all ;;
   takes)
     stop_at_wrong_signs
     show_takes
