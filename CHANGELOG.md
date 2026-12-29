@@ -11,6 +11,7 @@
 ### Added
 
 - A Front Desk that another tool set up is taken over with its key, questions and answers. `plan` names what differs, and its service and command are replaced only after a yes. One that is newer than the card's is never replaced by an older one.
+- **`front-desk`** has a new setting `stood`: the version that ran there last, when `plan` cannot find it out.
 
 ### Changed
 

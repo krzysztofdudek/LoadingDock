@@ -254,10 +254,20 @@ desk_fits() {
 
 # Ours would run without what theirs sets for itself. A value may be a secret, so only the names are said.
 unit_fits() {
-  loses=$(lost_names | LC_ALL=C sort -u | paste -s -d , - | sed 's/,/, /g')
+  : > "$WORK/system.unit"
+  lost_names | LC_ALL=C sort -u > "$WORK/lost"
+  ! path_does || { grep -vx PATH "$WORK/lost" > "$WORK/lost.new" || :; mv "$WORK/lost.new" "$WORK/lost"; }
+  loses=$(paste -s -d , "$WORK/lost" | sed 's/,/, /g')
   [ -n "$loses" ] || return 0
   in_the_way "On $COMPUTER the service front-desk that stands there sets $loses for itself, and ours would run without. $(keep_names)" service "$unit" || return 1
   differs "it sets $loses, and ours would not"
+}
+
+# Whether our service finds t3, the one program that Front Desk starts, or theirs finds none either.
+path_does() {
+  for one in "$HOME/.oma/bin" "$HOME/.local/bin" /opt/homebrew/bin /usr/local/bin /usr/bin /bin; do [ ! -x "$one/t3" ] || return 0; done
+  if their_unit; then cat "$unit_file"; fi | cat - "$WORK/system.unit" | sed "s|%h|$HOME|g" | tr ':"= <>\047' '\n' | grep '^/' > "$WORK/folders"
+  while IFS= read -r one; do [ ! -x "$one/t3" ] || return 1; done < "$WORK/folders"
 }
 
 lost_names() {

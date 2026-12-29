@@ -3622,7 +3622,7 @@ front_desk_by_hand() { # the version that stands there, the further settings of 
   : | tee "$theirs/src/programs/service.ts" > "$theirs/src/programs/front-desk.ts"
   printf '#!/bin/sh\nexec node "%s/src/programs/front-desk.ts" "$@"\n' "$theirs" | put "$BED/desk/.local/bin/front-desk"
   chmod +x "$BED/desk/.local/bin/front-desk"
-  printf '[Service]\nExecStart=/bin/sh "%s/run" __service\n' "$theirs" | put "$BED/desk/.config/systemd/user/front-desk.service"
+  printf '[Service]\nExecStart=/bin/sh "%s/run" __service\nEnvironment=PATH=%s\n' "$theirs" "$BED/desk/.local/bin:/usr/bin:/bin" | put "$BED/desk/.config/systemd/user/front-desk.service"
   mkdir -p "$BED/desk/.tools/running"
   : > "$BED/desk/.tools/running/front-desk"
   echo 71 > "$BED/desk/.tools/front-desk.number"
@@ -3880,7 +3880,9 @@ END
   # What the service sets for itself ours would drop, and beside another name of the page ours would be a second door.
   theirs_was=$(cat "$BED/desk/.config/systemd/user/front-desk.service")
   doors=$(cat "$BED/desk/.tools/doors")
-  { echo "$theirs_was"; echo 'Environment="NODE_EXTRA_CA_CERTS=/etc/kept QUIET=yes.crt" PATH=/opt/quiet'; } | put "$BED/desk/.config/systemd/user/front-desk.service"
+  { echo "$theirs_was"; echo 'Environment="NODE_EXTRA_CA_CERTS=/etc/kept QUIET=yes.crt" PATH='"$BED/quiet:/usr/bin"; } | put "$BED/desk/.config/systemd/user/front-desk.service"
+  echo '#!/bin/sh' | put "$BED/quiet/t3"
+  chmod +x "$BED/quiet/t3"
   printf '[Service]\nUser=%s\nEnvironmentFile=/etc/quiet\n' "$(id -un)" | put "$BED/desk/.tools/system/front-desk.service"
   swap "$BED/desk/.tools/status.json" '"desk.example.ts.net."' '"den.example.ts.net."'
   typed plan Desk
