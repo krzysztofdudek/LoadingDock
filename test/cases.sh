@@ -4052,7 +4052,11 @@ records_room_on_a_mac_brings_and_keeps_no_archive() { # case
   fleet macos
   records_maker ', "store": "true"'
   : > "$BED/desk/.mac"
-  ln -s /bin/true "$BED/tools/xcode-select"
+  printf '#!/bin/sh\n' > "$BED/tools/xcode-select"
+  chmod +x "$BED/tools/xcode-select"
+  # On a real Mac the node of Homebrew comes before the invented tools.
+  mkdir -p "$BED/desk/.local/bin"
+  mv "$BED/tools/node" "$BED/desk/.local/bin/node"
   dock up Desk
   has "Only a computer with Linux keeps the archive"
   is "$(installs_of_records)" 0 "installs of an archive on a Mac"
