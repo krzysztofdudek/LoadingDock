@@ -25,6 +25,7 @@
 - Two `up` that began on one computer in the same moment could both go on. Now only one does.
 - `records-room` went from the computer that keeps the archive when its card no longer named it. Now it stays and goes on, and names the line with which you end it yourself.
 - `git-guard` refused every git command when the command in `before` was not there yet, for example because another plugin was to bring it in the same `up`. Now `up` leaves that setting out, says what is missing, and takes it once the file is there. What needs `git-guard` no longer waits for that.
+- A plugin that left the card and cannot go yet, such as `engine-room` while a job runs, no longer reads as broken: `up` says that it waits and why, `check` goes on saying so, the reason names `plan` before `up`, and what "still there" lists names each field, once.
 
 ## 0.0.22 (2026-12-29)
 

@@ -240,7 +240,7 @@ check() {
 off() {
   # What goes with a plugin would take the program of one that was not taken over.
   if by_hand; then
-    echo "  stenographer: Stenographer was installed by hand on $COMPUTER. Take it off the way it came first"
+    waits "Stenographer was installed by hand on $COMPUTER. Take it off the way it came first"
     return 1
   fi
   if [ -e "$place/program/current/off" ]; then
@@ -248,8 +248,9 @@ off() {
     said=$(bash "$place/program/current/off" 2>&1 </dev/null) || ended=$?
     if [ $ended != 0 ]; then
       # Nothing went, and nothing of it is moved.
-      [ $ended != 75 ] || said="$said When the meeting is over, loading-dock up $COMPUTER takes it off"
-      echo "  stenographer: $said"
+      if [ $ended = 75 ]; then waits "$said When the meeting is over, loading-dock plan $COMPUTER, then loading-dock up $COMPUTER takes it off"
+      else echo "  stenographer: $said"
+      fi
       return 1
     fi
     did "stopped Stenographer and took its program away"
