@@ -8241,7 +8241,7 @@ if [ -n "$door" ]; then
   mkdir -p "$data/queue"
   [ -f "$data/queue/line" ] || echo "the jobs that wait" > "$data/queue/line"
   service engine-room.queue "queue '$data/queue' $door"
-  if [ -f "$HOME/.tools/written-anew" ]; then cat "$HOME/.tools/written-anew" > "$units/turns.$kind"; fi
+  if [ -f "$HOME/.tools/written-anew" ]; then cat "$HOME/.tools/written-anew" > "$units/turns.$kind"; : > "$HOME/.tools/running/turns"; fi
   [ ! -f "$HOME/.tools/not-ready" ] || stop "the queue was not ready within 2 minutes"
   begins engine-room.queue
 fi
@@ -8281,6 +8281,9 @@ END
 engines() {
   fleet "${system:-linux}"
   export SHELL=/bin/sh
+  # The invented installer asks for the system, and here that is the one of the card, whatever the test runs on.
+  printf '#!/bin/sh\ncase $* in "" | -s) echo %s ;; *) exec /usr/bin/uname "$@" ;; esac\n' "$([ "${system:-linux}" = linux ] && echo Linux || echo Darwin)" > "$BED/tools/uname"
+  chmod +x "$BED/tools/uname"
   shared='"queue_on": "Attic", "address": "attic.example.ts.net", "port": "4600"'
   room=$BED/attic/.oma/engine-room
   engine_release 0.6.0
@@ -8353,7 +8356,7 @@ END
 }
 
 # What the invented lease writes down of being asked is no change.
-engine_quiet() { printf '%s\n' "$1" | grep -v '/\.tools/\(lease\|wrong\)'; }
+engine_quiet() { printf '%s\n' "$1" | grep -vE '/\.tools/(lease|wrong)'; }
 
 engine_room_takes_no_setting_that_does_not_fit() { # case
   engines
@@ -8525,7 +8528,7 @@ engine_room_that_stands_is_taken_over_as_it_runs() { # case
   # A home may have a space in its name.
   for file in engine-room.queue engine-room.receiver; do
     file=$BED/attic/.config/systemd/user/$file.service
-    sed "s|$BED/attic/|$BED/the attic/|g" "$file" > "$BED/spaced"
+    sed "s|[^ '\"]*/attic/\.oma/|$BED/the attic/.oma/|g" "$file" > "$BED/spaced"
     cat "$BED/spaced" > "$file"
   done
   grep -qF "$BED/the attic/.oma/engine-room/data/queue'" "$BED/attic/.config/systemd/user/engine-room.queue.service" || wrong "the service has no space in it"
@@ -8848,6 +8851,7 @@ engine_room_brings_no_older_queue_of_another_tool_to_a_newer_version() { # case
   has "it keeps the queue with 0.6.0, and has to be at 0.7.0 before it is taken over"
   typed up Attic
   has "Let whoever laid that service bring Engine Room to 0.7.0 first"
+  has 'When the tool that laid it is gone, write under engine-room the version "0.6.0", and as sum the sha256 of https://github.com/krzysztofdudek/EngineRoom/releases/download/v0.6.0/release'
   same "$before" "$(engine_as_it_runs attic)" "an older queue of another tool"
   # One that names its version starts that one, whatever lies beside it.
   engine_by_hand attic 0.7.0
@@ -8855,10 +8859,26 @@ engine_room_brings_no_older_queue_of_another_tool_to_a_newer_version() { # case
   cat "$BED/turns" > "$BED/attic/.config/systemd/user/turns.service"
   typed plan Attic
   is "$(signs)" "" "a sign for a service that names an older version"
+  hasnt "When the tool that laid it is gone"
+  # A newer one than the card names, beside an older one that "current" leads to.
+  sed "s|program/current|program/0.7.0|g; s|program/0.6.0|program/0.7.0|g" "$BED/turns" > "$BED/attic/.config/systemd/user/turns.service"
+  engine_by_hand attic 0.6.0
+  engine_out 0.6.0
+  engine_card Attic 0.6.0 "$shared"
+  typed plan Attic
+  is "$(signs)" "" "a sign for a queue that is newer than the card"
+  typed up Attic
+  has 'keeps the queue with 0.7.0, which is newer than 0.6.0 of the card'
+  has 'Write under engine-room the version "0.7.0", and as sum the sha256 of'
+  # The way for one whose tool is gone: first at the version that stands there, then the card is raised.
   engine_odd_queue turns
   typed plan Attic
   typed up Attic $(signs)
   is "$(engine_queues_that_run)" engine-room.queue "the queue once both are at one version"
+  engine_out 0.7.0
+  engine_card Attic 0.7.0 "$shared"
+  dock up Attic
+  has "installed Engine Room 0.7.0 in place of 0.6.0"
 }
 
 # A queue of three days in each state that its service can be in.
@@ -8946,6 +8966,17 @@ engine_room_keeps_a_service_that_was_written_anew() { # case
   is "$(engine_queues_that_run)" turns "the queue"
   gone "$room/cache/set-aside"
   grep -rqs 'Description=Turns$' "$BED/attic/.oma/loading-dock/data/engine-room/before" || wrong "the older file is not kept"
+  # The same while the installer comes to its end: then both run, and that is said at once.
+  rm "$BED/attic/.tools/not-ready"
+  typed plan Attic
+  typed up Attic $(signs)
+  has "On Attic another tool has laid turns again while Engine Room was installed"
+  hasnt "took away the service turns"
+  hasnt "works    basics, engine-room"
+  rm "$BED/attic/.tools/written-anew"
+  typed plan Attic
+  typed up Attic $(signs)
+  is "$(engine_queues_that_run)" engine-room.queue "the queue once the other tool is stopped"
 }
 
 engine_room_sees_a_queue_that_a_script_starts() { # case
@@ -9010,16 +9041,29 @@ engine_room_asks_whether_the_queue_of_a_client_moved() { # case
   grep -q attic.example "$file" || wrong "it does not ask the other queue"
 }
 
+engine_repacked() {
+  for one in linux-x64 linux-arm64; do tar -czf "$BED/releases/0.6.0/engine-room-$one.tar.gz" -C "$BED/pack/engine-0.6.0" .; done
+  { echo "version 0.6.0"; for one in linux-x64 linux-arm64; do echo "$(sha256sum "$BED/releases/0.6.0/engine-room-$one.tar.gz" | cut -d ' ' -f 1)  engine-room-$one.tar.gz"; done; } > "$BED/releases/0.6.0/release"
+  engine_out 0.6.0
+  engine_card Attic 0.6.0
+}
+
 engine_room_passes_on_no_path_of_an_account() { # case
   engines
   : | put "$BED/attic/.tools/no-git"
   for one in "$BED"/pack/engine-0.6.0/install; do
     sed 's|it needs git, and this computer has none. Nothing changed|$HOME/bin holds no git, nor does $HOME/lib|' "$one" > "$BED/installer" && cp "$BED/installer" "$one"
   done
-  for one in linux-x64 linux-arm64; do tar -czf "$BED/releases/0.6.0/engine-room-$one.tar.gz" -C "$BED/pack/engine-0.6.0" .; done
-  { echo "version 0.6.0"; for one in linux-x64 linux-arm64; do echo "$(sha256sum "$BED/releases/0.6.0/engine-room-$one.tar.gz" | cut -d ' ' -f 1)  engine-room-$one.tar.gz"; done; } > "$BED/releases/0.6.0/release"
-  engine_out 0.6.0
-  engine_card Attic 0.6.0
+  engine_repacked
+  dock up Attic
+  has "~/bin holds no git, nor does ~/lib"
+  hasnt "$BED"
+  # A home that lies behind a link, whose real name holds the other one.
+  mkdir -p "$BED/private$BED"
+  mv "$BED/attic" "$BED/private$BED/attic"
+  ln -s "$BED/private$BED/attic" "$BED/attic"
+  sed 's|\$HOME/lib|$(cd "$HOME" \&\& pwd -P)/lib|' "$BED/installer" > "$BED/pack/engine-0.6.0/install"
+  engine_repacked
   dock up Attic
   has "~/bin holds no git, nor does ~/lib"
   hasnt "$BED"
@@ -9098,9 +9142,8 @@ engine_room_says_what_lease_check_finds() { # case
 engine_room_on_a_mac() { # case
   system=macos
   engines
-  printf '#!/bin/sh\ncase $1 in -m) echo arm64 ;; -n) echo attic ;; *) echo Darwin ;; esac\n' > "$BED/tools/uname"
   printf '#!/bin/sh\n' > "$BED/tools/xcode-select"
-  chmod +x "$BED/tools/uname" "$BED/tools/xcode-select"
+  chmod +x "$BED/tools/xcode-select"
   : | put "$BED/attic/.tools/no-screen"
   engine_card Attic 0.6.0 "$shared"
   dock up Attic
@@ -9119,6 +9162,23 @@ engine_room_on_a_mac() { # case
   dock up Attic
   has "the queue went with it"
   gone "$BED/attic/Library/LaunchAgents/engine-room.queue.plist"
+  # Another tool writes each word of its command on a line of its own.
+  engine_by_hand attic 0.6.0
+  {
+    echo '<plist version="1.0"><dict><key>Label</key><string>turns</string><key>ProgramArguments</key><array>'
+    for word in "$room/program/current/node" "$room/program/current/src/programs/queue.ts" "$room/data/queue" attic.example.ts.net 4600; do echo "  <string>$word</string>"; done
+    echo '</array></dict></plist>'
+  } | put "$BED/attic/Library/LaunchAgents/turns.plist"
+  : | put "$BED/attic/.tools/running/turns"
+  engine_card Attic 0.6.0
+  typed plan Attic
+  has "it keeps the queue, and the card has none here"
+  engine_card Attic 0.6.0 "$shared"
+  typed plan Attic
+  typed up Attic $(signs)
+  has "took away the service turns"
+  gone "$BED/attic/.tools/running/turns"
+  there "$BED/attic/.tools/running/engine-room.queue"
 }
 
 # Lets the power go at each moment of an "up" that takes over and renews the one with the queue, and of one that begins it.
