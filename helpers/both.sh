@@ -14,6 +14,16 @@ _told()  { [ -n "$LOOK" ] || printf '  %s: %s\n' "$NAME" "$1"; }
 broken() { printf 'broken\t%s. To mend it: %s\n' "$1" "$2" >> "$ANSWER"; }
 waits()  { printf 'waits\t%s\n' "$1" >> "$ANSWER"; }
 
+# _stops_after_20 <number> [signal]   stops a program that takes too long. Start it in the background. The sleep goes with it, or it
+# would stay behind for as long.
+_stops_after_20() {
+  trap 'kill $_sleeps 2>/dev/null; exit 0' TERM
+  sleep 20 &
+  _sleeps=$!
+  wait $_sleeps
+  kill "${2:--TERM}" "$1"
+}
+
 # _call_off <number>   ends the one that would have stopped what took too long. The bash of a Mac tells of a child that was
 # killed, also in a script, unless somebody waits for it with its errors sent away.
 _call_off() {
@@ -1080,7 +1090,7 @@ _version_of() { # command, path
   case $(head -c 200 "$_real" 2>/dev/null | LC_ALL=C tr -d '\000' | LC_ALL=C sed -n 1p) in '#!'*python*) return 0 ;; esac
   (cd "$WORK/look" && exec env -i HOME="$WORK/look" PATH="$PATH" COREPACK_ENABLE_NETWORK=0 "$2" --version) > "$WORK/version" 2>/dev/null </dev/null &
   _number=$!
-  (sleep 20; kill -9 $_number) >/dev/null 2>&1 &
+  (_stops_after_20 $_number -9) >/dev/null 2>&1 &
   wait $_number 2>/dev/null || :
   _call_off $!
   _version_in < "$WORK/version"
@@ -2563,7 +2573,7 @@ _codex() {
     codex app-server < "$WORK/codex.in" > "$WORK/codex.out" 2>/dev/null &
     _server=$!
     exec 3> "$WORK/codex.in" 4< "$WORK/codex.out"
-    (sleep 20; kill $_server) >/dev/null 2>&1 3>&- 4<&- &
+    (_stops_after_20 $_server) >/dev/null 2>&1 3>&- 4<&- &
     _guard=$!
     # However this ends, also with no answer: with bash as sh the one that waits holds open what the caller reads of us.
     trap '_call_off $_guard' EXIT
@@ -2723,7 +2733,7 @@ door() {
 _open_door() {
   _tailscale serve --bg --https="$1" "$2" </dev/null > "$CACHE/door.txt" 2>&1 &
   _number=$!
-  (sleep 20; kill $_number) >/dev/null 2>&1 &
+  (_stops_after_20 $_number) >/dev/null 2>&1 &
   wait $_number 2>/dev/null || :
   _call_off $!
   _door_is_open "$1"

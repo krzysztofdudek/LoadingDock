@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.0.19 (2026-12-29)
+
+### Before you upgrade
+
+- For whoever writes a plugin: `$PROGRAM` is no git repository any more. A script of yours that calls `git` in it has to use `at_commit` instead.
+
+### Changed
+
+- Plugins from git come without their history, and `plan`, `takes` and `up` fetch a version once. What an earlier version left shrinks at the next `up`, in Codex's folder too.
+
+### Fixed
+
+- When a Claude Code plugin is also installed for single projects, `plan` names them and says what you can do.
+- What waits for a program that does not answer goes away together with it, and no longer stays behind for up to 20 seconds.
+
 ## 0.0.18 (2026-12-29)
 
 ### Before you upgrade

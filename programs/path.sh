@@ -107,7 +107,7 @@ _first_path() {
 _ask_shell() {
   env -i HOME="$HOME" PATH="$(_first_path)" ${2:+"$2"} "$SHELL" "$1" 'echo "PATH is $PATH"; echo "ZDOTDIR is ${ZDOTDIR:-$HOME}"' > "$WORK/shell.said" 2>/dev/null </dev/null &
   _number=$!
-  (sleep 20; kill -9 $_number) >/dev/null 2>&1 &
+  (_stops_after_20 $_number -9) >/dev/null 2>&1 &
   _ended=0
   wait $_number 2>/dev/null || _ended=$?
   _call_off $!
