@@ -364,10 +364,11 @@ shift 2
 # command starts, so neither is asked again.
 if [ -z "$GG_CALLED$GG_ASKING" ] && [ -f "$CONFIG/before" ]; then
   IFS= read -r ask < "$CONFIG/before"
+  written=$ask
   case $ask in '~/'*) ask=$HOME/${ask#'~/'} ;; esac
   case $ask in /*) ;; *) ask= ;; esac
   if [ ! -f "$ask" ] || [ ! -x "$ask" ]; then
-    say "not run: the command of the setting before is not there or may not run, and it has to be asked first. Tell the person."
+    say "not run: $written is not there or may not run. It is the command of the setting before, and has to be asked first. Tell the person."
     exit 1
   fi
   # Its input is empty, or it would take what was meant for git.

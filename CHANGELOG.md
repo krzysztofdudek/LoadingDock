@@ -5,7 +5,7 @@
 ### Added
 
 - A plugin of your own can lay a symbolic link with `link <target> <where>`. It never writes over what is yours without your yes, and taking the plugin off removes only the link.
-- **`git-guard`** has a setting `before`: a command of your own that is asked before each git command of an agent, and can refuse it. If the command is missing, no git command runs.
+- **`git-guard`** has a setting `before`: a command of your own that is asked before each git command of an agent, and can refuse it. If that command is missing, no git command of an agent runs, and the message names what is missing.
 
 ### Changed
 

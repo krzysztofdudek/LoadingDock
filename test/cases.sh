@@ -5555,7 +5555,7 @@ the_command_before_git_is_asked_and_may_refuse() { # case
   rm "$BED/desk/ask"
   guard status
   is "$ended" 1 "without the command"
-  has "is not there or may not run"
+  has "~/ask is not there or may not run"
   dock check Desk
   has "the command of the setting before, ~/ask, is not there or may not run"
   # Loading Dock's own git is not asked about, so "up" goes on.
