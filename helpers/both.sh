@@ -1793,7 +1793,9 @@ _write() {
     _note "$_entry" || return 1
     if [ "$_now" = "$_new" ]; then
       _field_led_away || _note_way "$_file" "" in
-      [ "$_now" = "$(cat "$_record.ours" 2>/dev/null)" ] || printf '%s' "$_new" > "$_record.ours"
+      # A cut may have left the record beside its place. In one step, or a full disk would leave none.
+      [ "$_now" = "$(cat "$_record.ours" 2>/dev/null)" ] ||
+        { printf '%s' "$_new" > "$_record.next" && [ "$_new" = "$(cat "$_record.next")" ] && mv -f "$_record.next" "$_record.ours"; } || return 1
       rm -f "$_record.next"
     else
       _real=$(_behind "$_file")

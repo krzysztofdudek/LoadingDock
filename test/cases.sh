@@ -5706,7 +5706,7 @@ behind_a_link_from_before() {
   echo ours > Plugins/shelf/one
   mkdir "$BED/attic/dots"
   ln -s dots "$BED/attic/desk"
-  shelf_makes 'lay "$PLUGIN/one" desk/one; fields desk/new/tape.json level 4; block desk/rc "TAPE=1"; item desk/more/tape.json reels 7; link films desk/films'
+  shelf_makes 'lay "$PLUGIN/one" desk/one; fields desk/new/tape.json level 4 speed 7; block desk/rc "TAPE=1"; item desk/more/tape.json reels 7; link films desk/films'
 }
 
 a_link_from_before_is_followed_also_after_a_cut() { # case
