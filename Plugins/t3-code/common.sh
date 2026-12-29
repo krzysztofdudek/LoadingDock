@@ -64,7 +64,7 @@ t3_settings() {
   one_write "$_settings" t3_write t3_last || return 1
   # The next "plan" looks here again, also when nothing else has changed.
   [ -z "$worker$more" ] || : > "$ON/offers"
-  what_goes_with_it > "$ON/ends"
+  what_goes_with_it > "$ON/ends-work"
 }
 
 t3_fields() {

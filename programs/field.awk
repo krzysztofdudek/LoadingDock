@@ -107,9 +107,13 @@ function set_field(   deep, n, indent, outer, wide, member, from, to) {
   MADE = NAMES - 1 - deep
 }
 
-# Takes the member at a path out, with its comma.
+# Takes the member at a path out, with its comma. Beside a name that stands twice no place is sure, so it is said and nothing done.
 function cut_out(path, outer,   n, i) {
   n = children(outer)
+  for (i = 1; i <= n; i++) if ((1, CHILD[i]) in TWICE) {
+    print "twice: " (outer == "" ? CHILD[i] : substr(CHILD[i], length(outer) + 2))
+    exit 2
+  }
   for (i = 1; i <= n && CHILD[i] != path; i++) {}
   if (n == 1) TEXT = substr(TEXT, 1, FROM[1, outer]) substr(TEXT, UPTO[1, outer] - 1)
   else if (i == 1) TEXT = substr(TEXT, 1, KEYAT[1, path] - 1) substr(TEXT, KEYAT[1, CHILD[2]])
