@@ -1050,6 +1050,20 @@ a_service_of_a_mac_names_a_program_outside_its_path_by_the_whole_path() { # case
   a_program_outside_the_path_of_a_service macos
 }
 
+a_service_that_names_its_program_whole_itself_keeps_no_note() { # case
+  wick_fleet linux
+  wick_in "$BED/nvm/v24/bin"
+  dock up Desk
+  there "$BED/desk/.oma/loading-dock/data/lamp/reached/service-lamp"
+  swap Plugins/lamp/linux.sh 'service lamp LAMP=warm wick' 'service lamp LAMP=warm /bin/sh'
+  rm -r "$BED/nvm/v24"
+  export PATH="$outside"
+  dock up Desk
+  gone "$BED/desk/.oma/loading-dock/data/lamp/reached/service-lamp"
+  dock plan Desk
+  hasnt "again    lamp"
+}
+
 a_service_that_becomes_a_unit_names_no_program_any_more() { # case
   wick_fleet linux
   wick_in "$BED/nvm/v24/bin"

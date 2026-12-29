@@ -1679,12 +1679,13 @@ _reach() {
   for _word; do
     _at_word=$((_at_word + 1))
     case $_word in
-      PATH=*) return 0 ;;
+      PATH=*) _prog=; break ;;
       *=*) ;;
       *) _prog=$_word; break ;;
     esac
   done
-  case $_prog in '' | */* | -*) return 0 ;; esac
+  # A note of before would have "plan" look for a program that is named here no more.
+  case $_prog in '' | */* | -*) [ -n "$LOOK" ] || rm -f "$_noted"; return 0 ;; esac
   if ! _on_path "$_prog" "$_its_path" >/dev/null && ! { [ -n "$LOOK" ] && grep -qsxF "$_prog" "$WORK/brings"; }; then
     # The noted one stays: two ways in may find two versions, and each "up" would start the service again.
     if { IFS= read -r _was_name && IFS= read -r _was; } 2>/dev/null < "$_noted" &&
