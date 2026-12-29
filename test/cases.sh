@@ -3947,7 +3947,7 @@ END
     chmod +x "$BED/attic/.local/bin/$one"
   done
   dock plan Attic
-  has "             used     node 10.1.0 at ~/.local/bin/node (ours would be 9.9.9, with npm and npx)  ["
+  has "             used     node 10.1.0 at ~/.local/bin/node (ours would be the older 9.9.9, with npm and npx)  ["
   has "With the sign behind one, loading-dock up Attic <sign>"
   hasnt 'What is "other"'
   hasnt "~/.oma/bin/node"
