@@ -6,6 +6,10 @@
 
 - For whoever writes a plugin: on Linux, `unit <name> <file>` runs a service from a systemd user unit file of your own, and `off` takes it away like one of `service`.
 
+### Fixed
+
+- **`concierge`** sets up Concierge 0.4.2. On a Mac, each browser of Concierge put two icons into the menu bar, also without a window. They stay until that browser starts anew.
+
 ## 0.0.19 (2026-12-29)
 
 ### Before you upgrade
