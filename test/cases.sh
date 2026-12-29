@@ -3944,6 +3944,8 @@ runs_there() { # home, folder, line
 }
 
 a_front_desk_that_somebody_started_counts_in_this_home_alone() { # case
+  # What a Linux knows of a process stands there, and a Mac has no such folder.
+  [ -d /proc/self/fd ] || return 0
   desk_by_hand
   # As the guide of Front Desk has it: installed by npm, with no unit and no command in the home.
   rm "$BED/desk/.config/systemd/user/front-desk.service" "$BED/desk/.local/bin/front-desk" "$BED/desk/.tools/front-desk.number" "$BED/desk/.tools/running/front-desk" "$BED/processes"
