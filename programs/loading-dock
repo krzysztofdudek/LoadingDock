@@ -59,8 +59,8 @@ trap 'exit 1' HUP INT TERM
 grep -rnIiE --exclude-dir=.git \
   -e 'BEGIN ([A-Z0-9]+ )*PRIVATE KEY' \
   -e '(^|[^A-Za-z0-9])(gh[pousr]_|github_pat_|glpat-|sk-|xox[abprs]-|tskey-|AKIA)[A-Za-z0-9_-]{16,}' \
-  -e '"[a-z0-9_-]*(password|passwd|passphrase|secret|token|api[_-]?key)" *: *("[^"]|[0-9])' \
-  -e '(password|passwd|passphrase|secret|token|api_?key)=["'"'"']?[a-z0-9_+/-]{8,}' \
+  -e '"[a-z0-9_-]*(password|passwd|passphrase|secret|token|api[_-]?key)\\?" *: *("[^"]|\\"[^"\\]|[0-9])' \
+  -e '(password|passwd|passphrase|secret|token|api_?key)=(\\?["'"'"'])?[a-z0-9_+/-]{8,}' \
   -e '(://[^/@" ]*:|https?://)[^/@" ]+@' . > "$work/keys"
 case $? in
   0) fail "Nothing was done. Here stands what looks like a password or a key, and none belongs into this repository:

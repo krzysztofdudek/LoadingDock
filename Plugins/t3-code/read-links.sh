@@ -25,7 +25,7 @@ BEGIN {
     found = 0
     ends = ""
     for (i = 1; i <= COUNT[1, ""]; i++) {
-      here = VALUE[1, "." i ".label"] == name
+      here = 0
       for (u = 1; u <= COUNT[1, "." i ".urls"]; u++) if (bare(VALUE[1, "." i ".urls." u]) == url) here = 1
       if (!here) continue
       date = substr(VALUE[1, "." i ".expiresAt"], 1, 10)

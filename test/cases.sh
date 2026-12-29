@@ -2278,6 +2278,16 @@ t3_bed() {
 case "$1 $2" in
   "environment list") cat "$BED/links.json" ;;
   "policy settings") cat "$BED/defaults" 2>/dev/null ;;
+  "doctor --dry-run")
+    echo "judged" >> "$BED/judged"
+    # As 0.1.18 does it: a profile without its driver, a wrong kind, and half of a pair.
+    said=$(tr -d ' \n' < "$4/userdata/settings.json" | awk '
+      match($0, /"(codex|claudeWorker)":\{[^{}]*(\{[^{}]*\}[^{}]*)*\}/) && substr($0, RSTART, RLENGTH) !~ /"driver"/ { print "  Missing key\n    at [\"providerInstances\"][\"a profile\"][\"driver\"]"; exit }
+      /"workflowsEnabled":"/ { print "  Expected boolean | undefined\n    at [\"workflowsEnabled\"]"; exit }
+      /"textGenerationModelSelection":\{"model":"[^"]*"\}/ { print "  Expected string\n    at [\"textGenerationModelSelection\"][\"instanceId\"]" }')
+    [ -z "$said" ] || printf 'Settings file rejected: %s\n  T3 Code is using default settings and cannot save changes until this file is fixed:\n%s\n' "$4" "$said"
+    echo "[10:00:00.000] ERROR (#1): DatabaseMissingError: No existing T3 Code database was found in this data directory."
+    exit 1 ;;
   "connect status") cat "$BED/connect.json" ;;
 esac
 END
@@ -2392,6 +2402,10 @@ more_of_t3_takes_no_field_twice_and_none_of_the_worker() { # case
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000, "more": ["providerInstances.claudeWorker.enabled=false"] } }'
   dock up Desk
   has "and worker writes there"
+  swap Sets/Everyday.json 'providerInstances.claudeWorker.enabled=false' 'providerInstances.\\"claudeWorker\\".enabled=false'
+  dock up Desk
+  has "and worker writes there"
+  swap Sets/Everyday.json 'providerInstances.*.enabled=false' 'providerInstances.claudeWorker.enabled=false'
   swap Sets/Everyday.json 'providerInstances.claudeWorker.enabled=false' 'a.b=1", "a={}'
   dock up Desk
   has "a.b and a, which set the same thing"
@@ -2400,6 +2414,9 @@ more_of_t3_takes_no_field_twice_and_none_of_the_worker() { # case
   has 'has "a=yes", which is not <field>=<value in JSON>'
   gone "$BED/desk/.t3/userdata/settings.json"
 }
+
+# Out of a plan: the sign with which claudeWorker follows.
+follow_sign() { sign=$(printf '%s\n' "$said" | sed -n 's/^\* waits  *t3-code: claudeWorker .*  \[\(.*\)\]$/\1/p'); }
 
 the_worker_of_t3_follows_the_usual_profile_of_claude() { # case
   t3_bed
@@ -2410,7 +2427,7 @@ the_worker_of_t3_follows_the_usual_profile_of_claude() { # case
     "claudeAgent": {
       "driver": "claudeAgent", "displayName": "Mine", "accentColor": "red",
       "environment": [{ "name": "ROOM", "value": "two words", "sensitive": false }],
-      "config": { "homePath": "~/other", "autoCompactWindow": "900000" }
+      "config": { "homePath": "~/other", "autoCompactWindow": "900000", "enabled": false }
     },
     "claudeWorker": { "driver": "claudeAgent", "accentColor": "blue" }
   },
@@ -2421,7 +2438,7 @@ END
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
   dock up Desk
   said=$(value)
-  has '"homePath":"~/other"'
+  has '"config":{"autoCompactWindow":"400000","homePath":"~/other"}'
   has '"environment":[{"name":"ROOM"'
   has '"accentColor":"blue"'
   has '"autoCompactWindow":"400000"'
@@ -2432,13 +2449,27 @@ END
   dock up Desk
   hasnt "t3-code: "
 
-  # Later one is another one there, one goes and one comes.
+  # Later one is another one there, one goes and one comes. It follows with its sign alone.
   swap "$settings" '"hiddenModels": \["x-5.6"\]' '"hiddenModels": ["y"]'
   swap "$settings" '"displayName": "Mine", "accentColor": "red"' '"displayName": "Mine", "usageAccess": "allowed"'
   dock check Desk
   has "claudeWorker is no longer like claudeAgent. Other: "
-  has "providerInstances.claudeWorker.usageAccess"
+  has "usageAccess"
+  has "nothing that runs ends by that"
+  before=$(cat "$settings")
   dock up Desk
+  same "$before" "$(cat "$settings")" "it followed without a sign"
+  swap "$settings" '"homePath": "~/other", "autoCompactWindow": "900000"' '"homePath": "~/third", "autoCompactWindow": "900000"'
+  dock plan Desk
+  has "* waits    t3-code: claudeWorker is no longer like claudeAgent. Other: "
+  has "config.homePath"
+  has "that ends the child threads that run in claudeWorker  ["
+  follow_sign
+  dock up Desk
+  said=$(value)
+  has '"homePath":"~/other"'
+  dock up Desk "$sign"
+  hasnt "stopped"
   said=$(value)
   has '"usageAccess":"allowed"'
   has '"accentColor":"blue"'
@@ -2448,7 +2479,9 @@ END
 
   # T3 keeps a secret elsewhere, for each profile alone.
   swap "$settings" '"environment": \[{ "name": "ROOM", "value": "two words", "sensitive": false }\],' '"environment": [{ "name": "ROOM", "value": "", "sensitive": true, "valueRedacted": true }],'
-  dock up Desk
+  dock plan Desk
+  follow_sign
+  dock up Desk "$sign"
   has "waits    t3-code: claudeAgent on Desk has a secret in its environment"
 
   echo '{ "plugins": {} }' > Sets/Everyday.json
@@ -2457,9 +2490,172 @@ END
   has '"claudeWorker":{"accentColor":"blue","driver":"claudeAgent"}}'
 }
 
+# Writes down each content that settings.json of T3 gets, a line each, into $BED/written.
+t3_writes() {
+  cat > "$BED/tools/mv" <<'END'
+#!/bin/sh
+/bin/mv "$@" || exit
+for last; do :; done
+case $last in */.t3/userdata/settings.json) tr -d ' \n' < "$last" >> "$BED/written"; echo >> "$BED/written" ;; esac
+END
+  chmod +x "$BED/tools/mv"
+  : > "$BED/written"
+}
+
+a_profile_of_t3_changes_in_one_write_that_a_plan_has_told_of() { # case
+  t3_bed
+  settings=$BED/desk/.t3/userdata/settings.json
+  echo '{ "providerInstances": { "claudeAgent": { "driver": "claudeAgent", "config": { "homePath": "~/other" } } } }' > "$settings"
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
+  t3_writes
+  dock plan Desk
+  hasnt "ends the"
+  dock up Desk
+  is "$(wc -l < "$BED/written" | tr -d ' ')" 1 "writes for a new profile"
+  dock up Desk
+  is "$(wc -l < "$BED/written" | tr -d ' ')" 1 "writes when nothing changes"
+
+  # What runs there ends, and "up" alone does not do that.
+  swap Sets/Everyday.json 400000 300000
+  typed up Desk
+  has "waits    t3-code: No plan has shown that this ends the child threads that run in claudeWorker"
+  is "$(wc -l < "$BED/written" | tr -d ' ')" 1 "writes without a plan"
+  typed plan Desk
+  has "* means    t3-code: ends the child threads that run in claudeWorker"
+  typed up Desk
+  has "works    lamp, tape-names, basics, t3-code"
+  has "set providerInstances.claudeWorker.config.autoCompactWindow"
+  is "$(wc -l < "$BED/written" | tr -d ' ')" 2 "writes for another size"
+  # Also when the card has not changed.
+  swap "$settings" '"autoCompactWindow": "300000"' '"other": 1'
+  dock plan Desk
+  has "* means    t3-code: ends the child threads that run in claudeWorker"
+  typed up Desk
+}
+
+a_profile_of_t3_goes_in_one_write_and_never_without_its_driver() { # case
+  t3_bed
+  settings=$BED/desk/.t3/userdata/settings.json
+  echo '{ "providerInstances": { "claudeAgent": { "driver": "claudeAgent", "config": { "homePath": "~/other" } } } }' > "$settings"
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 300000 } }'
+  dock up Desk
+  # T3 has added fields of its own.
+  swap "$settings" '"enabled": true' '"accentColor": "blue", "enabled": true'
+  swap "$settings" '"autoCompactWindow": "300000"' '"other": 1, "autoCompactWindow": "300000"'
+  t3_writes
+  swap Sets/Everyday.json '"worker": 300000' ''
+  dock plan Desk
+  has "* means    t3-code: ends the child threads that run in claudeWorker"
+  typed up Desk
+  is "$(cat "$BED/written")" '{"providerInstances":{"claudeAgent":{"driver":"claudeAgent","config":{"homePath":"~/other"}},"claudeWorker":{"accentColor":"blue","config":{"other":1},"driver":"claudeAgent"}}}' "what was written"
+
+  swap "$settings" ', "claudeWorker"' ', "mine"'
+  swap Sets/Everyday.json '"t3-code": {  }' '"t3-code": { "worker": 300000 }'
+  dock up Desk
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock plan Desk
+  has "* goes     t3-code"
+  has "* means    t3-code: ends the child threads that run in claudeWorker"
+}
+
+what_t3_saves_while_its_fields_are_written_stays() { # case
+  t3_bed
+  settings=$BED/desk/.t3/userdata/settings.json
+  echo '{ "defaultAutoPull": true }' > "$settings"
+  # T3 saves between the reading and the writing.
+  cat > "$BED/tools/cp" <<'END'
+#!/bin/sh
+/bin/cp "$@" || exit
+for last; do :; done
+case $last in
+  */.t3/userdata/settings.json.loading-dock-new)
+    [ -f "$BED/saves" ] || exit 0
+    n=$(($(cat "$BED/saves") - 1))
+    echo $n > "$BED/saves"
+    [ $n -lt 0 ] || echo "{ \"defaultAutoPull\": true, \"savedMeanwhile\": $n }" > "${last%.loading-dock-new}" ;;
+esac
+END
+  chmod +x "$BED/tools/cp"
+  echo 2 > "$BED/saves"
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
+  dock up Desk
+  has "works    lamp, tape-names, basics, t3-code"
+  said=$(cat "$settings")
+  has '"savedMeanwhile": 0'
+  has '"autoCompactWindow": "400000"'
+  echo 99 > "$BED/saves"
+  swap Sets/Everyday.json 400000 300000
+  dock up Desk
+  has "was saved by its program again and again, so nothing in it was changed"
+  hasnt "set providerInstances"
+  rm "$BED/saves"
+  echo '{ "defaultAutoPull": true }' > "$settings"
+  dock up Desk
+  has "works    lamp, tape-names, basics, t3-code"
+  said=$(cat "$settings")
+  has '"autoCompactWindow": "300000"'
+}
+
+nothing_is_written_that_t3_would_reject() { # case
+  t3_bed
+  settings=$BED/desk/.t3/userdata/settings.json
+  echo '{ "defaultAutoPull": true }' > "$settings"
+  before=$(cat "$settings")
+  cp Sets/Everyday.json "$BED/set"
+  while IFS='|' read -r fields words; do
+    cp "$BED/set" Sets/Everyday.json
+    swap Sets/Everyday.json '"tape-names": {} }' "\"tape-names\": {}, \"t3-code\": { \"more\": [$fields] } }"
+    dock plan Desk
+    has "$words"
+    dock up Desk
+    has "$words"
+    same "$before" "$(cat "$settings")" "it was written with $fields"
+  done <<'END'
+"providerInstances.codex.config.binaryPath=\\"/opt/codex\\""|T3 has no driver for codex in its settings
+"workflowsEnabled=\\"no\\""|T3 would reject its settings with more as the card has it: Expected boolean
+"textGenerationModelSelection.model=\\"x\\""|at ["textGenerationModelSelection"]["instanceId"]
+END
+  cp "$BED/set" Sets/Everyday.json
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "more": ["providerInstances.codex.driver=\\"codex\\"", "providerInstances.codex.config.binaryPath=\\"~/.local/bin/codex\\""] } }'
+  dock plan Desk
+  has "* means    t3-code: ends the threads that run in codex"
+  dock up Desk
+  has "works    lamp, tape-names, basics, t3-code"
+  # Somebody else has written there what T3 rejects.
+  swap "$settings" '"defaultAutoPull": true' '"workflowsEnabled": "no"'
+  dock check Desk
+  has "broken   t3-code: T3 rejects ~/.t3/userdata/settings.json: Expected boolean"
+}
+
+a_secret_for_t3_does_not_come_by_the_card() { # case
+  t3_bed
+  cp Sets/Everyday.json "$BED/set"
+  while IFS= read -r field; do
+    cp "$BED/set" Sets/Everyday.json
+    swap Sets/Everyday.json '"tape-names": {} }' "\"tape-names\": {}, \"t3-code\": { \"more\": [$field] } }"
+    dock up Desk
+    has "holds a secret"
+    hasnt marble
+    gone "$BED/desk/.t3/userdata/settings.json"
+  done <<'END'
+"cloudSpeechCredentials.openai=\\"marble\\""
+"textGenerators.x.\\"apiKey\\"=[\\"marble\\"]"
+"providerInstances.codex.environment=[{\\"name\\": \\"ROOM\\", \\"value\\": \\"marble\\", \\"sensitive\\" : true}]"
+"providerInstances.codex.environment=[{\\"name\\": \\"ROOM_TOKEN\\", \\"value\\": \\"marble\\"}]"
+END
+  # And the search for keys sees it also inside of a text.
+  for field in '"textGenerators={\\"x\\": {\\"apiKey\\": \\"marble\\"}}"' '"textGenerators.x.token=\\"marble-hall\\""'; do
+    cp "$BED/set" Sets/Everyday.json
+    swap Sets/Everyday.json '"tape-names": {} }' "\"tape-names\": {}, \"t3-code\": { \"more\": [$field] } }"
+    typed plan Desk
+    has "Here stands what looks like a password or a key"
+    hasnt marble
+  done
+}
+
 a_child_thread_of_t3_for_a_named_computer_goes_to_its_worker() { # case
   t3_bed '[{"environmentId":"id-attic","label":"attic","urls":["https://attic.example.ts.net/"],"status":"reachable","expiresAt":"2999-01-01T00:00:00.000Z"},
-    {"environmentId":"id-loft","label":"Loft","urls":[],"status":"reachable","expiresAt":"2999-01-01T00:00:00.000Z"}]'
+    {"environmentId":"id-loft","label":"Loft","urls":["https://loft.example.ts.net"],"status":"reachable","expiresAt":"2999-01-01T00:00:00.000Z"}]'
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000, "route": true, "route_to": ["Attic"], "links": ["Attic=https://attic.example.ts.net", "Loft=https://loft.example.ts.net"] } }'
   dock up Desk
   has "works    lamp, tape-names, basics, t3-code"
@@ -2494,6 +2690,14 @@ case "$1 $2" in
     [ ! -f "$BED/asleep" ] || { printf '\nERROR\n  No running T3 Code server found.\n' >&2; exit 1; }
     printf 'Pairing with attic.\nToken: %s\n' "C0DE-$((40 + 2))" ;;
   "environment link")
+    [ "$3" != --from ] || {
+      read -r url code
+      echo "$url with $code" >> "$BED/read"
+      [ ! -f "$BED/refuses" ] || { printf '%s: failed: %s\n\n0 of 1 linked.\n\nERROR\n  1 of 1 environments were not linked.\n' "$url" "$(cat "$BED/refuses")"; exit 1; }
+      [ ! -f "$BED/elsewhere" ] || { echo "$url: already linked as attic (id-attic), left as it is"; exit 0; }
+      printf '%s: linked attic (id-attic) with full-access access\n\n1 of 1 linked.\n' "$url"
+      exit 0
+    }
     [ ! -f "$BED/refuses" ] || { printf '[1] INFO a log {\n\nERROR\n  %s\n' "$(cat "$BED/refuses")" >&2; exit 1; }
     echo "Linked attic (id-attic) with full-access access, until 2999-02-01T00:00:00.000Z." ;;
 esac
@@ -2518,6 +2722,14 @@ one_link() { # shell, words
 
 a_link_of_t3_is_made_without_showing_its_code() { # case
   linked_bed
+  one_link sh here attic https://attic.example.ts.net
+  is "$ended" 0 "how it ended"
+  has "Linked: agents on this computer reach attic with full-access"
+  is "$(cat "$BED/read")" "https://attic.example.ts.net with C0DE-42" "what T3 read"
+  is "$(grep -c C0DE "$BED/asked")" 0 "the code in a command"
+  rm "$BED/read"
+
+  # T3 takes several addresses only as words of the command.
   one_link sh here attic https://attic.example.ts.net https://attic.example.com
   is "$ended" 0 "how it ended"
   has "Linked: agents on this computer reach attic with full-access, until 2999-02-01"
@@ -2536,6 +2748,13 @@ a_link_of_t3_is_made_without_showing_its_code() { # case
   one_link sh here attic https://attic.example.ts.net
   has "is good until 2999-01-01, so nothing was changed"
   is "$(grep -c -e pair -e 'environment link' "$BED/asked")" 0 "what it asked for with a good link"
+
+  # Another computer has the same name, and says nothing of the access here.
+  swap "$BED/links.json" Attic attic
+  one_link sh here attic https://loft.example.ts.net
+  has "agents on this computer reach attic with full-access"
+  said=$(cat "$BED/asked")
+  has "environment link --from - --access full-access"
 
   # It ends soon, and gets no more access than it had.
   swap "$BED/links.json" 2999 2000
@@ -2566,6 +2785,12 @@ a_link_of_t3_says_why_it_cannot_be_made() { # case
     is "$ended" 1 "with a refusal"
     has "It says: $reason"
   done
+  rm "$BED/refuses"
+  : > "$BED/elsewhere"
+  one_link sh here attic https://attic.example.ts.net
+  is "$ended" 1 "with a link at another address"
+  has "is linked to attic already, at another address"
+  rm "$BED/elsewhere"
   echo "C0DE-42 is unknown" > "$BED/refuses"
   one_link sh here attic https://attic.example.ts.net
   hasnt C0DE
@@ -2577,7 +2802,8 @@ a_link_of_t3_says_why_it_cannot_be_made() { # case
 
 check_says_which_link_and_which_notifications_are_missing() { # case
   t3_bed '[{"label":"attic","urls":["https://attic.example.ts.net/"],"status":"reachable","expiresAt":"2999-01-01T00:00:00.000Z"},
-    {"label":"Cellar","urls":[],"status":"reachable","expiresAt":"2000-01-01T00:00:00.000Z"}]'
+    {"label":"Cellar","urls":["https://cellar.example.ts.net"],"status":"reachable","expiresAt":"2000-01-01T00:00:00.000Z"},
+    {"label":"Loft","urls":["https://other.example.ts.net"],"status":"reachable","expiresAt":"2999-01-01T00:00:00.000Z"}]'
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "phone": true, "links": ["Desk=https://desk.example.ts.net", "Attic=https://attic.example.ts.net", "Cellar=https://cellar.example.ts.net", "Loft=https://loft.example.ts.net"] } }'
   dock up Desk
   has "Desk has no link to Loft at https://loft.example.ts.net"
@@ -2762,6 +2988,51 @@ a_service_of_t3_that_only_waits_goes_with_its_setting() { # case
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   there "$BED/desk/.config/systemd/user/t3code.service"
+  kill $server
+}
+
+a_service_of_t3_that_may_be_needed_stays() { # case
+  [ -d /proc/self/fd ] || return 0
+  serviced_bed
+  # Nothing was installed, so a service that the person lays later is theirs.
+  : > "$BED/no-linger"
+  dock up Desk
+  gone "$BED/desk/.oma/t3-code/config/service-added"
+  rm "$BED/no-linger"
+  dock up Desk
+  there "$BED/desk/.oma/t3-code/config/service-added"
+  cp Sets/Everyday.json "$BED/with"
+
+  # No other server runs, so it may be about to serve.
+  kill $server
+  wait $server 2>/dev/null
+  swap Sets/Everyday.json '"service": "true"' ''
+  dock plan Desk
+  hasnt "the end of the service"
+  dock up Desk
+  has "left the service of T3, because no other server of T3 runs now"
+  there "$BED/desk/.config/systemd/user/t3code.service"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "left the service of T3, because no other server of T3 runs now"
+  is "$(grep -c uninstall "$BED/asked")" 0 "uninstalls"
+
+  # Once it has served it is as if the person had installed it.
+  rm "$BED/desk/.config/systemd/user/t3code.service" "$BED/desk/.tools/running/t3code"
+  t3_serves
+  cp "$BED/with" Sets/Everyday.json
+  dock up Desk
+  has "started T3 as a service"
+  kill $server
+  t3_serves ',"serviceManaged":true'
+  dock up Desk
+  gone "$BED/desk/.oma/t3-code/config/service-added"
+  kill $server
+  t3_serves
+  swap Sets/Everyday.json '"service": "true"' ''
+  dock up Desk
+  there "$BED/desk/.config/systemd/user/t3code.service"
+  is "$(grep -c uninstall "$BED/asked")" 0 "uninstalls"
   kill $server
 }
 

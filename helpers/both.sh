@@ -2335,7 +2335,7 @@ _write() {
         _note_way "$_file" "" in || { _not_written "$_file"; return 1; }
       printf '%s' "$_new" > "$_record.next"
       _put "$_how" "$_file" "$_key" "$2" || return 1
-      mv -f "$_record.next" "$_record.ours"
+      _once_written ours "$_record"
       did "set $_key in $(_short "$_file")"
     fi
     shift 2
@@ -2392,6 +2392,7 @@ _get() {
     _codex_config || return 1
     _source=$WORK/codex.json
   fi
+  if [ -n "${_whole:-}" ] && [ "$1" = field ] && [ "$(_behind "$2")" = "$_whole" ]; then _source=$WORK/whole; fi
   [ -e "$_source" ] || return 0
   _FILE=$_source _KEY=$3 LC_ALL=C awk -v op=get -f "$TOOLS/json.awk" -f "$TOOLS/field.awk"
 }
@@ -2411,20 +2412,97 @@ _put() {
   _edit $_op "$2" "$3" "$4" "$ON/fields$2/$3.parents"
 }
 
-# _edit <op> <file> <key> <value> <where it says what was made around it>
+# _edit <op> <file> <key> <value> <where it says what was made around it>. A program may save the file meanwhile, and then it is
+# read anew.
 _edit() {
   _real=$(_behind "$2")
-  _ends=yes
-  [ ! -s "$_real" ] || [ -z "$(tail -c 1 "$_real")" ] || _ends=
+  if [ "$_real" = "${_whole:-}" ]; then
+    _edits=$((_edits + 1))
+    printf '%s' "$1" > "$WORK/edits/$_edits.op" && printf '%s' "$3" > "$WORK/edits/$_edits.key" &&
+      printf '%s' "$4" > "$WORK/edits/$_edits.value" && printf '%s' "$5" > "$WORK/edits/$_edits.parents" &&
+      _changed "$WORK/whole" "$1" "$3" "$4" "$5" && mv -f "$WORK/field" "$WORK/whole"
+    return
+  fi
   mkdir -p "${_real%/*}"
-  _FILE=$_real _KEY=$3 _VALUE=$4 _ENDS=$_ends _PARENTS=$5 LC_ALL=C \
-    awk -v op="$1" -f "$TOOLS/json.awk" -f "$TOOLS/field.awk" > "$WORK/field" || {
-    ! _is_json "$_real" || _not_written "$_real"
+  for _time in 1 2 3 4 5; do
+    _as_read "$_real" "$WORK/read" && _changed "$WORK/read" "$1" "$3" "$4" "$5" || return 1
+    _ended=0
+    _write_over "$WORK/field" "$_real" "$WORK/read" || _ended=$?
+    [ $_ended = 3 ] || return $_ended
+  done
+  _always_other "$_real"
+}
+
+# Writes the file $1 with one field changed into $WORK/field.
+_changed() {
+  _ends=yes
+  [ ! -s "$1" ] || [ -z "$(tail -c 1 "$1")" ] || _ends=
+  _FILE=$1 _KEY=$3 _VALUE=$4 _ENDS=$_ends _PARENTS=$5 LC_ALL=C \
+    awk -v op="$2" -f "$TOOLS/json.awk" -f "$TOOLS/field.awk" > "$WORK/field" || {
+    ! _is_json "$1" || _not_written "$_real"
     return 1
   }
   # A file that was cut short is no JSON any more.
   _is_json "$WORK/field" || { _not_written "$_real"; return 1; }
-  _write_over "$WORK/field" "$_real"
+}
+
+_as_read() { rm -f "$2" && { [ ! -e "$1" ] || cat "$1" > "$2"; }; }
+
+_is_as_read() { if [ -e "$2" ]; then cmp -s "$1" "$2"; else [ ! -e "$1" ]; fi; }
+
+_always_other() {
+  broken "$(_short "$1") was saved by its program again and again, so nothing in it was changed" "wait until nobody changes its settings, then loading-dock up $COMPUTER"
+  return 1
+}
+
+# one_write <file> <function> <last>: the fields that the function sets and takes in that JSON file come into it at once, so
+# its program never reads half of them. <last> gets the file as it would be, may change more in it, and fails when it must not stand.
+# What a cut leaves is as before or as after: the records of a field follow behind the file.
+one_write() {
+  _whole=$(_behind "$1") _last=$3 _edits=0
+  rm -rf "$WORK/edits" && mkdir "$WORK/edits" && : > "$WORK/written" && _as_read "$_whole" "$WORK/read" && _as_read "$_whole" "$WORK/whole" || return 1
+  if "$2" > "$WORK/told" && _write_whole; then _ended=0; else _ended=1; fi
+  _whole=
+  # Of a file that was not written nothing may be told.
+  if [ $_ended = 0 ]; then cat "$WORK/told"; else grep -vF " in $(_short "$1")" "$WORK/told" || :; fi
+  return $_ended
+}
+
+# "take_left" calls it, before what it took is on no list any more.
+_write_whole() {
+  [ -n "${_whole:-}" ] || return 0
+  "$_last" "$WORK/whole" || return 1
+  for _time in 1 2 3 4 5; do
+    _ended=0
+    if ! _is_as_read "$WORK/whole" "$WORK/read"; then
+      mkdir -p "${_whole%/*}"
+      _write_over "$WORK/whole" "$_whole" "$WORK/read" || _ended=$?
+    fi
+    if [ $_ended = 0 ]; then
+      _whole=
+      while IFS=$_tab read -r _kind_of _of _in; do _once_written "$_kind_of" "$_of" "$_in"; done < "$WORK/written"
+      return 0
+    fi
+    [ $_ended = 3 ] && _as_read "$_whole" "$WORK/read" && _as_read "$_whole" "$WORK/whole" || return 1
+    _real=$_whole
+    _one=0
+    while [ $_one -lt $_edits ]; do
+      _one=$((_one + 1))
+      _changed "$WORK/whole" "$(cat "$WORK/edits/$_one.op")" "$(cat "$WORK/edits/$_one.key")" "$(cat "$WORK/edits/$_one.value")" \
+        "$(cat "$WORK/edits/$_one.parents")" && mv -f "$WORK/field" "$WORK/whole" || return 1
+    done
+  done
+  _always_other "$_whole"
+}
+
+# What the records of a field become once its file is written: "ours", or gone with the field.
+_once_written() { # ours, or the kind of what was taken; the record; the file
+  if [ -n "${_whole:-}" ] && [ "$1" != codex ]; then printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}" >> "$WORK/written"
+  elif [ "$1" = ours ]; then [ ! -e "$2.next" ] || mv -f "$2.next" "$2.ours"
+  else
+    [ "$1" != field ] || _drop_new "$3" "$2.ours"
+    rm -f "$2.tables" "$2.before" "$2.default" "$2.ours" "$2.next" "$2.parents"
+  fi
 }
 
 _is_json() { _FILE=$1 _KEY=x LC_ALL=C awk -v op=get -f "$TOOLS/json.awk" -f "$TOOLS/field.awk" >/dev/null; }
@@ -2488,8 +2566,7 @@ _put_back() {
     fi
   fi
   _drop_around "$1" "$2" "$3"
-  [ "$1" != field ] || _drop_new "$2" "$_record.ours"
-  rm -f "$_record.tables" "$_record.before" "$_record.default" "$_record.ours" "$_record.next" "$_record.parents"
+  _once_written "$1" "$_record" "$2"
 }
 
 # What was made around a field goes once it is empty. While another field of ours stands in it, that one takes over the note, in
@@ -2671,8 +2748,11 @@ _take_block() {
 }
 
 # Puts a new content into a file that keeps its rights. When it cannot be written whole, the old one stays.
+# Ends with 3 and writes nothing when a third one is given, the file as it was read, and it is another one by now.
 _write_over() { # content, file
-  _begin "$2" && { [ ! -f "$2" ] || cp -p "$2" "$_half"; } && cat "$1" > "$_half" && mv -f "$_half" "$2" || { _not_written "$2"; return 1; }
+  _begin "$2" && { [ ! -f "$2" ] || cp -p "$2" "$_half"; } && cat "$1" > "$_half" || { _not_written "$2"; return 1; }
+  if [ -n "${3:-}" ] && ! _is_as_read "$2" "$3"; then rm -f "$_half"; return 3; fi
+  mv -f "$_half" "$2" || { _not_written "$2"; return 1; }
 }
 
 # --- one entry of a list in a file that others write too --------------------------------------------------------------

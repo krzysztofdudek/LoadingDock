@@ -3,7 +3,9 @@
 #
 # <from> and <to> are the words by which ssh gets there from here, or "here" for this computer. With more than one address T3
 # tries them in their order. A link that is good for 10 more days stays as it is. The code that T3 gives for it goes from one
-# computer to the other through a pipe, and is neither printed nor written to a file.
+# computer to the other through a pipe, and is neither printed nor written to a file. T3 reads it from a pipe too, but not for a
+# link that has not ended yet, nor with more than one address: there it stands among the words of the command t3 on <from>, which
+# the other users of that computer can read for the seconds in which it runs. It is good once, and for 5 minutes.
 
 dir=$(cd "$(dirname "$0")" && pwd) || exit 1
 . "$dir/read-links.sh"
@@ -70,9 +72,11 @@ why() {
   # What it says stands under the word ERROR, and its log may come before that.
   stop "T3 on $2 refused, when asked $3. It says: $(printf '%s\n' "$said" | awk '
     { sub(/^[ \t]+/, "") }
+    # With --from the reason stands behind the address.
+    sub(/^https?:\/\/[^ ]*: /, "") { sub(/^failed: /, ""); of_link = $0 }
     $0 == "ERROR" { told = ""; next }
     told == "" { told = $0 }
-    END { print told }')"
+    END { print of_link == "" ? told : of_link }')"
 }
 
 work=$(mktemp -d) || exit 1
@@ -102,6 +106,14 @@ label=$from
 said=$(ask 10 "$to" "exec \"\$t\" pair --label \"$label\" --ttl 5m" 2>&1 </dev/null) || why $? "$to" "for a code"
 code=$(printf '%s\n' "$said" | sed -n 's/^Token: //p' | tr -d '\r')
 [ -n "$code" ] || stop "T3 on $there gave no code in a form that is known here. Nothing was linked"
-said=$(printf '%s\n' "$code" | ask 20 "$from" "read -r code; exec \"\$t\" environment link $address$others --pairing-code \"\$code\" --access $access" 2>&1) ||
-  why $? "$from" "to link $address"
+if [ -z "$others" ] && { [ "$state" = missing ] || [ "$state" = expired ]; }; then
+  said=$(printf '%s %s\n' "$address" "$code" | ask 20 "$from" "exec \"\$t\" environment link --from - --access $access" 2>&1) ||
+    why $? "$from" "to link $address"
+  case $said in *": already linked as "*)
+    stop "T3 on $near is linked to $there already, at another address, so nothing was changed. t3 environment list there shows it. Write that address into links, or have the person end that link first" ;;
+  esac
+else
+  said=$(printf '%s\n' "$code" | ask 20 "$from" "read -r code; exec \"\$t\" environment link $address$others --pairing-code \"\$code\" --access $access" 2>&1) ||
+    why $? "$from" "to link $address"
+fi
 echo "Linked: agents on $near reach $there with $access$(printf '%s\n' "$said" | sed -n 's/^Linked .*\(, until [0-9-]*\).*/\1/p')"

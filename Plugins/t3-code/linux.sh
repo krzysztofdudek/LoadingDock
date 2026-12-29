@@ -24,13 +24,18 @@ _added=$CONFIG/service-added
 
 # T3 says in the note of its process whether the service started it.
 service_serves() { t3_runs && [ "$(_get field "$HOME/.t3/userdata/server-runtime.json" serviceManaged 2>/dev/null)" = true ]; }
+waits_behind() { t3_runs && ! service_serves; }
 
 up() {
   only service "$service" true
   installer sh https://t3.codes/install.sh t3
+  # The service that has served is from then on as if the person had installed it.
+  if [ -f "$_added" ] && { [ ! -e "$_unit_file" ] || service_serves; }; then act "" rm -f "$_added"; fi
   # Its own program writes this unit, and it stays T3's.
-  if [ -z "$service" ] && [ -f "$_added" ] && [ -e "$_unit_file" ] && ! service_serves; then
+  if [ -z "$service" ] && [ -f "$_added" ] && waits_behind; then
     act "the end of the service of T3, which waits" service_goes
+  elif [ -z "$service" ] && [ -f "$_added" ] && [ -e "$_unit_file" ]; then
+    _told "left the service of T3, because no other server of T3 runs now. An up while one runs takes it off"
   elif [ ! -e "$_unit_file" ]; then
     if [ -n "$service" ] && t3_elsewhere; then
       if t3_runs; then act "T3 as a service, by t3 service install. It waits behind the server that runs now, and serves when that one ends" service_beside
@@ -61,7 +66,7 @@ t3_service() {
 # Written before, or a cut would leave a service of which nobody knows that it came from here.
 service_beside() {
   : > "$_added"
-  t3_service
+  t3_service || { rm -f "$_added"; return 1; }
 }
 
 # Only one that waits. T3 stops it by that, and one that serves has work running in it.
@@ -108,12 +113,12 @@ check() {
 }
 
 off() {
-  undo
-  no_stub
+  one_write "$_settings" undo no_stub
   if ! brought; then
     if [ ! -f "$_added" ] || [ ! -e "$_unit_file" ]; then :
     elif service_serves; then did "left the service of T3, because it serves now. To take it off, which ends all work that runs in T3, type: t3 service uninstall"
-    else service_goes
+    elif t3_runs; then service_goes
+    else did "left the service of T3, because no other server of T3 runs now. To take it off, type: t3 service uninstall"
     fi
     return 0
   fi

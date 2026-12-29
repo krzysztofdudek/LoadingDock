@@ -25,6 +25,5 @@ check() {
 }
 
 off() {
-  undo
-  no_stub
+  one_write "$_settings" undo no_stub
 }

@@ -12,14 +12,15 @@ That is also how T3 gets into the private network where its server listens on 12
 is a port of Tailscale, 443 or the one behind `--tailscale-serve-port`, and stays after a restart. An agent may type it after
 the person's yes, with `>/dev/null`, because it prints a code. Type it again when the network got another name. It takes a
 port of something that is off just then, so look at `tailscale serve status` before.
-Links, for `links` (one way, 30 days; for both ways do it twice). Full access lets the agents of one computer run anything
-on the other, so ask the person before each new one. From the computer where they sit, in the folder of Loading Dock:
+Links, for `links` (one way; for both ways do it twice). A link that is used renews itself; one that is not used ends after
+30 days. Full access lets the agents of one computer run anything on the other, so ask the person before each new one. From the computer where they sit, in the folder of Loading Dock:
 `sh Plugins/t3-code/link.sh <from> <to> <address>`. <from> and <to> are the words behind `ssh` on the cards, or `here` for the
 computer where you type. The address is that of <to> in `links`, and T3 must answer there. The script makes a link, or renews
 one that ends within 10 days with the access that it had, and leaves any other alone. It never shows the code. `check` prints
 the line for each link that is missing or ends within 7 days.
-Nothing renews a link by itself. When the person wants that, let them have a scheduled task of T3 on the computer where they
-sit: once a week an agent types that line for each link they named, and tells them only what failed.
+So a link that `check` names has not been used for about three weeks. While it is good, one look at the threads over there renews
+it too. For links that are seldom used the person may have a scheduled task of T3: every two weeks an agent on <from> lists the
+threads of each <to> they named, and tells them only what failed.
 For `route_to`, `up` asks T3 which link is which computer. So link first, then `loading-dock up`.
 Notifications, for `phone`, on the computer itself: `t3 connect login --headless` prints a link that the person approves
 within 10 minutes; keep it running meanwhile. Then `t3 connect publish`. It holds after a restart of the server
@@ -27,7 +28,12 @@ within 10 minutes; keep it running meanwhile. Then `t3 connect publish`. It hold
 which ends all running work: ask before.
 Never `t3 connect link`, also when `t3 connect status` proposes it: it opens a tunnel.
 In auto mode Claude Code may refuse a changed call, so the hook of `route` leaves it alone there: name the profile in the call.
-claudeWorker follows claudeAgent at each `up`: its home, sign-in, environment and hidden models. A field that somebody sets in
-claudeWorker by hand stays theirs. A secret variable T3 keeps for each profile alone, so the person types it into both.
+T3 ends what runs in a profile when its environment, its config or its switch changes. `plan` says so with "ends the child threads
+that run in claudeWorker": ask the person before, and let running work come to its end.
+claudeWorker gets the home, sign-in, environment and hidden models of claudeAgent when it comes. When claudeAgent changes later,
+`plan` and `check` say what is other, and claudeWorker follows with the sign behind that line: `loading-dock up <computer> <sign>`.
+A field that somebody sets in claudeWorker by hand stays theirs. A secret variable T3 keeps for each profile alone, so the person
+types it into both.
 For `more`: `t3 policy settings` names most fields with their defaults. T3 leaves out a field that has its default, and that counts
-as set. After a change of `providerInstances` look into T3 whether the provider still answers.
+as set. `up` has T3 judge the whole file first, and writes nothing that T3 would reject. T3 does not judge what stands in the
+`config` of a profile. So after a change of `providerInstances` look into T3 whether the provider still answers.
