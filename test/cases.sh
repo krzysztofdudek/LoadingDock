@@ -4572,6 +4572,7 @@ a_look_of_each_public_plugin_changes_nothing() { # case
         git-guard) given='"words": ["velvet"]' ;;
         tailscale) given='"services": ["speech=Desk:8300 Turns text into speech"]' ;;
         agent-desktops) given='"for": ["Phone"]' ;;
+        engine-room) given='"version": "0.6.0", "sum": "0000", "queue_on": "Desk", "address": "desk.example.ts.net", "port": "4600", "cores": "4", "group": "mac=10=Desk"' ;;
         caretaker) given="$(made_at Caretaker), \"door\": \"4747\", \"for\": [\"Phone\"], \"more\": [\"tell.pause=false\"]" ;;
         front-desk) given="$(made_at FrontDesk), \"page\": \"https://desk.example.ts.net:4600\", \"desk_on\": \"Desk\", \"person\": \"Marta Quill\", \"no_page_for\": [\"Phone\"]" ;;
         concierge) given="$(made_at Concierge), \"laptop\": \"Desk\", \"hosts\": [\"Attic=attic: garden\"]" ;;
@@ -7235,4 +7236,667 @@ the_command_before_git_is_asked_and_may_refuse() { # case
   cd "$BED/work" || exit 1
   guard status --porcelain
   is "$ended" 0 "without the setting: $said"
+}
+
+# An invented Engine Room: releases as its maker packs them. The installer, "lease" and the two units say and end as the real
+# ones do. A job runs while ~/.tools/job is there, and the queue lies on attic. What was typed to each stands in ~/.tools.
+engine_release() { # version
+  at=$BED/pack/engine-$1
+  mkdir -p "$at/src" "$at/marketplace/.claude-plugin" "$at/marketplace/plugin/hooks" "$BED/releases/$1"
+  echo '{ "name": "engine-room-marketplace", "plugins": [ { "name": "engine-room", "source": "./plugin" } ] }' > "$at/marketplace/.claude-plugin/marketplace.json"
+  echo "lease hook $1" > "$at/marketplace/plugin/hooks/engine-room.sh"
+  echo '#!/bin/sh' > "$at/node"
+  put "$at/src/lease.sh" <<'END'
+base=$HOME/.oma/engine-room
+config=$base/config
+echo "$*" >> "$HOME/.tools/lease"
+field() { [ ! -f "$config/computer.json" ] || _FILE=$config/computer.json _KEY=$1 awk -v op=get -f "$FIELDS/json.awk" -f "$FIELDS/field.awk" | tr -d '"'; }
+name=$(field name)
+server=$(field server.address)
+runs() { case $(uname) in Darwin) launchctl print "gui/$(id -u)/$1" ;; *) systemctl --user is-active "$1" ;; esac >/dev/null 2>&1; }
+laid() { [ -f "$HOME/.config/systemd/user/$1.service" ] || [ -f "$HOME/Library/LaunchAgents/$1.plist" ]; }
+wrong() { echo "$1	$2" >> "$HOME/.tools/wrong"; }
+case "$1 $2" in
+  "check --json")
+    : > "$HOME/.tools/wrong"
+    if [ -n "$server" ]; then
+      if ! laid engine-room.receiver; then wrong receiver-service-absent
+      elif ! runs engine-room.receiver; then wrong receiver-service-stopped
+      fi
+      if [ ! -f "$config/key" ]; then wrong key-absent; wrong queue-silent
+      elif ! cmp -s "$config/key" "$BED/attic/.oma/engine-room/config/keys/$name"; then wrong key-refused
+      fi
+    fi
+    if laid engine-room.queue && ! runs engine-room.queue; then wrong queue-service-stopped; fi
+    cat "$HOME/.tools/more-wrong" >> "$HOME/.tools/wrong" 2>/dev/null
+    awk -F '\t' '{ all = all (NR > 1 ? "," : "") "{\"code\":\"" $1 "\",\"of\":" ($2 == "" ? "null" : "\"" $2 "\"") "}" }
+      END { print "{\"form\":1,\"version\":\"0\",\"receiver_version\":null,\"whole\":" (NR ? "false" : "true") ",\"wrong\":[" all "],\"computers\":null}" }' "$HOME/.tools/wrong"
+    [ ! -s "$HOME/.tools/wrong" ] ;;
+  "status --json")
+    job=
+    [ ! -f "$HOME/.tools/job" ] || job="{\"number\":\"7\",\"on\":\"$name\",\"typed_on\":\"Garden\"}"
+    echo "{\"form\":1,\"groups\":[{\"name\":\"$name\",\"runs\":[$job],\"hidden\":{\"jobs\":0}}],\"waiting\":[],\"waiting_hidden\":0,\"rented\":null,\"own\":[]}" ;;
+  "leave ")
+    if [ -f "$HOME/.tools/no-queue" ]; then echo "lease: The queue does not answer, so nothing was changed." >&2; exit 1; fi
+    rm -f "${BED:?}/attic/.oma/engine-room/config/keys/${name:?}"
+    _FILE=$config/computer.json _KEY=server _VALUE= _ENDS=yes awk -v op=del -f "$FIELDS/json.awk" -f "$FIELDS/field.awk" > "$config/computer.new" && /bin/mv "$config/computer.new" "$config/computer.json"
+    echo "lease: This computer has left the queue." ;;
+esac
+END
+  put "$at/install" <<'END'
+#!/bin/sh
+set -eu
+stop() { echo "Engine Room: $1" >&2; exit 1; }
+HOME=$(cd "$HOME" && pwd -P)
+root=$HOME/.oma/engine-room/program data=$HOME/.oma/engine-room/data
+mkdir -p "$HOME/.tools"
+if [ "$(uname)" = Darwin ]; then units=$HOME/Library/LaunchAgents kind=plist; else units=$HOME/.config/systemd/user kind=service; fi
+begins() {
+  echo "$1" >> "$HOME/.tools/begun"
+  if [ $kind = service ]; then systemctl --user restart "$1"; return; fi
+  halts "$1"
+  launchctl bootstrap "gui/$(id -u)" "$units/$1.plist"
+}
+halts() {
+  if [ $kind = service ]; then systemctl --user disable --now "$1"; return; fi
+  launchctl bootout "gui/$(id -u)/$1" 2>/dev/null || :
+  while launchctl print "gui/$(id -u)/$1" >/dev/null 2>&1; do sleep 1; done
+}
+service() { # name, what "start" gets
+  mkdir -p "$units"
+  if [ $kind = service ]; then printf '[Service]\nExecStart="/bin/sh" -lc "exec '"'%s/start'"' %s"\n' "$root" "$2"
+  else echo "<key>ProgramArguments</key><array><string>/bin/sh</string><string>-lc</string><string>exec '$root/start' $2</string></array>"
+  fi > "$units/$1.new"
+  mv "$units/$1.new" "$units/$1.$kind"
+}
+if [ "${1-}" = --remove ]; then
+  echo remove >> "$HOME/.tools/installer"
+  if [ -f "$HOME/.tools/job" ]; then echo "Engine Room: a job of this computer is not over. Nothing changed" >&2; exit 3; fi
+  for one in engine-room.receiver engine-room.queue; do
+    [ -f "$units/$one.$kind" ] || continue
+    halts "$one"
+    rm -f "${units:?}/${one:?}.${kind:?}"
+  done
+  [ "$(readlink "$HOME/.local/bin/lease")" != "$root/lease" ] || rm -f "${HOME:?}/.local/bin/lease"
+  rm -rf "${root:?}" "${data:?}/queue" "${data:?}/record" "${HOME:?}/.oma/engine-room/cache/code"
+  rmdir "$data" "$HOME/.oma/engine-room/cache" "$HOME/.oma/engine-room" 2>/dev/null || :
+  echo "Engine Room is gone."
+  exit 0
+fi
+from= door=
+while [ $# -gt 0 ]; do
+  case $1 in --from) from=$2; shift 2 ;; --queue) door="$2 $3"; shift 3 ;; *) stop "it does not know $1" ;; esac
+done
+echo "install${door:+ $door}" >> "$HOME/.tools/installer"
+[ ! -f "$HOME/.tools/no-git" ] || stop "it needs git, and this computer has none. Nothing changed"
+version=$(sed -n 's/^version //p' "$from/release")
+old=$(readlink "$root/current" 2>/dev/null || :)
+mkdir -p "$root" "$data"
+if [ ! -d "$root/$version" ]; then
+  rm -rf "${root:?}/new.it"
+  mkdir "$root/new.it"
+  tar -xzf "$from"/engine-room-*.tar.gz -C "$root/new.it"
+  mv "$root/new.it" "$root/$version"
+fi
+printf '#!/bin/sh\nexit 0\n' > "$root/start"
+printf '#!/bin/sh\nexec sh "%s/current/src/lease.sh" "$@"\n' "$root" > "$root/lease"
+chmod 755 "$root/start" "$root/lease"
+rm -f "${root:?}/current"
+ln -s "$version" "$root/current"
+if [ -n "$old" ] && [ "$old" != "$version" ] && [ -z "$door" ] && [ -f "$units/engine-room.queue.$kind" ]; then begins engine-room.queue; fi
+if [ -n "$door" ]; then
+  mkdir -p "$data/queue"
+  [ -f "$data/queue/line" ] || echo "the jobs that wait" > "$data/queue/line"
+  service engine-room.queue "queue '$data/queue' $door"
+  begins engine-room.queue
+fi
+if [ -f "$units/engine-room.receiver.$kind" ] || grep -qs '"server"' "$HOME/.oma/engine-room/config/computer.json"; then
+  service engine-room.receiver receiver
+  if [ "$old" != "$version" ] || [ ! -f "$HOME/.tools/running/engine-room.receiver" ]; then begins engine-room.receiver; fi
+fi
+rm -rf "${root:?}/marketplace"
+cp -R "$root/$version/marketplace" "$root/marketplace"
+[ -e "$HOME/.local/bin/lease" ] || [ -L "$HOME/.local/bin/lease" ] || { mkdir -p "$HOME/.local/bin" && ln -s "$root/lease" "$HOME/.local/bin/lease"; }
+echo "Engine Room $version."
+END
+  chmod +x "$at/node"
+  echo "version $1" > "$BED/releases/$1/release"
+  for one in linux-x64 linux-arm64 macos-x64 macos-arm64; do
+    tar -czf "$BED/releases/$1/engine-room-$one.tar.gz" -C "$at" .
+    echo "$(sha256sum "$BED/releases/$1/engine-room-$one.tar.gz" | cut -d ' ' -f 1)  engine-room-$one.tar.gz" >> "$BED/releases/$1/release"
+  done
+}
+
+# The invented web is one flat folder, so it gives out one release at a time.
+engine_out() { mkdir -p "$BED/web"; cp "$BED/releases/$1"/* "$BED/web/"; }
+
+engine_card() { # computer, version or nothing for a card without it, settings
+  plugin=
+  [ -z "$2" ] || plugin="\"engine-room\": { \"version\": \"$2\", \"sum\": \"$(sha256sum "$BED/releases/$2/release" | cut -d ' ' -f 1)\"${3:+, $3} }"
+  reach= folder=$BED/desk/fleet/Computers work="Own work"
+  case $1 in
+    Attic) reach='"reach": { "ssh": "attic" }, ' ;;
+    Booth) reach='"reach": { "ssh": "booth" }, ' folder="$BED/desk/fleet/Clients/Tallow Street Radio/Computers" work="Tallow Street Radio" ;;
+  esac
+  put "$folder/$1.json" <<END
+{ "computer": 1, "name": "$1", "system": "${system:-linux}", $reach"works_for": ["$work"], "plugins": { $plugin } }
+END
+}
+
+engines() {
+  fleet "${system:-linux}"
+  export SHELL=/bin/sh
+  shared='"queue_on": "Attic", "address": "attic.example.ts.net", "port": "4600"'
+  room=$BED/attic/.oma/engine-room
+  engine_release 0.6.0
+  engine_release 0.7.0
+  engine_out 0.6.0
+  engine_card Desk ""
+  engine_card Attic ""
+}
+
+# What the installer of the maker does when the person types it. Without a door it keeps no queue.
+engine_by_hand() { # home, version, door
+  mkdir -p "$BED/by-hand/$2"
+  cp "$BED/releases/$2/release" "$BED/releases/$2/engine-room-linux-x64.tar.gz" "$BED/by-hand/$2/"
+  HOME=$BED/$1 sh "$BED/pack/engine-$2/install" --from "$BED/by-hand/$2" ${3:+--queue $3} >/dev/null 2>&1 </dev/null || wrong "the installer by hand on $1"
+}
+
+# A computer.json and a key by hand, on both sides.
+engine_let_in() { # home, its name in the queue
+  mkdir -p "$BED/$1/.oma/engine-room/config" "$room/config/keys"
+  chmod 700 "$room/config" "$room/config/keys"
+  echo "{ \"name\": \"$2\", \"server\": { \"address\": \"attic.example.ts.net:4600\", \"key_file\": \"~/.oma/engine-room/config/key\" } }" > "$BED/$1/.oma/engine-room/config/computer.json"
+  (umask 077; head -c 32 /dev/urandom > "$BED/$1/.oma/engine-room/config/key")
+  cp -p "$BED/$1/.oma/engine-room/config/key" "$room/config/keys/$2"
+}
+
+# Which files these are, what is in them, and how often each service began.
+engine_as_it_runs() {
+  (cd "$BED/$1" && find .oma/engine-room .config/systemd .local/bin .tools/running ! -type d ! -path '*/cache/*' -exec ls -i {} + 2>/dev/null | sort
+    find .oma/engine-room/config .oma/engine-room/data -type f -exec cksum {} + 2>/dev/null | sort
+    cat .tools/begun .tools/installer 2>/dev/null)
+}
+
+engine_room_alone_is_its_installer_and_nothing_else() { # case
+  engines
+  put Computers/Attic.json <<'END'
+{ "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "works_for": ["Own work"], "plugins": { "engine-room": {} } }
+END
+  dock up Attic
+  has "waits    engine-room: The list of Loading Dock names no release of Engine Room yet"
+  gone "$room/program"
+  gone "$BED/attic/.tools/installer"
+  engine_card Attic 0.6.0
+  dock up Attic
+  has "engine-room: installed Engine Room 0.6.0"
+  has "works    basics, engine-room"
+  is "$(cat "$BED/attic/.tools/installer")" install "what the installer was told"
+  gone "$room/config/computer.json"
+  gone "$BED/attic/.tools/begun"
+  is "$(cat "$BED/attic/.tools/claude")" engine-room@engine-room-marketplace "the agent plugin"
+  there "$BED/attic/.oma/bin/lease"
+  is "$(sort -u "$BED/attic/.tools/lease")" "check --json" "what lease was asked"
+  before=$(all_of attic)
+  dock up Attic
+  same "$(engine_quiet "$before")" "$(engine_quiet "$(all_of attic)")" "the second up changed something"
+  engine_card Attic 0.6.0 '"cores": "4", "last": "true", "of_others": "0", "group": "mac=10=Desk", "more": ["secret_files=[\"~/.netrc\"]"]'
+  dock up Attic
+  has "works    basics, engine-room"
+  is "$(tr -d ' \n' < "$room/config/computer.json")" '{"cores":4,"last":true,"of_others":0,"group":{"name":"mac","cores":10,"alone":"Desk"},"secret_files":["~/.netrc"]}' "the settings"
+  engine_card Attic 0.6.0
+  dock up Attic
+  is "$(tr -d ' \n' < "$room/config/computer.json")" '{"last":false}' "the settings after they left the card"
+  is "$(cat "$BED/attic/.tools/installer")" install "the installer after other settings"
+}
+
+# What the invented lease writes down of being asked is no change.
+engine_quiet() { printf '%s\n' "$1" | grep -v '/\.tools/\(lease\|wrong\)'; }
+
+engine_room_takes_no_setting_that_does_not_fit() { # case
+  engines
+  refuses() { # settings, what it says
+    engine_card Attic 0.6.0 "$1"
+    dock up Attic
+    has "$2"
+    gone "$room/program"
+    gone "$room/config/computer.json"
+  }
+  refuses '"queue_on": "Attic"' "need the address and the port"
+  refuses '"address": "attic.example.ts.net"' "need the address and the port"
+  refuses '"queue_on": "Attic", "address": "https://attic.example.ts.net", "port": "4600"' "write the address alone"
+  refuses '"queue_on": "Attic", "address": "203.0.113.7", "port": "4600"' "is open to the internet"
+  refuses '"group": "mac=ten=Desk"' "the setting group cannot be"
+  refuses '"more": ["cores=3"]' "cores is written from the card already"
+  refuses '"more": ["name=attic"]' "is not <field>=<value in JSON>"
+  engine_card Attic 0.6.0
+  swap Computers/Attic.json '"version": "0.6.0"' '"version": "0.5.0"'
+  dock up Attic
+  has "write a release of 0.6.0 or newer"
+  engine_card Attic 0.6.0
+  echo "version 0.6.0" > "$BED/web/release"
+  dock up Attic
+  has "is not the file it should be"
+  engine_out 0.6.0
+  for one in "$BED"/web/engine-room-*; do echo half > "$one"; done
+  dock up Attic
+  has "did not arrive whole"
+  gone "$BED/attic/.tools/installer"
+  engine_out 0.6.0
+  : | put "$BED/attic/.tools/no-git"
+  dock up Attic
+  has "waits    engine-room: On Attic Engine Room was not installed: it needs git"
+  gone "$room/program"
+}
+
+engine_queue() {
+  engines
+  engine_card Attic 0.6.0 "$shared, \"cores\": \"6\""
+  engine_card Desk 0.6.0 "$shared"
+  dock up Attic
+}
+
+# The line of a key with the words of the invented ssh.
+engine_line() { sed "s/ssh KEEPER/ssh attic/g; s/ssh COMPUTER/ssh $1/g"; }
+
+engine_room_shares_a_queue_and_one_line_makes_the_key() { # case
+  engine_queue
+  has "made the key of Attic for its own queue"
+  is "$(cat "$BED/attic/.tools/installer")" "install attic.example.ts.net 4600" "what the installer was told"
+  cmp "$room/config/key" "$room/config/keys/Attic" || wrong "the two sides of its own key"
+  is "$(ls -l "$room/config/key" | cut -c 1-10) $(ls -ld "$room/config/keys" | cut -c 1-10)" "-rw------- drwx------" "who may read the keys"
+  has "waits    engine-room: No card of an area on Attic says"
+  hasnt "is there on one side only"
+  echo '{ "area": 1, "name": "Own work", "kind": "own", "heavy_on": ["Attic", "Desk"] }' | put "$BED/attic/.oma/areas/own.json"
+  dock check Attic
+  has "works    basics, engine-room"
+  dock up Desk
+  has "broken   engine-room: Desk has no key for the queue yet"
+  there "$BED/desk/.tools/running/engine-room.receiver"
+  hasnt "does not reach the computer that keeps the queue"
+  gone "$BED/desk/.config/systemd/user/engine-room.queue.service"
+  gone "$BED/desk/.oma/engine-room/config/key"
+  # What is printed is what Agent.md says, and it is typed as it stands.
+  line=$(printf '%s\n' "$said" | sed -n "s/.*The key is not shown: \(ssh KEEPER.*'cd ~\/.oma\/engine-room\/config && mv key.new key'\).*/\1/p" | head -n 1)
+  same "$(sed -n '/^ssh KEEPER/s/NAME/Desk/gp' "$here/Plugins/engine-room/Agent.md")" "$line" "the line of check and the one of Agent.md"
+  printf '%s\n' "$line" | engine_line desk > "$BED/line"
+  shown=$(sh "$BED/line" 2>&1) || wrong "the line did not come to its end: $shown"
+  is "$shown" "" "what the line shows"
+  key=$BED/desk/.oma/engine-room/config/key
+  is "$(wc -c < "$key" | tr -d ' ')" 32 "the length of the key"
+  cmp "$key" "$room/config/keys/Desk" || wrong "the two sides are not the same"
+  is "$(ls -l "$key" | cut -c 1-10) $(ls -l "$room/config/keys/Desk" | cut -c 1-10)" "-rw------- -rw-------" "who may read the key"
+  gone "$key.new"
+  is "$(ls -A "$room/config/keys" | paste -s -d ' ' -)" "Attic Desk" "the keys on attic"
+  echo '{ "area": 1, "name": "Own work", "kind": "own", "heavy_on": ["Attic", "Desk"] }' | put "$BED/desk/.oma/areas/own.json"
+  dock up Desk
+  has "works    basics, engine-room"
+  # A key that stands is not made anew, on whichever side.
+  before=$(cksum < "$key")
+  if sh "$BED/line" >/dev/null 2>&1; then wrong "the line was typed twice"; fi
+  rm "$room/config/keys/Desk"
+  if sh "$BED/line" > "$BED/shown" 2>&1; then wrong "the line wrote over the key of desk"; fi
+  grep -q "Desk has a key already" "$BED/shown" || wrong "it does not say why: $(cat "$BED/shown")"
+  is "$(cksum < "$key")" "$before" "the key of desk"
+  gone "$room/config/keys/Desk"
+  is "$(ls -A "$room/config/keys")" Attic "what a line that failed left on attic"
+  dock check Desk
+  has "broken   engine-room: the key of Desk is there on one side only"
+  dock up Desk
+  is "$(cksum < "$key")" "$before" "the key of desk after up"
+  # The other way round.
+  cp -p "$key" "$room/config/keys/Desk"
+  rm "$key"
+  dock up Desk
+  has "Desk has no key for the queue yet"
+  gone "$key"
+  if sh "$BED/line" > "$BED/shown" 2>&1; then wrong "the line wrote over the key on attic"; fi
+  grep -q "The queue has a key of Desk already" "$BED/shown" || wrong "it does not say why: $(cat "$BED/shown")"
+  gone "$key.new"
+  # The one that keeps the queue: neither side of its own is made while the other is there.
+  mine=$(cksum < "$room/config/keys/Attic")
+  rm "$room/config/key"
+  dock up Attic
+  has "the key of Attic is there on one side only"
+  is "$(cksum < "$room/config/keys/Attic")" "$mine" "the side that stands"
+  gone "$room/config/key"
+  chmod 644 "$BED/desk/.oma/engine-room/config/computer.json"
+  # Nothing here starts a receiver, rents or switches on a guard, and no key leaves its place.
+  is "$(cat "$BED/attic/.tools/lease" "$BED/desk/.tools/lease" | sort -u)" "check --json" "what lease was asked"
+  cat "$BED/line" | grep -q /dev/urandom || wrong "the line makes no key"
+}
+
+engine_room_of_a_client_knows_only_the_address() { # case
+  engine_queue
+  client
+  engine_card Booth 0.6.0 '"address": "attic.example.ts.net", "port": "4600"'
+  dock up Booth
+  has "Booth has no key for the queue yet"
+  hasnt Attic
+  is "$(tr -d ' \n' < "$BED/booth/.oma/engine-room/config/computer.json")" '{"name":"Booth","server":{"address":"attic.example.ts.net:4600","key_file":"~/.oma/engine-room/config/key"}}' "its settings"
+  # The script of the plugin is the same for everybody, and its examples name computers that are nobody's.
+  named=$(grep -rlE 'Attic|Desk' "$BED/booth/.oma" "$BED/booth/.config" | grep -v '/data/engine-room/plugin/')
+  is "$named" "" "what names another computer of the person"
+}
+
+engine_room_that_stands_is_taken_over_as_it_runs() { # case
+  engines
+  # Alone, by hand, with settings.
+  engine_by_hand desk 0.6.0
+  echo '{ "cores": 3 }' | put "$BED/desk/.oma/engine-room/config/computer.json"
+  engine_card Desk 0.6.0
+  : > "$BED/desk/.tools/job"
+  before=$(engine_as_it_runs desk)
+  dock up Desk
+  has "works    basics, engine-room"
+  same "$before" "$(engine_as_it_runs desk)" "taking over one that stands alone"
+  # The one that keeps the queue, with everything in it.
+  engine_let_in attic Attic
+  engine_let_in desk Desk
+  engine_by_hand attic 0.6.0 "attic.example.ts.net 4600"
+  echo "job 7 is open, one computer is rented" > "$room/data/queue/line"
+  echo ended | put "$room/data/queue/record/2026-01"
+  echo ended | put "$room/data/record/2026-01"
+  echo '{ "area": 1, "name": "Own work", "kind": "own", "heavy_on": [] }' | put "$BED/attic/.oma/areas/own.json"
+  : > "$BED/attic/.tools/job"
+  before=$(engine_as_it_runs attic)
+  # The card names none, or another door.
+  engine_card Attic 0.6.0
+  dock plan Attic
+  has "other    service engine-room.queue"
+  dock up Attic
+  has "On Attic runs the queue of Engine Room at attic.example.ts.net 4600, and the card does not name Attic as queue_on"
+  engine_card Attic 0.6.0 '"queue_on": "Attic", "address": "attic.example.ts.net", "port": "4700"'
+  dock up Attic
+  has "the queue of Engine Room is at attic.example.ts.net 4600, and the card says attic.example.ts.net 4700"
+  same "$before" "$(engine_as_it_runs attic)" "one that has to wait"
+  gone "$BED/attic/.oma/bin/lease"
+  engine_card Attic 0.6.0 "$shared"
+  dock plan Attic
+  has "service engine-room.receiver, service engine-room.queue"
+  hasnt "other "
+  hasnt "by its own installer"
+  dock up Attic
+  has "works    basics, engine-room"
+  same "$before" "$(engine_as_it_runs attic)" "taking over the one with the queue"
+  hasnt "made the key"
+  # A further one, which the queue knows by the name of its system.
+  client
+  engine_let_in booth booth-7
+  engine_by_hand booth 0.6.0
+  before=$(engine_as_it_runs booth)
+  engine_card Booth 0.6.0 '"address": "garden.example.ts.net", "port": "4600", "more": ["name=\"booth-7\""]'
+  dock up Booth
+  has "asks the queue at attic.example.ts.net:4600, and the card says garden.example.ts.net:4600"
+  engine_card Booth 0.6.0 '"address": "attic.example.ts.net", "port": "4600"'
+  dock up Booth
+  has "the queue knows this computer as booth-7"
+  typed plan Booth
+  has "it is booth-7 there, and would be Booth"
+  is "$(signs)" "" "a sign for a name that the queue goes by"
+  engine_card Booth 0.6.0 '"address": "attic.example.ts.net", "port": "4600", "more": ["name=\"booth-7\""]'
+  dock up Booth
+  hasnt "broken "
+  same "$before" "$(engine_as_it_runs booth)" "taking over a further one"
+}
+
+engine_room_older_by_hand_is_renewed_and_a_newer_one_waits() { # case
+  engines
+  engine_let_in attic Attic
+  engine_by_hand attic 0.6.0 "attic.example.ts.net 4600"
+  echo "job 7 is open" > "$room/data/queue/line"
+  HOME=$BED/attic claude plugin marketplace add "$room/program/marketplace"
+  HOME=$BED/attic claude plugin install engine-room@engine-room-marketplace
+  engine_out 0.7.0
+  engine_card Attic 0.7.0 "$shared"
+  dock plan Attic
+  has "Engine Room 0.7.0 in place of 0.6.0, by its own installer"
+  has "the queue is away for up to 2 minutes"
+  dock up Attic
+  has "engine-room: installed Engine Room 0.7.0 in place of 0.6.0"
+  hasnt "by hand"
+  is "$(readlink "$room/program/current")" 0.7.0 "the program"
+  is "$(cat "$room/data/queue/line")" "job 7 is open" "the queue"
+  is "$(tail -n 1 "$BED/attic/.tools/installer")" install "the installer has the door already"
+  is "$(cat "$BED/attic/.claude/plugins/cache/engine-room-marketplace/engine-room"/*/hooks/engine-room.sh)" "lease hook 0.7.0" "the agent plugin"
+  # Somebody brought a newer one by hand meanwhile.
+  engine_release 0.8.0
+  engine_by_hand attic 0.8.0
+  before=$(engine_as_it_runs attic)
+  dock up Attic
+  has "waits    engine-room: On Attic stands Engine Room 0.8.0, which is newer than 0.7.0 of the card"
+  has 'the version "0.8.0", and as sum the sha256 of https://github.com/krzysztofdudek/EngineRoom/releases/download/v0.8.0/release'
+  same "$before" "$(engine_as_it_runs attic)" "a newer one that waits"
+  engine_card Attic 0.8.0 "$shared"
+  engine_out 0.8.0
+  dock up Attic
+  same "$before" "$(engine_as_it_runs attic)" "the newer one once the card names it"
+  # The way back goes through the card.
+  engine_out 0.7.0
+  engine_card Attic 0.7.0 "$shared"
+  dock up Attic
+  is "$(readlink "$room/program/current")" 0.7.0 "the program after the way back"
+  is "$(cat "$room/data/queue/line")" "job 7 is open" "the queue after the way back"
+}
+
+engine_room_names_what_another_tool_laid_beside_it() { # case
+  engines
+  engine_by_hand attic 0.6.0
+  rm "$BED/attic/.local/bin/lease"
+  ln -s ../../lease.sh "$BED/attic/.local/bin/lease"
+  units=$BED/attic/.config/systemd/user
+  printf '[Service]\nExecStart=%s/program/start receiver\n' "$room" | put "$units/old-lease.service"
+  : | put "$BED/attic/.tools/running/old-lease"
+  echo '{ "hooks": { "SessionStart": [ { "hooks": [ { "type": "command", "command": "lease help agents" } ] } ] } }' | put "$BED/attic/.claude/settings.json"
+  engine_card Attic 0.6.0
+  dock plan Attic
+  has "other    service old-lease"
+  has "calls lease by itself"
+  dock up Attic
+  has "waits    engine-room: On Attic the service old-lease starts Engine Room, and Engine Room did not write it"
+  there "$BED/attic/.tools/running/old-lease"
+  is "$(readlink "$BED/attic/.local/bin/lease")" ../../lease.sh "the command of the other tool"
+  for round in 1 2; do
+    typed plan Attic
+    typed up Attic $(signs)
+  done
+  gone "$BED/attic/.tools/running/old-lease"
+  gone "$units/old-lease.service"
+  is "$(readlink "$BED/attic/.local/bin/lease")" "$(cd "$BED/attic" && pwd -P)/.oma/engine-room/program/lease" "the command after the yes"
+  has "calls lease by itself, and the agent plugin does the same"
+  grep -q "lease help agents" "$BED/attic/.claude/settings.json" || wrong "the hook of the person is gone"
+  rm "$BED/attic/.claude/settings.json"
+  dock up Attic
+  has "engine-room"
+  hasnt "calls lease"
+  engine_card Attic ""
+  dock up Attic
+  gone "$units/old-lease.service"
+  is "$(readlink "$BED/attic/.local/bin/lease")" ../../lease.sh "the command of the other tool, back"
+}
+
+engine_room_goes_when_no_job_runs_and_the_queue_goes_last() { # case
+  engine_queue
+  dock up Desk
+  printf '%s\n' "$said" | sed -n "s/.*The key is not shown: \(ssh KEEPER.*mv key.new key'\).*/\1/p" | head -n 1 | engine_line desk > "$BED/line"
+  sh "$BED/line" || wrong "the line"
+  echo ended | put "$room/data/queue/record/2026-01"
+  echo ended | put "$BED/desk/.oma/engine-room/data/record/2026-01"
+  engine_card Attic ""
+  dock up Attic
+  has "Engine Room on Attic stays as it is: it keeps the queue for Desk"
+  there "$BED/attic/.tools/running/engine-room.queue"
+  engine_card Desk ""
+  : > "$BED/desk/.tools/job"
+  dock up Desk
+  has "Engine Room on Desk stays as it is: a job runs or waits there"
+  there "$room/config/keys/Desk"
+  there "$BED/desk/.tools/running/engine-room.receiver"
+  rm "$BED/desk/.tools/job"
+  : > "$BED/desk/.tools/no-queue"
+  dock up Desk
+  has "stays as it is: The queue does not answer"
+  there "$BED/desk/.oma/engine-room/program/current/node"
+  rm "$BED/desk/.tools/no-queue"
+  dock up Desk
+  has "left the queue"
+  has "took Engine Room away with its own installer"
+  has "kept its settings and keys in ~/.oma/engine-room/config-kept"
+  has "kept the record of ended jobs"
+  gone "$room/config/keys/Desk"
+  gone "$BED/desk/.oma/engine-room/program"
+  gone "$BED/desk/.oma/bin/lease"
+  gone "$BED/desk/.local/bin/lease"
+  there "$BED/desk/.oma/engine-room/config-kept/key"
+  there "$BED/desk/.oma/engine-room/data/record/2026-01"
+  gone "$BED/desk/.tools/running/engine-room.receiver"
+  [ ! -s "$BED/desk/.tools/claude" ] || wrong "the agent plugin is still there: $(cat "$BED/desk/.tools/claude")"
+  : > "$BED/attic/.tools/job"
+  dock up Attic
+  has "Engine Room on Attic stays as it is: a job runs or waits there"
+  rm "$BED/attic/.tools/job"
+  mine=$(cksum < "$room/config/key")
+  dock up Attic
+  has "the queue went with it"
+  gone "$room/program"
+  there "$room/data/queue/record/2026-01"
+  is "$(cksum < "$room/config-kept/keys/Attic")" "$mine" "the key that was kept"
+  # Named again, it has its settings and keys back.
+  engine_card Attic 0.6.0 "$shared"
+  dock plan Attic
+  has "its settings and keys back out of ~/.oma/engine-room/config-kept"
+  dock up Attic
+  hasnt "by hand"
+  hasnt "made the key"
+  is "$(cksum < "$room/config/keys/Attic")" "$mine" "the key that came back"
+  gone "$room/config-kept"
+  there "$room/data/queue/record/2026-01"
+}
+
+engine_room_by_hand_does_not_go_with_its_plugin() { # case
+  engines
+  engine_by_hand attic 0.6.0 "attic.example.ts.net 4600"
+  engine_card Attic 0.6.0
+  dock up Attic
+  has "does not name Attic as queue_on"
+  engine_card Attic ""
+  before=$(engine_as_it_runs attic)
+  dock up Attic
+  same "$before" "$(engine_as_it_runs attic)" "one that was never taken over"
+}
+
+engine_room_goes_to_another_queue_only_after_leaving_its_own() { # case
+  engine_queue
+  dock up Desk
+  printf '%s\n' "$said" | sed -n "s/.*The key is not shown: \(ssh KEEPER.*mv key.new key'\).*/\1/p" | head -n 1 | engine_line desk > "$BED/line"
+  sh "$BED/line" || wrong "the line"
+  : > "$BED/desk/.tools/no-queue"
+  engine_card Desk 0.6.0
+  dock plan Desk
+  has "it leaves the queue at attic.example.ts.net:4600"
+  dock up Desk
+  has "waits    engine-room: Desk did not leave its queue, so nothing of Engine Room was changed there: The queue does not answer"
+  grep -q attic.example.ts.net "$BED/desk/.oma/engine-room/config/computer.json" || wrong "it asks no queue any more"
+  rm "$BED/desk/.tools/no-queue"
+  dock up Desk
+  has "left the queue"
+  gone "$room/config/keys/Desk"
+  if grep -qs server "$BED/desk/.oma/engine-room/config/computer.json"; then wrong "it still asks a queue"; fi
+  # The door of the queue moves without a new key.
+  mine=$(cksum < "$room/config/key")
+  engine_card Attic 0.6.0 '"queue_on": "Attic", "address": "attic.example.ts.net", "port": "4700", "of_others": "1"'
+  dock up Attic
+  is "$(tail -n 1 "$BED/attic/.tools/installer")" "install attic.example.ts.net 4700" "the new door"
+  is "$(cksum < "$room/config/key")" "$mine" "its key"
+  grep -q 4700 "$room/config/computer.json" || wrong "it asks behind the old door"
+}
+
+engine_room_says_what_lease_check_finds() { # case
+  engine_queue
+  finds() { # code, of, what is said
+    printf '%s\t%s\n' "$1" "$2" > "$BED/attic/.tools/more-wrong"
+    dock check Attic
+    has "$3"
+  }
+  finds settings-wrong cores "broken   engine-room: cores in ~/.oma/engine-room/config/computer.json is wrong"
+  finds receiver-other-version "" "still runs another version"
+  finds too-far-apart "" "the one that keeps the queue first"
+  finds queue-silent "" "the queue on Attic does not answer"
+  finds computer-key-unusable Garden "the queue cannot use the key of Garden"
+  finds something-new Garden "Engine Room says something-new of Garden"
+  rm "$BED/attic/.tools/more-wrong" "$BED/attic/.tools/running/engine-room.queue"
+  dock check Attic
+  has "broken   engine-room: the service engine-room.queue is stopped"
+  dock up Attic
+  hasnt "is stopped"
+  there "$BED/attic/.tools/running/engine-room.queue"
+}
+
+engine_room_on_a_mac() { # case
+  system=macos
+  engines
+  printf '#!/bin/sh\ncase $1 in -m) echo arm64 ;; -n) echo attic ;; *) echo Darwin ;; esac\n' > "$BED/tools/uname"
+  printf '#!/bin/sh\n' > "$BED/tools/xcode-select"
+  chmod +x "$BED/tools/uname" "$BED/tools/xcode-select"
+  : | put "$BED/attic/.tools/no-screen"
+  engine_card Attic 0.6.0 "$shared"
+  dock up Attic
+  has "Sign in at the screen of Attic"
+  gone "$room/program"
+  rm "$BED/attic/.tools/no-screen"
+  dock up Attic
+  there "$BED/attic/Library/LaunchAgents/engine-room.queue.plist"
+  there "$BED/attic/.tools/running/engine-room.queue"
+  there "$BED/attic/.tools/running/engine-room.receiver"
+  hasnt "broken "
+  before=$(cat "$BED/attic/.tools/installer")
+  dock up Attic
+  is "$(cat "$BED/attic/.tools/installer")" "$before" "the second up"
+  engine_card Attic ""
+  dock up Attic
+  has "the queue went with it"
+  gone "$BED/attic/Library/LaunchAgents/engine-room.queue.plist"
+}
+
+# Lets the power go at each moment of an "up" that takes over and renews the one with the queue, and of one that begins it.
+engine_before_a_cut() {
+  one_agent
+  engines
+  if [ "$1" = older ]; then
+    engine_let_in attic Attic
+    engine_by_hand attic 0.6.0 "attic.example.ts.net 4600"
+  fi
+  engine_out 0.7.0
+  engine_card Attic 0.7.0 "$shared"
+  typed plan Attic
+}
+
+engine_cut() {
+  export CUT=$1
+  typed up Attic
+  unset CUT
+  [ $ended != 0 ] || : > "$all/whole-$1"
+  dock up Attic
+  hasnt "by hand"
+  hasnt "broken "
+  cmp "$room/config/key" "$room/config/keys/Attic" || wrong "after a cut at $1 the key is on one side only"
+  same "$whole" "$(engine_left)" "after a cut at $1 it is not whole"
+}
+
+# Each bed makes its own keys and packs its own archives, and how often a service began is not what counts.
+engine_left() {
+  (cd "$BED/attic" && find . \( -name cache -o -name .git \) -prune -o -print | grep -v '/\.tools' | sort
+    find .oma/engine-room/config .oma/engine-room/data .config .local -type f ! -name key ! -path '*/keys/*' -exec grep -H '' {} + | sort
+    ls .tools/running
+    readlink .oma/engine-room/program/current) | sed "s|$BED|<bed>|g"
+}
+
+a_cut_of_engine_room_that_is_renewed() { # case
+  whole=$(BED=$BED/cut-0; engine_before_a_cut older; dock up Attic; engine_left)
+  moments engine_before_a_cut engine_cut 8 older
+}
+
+a_cut_of_engine_room_that_begins() { # case
+  whole=$(BED=$BED/cut-0; engine_before_a_cut; dock up Attic; engine_left)
+  moments engine_before_a_cut engine_cut 8
 }

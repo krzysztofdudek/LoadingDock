@@ -339,6 +339,7 @@ look_at_place() (
   LOOK=yes
   for _one in program config cache; do
     _at=$OMA/$1/$_one
+    ! grep -qsxF "whole$_tab$_at" "$WORK/named" || continue
     [ ! -f "$_at/.git/loading-dock" ] && [ ! -f "$_at.commit" ] && [ ! -f "$_at/.archive" ] || continue
     if [ -L "$_at" ]; then _file=$_at
     else _file=$(find "$_at" ! -type d ! -name .DS_Store 2>/dev/null | sort | while IFS= read -r _file; do

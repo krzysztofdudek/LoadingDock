@@ -1,0 +1,46 @@
+In plain words: an agent types `lease cpu --system any -- <a heavy command>`, and such commands take turns. Alone on a card
+it needs nothing more: each computer then has a line of its own, opens nothing and starts nothing by itself.
+
+**Several computers with one queue.** One keeps it: always on, and reached by all others in the private network. In the set
+they share stand `queue_on`, `address` and `port`; what one computer gives stands on its own card. Ask the person before: a
+job typed on one computer brings its code to another and can do there whatever the account can. Set up the one that keeps the
+queue first, then the others, one after another. A newer version goes the same way. On a client's computer write only
+`address` and `port` on its own card, and no `group` that names the person's others.
+
+**Keys.** Each computer has one of its own, the same on it and on the computer that keeps the queue. For that one itself `up`
+makes it. For each other one `check` prints this line. After the person's yes to let that computer in, type it where you sit.
+KEEPER and COMPUTER are what you type after ssh, and NAME is the name on the card. For the computer where you sit, `sh -c`
+stands in place of `ssh` and its word. The key goes through the line and is not shown. Never print one, and never put one
+into a file, a card or an answer.
+
+```sh
+ssh KEEPER 'cd ~/.oma/engine-room/config && if test -e "keys/NAME"; then echo "The queue has a key of NAME already"; false; fi' && ssh COMPUTER 'cd ~/.oma/engine-room/config && umask 077 && if test -e key; then echo "NAME has a key already" >&2; false; else head -c 32 /dev/urandom > key.new && cat key.new; fi' | ssh KEEPER 'cd ~/.oma/engine-room/config && umask 077 && mkdir -p keys && cat > "keys/.NAME" && if test $(wc -c < "keys/.NAME") -eq 32; then mv "keys/.NAME" "keys/NAME"; else rm -f "keys/.NAME"; false; fi' && ssh COMPUTER 'cd ~/.oma/engine-room/config && mv key.new key'
+```
+
+It never writes over a key. When one side has it already, or the two are not the same, ask the person whether that computer
+is still to be let in. Then delete `~/.oma/engine-room/config/key` there and `~/.oma/engine-room/config/keys/NAME` where the
+queue is, and type the line. A computer that left the queue and comes back needs that too, because the queue has dropped its
+side.
+
+**The cards of the areas** are the person's, and nothing here writes them. Work leaves the computer where it was typed only
+when its card says both whose code it is and where it may run, such as `"recognise": { "repositories":
+["example.org/marta/*"] }` and `"heavy_on": ["Attic"]`, and that card lies on both computers. `rented` lets it onto a rented
+computer, and `stays` names what never leaves. A computer by itself needs none of it. Propose the words, and let the person
+decide.
+
+**Only the person types** `lease rent`, its limits and its key, and `lease guard on`. Renting costs money, and the guard stops
+heavy commands typed without `lease`. Nothing on a card switches them on, and what is on stays on.
+
+**One that stands already** is taken over with its settings, keys, queue, record, open jobs and renting. The same version
+does not start anew, an older one is renewed, and a newer one waits until the card names it. Its sum: `curl -fsSL <the
+address that check names> | shasum -a 256`. What another tool laid beside it, `plan` names. A service or a command `lease` of that
+tool goes after a yes to its sign; stop that tool first, or it comes back. A hook of it the person takes out.
+
+**Back to an older version:** write that version and its sum on the cards, and `up` the computers in the same order. Read the
+changelog of Engine Room before: where it says that the older one cannot read the state of the queue, do not go back. Never
+put an old copy of that state back, or jobs run twice.
+
+**Off** waits as long as a job runs or waits. A computer leaves the queue by itself. The one that keeps the queue goes last,
+when no other has a key there. For one that is gone for good, type `lease leave "<its name>"` where the queue is. Settings
+and keys stay in `~/.oma/engine-room/config-kept`, the record in `data`, and the next `up` takes them back. Limits of renting
+go with the queue. Ask before you delete either.

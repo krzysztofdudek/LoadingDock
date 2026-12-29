@@ -1155,6 +1155,9 @@ knows() {
   [ -z "$LOOK" ] || find "$1" ! -type d 2>/dev/null | while IFS= read -r _one; do _note "file$_tab$_one"; done
 }
 
+# knows_all <folder>: the same for all that lies in $PLACE/program, config or cache, which may be very many files.
+knows_all() { [ -z "$LOOK" ] || _note "whole$_tab$1"; }
+
 # own_program <what it is called> <path>…: whether $PLACE/program holds just these paths of the repository in $PROGRAM, as
 # they were at the version that lies there or at an earlier one. Sets own_at to that commit.
 own_program() {

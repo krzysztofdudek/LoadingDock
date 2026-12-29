@@ -85,6 +85,12 @@ Antigravity and Grok Build get no desktop, because nobody has looked how they st
 
 **Caretaker answers only the computers that are named.** `for` names them as in `agent-desktops`, and becomes `door.for` of Caretaker. With a `door` and nobody in `for`, Caretaker is set up without its door, no port is opened, and the plugin waits with what to write. Out of the private network nobody can look the names up. Then the addresses of before hold as long as `for` is as at the last `up` that came to its end. With another `for` the port is closed and the plugin waits. `door_names` from true to false closes the port first, as fewer names in `for` do.
 
+**Engine Room is laid by its own installer.** `engine-room` pins one file of a release, `release`, which holds the sums of the archives, and the installer comes out of the archive that fits. That installer brings the version, starts the services and carries the queue over, and nothing here does the same a second time. The script writes `computer.json`, gives the agent plugin, looks, and takes over. All that it takes from a release that is not out yet stands in one block at the top of `linux.sh`, and with no version and sum on the list it sets up nothing. `check` asks `lease check --json` and never `lease status`, which would start a receiver. `more` works as for Caretaker. Renting and the guard are the person's: no script types `lease rent` or `lease guard`, and neither has a setting.
+
+**The key of a computer goes past Loading Dock.** Each computer that shares a queue has 32 random bytes, which lie on it and on the one that keeps the queue. Loading Dock reaches one computer after another and carries nothing between them, so `check` prints one line of shell, and the agent types it after the person's yes. The line refuses where either side has a key already. Both sides of the key of the computer that keeps the queue lie on that computer, so `up` makes that one. An agent on one computer cannot see the other side, and what `lease check` says of a refused key tells that one is missing there.
+
+**A queue is not left by accident.** `up` lets a computer leave its queue before it goes to another one, and `off` before the program goes. The computer that keeps the queue stays as long as another has a key there. `off` waits for a job, and keeps the settings, the keys and the record, although the installer deletes the last. Whoever took Engine Room off and names it again has the same place in the queue only when its key was not dropped, and a computer that left needs a new one.
+
 **Concierge is one plugin with two sides too.** The setting `laptop` names the computer where the person signs in. It gets Chromium and `concierge serve` as a service of the desktop, also with no `hosts`: the person may name a schedule in `config.json` at any time. Every other computer gets the command, the agent plugin and `"browser": "elsewhere"`. `hosts` is the whole list of who may use which profiles: `up` writes it into the field `computers` of Concierge's `config.json` and touches no other: `schedules` and `alarm` are the person's. A computer with the browser that sleeps makes the others wait, and is not broken.
 
 ## How it runs
@@ -278,6 +284,7 @@ A path in the home begins with `~/`. A line that may hold a secret is not printe
 | **For real, on GitHub's Macs** | `test/mac`: the same between two users of one Mac, with launchd in place of systemd, and without T3, a client's computer, a cut and a restart |
 | **By hand, on a throwaway machine** | `orbstack-machine` in OrbStack 2.3: a new machine, a restart, a build with Docker, and all of it off again |
 | **By hand, in a throwaway container** | Caretaker and Mail Room installed by their own `install/up`, with systemd and Claude Code: taken over as they ran, Caretaker renewed from 0.1.0, and both taken off |
+| **By hand, in a throwaway container** | Engine Room built from its source as 0.6.0 and 0.6.1, from a folder in place of the web, with systemd, ssh and Claude Code: two computers with one queue, the line of the key, a job that ran on the other computer and went on while the queue was renewed, one installed by hand taken over with its queue running, and all taken off and named again |
 | **In throwaway homes, with invented services and ssh** | `mail-room` with the real program: both sides up, connected, and off again. `front-desk` with the real program on `localhost`: 0.1.18 of an older tool taken over by 0.1.19 with a question that waits, and off again |
 | **Without a sign-in** | The installers of Antigravity and Grok Build, and their commands for plugins, on Linux |
 | **Never** | Anything of Antigravity after a sign-in: whether a conversation finds the skills and keeps the settings |
@@ -286,4 +293,5 @@ A path in the home begins with `~/`. A line that may hold a secret is not printe
 | | T3's profile of `claudeWorker` and its hook, a link between two of its computers, and notifications on a phone |
 | | A real private network, and so a second computer that asks on Front Desk |
 | | Taking over a Caretaker, Mail Room, Stenographer or Front Desk that somebody installed by hand on a Mac |
+| | Engine Room from a release, because there is none yet, on a real Mac, and between two real computers |
 | | A conversation that starts with what the daily look found |
