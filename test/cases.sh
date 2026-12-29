@@ -5401,7 +5401,15 @@ the_command_before_git_is_asked_and_may_refuse() { # case
   has "is not there or may not run"
   dock check Desk
   has "the command of the setting before, ~/ask, is not there or may not run"
+  # Loading Dock's own git is not asked about, so "up" goes on.
   cd "$BED/desk/fleet" || exit 1
+  echo '{ "plugin": 1, "what": "Asks git" }' | put Plugins/asker/plugin.json
+  echo 'up() { git version > "$DATA/version"; }' | put Plugins/asker/linux.sh
+  swap Sets/Everyday.json '"git-guard":' '"asker": {}, "git-guard":'
+  dock up Desk
+  hasnt "git-guard: not run"
+  has "asker"
+  there "$BED/desk/.oma/asker/data/version"
   swap Sets/Everyday.json ', "before": "~/ask"' ''
   dock up Desk
   gone "$BED/desk/.oma/git-guard/config/before"

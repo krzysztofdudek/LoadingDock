@@ -16,6 +16,9 @@ TOOLS=$part
 OMA=${HOME:?}/.oma
 OWN=$OMA/loading-dock
 umask 077
+# The git of Loading Dock is not typed by an agent, so git-guard does not ask the command of the person about it. Else a
+# command that is gone or says no could keep "up" from mending it.
+export GG_ASKING=yes
 # The person sees one text, in the order in which it happened, also from another computer.
 exec 2>&1
 
