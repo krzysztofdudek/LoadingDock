@@ -4,7 +4,7 @@
 
 ### Before you upgrade
 
-- Commit the repository of your computers before `up`, and push it when it has a host. `up` now does nothing on a computer while something that it reads for it is not committed. `plan` says what. A file that git ignores in the folder of a plugin counts too, because it is sent all the same, and so does what a link leads to. A set, card or plugin behind a link that leads out of the repository has to move into it.
+- Commit the repository of your computers before `up`, and push it when it has a host. `up` now does nothing on a computer while something that it reads for it is not committed. `plan` says what. A file that git ignores in the folder of a plugin counts too, because it is sent all the same, and so does what a link leads to. A set or a card behind a link that leads out of the repository has to move into it.
 - Do you work with two copies of that repository, clones or worktrees? Type `git pull` in each before `plan`. From the first `up` on, a computer refuses a copy that lacks the commit it was last set up from. That first `up` still passes from any copy, so type it in the newest one.
 - Renew Loading Dock on every computer from which you type `up`. An older one does not look at that commit.
 - A plan now counts only for the copy it was typed in. Type `plan` once more after the upgrade.
