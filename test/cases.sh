@@ -3046,6 +3046,16 @@ caretaker_of_an_earlier_commit_is_renewed_where_it_stands() { # case
   dock plan Desk
   has "in place of the one at $(git -C "$BED/maker" rev-parse --short=7 HEAD~1), by its own install, which starts its service again"
   hasnt "other "
+  # Which version stands there nobody can tell without the history, and then it stays.
+  rm "$BED/tools/git"
+  printf '#!/bin/sh\ncase " $* " in *" --bare "*) exit 128 ;; esac\nexec "%s" "$@"\n' "$git" > "$BED/tools/git"
+  chmod +x "$BED/tools/git"
+  rm -rf "$BED/desk/.oma/loading-dock/cache"
+  dock up Desk
+  has "git does not bring the history of https://github.com/krzysztofdudek/Caretaker"
+  hasnt "not the version"
+  is "$(cat "$BED/desk/.oma/caretaker/program/src/caretaker.ts")" "$(git -C "$BED/maker" show HEAD~1:src/caretaker.ts)" "the program without a history"
+  ln -sf "$git" "$BED/tools/git"
   dock up Desk
   has "works    basics, node, caretaker"
   is "$(cat "$BED/desk/.oma/caretaker/program/src/caretaker.ts")" second "the program"
@@ -4672,7 +4682,24 @@ JSON
                         its marketplace has brought wick too, which would go with it"
   has "has something else from the marketplace lamp-market"
   swap "$BED/attic/.claude/plugins/installed_plugins.json" wick lamp
-  other_press "its marketplace has brought lamp for a project too, which would go with it"
+  other_press "it is installed for single projects too, /reel (project)"
+  has 'Or name in the setting agents of tape-press only the other programs, and all of claude stays as it is'
+  # Also when it stands for the person beside that, and in more than one project.
+  put "$BED/attic/.claude/plugins/installed_plugins.json" <<'JSON'
+{ "version": 2, "plugins": { "lamp@lamp-market": [ { "scope": "user", "installPath": "/lamp", "version": "1.0" },
+  { "scope": "project", "projectPath": "/reel", "installPath": "/lamp", "version": "1.0" },
+  { "scope": "local", "projectPath": "/spool", "installPath": "/lamp", "version": "1.0" } ] } }
+JSON
+  other_press "it is installed for single projects too, /reel (project), /spool (local)"
+  has "claude plugin uninstall lamp@lamp-market --keep-data --scope <the word in ( ) behind it>"
+  dock plan Attic
+  is "$(signs)" "" "a sign for one that stands in projects too"
+  # Once the projects have let go of it, that of the person can make way.
+  put "$BED/attic/.claude/plugins/installed_plugins.json" <<'JSON'
+{ "version": 2, "plugins": { "lamp@lamp-market": [ { "scope": "user", "installPath": "/lamp", "version": "1.0" } ] } }
+JSON
+  dock plan Attic
+  [ -n "$(signs)" ] || wrong "no sign for the one of the person"
   rm "$BED/attic/.claude/plugins/installed_plugins.json"
   echo '{ "installedPlugins": [ { "name": "wick", "marketplace": "lamp-market", "enabled": false, "cache_path": "/wick" } ] }' | put "$BED/attic/.copilot/config.json"
   other_press "other    agent plugin lamp@lamp-market in copilot"
@@ -5285,6 +5312,185 @@ limited() {
 
 long_text() { awk 'BEGIN { for (i = 0; i < 9000; i++) print "Say the month, and then number " i "." }'; }
 
+# What a maker gives away on git, with a long past, and each program that takes it.
+lamp_with_a_past() {
+  press
+  swap Plugins/tape-press/linux.sh 'service.*' ''
+  swap Plugins/tape-press/linux.sh 'door.*' ''
+  echo second > "$BED/lamp/lamp.sh"
+  newer=$(commit_lamp)
+  program=$BED/attic/.oma/tape-press/program
+  codex=$BED/attic/.codex/plugins/cache/lamp-market/lamp/1.0
+  kept=$BED/attic/.oma/loading-dock/cache/git
+}
+
+what_comes_from_git_comes_without_its_history() { # case
+  lamp_with_a_past
+  # Where nothing of Loading Dock stands yet, a look leaves nothing.
+  dock plan Attic
+  gone "$BED/attic/.oma"
+  dock up Attic
+  has "works    tape-press"
+  gone "$program/.git"
+  gone "$codex/.git"
+  is "$(cat "$codex/lamp.sh")" first "what Codex has"
+  is "$(sed -n 1p "$program.commit")" "$first" "the commit that stands"
+  gone "$kept"
+  # One that comes is brought once, for all of plan, takes and up.
+  swap Plugins/tape-press/linux.sh "$first" "$newer"
+  typed plan Attic
+  is "$(ls "$kept")" "$newer" "what is kept"
+  gone "$kept/$newer/tree/.git"
+  is "$(cat "$program/lamp.sh")" first "what stands after a plan"
+  mv "$BED/lamp" "$BED/lamp-away"
+  typed plan Attic
+  hasnt "git would bring"
+  typed takes Attic
+  typed up Attic
+  has "works    tape-press"
+  is "$(cat "$program/lamp.sh" "$codex/lamp.sh")" "second
+second" "the new version without the address"
+  gone "$kept"
+  mv "$BED/lamp-away" "$BED/lamp"
+  # One that no card names any more goes with the next plan.
+  swap Plugins/tape-press/linux.sh "$newer" "$first"
+  typed plan Attic
+  there "$kept/$first"
+  swap Plugins/tape-press/linux.sh "$first" "$newer"
+  typed plan Attic
+  gone "$kept/$first"
+  # What was made beside the files of the maker goes on with the next version, and what the maker dropped does not.
+  echo made | put "$program/made/by us"
+  git -C "$BED/lamp" mv lamp.sh light.sh
+  third=$(commit_lamp)
+  swap Plugins/tape-press/linux.sh "$newer" "$third"
+  dock up Attic
+  is "$(cat "$program/made/by us" "$program/light.sh")" "made
+second" "what lies in the program"
+  gone "$program/lamp.sh"
+  everything_goes
+  dock up Attic
+  gone "$program.commit"
+  gone "$BED/attic/.oma/tape-press"
+}
+
+# Gives attic what an older Loading Dock left: the whole repository, and the same in the folder of Codex.
+older_lamp() {
+  git clone -q "$BED/lamp" "$BED/clone"
+  git -C "$BED/clone" checkout -q --detach "$first"
+  echo "$first" > "$BED/clone/.git/loading-dock"
+  mv "$BED/clone/.git" "$program/.git"
+  cp -R "$program/.git" "$codex/.git"
+  rm "$program.commit"
+}
+
+a_history_that_an_older_loading_dock_brought_goes() { # case
+  lamp_with_a_past
+  dock up Attic
+  older_lamp
+  which=$(ls -id "$codex/lamp.sh" "$program/lamp.sh")
+  mv "$BED/lamp" "$BED/lamp-away"
+  dock plan Attic
+  has "stays    tape-press"
+  there "$program/.git"
+  dock up Attic
+  has "works    tape-press"
+  gone "$program/.git"
+  gone "$codex/.git"
+  is "$(ls -id "$codex/lamp.sh" "$program/lamp.sh")" "$which" "the files after it"
+  is "$(sed -n 1p "$program.commit")" "$first" "the commit that stands"
+  # The same when a newer version comes at once.
+  mv "$BED/lamp-away" "$BED/lamp"
+  older_lamp
+  swap Plugins/tape-press/linux.sh "$first" "$newer"
+  dock up Attic
+  has "works    tape-press"
+  gone "$program/.git"
+  gone "$codex/.git"
+  is "$(cat "$codex/lamp.sh")" second "what Codex has"
+}
+
+a_version_that_git_does_not_give_alone_comes_all_the_same() { # case
+  lamp_with_a_past
+  git -C "$BED/lamp" tag v2
+  for wanted in "$newer" "$(printf %.8s "$newer")" v2; do
+    # An address that gives out nothing but its branches.
+    rm "$BED/tools/git"
+    printf '#!/bin/sh\ncase " $* " in *" --depth "*) echo "not our ref" >&2; exit 128 ;; esac\nexec "%s" "$@"\n' "$git" > "$BED/tools/git"
+    chmod +x "$BED/tools/git"
+    swap Plugins/tape-press/linux.sh "fetch.*" "fetch \"$BED/lamp\" $wanted"
+    dock up Attic
+    has "works    tape-press"
+    is "$(cat "$program/lamp.sh")" second "the version $wanted"
+    gone "$program/.git"
+    # It stands, so nobody asks for it again.
+    mv "$BED/lamp" "$BED/lamp-away"
+    dock up Attic
+    has "works    tape-press"
+    mv "$BED/lamp-away" "$BED/lamp"
+    swap Plugins/tape-press/linux.sh "fetch.*" "fetch \"$BED/lamp\" $first"
+    dock up Attic
+    is "$(cat "$program/lamp.sh")" first "the way back from $wanted"
+  done
+}
+
+a_new_version_that_does_not_come_leaves_the_old_one_at_work() { # case
+  lamp_with_a_past
+  head -c 400000 /dev/zero > "$BED/lamp/long"
+  newer=$(commit_lamp)
+  dock up Attic
+  swap Plugins/tape-press/linux.sh "$first" "$newer"
+  mv "$BED/lamp" "$BED/lamp-away"
+  dock up Attic
+  hasnt "works    tape-press"
+  is "$(cat "$program/lamp.sh" "$codex/lamp.sh")" "first
+first" "without a network"
+  mv "$BED/lamp-away" "$BED/lamp"
+  export ROOM=204800
+  typed up Attic
+  unset ROOM
+  hasnt "works    tape-press"
+  is "$(cat "$program/lamp.sh" "$codex/lamp.sh")" "first
+first" "with a full disk"
+  is "$(ls "$kept" 2>/dev/null)" "" "what a full disk left"
+  dock up Attic
+  has "works    tape-press"
+}
+
+a_cut_while_a_new_version_takes_its_place_is_mended() { # case
+  moments before_a_new_version cut_new_version 12
+}
+
+before_a_new_version() {
+  one_agent
+  lamp_with_a_past
+  dock up Attic
+  echo made > "$program/made"
+  # What an older one left has more steps.
+  codex=$BED/codex
+  mkdir "$codex"
+  older_lamp
+  swap Plugins/tape-press/linux.sh "$first" "$newer"
+  typed plan Attic
+}
+
+cut_new_version() {
+  export CUT=$1
+  typed up Attic
+  unset CUT
+  [ $ended != 0 ] || : > "$all/whole-$1"
+  # At each moment one of the two lies there whole.
+  whole=$program
+  [ -d "$whole" ] || whole=$program.old
+  case $(cat "$whole/lamp.sh") in first | second) ;; *) wrong "after a cut at $1 no version is whole" ;; esac
+  dock up Attic
+  has "works    tape-press"
+  is "$(cat "$program/lamp.sh" "$program/made")" "second
+made" "the program after a cut at $1"
+  is "$(cd "$program/.." && ls -d program* | paste -s -d ' ' -)" "program program.commit" "what lies beside it after a cut at $1"
+  gone "$program/.git"
+}
+
 what_cannot_be_kept_whole_is_not_replaced() { # case
   tapes
   long_text | put "$BED/attic/.claude/rules/tape.md"
@@ -5623,6 +5829,15 @@ concierge_waits_for_the_person_and_off_leaves_the_sign_ins() { # case
   before=$(all_of desk)
   dock up Desk
   same "$before" "$(all_of desk)" "the second up changed something"
+  # The folder for the agent programs is made out of the program, and nobody is asked for the same twice.
+  rm -rf "$oma/cache/plugin" "$oma/cache/plugin.commit"
+  mv "$BED/concierge" "$BED/concierge-away"
+  dock up Desk
+  has "works    basics, node, concierge"
+  there "$oma/cache/plugin/.claude-plugin/marketplace.json"
+  gone "$oma/cache/plugin/node_modules"
+  gone "$oma/cache/plugin/browsers"
+  mv "$BED/concierge-away" "$BED/concierge"
   cp -R "$oma/cache/plugin" "$BED/plugin"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk

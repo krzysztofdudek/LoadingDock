@@ -47,7 +47,7 @@ take_in() {
   [ $side = host ] || restarts=", which starts its service again, so a sign-in that is open then has to be started again"
   if [ $side = laptop ]; then laptop_settings || return 1; else side_of_host || return 1; fi
   fetch "$from" "$version"
-  wanted=$(git -C "$PROGRAM" rev-parse HEAD)
+  wanted=$(at_commit)
   now_at=$(cat "$stamp" 2>/dev/null) || now_at=
   if ! is_ours; then
     knows "$program/.mail-room"

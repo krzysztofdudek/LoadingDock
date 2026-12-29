@@ -91,7 +91,7 @@ config_back() {
 }
 
 dependencies() {
-  wanted=$(git -C "$PROGRAM" rev-parse HEAD)
+  wanted=$(at_commit)
   [ "$(cat "$CACHE/installed" 2>/dev/null)" != "$wanted" ] || [ ! -d "$PROGRAM/node_modules" ] || return 0
   rm -f "$CACHE/installed"
   if ! (cd "$PROGRAM" && npm_config_cache="$CACHE/npm" npm ci --omit=dev --no-audit --no-fund </dev/null > "$CACHE/npm.txt" 2>&1); then

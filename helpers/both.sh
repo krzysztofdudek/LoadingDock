@@ -298,7 +298,7 @@ _remove() {
 _begin() {
   _half=$1.loading-dock-new
   if [ -n "$LOOK" ]; then
-    case $1 in "$WORK"/*) _remove "$_half"; return ;; esac
+    case $1 in "$WORK"/*) _own_aside "$1" && _remove "$_half"; return ;; esac
     see unknown script "writes $(_short "$1") by itself, and nobody knew of it"
     return 1
   fi
@@ -1152,9 +1152,11 @@ own_program() {
   shift
   for _one; do knows "$PLACE/program/$_one"; done
   _where=$(_short "$PLACE/program")
-  own_at=$(_commit_with "$PLACE/program" "$PROGRAM" HEAD "" "$@") && return 0
+  own_at=$(_commit_with "$PLACE/program" "" HEAD "" "$@") && return 0
   own_at=
-  _later=$(_commit_with "$PLACE/program" "$PROGRAM" --all "" "$@") || _later=
+  # Without the history nobody can say more than that it is another one.
+  past again || return 1
+  _later=$(_commit_with "$PLACE/program" "" --all "" "$@") || _later=
   if [ -n "$_later" ]; then _way="Write that version for $NAME: $_later"
   else _way="Take it off with its install/off, when the one of Loading Dock may stand in its place"
   fi
@@ -1175,8 +1177,10 @@ own_since() {
   _called=$1
   shift
   own_at=$_noted
-  _last=$(git -C "$PROGRAM" log -1 --format=%H "$_noted" -- "$@" 2>/dev/null) || _last=
-  [ -n "$_last" ] && [ "$(_commit_with "$PLACE/program" "$PROGRAM" "$_noted" "" "$@")" = "$_last" ] ||
+  if [ "$_noted" = "$(at_commit)" ] && _as_brought "$PLACE/program" "" "" "$@"; then return 0; fi
+  past || return 1
+  _last=$(git --git-dir="$PAST" log -1 --format=%H "$_noted" -- "$@" 2>/dev/null) || _last=
+  [ -n "$_last" ] && [ "$(_commit_with "$PLACE/program" "" "$_noted" "" "$@")" = "$_last" ] ||
     own_program "$_called" "$@"
 }
 
@@ -1191,7 +1195,7 @@ own_command() {
 # own_service <service> <its file> <word>: whether it runs, and its file is as install/up at own_at writes it between the
 # lines with that word. What install/up works out itself, behind a $, may be other.
 own_service() {
-  if ! git -C "$PROGRAM" show "${own_at:-HEAD}:install/up" 2>/dev/null | awk -v word="$3" -v file="$2" '
+  if ! _of_commit "${own_at:-$(at_commit)}" install/up | awk -v word="$3" -v file="$2" '
     $0 == word { inside = 0 }
     inside { line[++n] = $0 }
     $0 ~ "<<" word "$" { inside = 1 }
@@ -1214,26 +1218,75 @@ own_service() {
   fi
 }
 
-# _commit_with <folder> <folder in a repository> <which commits> <yes when the first folder may hold more> [path]…
-# Prints the last commit at which the two hold the same files.
+# _of_commit <commit> <path>   prints a file as it was at that commit. Only one that is not here is asked for.
+_of_commit() {
+  if [ "$1" = "$(at_commit)" ]; then cat "$PROGRAM/$2" 2>/dev/null
+  else past && git --git-dir="$PAST" show "$1:$2" 2>/dev/null </dev/null
+  fi
+}
+
+# The path of a folder below $PROGRAM, as git names it. Nothing for $PROGRAM itself.
+_below_program() {
+  _below=${1#"$PROGRAM"}
+  while :; do
+    case $_below in
+      /*) _below=${_below#/} ;;
+      ./*) _below=${_below#./} ;;
+      */) _below=${_below%/} ;;
+      .) _below= ;;
+      *) break ;;
+    esac
+  done
+  printf '%s' "$_below"
+}
+
+# _hashes <folder> [path]…   the files there as git names their content, each with its path.
+_hashes() (
+  cd "$1" 2>/dev/null || exit 1
+  shift
+  find "$@" -name .git -prune -o -type f ! -name .DS_Store -print 2>/dev/null | sed 's|^\./||' > "$WORK/holds.files"
+  # In a folder of a repository git reads a short path from the top of that repository.
+  _HERE=$(pwd) awk '{ print ENVIRON["_HERE"] "/" $0 }' "$WORK/holds.files" | git hash-object --no-filters --stdin-paths 2>/dev/null |
+    paste - "$WORK/holds.files"
+)
+
+# Whether the lines on the input are just those in $WORK/holds. With "yes" that may hold more.
+_holds() {
+  awk -v more="$1" -v holds="$WORK/holds" '
+    BEGIN { while ((getline line < holds) > 0) { has[line] = 1; n++ } }
+    !($0 in has) { wrong = 1 }
+    END { exit wrong || !NR || (NR != n && !more) }'
+}
+
+# _as_brought <folder> <folder below $PROGRAM> <yes when the first may hold more> [path]…   whether the two hold the same files.
+# It asks no history.
+_as_brought() {
+  _here=$1 _below=$2 _more=$3
+  shift 3
+  _hashes "$_here" "$@" > "$WORK/holds"
+  [ -s "$WORK/holds" ] || return 1
+  _hashes "$PROGRAM${_below:+/$_below}" "$@" > "$WORK/holds.ours"
+  _holds "$_more" < "$WORK/holds.ours"
+}
+
+# _commit_with <folder> <folder below $PROGRAM> <HEAD, --all or a commit> <yes when the first folder may hold more> [path]…
+# Prints the last commit at which the two hold the same files. HEAD is the one that lies in $PROGRAM, and what came before it.
 _commit_with() {
-  _here=$1 _there=$2 _which=$3 _more=$4
+  _here=$1 _below=$2 _which=$3 _more=$4
   shift 4
   [ $# != 0 ] || set -- .
-  (
-    cd "$_here" 2>/dev/null || exit 1
-    find "$@" -type f ! -name .DS_Store 2>/dev/null | sed 's|^\./||' > "$WORK/holds.files"
-    # In a folder of a repository git reads a short path from the top of that repository.
-    _HERE=$(pwd) awk '{ print ENVIRON["_HERE"] "/" $0 }' "$WORK/holds.files" | git hash-object --no-filters --stdin-paths |
-      paste - "$WORK/holds.files" > "$WORK/holds"
-  ) 2>/dev/null && [ -s "$WORK/holds" ] || return 1
-  { [ "$_which" != HEAD ] || git -C "$_there" rev-parse HEAD; git -C "$_there" log --format=%H "$_which" -- "$@"; } 2>/dev/null > "$WORK/commits"
+  if [ "$_which" = HEAD ]; then
+    _which=$(at_commit) || return 1
+    if _as_brought "$_here" "$_below" "$_more" "$@"; then printf '%s' "$_which"; return 0; fi
+  else _hashes "$_here" "$@" > "$WORK/holds"
+  fi
+  [ -s "$WORK/holds" ] && past || return 1
+  # The paths are counted from the top of the repository.
+  if [ -z "$_below" ]; then git --git-dir="$PAST" log --format=%H "$_which" -- "$@"
+  else git --git-dir="$PAST" log --format=%H "$_which" -- "$_below"
+  fi > "$WORK/commits" 2>/dev/null </dev/null || return 1
   while IFS= read -r _commit; do
-    if git -C "$_there" -c core.quotePath=off ls-tree -r "$_commit" -- "$@" | sed 's/^[^ ]* [^ ]* //' |
-      awk -v more="$_more" -v holds="$WORK/holds" '
-        BEGIN { while ((getline line < holds) > 0) { has[line] = 1; n++ } }
-        !($0 in has) { wrong = 1 }
-        END { exit wrong || !NR || (NR != n && !more) }'; then
+    if git --git-dir="$PAST" -c core.quotePath=off ls-tree -r "$_commit:$_below" -- "$@" 2>/dev/null </dev/null | sed 's/^[^ ]* [^ ]* //' | _holds "$_more"; then
       printf '%s' "$_commit"
       return 0
     fi
@@ -1242,47 +1295,232 @@ _commit_with() {
 }
 
 # --- bringing things --------------------------------------------------------------------------------------------------
+# What comes from git lies in $PROGRAM without its history: a maker's may be many times larger than the files, and Codex copies
+# the whole folder. Beside it stands $PROGRAM.commit: the commit, the version that was asked for, and each file of the maker, a
+# line each. A whole commit id comes alone, for which git has to be 2.5 or newer (2.13 was tried), and the address has to give it out. If not,
+# the repository comes whole and is thrown away behind the files.
+# It is brought into cache/git/<commit> of Loading Dock first, with "tree" and "commit" in it. A look reads it there, and "up"
+# moves it into its place. Where nothing of Loading Dock stands yet, that is a throwaway folder.
+
+# at_commit [folder]   prints the commit that "fetch" laid into $PROGRAM.
+at_commit() {
+  set -- "${1:-$PROGRAM}"
+  [ -d "$1" ] || return 1
+  # An older Loading Dock had it in the repository. The last one is where a cut has left it.
+  for _one in "$1.commit" "$1/.git/loading-dock" "$1.commit.new"; do
+    [ ! -s "$_one" ] || { sed -n 1p "$_one"; return 0; }
+  done
+  return 1
+}
+
+_stands_at() { # folder, version
+  _is=$(at_commit "$1") || return 1
+  [ "$_is" != "$2" ] || return 0
+  if _is_short "$2"; then case $_is in "$2"*) return 0 ;; esac; fi
+  if [ -s "$1.commit" ]; then [ "$(sed -n 2p "$1.commit")" = "$2" ]
+  else [ -d "$1/.git" ] && [ "$(git -C "$1" rev-parse -q --verify "$2^{commit}" 2>/dev/null)" = "$_is" ]
+  fi
+}
+
+_is_whole() { case $1 in *[!0-9a-f]*) return 1 ;; esac; [ ${#1} = 40 ] || [ ${#1} = 64 ]; }
+_is_short() { case $1 in *[!0-9a-f]*) return 1 ;; esac; [ ${#1} -ge 7 ]; }
 
 fetch() {
+  _address=$1
   if [ -n "$LOOK" ]; then _fetch_aside "$1" "$2"; return 0; fi
+  _after_a_cut || return 1
+  if _stands_at "$PROGRAM" "$2"; then
+    # Where the disk is full it goes the next time.
+    _without_history "$2" || :
+    _laid_at=$PROGRAM
+    return 0
+  fi
   _first=
-  if [ ! -d "$PROGRAM/.git" ]; then
-    [ -e "$PROGRAM" ] || _first=yes
-    rm -rf "$PROGRAM" "$PROGRAM.new"
-    # What the look before "up" has brought is not asked for twice.
-    if [ "$(git -C "$WORK/aside/$NAME" config remote.origin.url 2>/dev/null)" = "$1" ]; then mv "$WORK/aside/$NAME" "$PROGRAM.new"
-    else git clone -q "$1" "$PROGRAM.new" </dev/null
-    fi
-    mv "$PROGRAM.new" "$PROGRAM"
-  fi
-  if ! git -C "$PROGRAM" cat-file -e "$2^{commit}" 2>/dev/null; then
-    git -C "$PROGRAM" fetch -q "$1" "+refs/heads/*:refs/remotes/origin/*" --tags </dev/null
-  fi
-  _wanted=$(git -C "$PROGRAM" rev-parse "$2^{commit}")
-  if [ "$(cat "$PROGRAM/.git/loading-dock" 2>/dev/null)" != "$_wanted" ]; then
-    git -C "$PROGRAM" checkout -q --force --detach "$_wanted"
-    echo "$_wanted" > "$PROGRAM/.git/loading-dock"
-    # Where nothing lay before, nothing that runs has read it.
-    if [ -n "$_first" ]; then _told "brought $1 at $2"; else did "brought $1 at $2"; fi
-  fi
+  [ -e "$PROGRAM" ] || _first=yes
+  _from_beside "$2" || _bring_commit "$1" "$2" || return 1
+  _into_place || { _told "could not lay $1 at $2 into $(_short "$PROGRAM")"; return 1; }
+  _laid_at=$PROGRAM
+  # Where nothing lay before, nothing that runs has read it.
+  if [ -n "$_first" ]; then _told "brought $1 at $2"; else did "brought $1 at $2"; fi
 }
 
-# In a look it comes into a throwaway folder, and PROGRAM is that one. Nobody sees a question of git there.
+# In a look PROGRAM is a link in a throwaway folder that leads to what was brought. Nobody sees a question of git there.
 _fetch_aside() {
-  [ "$(cat "$PROGRAM/.git/loading-dock" 2>/dev/null)" != "$2" ] || return 0
+  if _stands_at "$PROGRAM" "$2"; then _laid_at=$PROGRAM; return 0; fi
   : > "$WORK/own-copy"
   mkdir -p "$WORK/aside"
+  export GIT_TERMINAL_PROMPT=0
+  # The cache of a look is empty, and the real one may hold it.
+  _tree=$PROGRAM
+  case $PROGRAM in "$CACHE"/*) _tree=$PLACE/cache/${PROGRAM#"$CACHE"/} ;; esac
+  if ! _stands_at "$_tree" "$2"; then
+    if ! _from_beside "$2" && ! _bring_commit "$1" "$2"; then
+      rm -rf "$WORK/aside/$NAME" "$WORK/aside/$NAME.commit"
+      see unknown program "what git would bring from $1"
+      will_bring
+      return 0
+    fi
+    _tree=$_kept/tree
+  fi
+  _is=$(at_commit "$_tree" || sed -n 1p "$_kept/commit")
   rm -rf "$WORK/aside/$NAME"
-  if [ -d "$PROGRAM/.git" ] && git -C "$PROGRAM" cat-file -e "$2^{commit}" 2>/dev/null; then
-    git clone -q --shared --no-checkout "$PROGRAM" "$WORK/aside/$NAME"
-  else GIT_TERMINAL_PROMPT=0 git clone -q "$1" "$WORK/aside/$NAME" </dev/null
-  fi && git -C "$WORK/aside/$NAME" checkout -q --force --detach "$2^{commit}" || {
-    see unknown program "what git would bring from $1"
-    will_bring
-    return 0
-  }
+  ln -s "$_tree" "$WORK/aside/$NAME"
+  printf '%s\n%s\n' "$_is" "$2" > "$WORK/aside/$NAME.commit"
   stands_aside
 }
+
+# In a look the folder of what was brought is only a link. Whoever writes there gets a copy of their own first.
+_own_aside() { # path that will be written
+  case $1 in "$WORK/aside/$NAME"/*) ;; *) return 0 ;; esac
+  [ -L "$WORK/aside/$NAME" ] || return 0
+  "$_system_cp" -R "$WORK/aside/$NAME/." "$WORK/aside/$NAME.own" && "$_system_rm" "$WORK/aside/$NAME" &&
+    "$_system_mv" "$WORK/aside/$NAME.own" "$WORK/aside/$NAME"
+}
+
+# _bring_commit <address> <version>   sets _kept to the folder with "tree" and "commit". Fails without a trace.
+_bring_commit() {
+  _fetched_into
+  # Another word than a commit id may lead elsewhere the next time, so what it brought counts for this run alone.
+  if _is_short "$2"; then set -- "$1" "$2" "$2"
+  else set -- "$1" "$2" "$(_WANTED="$1$_tab$2$_tab" awk 'index($0, ENVIRON["_WANTED"]) == 1 { found = substr($0, length(ENVIRON["_WANTED"]) + 1) } END { print found }' "$WORK/brought" 2>/dev/null)"
+  fi
+  if [ -n "$3" ]; then
+    for _kept in "$WORK/fetched/$3"* "$OWN/cache/git/$3"*; do
+      [ ! -d "$_kept/tree" ] || [ ! -s "$_kept/commit" ] || return 0
+    done
+  fi
+  "$_system_rm" -rf "${_new:?}"
+  if "$_system_mkdir" -p "$_new" && _files_of_commit "$1" "$2" "$_new/tree" && _keep_new; then
+    printf '%s\t%s\t%s\n' "$1" "$2" "$_is" >> "$WORK/brought"
+    return 0
+  fi
+  "$_system_rm" -rf "${_new:?}"
+  return 1
+}
+
+_fetched_into() {
+  _in=$WORK/fetched
+  [ ! -d "$OWN/data" ] || _in=$OWN/cache/git
+  _new=$_in/new.$$
+}
+
+_files_of_commit() { # address, version, folder
+  if ! { _is_whole "$2" && git init -q "$3" && git -C "$3" -c protocol.version=2 fetch -q --depth 1 --no-tags "$1" "$2" </dev/null; } 2>/dev/null; then
+    "$_system_rm" -rf "${3:?}"
+    git clone -q --no-checkout "$1" "$3" </dev/null || return 1
+  fi
+  _is=$(git -C "$3" rev-parse -q --verify "$2^{commit}") || { echo "$1 has no $2" >&2; return 1; }
+  git -C "$3" checkout -q --force --detach "$_is" && _note_commit "$3" "$2" "${3%/*}/commit" && "$_system_rm" -rf "$3/.git"
+}
+
+# _note_commit <repository> <version> <file>
+_note_commit() { { git -C "$1" rev-parse HEAD && printf '%s\n' "$2" && git -C "$1" -c core.quotePath=off ls-files; } > "$3" 2>/dev/null; }
+
+_keep_new() {
+  _kept=$_in/$_is
+  # Another "plan" may have brought it meanwhile. One that lacks something is what a cut has left.
+  if [ -d "$_kept/tree" ] && [ -s "$_kept/commit" ]; then "$_system_rm" -rf "${_new:?}"; return 0; fi
+  "$_system_rm" -rf "${_kept:?}" && "$_system_mv" "$_new" "$_kept"
+}
+
+# What this script has already laid elsewhere is not asked for twice: the maker's files are copied from there, and not what
+# was made beside them. Sets _kept as above.
+_from_beside() { # version
+  [ -n "${_laid_at:-}" ] && [ "$_laid_at" != "$PROGRAM" ] && [ -s "$_laid_at.commit" ] && _stands_at "$_laid_at" "$1" || return 1
+  _fetched_into
+  "$_system_rm" -rf "${_new:?}"
+  sed '1,2d; s|^|./|' "$_laid_at.commit" > "$WORK/listed"
+  if "$_system_mkdir" -p "$_new/tree" && (cd "$_laid_at" && COPYFILE_DISABLE=1 tar -cf "$_new/tar" -T "$WORK/listed") 2>/dev/null &&
+    tar -xf "$_new/tar" -C "$_new/tree" && "$_system_rm" -f "$_new/tar" && "$_system_cp" "$_laid_at.commit" "$_new/commit" && _keep_new; then return 0; fi
+  "$_system_rm" -rf "${_new:?}"
+  return 1
+}
+
+# The new one takes the place of the old one by renaming, so that a cut leaves one of them whole. What lies beside the old one:
+#   .old and .commit.old   the old one, while the new one takes its place
+#   .commit.new            the note of the new one. Without a .commit the new one is in its place already
+_into_place() {
+  # Nothing is lost when it fails before the old one is moved.
+  if [ -s "$PROGRAM/.git/loading-dock" ]; then _without_history "" || return 1; fi
+  mkdir -p "$(dirname "$PROGRAM")" && rm -rf "$PROGRAM.new" && mv "$_kept/tree" "$PROGRAM.new" && cp "$_kept/commit" "$PROGRAM.commit.half" || return 1
+  if [ -e "$PROGRAM" ] && [ -s "$PROGRAM.commit" ]; then
+    mv "$PROGRAM.commit.half" "$PROGRAM.commit.new" && mv "$PROGRAM" "$PROGRAM.old" && mv "$PROGRAM.commit" "$PROGRAM.commit.old" || return 1
+  else
+    rm -rf "$PROGRAM" "$PROGRAM.commit" && mv "$PROGRAM.commit.half" "$PROGRAM.commit.new" || return 1
+  fi
+  mv "$PROGRAM.new" "$PROGRAM" && _from_the_old || return 1
+  rm -rf "$_kept"
+}
+
+_after_a_cut() {
+  if [ ! -e "$PROGRAM" ] && [ -d "$PROGRAM.old" ]; then
+    [ ! -f "$PROGRAM.commit.old" ] || mv "$PROGRAM.commit.old" "$PROGRAM.commit" || return 1
+    mv "$PROGRAM.old" "$PROGRAM" || return 1
+  elif [ -e "$PROGRAM" ] && [ ! -s "$PROGRAM.commit" ] && [ -s "$PROGRAM.commit.new" ]; then
+    _from_the_old || return 1
+  fi
+  rm -rf "$PROGRAM.old" "$PROGRAM.new" "$PROGRAM.commit.old" "$PROGRAM.commit.new" "$PROGRAM.commit.half"
+}
+
+# What the plugin has made beside the maker's files goes on: what npm brought, or a browser.
+_from_the_old() {
+  if [ -d "$PROGRAM.old" ]; then
+    (cd "$PROGRAM.old" && find . ! -name .) | sed 's|^\./||' | _LIST=$PROGRAM.commit.old LC_ALL=C awk '
+      BEGIN {
+        while ((getline line < ENVIRON["_LIST"]) > 0) if (++n > 2) {
+          has[line]
+          while (sub(/\/[^\/]*$/, "", line)) has[line]
+        }
+      }
+      last != "" && index($0, last "/") == 1 { next }
+      !($0 in has) { last = $0; print }' > "$WORK/beside" || return 1
+    while IFS= read -r _one; do
+      [ ! -e "$PROGRAM/$_one" ] && [ ! -L "$PROGRAM/$_one" ] && [ -e "$PROGRAM.old/$_one" ] || continue
+      mkdir -p "$(dirname "$PROGRAM/$_one")" && mv "$PROGRAM.old/$_one" "$PROGRAM/$_one" || return 1
+    done < "$WORK/beside"
+  fi
+  mv "$PROGRAM.commit.new" "$PROGRAM.commit" && rm -rf "$PROGRAM.old" "$PROGRAM.commit.old"
+}
+
+# What an older Loading Dock brought has its whole history in it.
+_without_history() { # version
+  [ -d "$PROGRAM/.git" ] || return 0
+  if [ ! -s "$PROGRAM.commit" ]; then
+    [ -s "$PROGRAM/.git/loading-dock" ] && _note_commit "$PROGRAM" "$1" "$PROGRAM.commit.half" && mv "$PROGRAM.commit.half" "$PROGRAM.commit" || return 1
+  fi
+  rm -rf "$PROGRAM/.git"
+}
+
+# past [again]   sets PAST to a repository with the commits and the trees behind what "fetch" brought, for those who compare what
+# stands here with an earlier version. A file comes only when it is asked for, where the address can do that. "again" has it ask
+# for what is new there. Fails, and says so, when git does not bring it.
+past() {
+  _stood=$(at_commit) || return 1
+  PAST=$WORK/past/$NAME
+  [ ! -d "$OWN/data" ] || PAST=$OWN/cache/past/$NAME
+  if [ "$(git --git-dir="$PAST" config remote.origin.url 2>/dev/null)" != "$_address" ]; then
+    _new=$PAST.new.$$
+    "$_system_rm" -rf "${_new:?}" "${PAST:?}"
+    "$_system_mkdir" -p "$(dirname "$PAST")"
+    if { git clone -q --bare --filter=blob:none "$_address" "$_new" || { "$_system_rm" -rf "$_new"; git clone -q --bare "$_address" "$_new"; }; } </dev/null 2>/dev/null &&
+      "$_system_mv" "$_new" "$PAST"; then : > "$WORK/past.$NAME"
+    else
+      "$_system_rm" -rf "${_new:?}"
+      _no_past
+      return 1
+    fi
+  fi
+  if ! _has_past || { [ "${1:-}" = again ] && [ ! -f "$WORK/past.$NAME" ]; }; then
+    git --git-dir="$PAST" fetch -q origin "+refs/heads/*:refs/heads/*" --tags </dev/null 2>/dev/null && : > "$WORK/past.$NAME"
+  fi
+  # A commit may be on no branch.
+  _has_past || git --git-dir="$PAST" fetch -q origin "$_stood" </dev/null 2>/dev/null
+  _has_past || { _no_past; return 1; }
+}
+
+_has_past() { GIT_NO_LAZY_FETCH=1 git --git-dir="$PAST" cat-file -e "$_stood^{commit}" 2>/dev/null; }
+
+_no_past() { waits "git does not bring the history of $_address, so nobody can tell which version stands on $COMPUTER. See that $COMPUTER reaches it, then loading-dock up $COMPUTER"; }
 
 # In a look nothing comes, unless a third word says that the look has to read it.
 archive() {
@@ -1315,7 +1553,7 @@ archive() {
   else mv "$PROGRAM.open" "$PROGRAM.new"
   fi
   echo "$2" > "$PROGRAM.new/.archive"
-  rm -rf "$PROGRAM" "$CACHE/archive"
+  rm -rf "$PROGRAM" "$PROGRAM.commit" "$CACHE/archive"
   mv "$PROGRAM.new" "$PROGRAM"
   if [ -n "$_first" ]; then _told "brought $1"; else did "brought $1"; fi
 }
@@ -1328,7 +1566,7 @@ bring() {
   if [ -n "$LOOK" ]; then
     : > "$WORK/own-copy"
     if [ "${2:-}" = . ]; then stands_aside; _into=$PROGRAM; fi
-    case $_into in "$WORK"/*) ;; *) will_bring; return 0 ;; esac
+    case $_into in "$WORK"/*) _own_aside "$_into" ;; *) will_bring; return 0 ;; esac
   fi
   _first=
   [ -e "$_into" ] || _first=yes
@@ -1487,6 +1725,7 @@ agent_plugin() {
     fi
     _note "$_line"
     [ -z "$LOOK" ] || continue
+    [ "$_agent" != codex ] || _shrink_codex "$1"
     if [ -z "$CHANGED$_was_theirs" ] && _there "$_line"; then
       [ "$_agent" != codex ] || _trust "$1@$_market"
       continue
@@ -1509,9 +1748,24 @@ agent_plugin() {
   done
 }
 
+# Codex copies the folder of a marketplace with all that is in it. An older Loading Dock gave it one with its history, and that
+# goes without giving the plugin anew: conversations read out of that folder.
+_shrink_codex() {
+  _copied=$(agent codex where "$_market" "$1" 2>/dev/null | sed -n 1p)
+  [ -s "$_copied/.git/loading-dock" ] || return 0
+  case $_copied in "$HOME/.codex"/*) ;; *) return 0 ;; esac
+  ! _link_above "$_copied/.git" >/dev/null || return 0
+  # In one step, or a cut would leave half of it without the mark that it is ours.
+  _remove "$OWN/cache/gone-history"
+  mkdir -p "$OWN/cache" && mv "$_copied/.git" "$OWN/cache/gone-history" && _remove "$OWN/cache/gone-history" || :
+}
+
 _has_plugin() {
   _way="On $COMPUTER $_agent has the agent plugin ${_line##*"$_tab"} already, and Loading Dock did not put it there. Take it out of $_agent, when this one may stand in its place: $(_out_of "$_agent" "${_line##*"$_tab"}" "${_whose:-$_market}")"
-  if [ -z "${_at:-}" ] && [ -n "${_can:-}" ]; then
+  case ${_why:-} in *"for single projects"*) _projects=yes ;; *) _projects= ;; esac
+  if [ -n "$_projects" ]; then
+    _way="On $COMPUTER $_agent has the agent plugin ${_line##*"$_tab"} for single projects, and $_why. Either take it out of each: in its folder, $(_out_of "$_agent" "${_line##*"$_tab"}" "$_market") --keep-data --scope <the word in ( ) behind it>. One for the person counts in every folder. Or name in the setting agents of $NAME only the other programs, and all of $_agent stays as it is"
+  elif [ -z "${_at:-}" ] && [ -n "${_can:-}" ]; then
     _way="On $COMPUTER $_agent has a marketplace $_market already, and it is not the one of ${_line##*"$_tab"}. Take it out of $_agent, or leave ${_line##*"$_tab"} out"
   elif [ -z "${_at:-}" ] && [ -n "${_why:-}" ]; then
     _way="On $COMPUTER $_agent has something else from the marketplace $_market, and it would go when ${_line##*"$_tab"} goes. Take it out of $_agent, or leave ${_line##*"$_tab"} out"
@@ -1569,7 +1823,7 @@ END
   elif [ -z "$_ours" ]; then :
   elif _file=$(_same_plugin_files "$_ours" "$_at"); then _stands=same
   elif [ -d "${EARLIER:-}" ] && _before=$(_plugin_folder "$EARLIER" "$1") && _same_plugin_files "$_before" "$_at" >/dev/null; then _stands=same
-  elif [ "${EARLIER:-}" = yes ] && _commit_with "$_at" "$_ours" HEAD yes >/dev/null; then _stands=same
+  elif [ "${EARLIER:-}" = yes ] && _commit_with "$_at" "$(_below_program "$_ours")" HEAD yes >/dev/null; then _stands=same
   else _stands=other _can=yes
   fi
 }
@@ -1647,6 +1901,7 @@ _still_found() {
 # Nobody needs one any more when 7 days have gone by, as Claude Code counts too, and no process of its program is older than it.
 clear_told() {
   [ -f "$OWN/told/list" ] || return 0
+  for _one in "$OWN/told"/*/.git; do [ ! -s "$_one/loading-dock" ] || _remove "$_one"; done
   ps -A -o etime= -o args= > "$WORK/processes" 2>/dev/null || return 0
   _today=$(date +%s)
   : > "$WORK/told"

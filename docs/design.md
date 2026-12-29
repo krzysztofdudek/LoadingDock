@@ -41,6 +41,12 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **No password and no key in the repository.** A program that needs one asks for it on its own computer. Loading Dock refuses to run while it finds one, and names the line without showing it.
 
+**What comes from git comes without its history.** A maker's history may be many times larger than the files, and Codex copies the folder of a marketplace with all that is in it. So a whole commit id is asked for alone (`git fetch --depth 1`). An address that does not give it out, and a version that is a short id, a tag or a branch, brings the whole repository, and only the files of that version stay. `program` has no `.git`. Beside it `program.commit` holds the commit, the version that was asked for and the list of the maker's files. The new version is brought and laid out whole first and then renamed into its place, so that without a network, on a full disk or after a cut the old one goes on. Only between two renames does neither stand in its place, and the next `up` puts one there. What a plugin made beside the maker's files, such as `node_modules`, moves over. A history that an older Loading Dock left goes at the next `up` without a yes, also out of the folder of Codex.
+
+The history comes only where what stands here is compared with earlier versions, and is not just the version on the card: a Caretaker, a Mail Room or a Front Desk that somebody installed, and an agent plugin of an earlier commit. It lies in `cache/past` of Loading Dock, with the commits and the lists of files. A file of an earlier version comes when it is read. When it cannot be brought, the plugin waits and says so.
+
+By its own notes git brings a commit alone from 2.5 on, and a history without the files from 2.17 on. An older one brings more, and all else is the same. 2.13 was tried on GitHub: the commit came alone, and the history with its files.
+
 **Exact versions.** A plugin names a commit, or an archive with its sum. No computer changes because somebody pushed. The agent programs, T3 and Tailscale are the exception: their makers' installers bring the newest, and they renew themselves.
 
 **Each plugin takes itself off.** The helpers write down what they make before they make it. From that list `check` sees what is missing, and `off` takes everything back. Loading Dock looks whether anything stayed, and deletes `config`, `cache` and `program`. The person's `data` stays until they say otherwise.
@@ -112,7 +118,7 @@ programs/loading-dock
 
 ## Taking over
 
-A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless it stands here already as the part has it. Its `up` runs with a throwaway `$CACHE`, and `fetch` brings its version into a throwaway `$PROGRAM`. Each helper says one of these words:
+A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless it stands here already as the part has it. Its `up` runs with a throwaway `$CACHE`, and `fetch` has a throwaway `$PROGRAM` lead to the version that it brought. Each helper says one of these words:
 
 | | |
 |---|---|
@@ -154,7 +160,7 @@ What the system's packages or Homebrew brought has no sign, because they renew i
 
 **A T3 server that runs without a service stays,** and no second one is put beside it. The same holds where the T3 app of another computer starts it over ssh: none may run at the moment, and still no service is added. One that the person starts by hand is noted once it was seen, and when it is down `check` says `waits`.
 
-**Nothing of somebody else goes with a plugin.** `off` deletes `program`, `config` and `cache` in `~/.oma/<plugin>`. So whatever lies in them before the plugin first comes, and is not taken over, is `other`. An agent program lets go of a marketplace only with all its plugins, so an agent plugin is `other` when its marketplace has brought another one, also one that is switched off or stands in a single project, and also when ours is not there yet. A marketplace of the same name that leads elsewhere is `other` too, with nothing of it installed.
+**Nothing of somebody else goes with a plugin.** `off` deletes `program`, `config` and `cache` in `~/.oma/<plugin>`. So whatever lies in them before the plugin first comes, and is not taken over, is `other`. An agent program lets go of a marketplace only with all its plugins, so an agent plugin is `other` when its marketplace has brought another one, also one that is switched off or stands in a single project, and also when ours is not there yet. In Claude Code this holds for the same plugin in a single project too, beside one for the person: seen with 2.1.358, it has one marketplace of a name for all scopes. When that is led to another folder, the projects read that folder from then on, and when it is removed, theirs are uninstalled. So neither gets a sign, and `plan` names the projects and what the person can do. A marketplace of the same name that leads elsewhere is `other` too, with nothing of it installed.
 
 **Agent programs are not asked in a look; their files are read** (`where` in `helpers/agents.sh`), because `claude plugin list` downloads and writes settings, and `copilot plugin list` unpacks itself. A marketplace that is a folder of the computer Claude Code and Copilot read where it lies, and one from git out of a copy. Codex always has a copy. When there is no version of it or more than one, or the folder of a marketplace is gone, nobody can tell what the program reads: then the agent plugin is `other`, with a sign. When the files cannot be read at all it is `unknown`, and `plan` says what `up` waits for if the program has one, and the line that takes it out. Codex and Copilot refuse a second folder for a marketplace of the same name. In Codex the old one goes first. In Copilot its settings are led to the new folder, and the old plugin stays where it lies until ours goes. A marketplace that leads into `~/.oma/<plugin>` is ours, also when it is not `program`: `off` takes the plugin out, and what an earlier `off` left there without its files is given anew with no yes.
 
@@ -164,7 +170,7 @@ What the system's packages or Homebrew brought has no sign, because they renew i
 
 A plugin that stands here from before keeps an older rule until it changes: a field that held already is the person's. So a newer Loading Dock alone changes nothing.
 
-**A look writes nothing outside its own folder,** not even a note for Loading Dock itself: on a computer where nothing of it stands yet, there is no folder for one. In a look `rm`, `mv`, `cp`, `ln`, `mkdir`, `touch` and `chmod` refuse every place but the throwaway one, and so does what the helpers write into a file. A `>` elsewhere, or another program that changes something, is not caught. For the public plugins a test compares the whole home. Codex is asked about a copy of its config, because it writes beside the real one. A script that stops early has not said what in `~/.oma/<plugin>` it would take over. Then `plan` says that, and not to move it away.
+**A look writes nothing outside its own folder,** not even a note for Loading Dock itself: on a computer where nothing of it stands yet, there is no folder for one. The one exception is `cache` in `~/.oma/loading-dock`, where Loading Dock stands already: what comes from git is kept there under its commit, so that `plan`, `takes` and `up` bring it once. `up` moves it into its place. One that no card names any more goes at the end of the next of the three. In a look `rm`, `mv`, `cp`, `ln`, `mkdir`, `touch` and `chmod` refuse every place but the throwaway one, and so does what the helpers write into a file. A `>` elsewhere, or another program that changes something, is not caught. For the public plugins a test compares the whole home. Codex is asked about a copy of its config, because it writes beside the real one. A script that stops early has not said what in `~/.oma/<plugin>` it would take over. Then `plan` says that, and not to move it away.
 
 **Our scripts call the `rm` of the system.** A person may keep an `rm` or a `mv` of their own first in the `PATH`, to guard folders from their agents. What Loading Dock deletes stands on its lists, and it has looks and yeses of its own for that. A "no" of the other one would leave `up` half done, and what it writes down would be written in a look too. So the seven above are the first ones in the `PATH` that do not lie in the home. The makers' installers and the agent programs that `up` starts find what the person has put there.
 
@@ -192,7 +198,7 @@ No sign, so only the person can take it away or take it in:
 | a socket, a pipe or a device, also in a folder | nobody could keep it |
 | a service that runs out of another file, or on a Mac has another label | the old one would go on, or its file is the system's |
 | a port behind which more or less than one address stands, or that is open to the internet | nobody could put it back |
-| an agent plugin that is switched off, or whose marketplace has brought others | the person switched it off, and the others would go too |
+| an agent plugin that is switched off, or whose marketplace has brought others, or the same one for single projects | the person switched it off, and the others would go too |
 
 A program of the person is `used` and never `other`, so no plugin waits for a yes to it.
 

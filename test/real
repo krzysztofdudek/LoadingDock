@@ -60,11 +60,12 @@ case $said in *"does not say that agents may work"*) wrong "House Rules lets no 
 said=$(as booth 'grep -rIl -e Marta -e Quill -e "Own work" -e Everyday -e Attic .oma .config .claude 2>/dev/null' | grep -v -e tape-names -e /house-rules/ -e /house-rules-marketplace/)
 [ -z "$said" ] && good "the client's computer holds nothing of the person but tape-names" || wrong "something of the person is on the client's computer"
 
-old=$(as attic 'git -C .oma/house-rules/program rev-parse HEAD~3')
+# The program has no history, so an earlier commit is looked up elsewhere.
+old=$(as attic 'git clone -q --bare --filter=blob:none https://github.com/krzysztofdudek/HouseRules /tmp/past && git -C /tmp/past rev-parse "$(sed -n 1p .oma/house-rules/program.commit)~3"')
 as marta "cd fleet && cp Sets/Everyday.json ../before && sed -i 's|\"house-rules\": {}|\"house-rules\": { \"version\": \"$old\" }|' Sets/Everyday.json"
 dock up Attic
 says "another version goes on" "house-rules: brought"
-said=$(as attic 'git -C .oma/house-rules/program rev-parse HEAD')
+said=$(as attic 'sed -n 1p .oma/house-rules/program.commit')
 says "it is that version" "$old"
 as marta 'cp before fleet/Sets/Everyday.json'
 dock up Attic

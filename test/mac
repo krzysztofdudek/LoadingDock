@@ -108,12 +108,13 @@ said=$(launchctl print "gui/$(id -u)/odd-words" 2>&1)
 desk 'curl -fsS -o /dev/null http://localhost:4710 && echo answers'
 says "Front Desk answers at its page" answers
 
-attic 'git -C .oma/house-rules/program rev-parse HEAD~3'; old=$said
+# The program has no history, so an earlier commit is looked up elsewhere.
+attic 'past=$(mktemp -d) && git clone -q --bare --filter=blob:none https://github.com/krzysztofdudek/HouseRules "$past" && git -C "$past" rev-parse "$(sed -n 1p .oma/house-rules/program.commit)~3"; rm -rf "${past:?}"'; old=$said
 cp Sets/Everyday.json ../before
 sed "s|\"house-rules\": {}|\"house-rules\": { \"version\": \"$old\" }|" ../before > Sets/Everyday.json
 dock up Attic
 says "another version goes on" "house-rules: brought"
-attic 'git -C .oma/house-rules/program rev-parse HEAD'
+attic 'sed -n 1p .oma/house-rules/program.commit'
 says "it is that version" "$old"
 cp ../before Sets/Everyday.json
 dock up Attic

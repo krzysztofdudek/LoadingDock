@@ -287,9 +287,10 @@ version_fits() {
 }
 
 commit_of() {
-  git -C "$PROGRAM" log --all --format=%H -- package.json 2>/dev/null > "$WORK/commits" || :
+  past again || return 0
+  git --git-dir="$PAST" log --all --format=%H -- package.json 2>/dev/null > "$WORK/commits" </dev/null || :
   while IFS= read -r one; do
-    git -C "$PROGRAM" show "$one:package.json" > "$WORK/package.json" 2>/dev/null || continue
+    git --git-dir="$PAST" show "$one:package.json" > "$WORK/package.json" 2>/dev/null </dev/null || continue
     if [ "$(_get field "$WORK/package.json" version 2>/dev/null)" = "\"$1\"" ]; then echo "$one"; return; fi
   done < "$WORK/commits"
 }

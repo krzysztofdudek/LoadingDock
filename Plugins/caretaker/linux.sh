@@ -35,7 +35,7 @@ up() {
   knows "$PLACE/config/guard.json"
   stays_on || return 1
   fetch "$from" "$version"
-  wanted=$(git -C "$PROGRAM" rev-parse HEAD)
+  wanted=$(at_commit)
   now_at=$(cat "$stamp" 2>/dev/null) || now_at=
   if by_hand && ! is_ours; then take_in || return 1
   # Without a note its own install was cut off, and runs again.
