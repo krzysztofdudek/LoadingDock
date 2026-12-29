@@ -885,7 +885,7 @@ access_goes_also_when_the_repository_of_the_plugin_does_not_answer() { # case
   swap Sets/Everyday.json ', "Cellar", "Den"' ''
   dock plan Desk
   has "* unknown  lamp"
-  has '* opens    lamp: guests: before "Attic", "Booth", "Cellar", after "Attic", "Booth"'
+  has '* opens    lamp: guests: before "Attic", "Booth", "Cellar", "Den", after "Attic", "Booth"'
   dock up Desk
   has "sent home: Cellar,Den"
   is "$(paste -s -d , "$BED/desk/.oma/lamp/data/guests")" Attic,Booth "the guests"
