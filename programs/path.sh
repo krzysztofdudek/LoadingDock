@@ -146,6 +146,7 @@ _ask_ssh() {
 forget_codex() (
   NAME=loading-dock
   ON=$OWN/shell
+  KEPT=$ON/before PLACE=$OWN
   CACHE=$ON/cache
   ANSWER=$WORK/answers/.shell
   for _list in "$ON/made" "$ON/now"; do
@@ -160,6 +161,7 @@ forget_codex() (
 shell_path() (
   NAME=loading-dock
   ON=$OWN/shell
+  KEPT=$ON/before PLACE=$OWN
   CACHE=$ON/cache
   ANSWER=$WORK/answers/.shell
   CHANGED=

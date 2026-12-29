@@ -629,6 +629,8 @@ _way_noted() { _FILE="${3:+in }$1" awk -F "$_tab" '$1 == ENVIRON["_FILE"] { was 
 # Before the thing is written: after a cut the copy tells, or nothing was written yet.
 _note_way() {
   _way=$(_way_of "$@")
+  # Without its folder it leads nowhere yet, and who writes makes that first.
+  case $_way in '' | "/${1##*/}") return 0 ;; esac
   [ "$(_way_noted "$@")" = "$_way" ] || printf '%s\t%s\n' "${3:+in }$1" "$_way" >> "$ON/folders"
 }
 
@@ -1794,7 +1796,8 @@ _write() {
       [ "$_now" = "$(cat "$_record.ours" 2>/dev/null)" ] || printf '%s' "$_new" > "$_record.ours"
       rm -f "$_record.next"
     else
-      _note_way "$_file" "" in
+      _real=$(_behind "$_file")
+      mkdir -p "${_real%/*}" && _note_way "$_file" "" in
       printf '%s' "$_new" > "$_record.next"
       _put "$_how" "$_file" "$_key" "$2" || return 1
       mv -f "$_record.next" "$_record.ours"
@@ -2155,7 +2158,8 @@ item() {
   mkdir -p "$ON/items$_file"
   [ -e "$_file" ] || : > "$ON/items$_file/.new"
   _note "$_entry"
-  _note_way "$_file" "" in
+  _real=$(_behind "$_file")
+  mkdir -p "${_real%/*}" && _note_way "$_file" "" in
   _edit append "$_file" "$2" "$3" "$ON/items$_file/$2.parents" || return 1
   did "added to $2 in $(_short "$_file")"
 }

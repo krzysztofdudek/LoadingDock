@@ -5706,7 +5706,7 @@ behind_a_link_from_before() {
   echo ours > Plugins/shelf/one
   mkdir "$BED/attic/dots"
   ln -s dots "$BED/attic/desk"
-  shelf_makes 'lay "$PLUGIN/one" desk/one; fields desk/tape.json level 4; block desk/rc "TAPE=1"; item desk/tape.json reels 7; link films desk/films'
+  shelf_makes 'lay "$PLUGIN/one" desk/one; fields desk/new/tape.json level 4; block desk/rc "TAPE=1"; item desk/more/tape.json reels 7; link films desk/films'
 }
 
 a_link_from_before_is_followed_also_after_a_cut() { # case
@@ -5721,7 +5721,7 @@ a_link_from_before_is_followed_also_after_a_cut() { # case
   has "works    shelf"
   is "$(cat "$BED/attic/dots/one")" newer "the file"
   shelf_off
-  is "$(ls -A "$BED/attic/dots")" "" "what stays"
+  is "$(find "$BED/attic/dots" ! -type d)" "" "what stays"
 }
 
 odd_folder() {
@@ -5773,6 +5773,11 @@ a_link_never_leads_to_itself() { # case
   dock up Attic
   has "no link can be laid"
   [ ! -L "$BED/attic/Shelf" ] || wrong "it leads to itself"
+  # On a Mac other capitals are the same name.
+  swap Computers/Attic.json linux macos
+  echo 'up() { link "~/alias/sHELF" Shelf; }' > Plugins/shelf/mac.sh
+  dock up Attic
+  has "no link can be laid"
 }
 
 in_place_of_a_folder() {
