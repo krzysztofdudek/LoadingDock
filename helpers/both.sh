@@ -2219,6 +2219,7 @@ _write() {
         [ "$_raw" = "$(cat "$_record.before")" ] || { _not_kept "$_file"; return 1; }
       # Codex keeps a table that it had to make for a field, also when the field is gone. Which ones those are.
       [ "$_how" != codex ] || _no_tables "$_file" "$_key" > "$_record.tables"
+    elif [ -n "$_default" ]; then printf '%s' "$_default" > "$_record.default" || return 1
     fi
     if [ -n "$_raw" ] && [ "$_now" != "$_new" ] && _agreed field "$(_short "$_file")" "$_key"; then
       if [ ! -s "$_record.before" ]; then

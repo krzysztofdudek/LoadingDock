@@ -2277,6 +2277,7 @@ t3_bed() {
 # Invented: T3 as far as the plugin asks it.
 case "$1 $2" in
   "environment list") cat "$BED/links.json" ;;
+  "policy settings") cat "$BED/defaults" 2>/dev/null ;;
   "connect status") cat "$BED/connect.json" ;;
 esac
 END
@@ -2313,6 +2314,8 @@ a_second_claude_profile_and_its_hook_come_and_go() { # case
   is "$(echo '{"tool_input":{"task":"a","target":{"providerInstanceId":"codex"}}}' | sh "$hook")" "" "a named provider"
   is "$(echo '{"tool_input":{"task":"a","target":{"model":"gpt"}}}' | sh "$hook")" "" "a model of another maker"
   is "$(echo 'not json' | sh "$hook" 2>&1; echo $?)" 0 "broken input"
+  is "$(echo '{"permission_mode":"auto","tool_input":{"task":"a","target":{}}}' | sh "$hook")" "" "auto mode"
+  is "$(echo '{"tool_input":{"task":"a","target":{"environmentId":"id-attic"}}}' | sh "$hook")" "" "another computer that nobody named"
   # As T3 does it: a field of its own in the profile.
   swap "$BED/desk/.t3/userdata/settings.json" '"driver": "claudeAgent"' '"usageAccess": "allowed", "driver": "claudeAgent"'
   echo '{ "plugins": {} }' > Sets/Everyday.json
@@ -2332,12 +2335,253 @@ a_second_claude_profile_and_its_hook_come_and_go() { # case
   has '"driver": "claudeAgent"'
 }
 
+# T3 writes its settings anew without what has its default. $1 is the field.
+t3_drops() {
+  _FILE=$BED/desk/.t3/userdata/settings.json _KEY=$1 _ENDS=yes _PARENTS=/dev/null awk -v op=del -f "$FIELDS/json.awk" -f "$FIELDS/field.awk" > "$BED/dropped" &&
+    cp "$BED/dropped" "$BED/desk/.t3/userdata/settings.json"
+}
+
+a_field_of_t3_from_the_card_stands_also_when_t3_leaves_it_out() { # case
+  t3_bed
+  settings=$BED/desk/.t3/userdata/settings.json
+  printf '%s\n' 'defaultAutoPull = false' 'deleteOldToolCalls = false' 'environmentIcon = (no default)' 'environmentName = ""' 'workflowsEnabled = true' > "$BED/defaults"
+  echo '{ "defaultAutoPull": true, "providerInstances": { "codex": { "driver": "codex", "enabled": true } } }' > "$settings"
+  cat > Sets/Everyday.json <<'END'
+{ "plugins": { "t3-code": { "more": ["workflowsEnabled=false", "deleteOldToolCalls=false", "environmentName=\"Attic = 1\"",
+  "providerInstances.codex.enabled=true", "providerInstances.codex.config.binaryPath=\"~/.local/bin/codex\""] } } }
+END
+  swap Computers/Desk.json '"sets"' '"plugins": {}, "sets"'
+  dock plan Desk
+  has "* opens    t3-code: more is"
+  dock up Desk
+  said=$(cat "$settings")
+  has '"workflowsEnabled": false'
+  has '"environmentName": "Attic = 1"'
+  has "\"binaryPath\": \"$BED/desk/.local/bin/codex\""
+  has '"defaultAutoPull": true'
+  # It has that value already without being there.
+  hasnt deleteOldToolCalls
+  dock check Desk
+  has "works    basics, t3-code"
+
+  # A newer T3 has another default, so it leaves the field out now.
+  swap "$BED/defaults" 'workflowsEnabled = true' 'workflowsEnabled = false'
+  dock up Desk
+  t3_drops workflowsEnabled
+  before=$(cat "$settings")
+  dock check Desk
+  has "works    basics, t3-code"
+  dock up Desk
+  hasnt "t3-code: "
+  same "$before" "$(cat "$settings")" "it was written again"
+
+  # Here the field is missing because somebody gave it the default, which is not what the card says.
+  t3_drops environmentName
+  dock check Desk
+  has "somebody has changed the field environmentName"
+  dock up Desk
+  has "set environmentName"
+
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  is "$(tr -d ' \n' < "$settings")" '{"defaultAutoPull":true,"providerInstances":{"codex":{"driver":"codex"}}}' "what is left"
+}
+
+more_of_t3_takes_no_field_twice_and_none_of_the_worker() { # case
+  t3_bed
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000, "more": ["providerInstances.claudeWorker.enabled=false"] } }'
+  dock up Desk
+  has "and worker writes there"
+  swap Sets/Everyday.json 'providerInstances.claudeWorker.enabled=false' 'a.b=1", "a={}'
+  dock up Desk
+  has "a.b and a, which set the same thing"
+  swap Sets/Everyday.json 'a.b=1", "a={}' 'a=yes'
+  dock up Desk
+  has 'has "a=yes", which is not <field>=<value in JSON>'
+  gone "$BED/desk/.t3/userdata/settings.json"
+}
+
+the_worker_of_t3_follows_the_usual_profile_of_claude() { # case
+  t3_bed
+  settings=$BED/desk/.t3/userdata/settings.json
+  cat > "$settings" <<'END'
+{
+  "providerInstances": {
+    "claudeAgent": {
+      "driver": "claudeAgent", "displayName": "Mine", "accentColor": "red",
+      "environment": [{ "name": "ROOM", "value": "two words", "sensitive": false }],
+      "config": { "homePath": "~/other", "autoCompactWindow": "900000" }
+    },
+    "claudeWorker": { "driver": "claudeAgent", "accentColor": "blue" }
+  },
+  "providerModelPreferences": { "claudeAgent": { "hiddenModels": ["x-5.6"] } }
+}
+END
+  value() { tr -d ' \n' < "$settings" | sed 's/.*"claudeWorker":{\("driver".*\)/\1/'; }
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
+  dock up Desk
+  said=$(value)
+  has '"homePath":"~/other"'
+  has '"environment":[{"name":"ROOM"'
+  has '"accentColor":"blue"'
+  has '"autoCompactWindow":"400000"'
+  has '"displayName":"Claudeworker"'
+  has '"claudeWorker":{"hiddenModels":["x-5.6"]}'
+  dock check Desk
+  has "works    lamp, tape-names, basics, t3-code"
+  dock up Desk
+  hasnt "t3-code: "
+
+  # Later one is another one there, one goes and one comes.
+  swap "$settings" '"hiddenModels": \["x-5.6"\]' '"hiddenModels": ["y"]'
+  swap "$settings" '"displayName": "Mine", "accentColor": "red"' '"displayName": "Mine", "usageAccess": "allowed"'
+  dock check Desk
+  has "claudeWorker is no longer like claudeAgent. Other: "
+  has "providerInstances.claudeWorker.usageAccess"
+  dock up Desk
+  said=$(value)
+  has '"usageAccess":"allowed"'
+  has '"accentColor":"blue"'
+  has '"claudeWorker":{"hiddenModels":["y"]}'
+  dock check Desk
+  has "works    lamp, tape-names, basics, t3-code"
+
+  # T3 keeps a secret elsewhere, for each profile alone.
+  swap "$settings" '"environment": \[{ "name": "ROOM", "value": "two words", "sensitive": false }\],' '"environment": [{ "name": "ROOM", "value": "", "sensitive": true, "valueRedacted": true }],'
+  dock up Desk
+  has "waits    t3-code: claudeAgent on Desk has a secret in its environment"
+
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  said=$(value)
+  has '"claudeWorker":{"accentColor":"blue","driver":"claudeAgent"}}'
+}
+
+a_child_thread_of_t3_for_a_named_computer_goes_to_its_worker() { # case
+  t3_bed '[{"environmentId":"id-attic","label":"attic","urls":["https://attic.example.ts.net/"],"status":"reachable","expiresAt":"2999-01-01T00:00:00.000Z"},
+    {"environmentId":"id-loft","label":"Loft","urls":[],"status":"reachable","expiresAt":"2999-01-01T00:00:00.000Z"}]'
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000, "route": true, "route_to": ["Attic"], "links": ["Attic=https://attic.example.ts.net", "Loft=https://loft.example.ts.net"] } }'
+  dock up Desk
+  has "works    lamp, tape-names, basics, t3-code"
+  hook=$BED/desk/.oma/t3-code/program/route.sh
+  said=$(echo '{"permission_mode":"default","tool_input":{"task":"a","target":{"environmentId":"id-attic"}}}' | sh "$hook")
+  has '"environmentId":"id-attic", "providerInstanceId": "claudeWorker"'
+  is "$(echo '{"tool_input":{"task":"a","target":{"environmentId":"id-loft"}}}' | sh "$hook")" "" "a computer that is not named"
+  # T3 there was set up anew.
+  swap "$BED/links.json" id-attic id-new
+  dock check Desk
+  has "the hook of route does not know them yet"
+  dock up Desk
+  is "$(cat "$BED/desk/.oma/t3-code/program/environments")" '"id-new"' "the ids"
+  # T3 does not answer, so what it said the last time holds.
+  rm "$BED/links.json"
+  dock up Desk
+  is "$(cat "$BED/desk/.oma/t3-code/program/environments")" '"id-new"' "the ids without an answer"
+  swap Sets/Everyday.json '"route_to": \["Attic"\]' '"route_to": ["Cellar"]'
+  dock up Desk
+  has 'route_to has "Cellar", and links has no such computer'
+}
+
+# A T3 on each of two computers. It writes down what it is asked, and gives a code that nobody may see.
+linked_bed() {
+  cat > "$BED/tools/t3" <<'END'
+#!/bin/sh
+echo "$(basename "$HOME"): $(pwd | sed 's|.*/||') $*" >> "$BED/asked"
+case "$1 $2" in
+  "environment list") echo "a word of the shell"; cat "$BED/links.json" ;;
+  "pair --label")
+    [ ! -f "$BED/silent" ] || exec /bin/sleep 50
+    [ ! -f "$BED/asleep" ] || { printf '\nERROR\n  No running T3 Code server found.\n' >&2; exit 1; }
+    printf 'Pairing with attic.\nToken: %s\n' "C0DE-$((40 + 2))" ;;
+  "environment link")
+    [ ! -f "$BED/refuses" ] || { printf '[1] INFO a log {\n\nERROR\n  %s\n' "$(cat "$BED/refuses")" >&2; exit 1; }
+    echo "Linked attic (id-attic) with full-access access, until 2999-02-01T00:00:00.000Z." ;;
+esac
+END
+  # The time in which a code has to come passes at once where T3 gives none.
+  cat > "$BED/tools/sleep" <<'END'
+#!/bin/sh
+[ "$1" != 10 ] || [ ! -f "$BED/silent" ] || exit 0
+exec /bin/sleep "$1"
+END
+  chmod +x "$BED/tools/t3" "$BED/tools/sleep"
+  echo "${1:-[]}" > "$BED/links.json"
+  : > "$BED/asked"
+}
+
+one_link() { # shell, words
+  shell=$1
+  shift
+  said=$(HOME=$BED/desk "$shell" "$here/Plugins/t3-code/link.sh" "$@" 2>&1 </dev/null)
+  ended=$?
+}
+
+a_link_of_t3_is_made_without_showing_its_code() { # case
+  linked_bed
+  one_link sh here attic https://attic.example.ts.net https://attic.example.com
+  is "$ended" 0 "how it ended"
+  has "Linked: agents on this computer reach attic with full-access, until 2999-02-01"
+  hasnt C0DE
+  said=$(cat "$BED/asked")
+  has "attic: attic pair --label"
+  has "desk: desk environment link https://attic.example.ts.net --url https://attic.example.com --pairing-code C0DE-42 --access full-access"
+  is "$(grep -rl C0DE "$BED" | grep -v -e /asked -e /tools/)" "" "a file with the code"
+  is "$(ls -A "$BED/tmp")" "" "what is left in the temporary folder"
+
+  # The other way round, and from bash.
+  one_link bash attic here https://desk.example.ts.net
+  has "Linked: agents on attic reach this computer"
+
+  linked_bed '[{"environmentId":"id-attic","label":"Attic","urls":["https://attic.example.ts.net/"],"access":"read-only","status":"reachable","expiresAt":"2999-01-01T00:00:00.000Z"}]'
+  one_link sh here attic https://attic.example.ts.net
+  has "is good until 2999-01-01, so nothing was changed"
+  is "$(grep -c -e pair -e 'environment link' "$BED/asked")" 0 "what it asked for with a good link"
+
+  # It ends soon, and gets no more access than it had.
+  swap "$BED/links.json" 2999 2000
+  one_link sh here attic https://attic.example.ts.net
+  is "$ended" 0 "how renewing ended"
+  said=$(cat "$BED/asked")
+  has "--access read-only"
+}
+
+a_link_of_t3_says_why_it_cannot_be_made() { # case
+  linked_bed
+  one_link sh here cellar https://cellar.example.ts.net
+  is "$ended" 1 "without ssh"
+  has "ssh does not reach cellar: ssh: connect to host cellar port 22: Connection refused"
+  : > "$BED/asleep"
+  one_link sh here attic https://attic.example.ts.net
+  is "$ended" 1 "without a server"
+  has "T3 does not run on attic"
+  rm "$BED/asleep"
+  : > "$BED/silent"
+  one_link sh attic here https://desk.example.ts.net
+  is "$ended" 1 "without an answer"
+  has "this computer has not answered in time, when asked for a code"
+  rm "$BED/silent"
+  for reason in "https://attic.example.ts.net did not answer (ECONNREFUSED)." "The policy of Tallow Street Radio does not allow linked environments."; do
+    echo "$reason" > "$BED/refuses"
+    one_link sh here attic https://attic.example.ts.net
+    is "$ended" 1 "with a refusal"
+    has "It says: $reason"
+  done
+  echo "C0DE-42 is unknown" > "$BED/refuses"
+  one_link sh here attic https://attic.example.ts.net
+  hasnt C0DE
+  one_link sh here attic 'https://x.example.com;touch y'
+  has "is no address"
+  one_link sh here -oProxyCommand=x https://x.example.com
+  has "is no word for ssh"
+}
+
 check_says_which_link_and_which_notifications_are_missing() { # case
   t3_bed '[{"label":"attic","urls":["https://attic.example.ts.net/"],"status":"reachable","expiresAt":"2999-01-01T00:00:00.000Z"},
     {"label":"Cellar","urls":[],"status":"reachable","expiresAt":"2000-01-01T00:00:00.000Z"}]'
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "phone": true, "links": ["Desk=https://desk.example.ts.net", "Attic=https://attic.example.ts.net", "Cellar=https://cellar.example.ts.net", "Loft=https://loft.example.ts.net"] } }'
   dock up Desk
   has "Desk has no link to Loft at https://loft.example.ts.net"
+  has "/Plugins/t3-code/link.sh <ssh word of Desk> <ssh word of Loft> https://loft.example.ts.net"
   has "the link from Desk to Cellar ends on 2000-01-01"
   hasnt "link to Attic"
   hasnt "to Desk at"

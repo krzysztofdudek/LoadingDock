@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`t3-code`** takes further settings of T3 under `more`, each as `<field>=<value in JSON>`. `~/` at the beginning of a text becomes the home of each computer.
+- With `route_to`, a child thread for another computer goes to `claudeWorker` there. It names those of your `links` that have the profile.
+- `link.sh` of `t3-code` makes or renews a link between two T3 with one line. `check` prints that line when a link is missing or ends soon. Your agent still asks you before a new link.
+
+### Changed
+
+- `claudeWorker` now has the same home, sign-in, environment and hidden models as `claudeAgent`, also when you change them later. What you set in `claudeWorker` yourself stays. A secret variable you type into both, and `check` tells you when one is missing.
+
+### Fixed
+
+- In auto mode Claude Code could refuse a child thread that the hook of `route` had changed. The hook now leaves the call alone there.
+- On a Mac, `check` asked an old `t3` command when one was left on the `PATH`. It now asks the one that the app keeps.
+
 ## 0.0.22 (2026-12-29)
 
 ### Before you upgrade
