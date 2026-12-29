@@ -1840,6 +1840,12 @@ broken_settings_are_said_and_not_touched() { # case
   dock up Desk
   has "~/.claude/settings.json cannot be read"
   is "$(cat "$BED/desk/.claude/settings.json")" '{ "theme": ' "the broken file"
+  # Nobody can tell which of two a program reads.
+  echo "{ \"model\": 1, \"model\": 2 }" > "$BED/desk/.claude/settings.json"
+  dock up Desk
+  has "~/.claude/settings.json has a field twice"
+  said=$(cat "$BED/desk/.claude/settings.json")
+  has '{ "model": 1, "model": 2'
 }
 
 codex_trusts_the_hooks_of_what_it_was_given_and_again_after_a_change() { # case
