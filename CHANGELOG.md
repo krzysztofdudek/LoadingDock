@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- `up` deleted a card of an area that another tool had laid into `~/.oma/areas`, when it had the field `here`. Now only the cards that Loading Dock wrote itself go.
 - A plugin that left the card and cannot go yet, such as `engine-room` while a job runs, no longer reads as broken: `up` says that it waits and why, `check` goes on saying so, the reason names `plan` before `up`, and what "still there" lists names each field, once.
 
 ## 0.0.22 (2026-12-29)

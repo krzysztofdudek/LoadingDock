@@ -342,6 +342,19 @@ old_cards_of_the_areas_move_and_those_of_others_wait() { # case
   gone "$BED/attic/.oma/areas/Own work.json"
 }
 
+a_card_that_another_tool_lays_for_an_area_stays() { # case
+  fleet
+  echo '{ "here": "holds", "area": 1, "name": "Choir" }' | put "$BED/attic/.oma/areas/Choir.json"
+  dock up Attic
+  hasnt Choir
+  there "$BED/attic/.oma/areas/Choir.json"
+  swap Computers/Attic.json '"works_for": \["Own work"\], ' ''
+  dock up Attic
+  has "areas: deleted ~/.oma/areas/Own work.json"
+  hasnt Choir
+  there "$BED/attic/.oma/areas/Choir.json"
+}
+
 two_at_once_do_not_mix() { # case
   fleet
   mkdir -p "$BED/attic/.oma/loading-dock/lock"

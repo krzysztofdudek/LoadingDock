@@ -768,7 +768,10 @@ lock() {
 }
 
 # --- the cards of the areas -------------------------------------------------------------------------------------------
-# One that Loading Dock wrote has the field "here". All others are somebody's, also those in ~/.config/areas, where they lay before.
+# One that Loading Dock wrote says "here": "works for". All others are somebody's, also those in ~/.config/areas, where they
+# lay before. One with another word there, such as "holds", says itself what it is, so nobody is asked about it.
+
+wrote_card() { grep -qs '"here": *"works for"' "$1"; }
 
 bare() { tr -d ' \t\r\n' < "$1" | sed 's/"here":"worksfor",//'; }
 
@@ -778,15 +781,16 @@ others() {
   ls "$part/areas"/*.json >/dev/null 2>&1 || return 0
   for _card in "$OMA/areas"/*.json "$HOME/.config/areas"/*.json "$OMA/areas/This computer.txt" "$HOME/.config/areas/This computer.txt"; do
     [ -f "$_card" ] || continue
-    case $_card in "$OMA"/*) ! grep -q '"here":' "$_card" || continue ;; esac
+    case $_card in "$OMA"/*) ! wrote_card "$_card" || continue ;; esac
     _ours=$part/areas/${_card##*/}
+    [ -f "$_ours" ] || ! grep -q '"here":' "$_card" || continue
     if [ -f "$_ours" ] && [ "$(bare "$_card")" = "$(bare "$_ours")" ]; then echo "same$_tab$_card"; else echo "other$_tab$_card"; fi
   done
 }
 
 lay_areas() {
   for card in "$OMA/areas"/*.json; do
-    if grep -qs '"here":' "$card" && [ ! -f "$part/areas/${card##*/}" ]; then
+    if wrote_card "$card" && [ ! -f "$part/areas/${card##*/}" ]; then
       rm "$card"
       echo "  areas: deleted $(_short "$card")"
     fi
