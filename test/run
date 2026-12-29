@@ -32,7 +32,8 @@ typed() {
   said=$(cd "$BED/desk/fleet" && HOME=$BED/desk sh "$here/programs/loading-dock" "$@" 2>&1 </dev/null)
   ended=$?
   # What a shell itself says, such as the bash of a Mac of a child that was killed.
-  case $said in *"/run: line "* | *".sh: line "*) wrong "a shell speaks: $said" ;; esac
+  # A script that is wrong on purpose has its syntax error told.
+  case $(printf '%s\n' "$said" | grep -v 'syntax error') in *"/run: line "* | *".sh: line "*) wrong "a shell speaks: $said" ;; esac
 }
 
 # Everything that lies in a home, with what is in it. Without what is only cache, and without the name of the bed.

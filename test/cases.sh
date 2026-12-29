@@ -3760,6 +3760,9 @@ the_desk_by_hand_is_taken_over_with_all_its_questions() { # case
 the_desk_by_hand_on_a_mac_is_taken_over_too() { # case
   desk_by_hand
   swap Computers/Desk.json '"linux"' '"macos"'
+  # There the folders of Homebrew come before the invented programs, and one of them may hold a real node.
+  mkdir -p "$BED/desk/.local/bin"
+  cp "$BED/tools/node" "$BED/desk/.local/bin/node"
   rm "$BED/desk/.config/systemd/user/front-desk.service" "$BED/desk/.tools/front-desk.number"
   : > "$BED/processes"
   printf '#!/bin/sh\n' > "$BED/tools/xcode-select"; chmod +x "$BED/tools/xcode-select"
