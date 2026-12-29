@@ -92,7 +92,8 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 
 | | |
 |---|---|
-| `fetch <git address> <commit>` | brings a repository into `$PROGRAM` |
+| `fetch <git address> <commit>` | brings the files of a repository at that commit into `$PROGRAM`, without its history: there is no `.git`. What the script makes beside them stays with a newer version. Name the whole commit id, or the whole repository has to come |
+| `at_commit` | prints the commit that `fetch` brought |
 | `archive <https address of a .tar.gz or .zip> <sha256>` | unpacks it into `$PROGRAM`, without its outermost folder, when it has one. A look brings nothing, unless `look` stands behind it: then `plan` can read what is in it |
 | `bring <folder>` | copies a folder of the plugin into `$PROGRAM`, or with a `.` behind it only what the folder holds |
 | `installer <sh or bash> <https address> <command>` | runs the maker's own installer when there is no such command. One that the person has already is used and stays. `off` has to take away what that made. `brought` says whether this plugin ran it |

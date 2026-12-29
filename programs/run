@@ -116,33 +116,72 @@ by_what_stands() {
   fi
 }
 
-# Brings a plugin out of somebody else's repository. Prints why, when it cannot.
+# Brings a plugin out of somebody else's repository. Prints why, when it cannot. Its folder alone stays in cache/from, with the
+# version beside it, for the next time.
 from_address() {
   _from=$(sed -n 1p "$_at/address")
   _version=$(sed -n 2p "$_at/address")
-  _clone=$OWN/cache/from/$1
-  if ! git -C "$_clone" cat-file -e "$_version^{commit}" 2>/dev/null; then
-    [ "$verb" = up ] || _clone=$WORK/clone-$1
-    rm -rf "${_clone:?}"
-    mkdir -p "${_clone%/*}"
-    if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes' git clone -q "$_from" "$_clone" </dev/null 2> "$WORK/git"; then
-      echo "git on $COMPUTER cannot read $_from: $(grep . "$WORK/git" | tail -1)"
+  _has=$OWN/cache/from/$1
+  if [ "$(cat "$_has/version" 2>/dev/null)" != "$_version" ] || [ ! -d "$_has/plugin" ]; then
+    _tree=$WORK/tree-$1
+    mkdir -p "$_tree"
+    # An older Loading Dock kept the whole repository there.
+    if [ -d "$_has/.git" ] && git -C "$_has" cat-file -e "$_version^{commit}" 2>/dev/null; then
+      git -C "$_has" archive "$_version" "Plugins/$1" 2>/dev/null | tar -xf - -C "$_tree" 2>/dev/null
+    else
+      if ! (export GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes'; _bring_commit "$_from" "$_version" && printf '%s\n' "$_kept" > "$WORK/kept-at") 2> "$WORK/git"; then
+        echo "git on $COMPUTER cannot read $_from: $(grep . "$WORK/git" | tail -1)"
+        return 1
+      fi
+      _tree=$(cat "$WORK/kept-at")/tree
+    fi
+    if [ ! -f "$_tree/Plugins/$1/plugin.json" ]; then
+      echo "$_from has no Plugins/$1/plugin.json at $_version"
       return 1
     fi
+    [ -d "$OWN/data" ] || _has=$WORK/from/$1
+    _new=$_has.new.$$
+    rm -rf "${_new:?}"
+    mkdir -p "$_new" && cp -R "$_tree/Plugins/$1" "$_new/plugin" && printf '%s\n' "$_version" > "$_new/version" &&
+      rm -rf "${_has:?}" && mv "$_new" "$_has" || {
+      rm -rf "${_new:?}"
+      echo "$COMPUTER has no room for what comes from $_from"
+      return 1
+    }
   fi
-  _tree=$WORK/tree-$1
-  mkdir -p "$_tree"
-  git -C "$_clone" archive "$_version" "Plugins/$1" 2>/dev/null | tar -xf - -C "$_tree" 2>/dev/null
-  if [ ! -f "$_tree/Plugins/$1/plugin.json" ]; then
-    echo "$_from has no Plugins/$1/plugin.json at $_version"
-    return 1
-  fi
-  _said=$(awk -v file="$_tree/Plugins/$1/plugin.json" -v given="$_at/given" -v free=version -v out="$_at" -f "$TOOLS/json.awk" -f "$TOOLS/plugin.awk")
+  _said=$(awk -v file="$_has/plugin/plugin.json" -v given="$_at/given" -v free=version -v out="$_at" -f "$TOOLS/json.awk" -f "$TOOLS/plugin.awk")
   if [ -n "$_said" ]; then
     echo "${_said#stop"$_tab"}"
     return 1
   fi
-  mv "$_tree/Plugins/$1" "$_at/plugin"
+  cp -R "$_has/plugin" "$_at/plugin"
+}
+
+# What was brought from git and is of no more use goes: a commit that no card names, or that stands in its place by now, and what
+# a cut has left. One that another "plan" is just bringing stays.
+forget_brought() {
+  [ -d "$OWN/data" ] && { [ -n "$LOCKED" ] || [ ! -d "$OWN/lock" ]; } || return 0
+  for _one in "$OWN/cache/git"/* "$OWN/cache/past"/* "$OWN/cache/from"/*; do
+    [ -d "$_one" ] || continue
+    _id=${_one##*/}
+    case $_id in
+      new.* | *.new.*) kill -0 "${_id##*.}" 2>/dev/null && [ "${_id##*.}" != $$ ] || rm -rf "${_one:?}" ;;
+      *)
+        case ${_one%/*} in
+          */git) _is_awaited "$_id" "$(sed -n 2p "$_one/commit" 2>/dev/null)" ;;
+          *) [ -d "$part/plugins/$_id" ] || [ -d "$OWN/data/$_id" ] ;;
+        esac || rm -rf "${_one:?}" ;;
+    esac
+  done
+}
+
+_is_awaited() { # commit, the version that was asked for
+  _word=$2
+  _is_short "$_word" || _word=$1
+  while IFS= read -r _name; do
+    ! grep -rqsF -e "$1" -e "$_word" "$part/plugins/$_name" || [ "$(state "$_name")" = same ] || return 0
+  done < "$part/order"
+  return 1
 }
 
 # Whether two folders hold the same plugin. That it "looks" says nothing of what it does, and is left out.
@@ -430,6 +469,7 @@ take_off() (
 
 say_farewell() {
   rm -rf "${PLACE:?}/program" "${PLACE:?}/cache" "${PLACE:?}/config"
+  for _one in new open old commit commit.new commit.old commit.half; do rm -rf "${PLACE:?}/program.$_one"; done
   rmdir "${DATA:?}" 2>/dev/null
   rmdir "${PLACE:?}" 2>/dev/null
   if [ -d "$DATA" ]; then
@@ -851,7 +891,9 @@ stop_at_wrong_signs() {
 touch "$part/signs"
 leave_out
 case $verb in
-  plan) show_plan ;;
+  plan)
+    show_plan
+    forget_brought ;;
   up)
     unseen > "$WORK/unseen"
     if [ -s "$WORK/unseen" ]; then cat "$WORK/unseen"; exit 5; fi
@@ -859,10 +901,12 @@ case $verb in
     prepare
     answer_all
     rm -f "$OWN/half"
+    forget_brought
     # What was made for plugins that are gone now, and holds nothing.
-    rmdir "$OWN/data" "$OWN/cache/from" "$OWN/cache" "$OMA/areas" 2>/dev/null || : ;;
+    rmdir "$OWN/data" "$OWN/cache/from" "$OWN/cache/git" "$OWN/cache/past" "$OWN/cache" "$OMA/areas" 2>/dev/null || : ;;
   check) answer_all ;;
   takes)
     stop_at_wrong_signs
-    show_takes ;;
+    show_takes
+    forget_brought ;;
 esac

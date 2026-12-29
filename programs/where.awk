@@ -3,6 +3,7 @@
 # marketplace, a line each. When it has the plugin and nobody can tell where its files lie, the first line is "-" and a sixth is
 # "unread". Prints nothing when it has none, and ends with 1 when its files do not tell.
 # When it has none, but something else of the same marketplace, or knows the marketplace from elsewhere, the first line is empty.
+# In Claude Code a plugin of a single project counts as something else too: one marketplace of a name serves every scope.
 # Runs behind json.awk. In the environment: _PROGRAM, _HOME, _NAME, _MARKET, the marketplace that would bring it, _LEADS, its
 # folder, and _OURS, what Loading Dock itself gave the program out of that marketplace, a name a line.
 # For codex the folder holds one more for each version.
@@ -70,7 +71,8 @@ function beside(   key, name, n, i, ours) {
     if (i > n && (name == "" || Named < name)) name = Named
   }
   parted(Best)
-  return name == "" ? "" : "its marketplace has brought " name (name == ENVIRON["_NAME"] ? " for a project" : "") " too, which would go with it"
+  if (name == "" && Projects != "") return "it is installed for single projects too, " Projects ". Claude Code has one marketplace of a name for all of them, so they would read ours, and lose it when ours goes"
+  return name == "" ? "" : "its marketplace has brought " name " too, which would go with it"
 }
 
 # Whether the program knows a marketplace of that name that is not our folder.
@@ -111,7 +113,8 @@ function claude(   n, i, at, key, part) {
     if (Named != ENVIRON["_NAME"]) Brought[key]
     for (i = 1; i <= COUNT[1, at]; i++) {
       if (VALUE[1, at SEP i SEP "scope"] != "user") {
-        Brought[key]
+        if (Named != ENVIRON["_NAME"]) Brought[key]
+        else if (From == ENVIRON["_MARKET"]) Projects = Projects (Projects == "" ? "" : ", ") VALUE[1, at SEP i SEP "projectPath"] " (" VALUE[1, at SEP i SEP "scope"] ")"
         continue
       }
       On[key] = VALUE[3, "enabledPlugins" SEP key] != "false"

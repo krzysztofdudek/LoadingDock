@@ -267,7 +267,7 @@ _harmless() {
 _throwaway() {
   case $1 in
     *..*) ;;
-    "$WORK"/*) return 0 ;;
+    "$WORK"/*) _own_aside "$1"; return ;;
   esac
   see unknown script "calls $_word by itself, and nobody knew of it"
   return 1
@@ -339,7 +339,7 @@ look_at_place() (
   LOOK=yes
   for _one in program config cache; do
     _at=$OMA/$1/$_one
-    [ ! -f "$_at/.git/loading-dock" ] && [ ! -f "$_at/.archive" ] || continue
+    [ ! -f "$_at/.git/loading-dock" ] && [ ! -f "$_at.commit" ] && [ ! -f "$_at/.archive" ] || continue
     if [ -L "$_at" ]; then _file=$_at
     else _file=$(find "$_at" ! -type d ! -name .DS_Store 2>/dev/null | sort | while IFS= read -r _file; do
       grep -qsxF "file$_tab$_file" "$WORK/named" || { printf '%s\n' "$_file"; break; }

@@ -56,13 +56,15 @@ up() {
   was_is= was_at=
   if stands_already && [ -z "$taking" ]; then
     was_is=$(version_at "$PROGRAM") || was_is=
-    was_at=$(cat "$PROGRAM/.git/loading-dock" 2>/dev/null) || was_at=
+    was_at=$(at_commit) || was_at=
+    # What comes is known only once it lies there. When it may not come, this one goes back.
+    [ -n "$LOOK" ] || [ -z "$was_at" ] || { rm -rf "$WORK/stood"; cp -pR "$PROGRAM" "$WORK/stood"; }
   fi
   fetch https://github.com/krzysztofdudek/FrontDesk "$version"
   if [ -n "$taking" ]; then take_in || return 1
   elif ! version_fits; then
     # The service would start with it next time.
-    [ -z "$was_at" ] || fetch https://github.com/krzysztofdudek/FrontDesk "$was_at"
+    if [ -d "$WORK/stood" ] && [ "$was_at" != "$(at_commit)" ]; then put_program_back; fi
     return 1
   fi
   lay_command
@@ -501,6 +503,13 @@ version_fits() {
   differs "ours would be the older $ours_is${commit:+. $newest is $commit}"
 }
 
+put_program_back() {
+  rm -rf "$PROGRAM" "$PROGRAM.commit"
+  mv "$WORK/stood" "$PROGRAM"
+  { echo "$was_at"; echo "$was_at"; (cd "$PROGRAM" && find . -type f | sed 's|^\./||'); } > "$PROGRAM.commit"
+  did "put Front Desk $was_is back"
+}
+
 one_back() {
   awk -v to="$1" -v from="$2" 'BEGIN {
     split(to, a, "."); split(from, b, ".")
@@ -509,9 +518,10 @@ one_back() {
 }
 
 commit_of() {
-  git -C "$PROGRAM" log --all --format=%H -- package.json 2>/dev/null > "$WORK/commits" || :
+  past again || return 0
+  git --git-dir="$PAST" log --all --format=%H -- package.json 2>/dev/null > "$WORK/commits" </dev/null || :
   while IFS= read -r one; do
-    git -C "$PROGRAM" show "$one:package.json" > "$WORK/package.json" 2>/dev/null || continue
+    git --git-dir="$PAST" show "$one:package.json" > "$WORK/package.json" 2>/dev/null </dev/null || continue
     if [ "$(_get field "$WORK/package.json" version 2>/dev/null)" = "\"$1\"" ]; then echo "$one"; return; fi
   done < "$WORK/commits"
 }
