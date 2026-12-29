@@ -7,6 +7,8 @@ tab=$(printf '\t')
 umask 077
 # Without this a Mac puts a second file beside each one that it sends to a Linux.
 export COPYFILE_DISABLE=1
+# Our git only reads the repository. git-guard asks nobody about it, and a look writes no index.
+export GG_ASKING=yes GIT_OPTIONAL_LOCKS=0
 . "$here/programs/system.sh"
 
 usage() {
@@ -44,9 +46,19 @@ if [ $# -gt 2 ]; then
 fi
 
 has_cards() { grep -qs '"computer":' Computers/*.json Clients/*/Computers/*.json; }
+
+# This folder, and in a worktree the same one of the main copy: a worktree may be old, and is soon deleted.
+main_copy() (
+  main=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
+  inside=$(git rev-parse --show-prefix 2>/dev/null)
+  if [ -n "$main" ] && cd "$main/$inside" 2>/dev/null && has_cards; then pwd -P; else printf '%s\n' "$repository"; fi
+)
+
 if ! has_cards; then
   remembered=$(cat "$OWN/config/repository" 2>/dev/null)
   cd "${remembered:-/dev/null}" 2>/dev/null && has_cards || fail "There is no card of a computer here. Go into the repository of the person's computers first. When there is none yet, the skill set-up says how to make one."
+  repository=$(pwd)
+  cd "$(main_copy)" || exit 1
 fi
 repository=$(pwd)
 this=$(cat "$OWN/config/name" 2>/dev/null)
@@ -138,6 +150,23 @@ make_part() {
   rm -r "$part/given" "$part/sources"
 }
 
+# What of the repository this part was made of and no commit holds yet, as "unsaved". And the ids of all commits that this copy
+# has, the newest first: only a computer knows from which one it was last set up. Without git, or where git knows nothing of this
+# card, there is neither.
+make_history() {
+  : > "$part/history"
+  : > "$work/unsaved"
+  git rev-parse --git-dir >/dev/null 2>&1 || return 0
+  set -- "$card" "$person"
+  while IFS= read -r line; do
+    case $line in "read$tab"*) set -- "$@" "${line#*"$tab"}" ;; esac
+  done < "$part/card"
+  git --literal-pathspecs -c core.quotePath=false status --porcelain -unormal -- "$@" 2>/dev/null |
+    cut -c 4- | sed 's/^"\(.*\)"$/\1/' > "$work/unsaved"
+  [ -n "$(git --literal-pathspecs ls-files -- "$card" 2>/dev/null)" ] || return 0
+  git rev-list HEAD > "$part/history" 2>/dev/null || : > "$part/history"
+}
+
 # The tar of a Mac also packs what that of Linux warns about, file by file. That of Linux does not know both words.
 plain=
 ! tar --no-xattrs --no-mac-metadata -cf /dev/null -T /dev/null 2>/dev/null || plain='--no-xattrs --no-mac-metadata'
@@ -148,7 +177,8 @@ there='d=$(mktemp -d) && tar -xf - -C "$d" && sh "$d/run" '$verb' </dev/null; r=
 reach() {
   address=$(value ssh)
   shown=$OWN/cache/shown/$computer
-  [ ! -f "$shown" ] || cp "$shown" "$part/shown"
+  # Its first line is the copy of the repository in which that plan was typed. A plan of another one was shown to somebody else.
+  [ "$(sed -n 1p "$shown" 2>/dev/null)" != "$(pwd -P)" ] || sed 1d "$shown" > "$part/shown"
   [ -z "$signs" ] || printf '%s\n' $signs > "$part/signs"
   if [ "$computer" = "$this" ]; then
     sh "$part/run" "$verb" </dev/null
@@ -172,8 +202,14 @@ reach() {
     0) return 0 ;;
     3) echo "that computer is set up under another name" > "$why" ;;
     4) echo "an \"up\" is still at work there, maybe one that was cut off here. Wait a minute, then type it again" > "$why" ;;
-    5) echo "no plan has shown what stands above with *, and it needs the person's yes. Nothing was done there. Type loading-dock plan first" > "$why" ;;
+    5) echo "no plan has shown what stands above with *, or only one from another copy of the repository, and it needs the person's yes. Nothing was done there. Type loading-dock plan first" > "$why" ;;
     6) echo "what a sign was given for is not there, or has changed since. Nothing was done there. Type loading-dock plan for the signs of now" > "$why" ;;
+    7)
+      if [ -s "$part/history" ]; then
+        printf '%s' "it was last set up from a commit that this copy of the repository does not have, so this copy is older, or another branch. Nothing was done there. Type git pull here, or merge the main branch, then loading-dock plan. When that does not help, the skill look-after says what to do, under \"An older copy\""
+        [ ! -f "$(git rev-parse --git-path shallow)" ] || printf '%s' ". This copy has only a part of its history: git fetch --unshallow brings the rest"
+      else printf '%s' "it was last set up from a commit of the repository, and this folder has no history, so nobody can tell whether it is older. Nothing was done there. Go into the git repository, or see \"An older copy\" in the skill look-after"
+      fi > "$why" ;;
     255)
       if [ "$(value always_on)" = true ] && [ "$verb" = check ]; then
         echo "  broken   it is always on, and it does not answer. To mend it: see whether it runs and is in the network"
@@ -208,10 +244,17 @@ for card in Computers/*.json Clients/*/Computers/*.json; do
     echo "$computer: its cards have to be mended first$([ "$verb" != takes ] || printf '. %s' "$(cat "$why")")" >> "$work/not"
     continue
   fi
+  case $verb in plan | up) make_history ;; *) : > "$work/unsaved" ;; esac
+  unsaved=$(paste -s -d , "$work/unsaved" | sed 's/,/, /g')
   if [ "$verb" = plan ]; then
     reach > "$work/said"
     reached=$?
     cat "$work/said"
+    [ -z "$unsaved" ] || echo "  commit   first: $unsaved. Until that is committed, up does nothing on $computer"
+  elif [ "$verb" = up ] && [ -n "$unsaved" ]; then
+    echo "$computer"
+    echo "not committed yet: $unsaved. Nothing was done there. Commit it, and push it when the repository has a host, so that no other copy takes it back without knowing. Then type it again" > "$why"
+    reached=1
   elif [ "$verb" = takes ]; then
     # Another program reads this, so nothing else stands on the output.
     reach > "$work/said"
@@ -227,7 +270,7 @@ for card in Computers/*.json Clients/*/Computers/*.json; do
     echo "$computer" >> "$work/reached"
     # "up" does what needs a yes only when the last plan has shown it, and one plan is good for one "up".
     case $verb in
-      plan) mkdir -p "$OWN/cache/shown"; grep '^\* ' "$work/said" > "$shown" ;;
+      plan) mkdir -p "$OWN/cache/shown"; { pwd -P; grep '^\* ' "$work/said"; } > "$shown" ;;
       up)
         rm -f "$shown"
         rmdir "$OWN/cache/shown" "$OWN/cache" 2>/dev/null ;;
@@ -247,7 +290,12 @@ echo
 if [ "$verb" = plan ]; then
   echo "Nothing has changed. A line with * needs the person's yes first. To do it: loading-dock up${wanted:+ $wanted}"
 elif [ "$verb" = up ] && [ -d "$OWN/config" ]; then
-  echo "$repository" > "$OWN/config/repository"
+  # The first one stays as long as it has cards, so that an "up" in another copy does not change what all others use.
+  remembered=$(cat "$OWN/config/repository" 2>/dev/null)
+  (
+    ! cd "${remembered:-/dev/null}" 2>/dev/null || ! has_cards || repository=$(pwd)
+    cd "$repository" && main_copy
+  ) > "$work/repository" && cp "$work/repository" "$OWN/config/repository"
   # The last look is older than this change. The next conversation looks again.
   rm -f "$OWN/cache/look" "$OWN/cache/look.day"
 fi

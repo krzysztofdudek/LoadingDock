@@ -8,7 +8,9 @@
 #
 # Ends with 0, or with 3 when this is another computer, with 4 when somebody else is at work here, or with 5 when "up" would do
 # what needs a yes and stands in no plan. Then the part lacks it in "shown", the lines with * that the last plan printed. With 6
-# when a sign in "signs", the yes to single things that are other, fits nothing. In both nothing has changed.
+# when a sign in "signs", the yes to single things that are other, fits nothing. With 7 when "plan" or "up" comes from a copy of
+# the repository without the commit from which this computer was last set up: "history" has the ids of all that it has, the newest
+# first. In all three nothing has changed.
 
 part=$(cd "$(dirname "$0")" && pwd) || exit 1
 verb=$1
@@ -37,7 +39,14 @@ fi
 
 LOCKED=
 WORK=$(mktemp -d) || exit 1
-trap 'rm -rf "${WORK:?}"; [ -z "$LOCKED" ] || rm -rf "${OWN:?}/lock"' EXIT
+leave() {
+  rm -rf "${WORK:?}"
+  [ -n "$LOCKED" ] || return 0
+  # What was made for plugins that are gone now, or for this run, and holds nothing.
+  rmdir "$OWN/data" "$OWN/cache/from" "$OWN/cache/git" "$OWN/cache/past" "$OWN/cache" "$OMA/areas" 2>/dev/null
+  rm -rf "${OWN:?}/lock"
+}
+trap leave EXIT
 trap 'exit 1' HUP INT TERM
 mkdir "$WORK/answers"
 # The cards say on which computers agents may work, and House Rules looks here for the name of this one.
@@ -227,8 +236,18 @@ whole() {
 # The first plugin that this one needs and that does not work.
 lacks() {
   about "$part/plugins/$1" needs | while IFS= read -r _need; do
-    [ "$(cat "$WORK/answers/$_need" 2>/dev/null)" = works ] || { echo "$_need"; break; }
+    [ "$(cat "$WORK/answers/$_need" 2>/dev/null)" = works ] || only_awaits "$_need" || { echo "$_need"; break; }
   done
+}
+
+# Whether a plugin works, and only one setting of it waits for a file ("awaits" in helpers/both.sh).
+only_awaits() {
+  [ -f "$OWN/data/$1/awaits" ] && [ ! -f "$OWN/data/$1/now" ] && ! grep -qsv "^waits$_tab" "$WORK/answers/$1"
+}
+
+# Whether the file that a plugin does without is there by now.
+has_come() {
+  [ "$verb" = plan ] && IFS= read -r _file 2>/dev/null < "$OWN/data/$1/awaits" && [ -f "$_file" ] && [ -x "$_file" ]
 }
 
 # What the runs before made and this one did not.
@@ -318,7 +337,7 @@ set_up() (
   mkdir -p "$_on"
   keep_worked
   [ ! -f "$_on/gone" ] || forget_old "$_on" || exit
-  rm -f "$_on/never" "$_on/theirs" "$_on/gone" "$_on/offers" "$_on/waiting"
+  rm -f "$_on/never" "$_on/theirs" "$_on/gone" "$_on/offers" "$_on/awaits" "$_on/waiting"
   # From here to the end of "up" there is a list "now", and it says that this plugin is not finished.
   [ ! -f "$_on/now" ] || cat "$_on/now" >> "$_on/made" || {
     printf 'broken\tIts list could not be written, so nothing was done. To mend it: make room on the disk of %s, then loading-dock up %s\n' "$COMPUTER" "$COMPUTER" > "$WORK/answers/$1"
@@ -434,7 +453,7 @@ remains() {
 
 # What is noted of an install that is off counts for no later one. What waits in "before" does.
 forget_old() {
-  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/ends" && : > "$1/made"
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/ends" "$1/awaits" && : > "$1/made"
 }
 
 # When something of the plugin stays, so does the file "whole" stay away. An "off" that says with "waits" why it cannot
@@ -534,10 +553,21 @@ show_goes() {
   leaving | while IFS= read -r _name; do
     _said=$(left_out "$_name")
     [ -n "$_said" ] || _said=$(awk -F "$_tab" -v name="$_name" '$1 == name { print $2; exit }' "$part/systemic")
-    if [ -z "$_said" ] || grep -qxF "$_name" "$part/off"; then echo "* goes     $_name$(taken_before "$_name")"
-    else echo "* goes     $_name$(taken_before "$_name"). $(system_says "$_said" keep "$_name")"
+    _goes="$_name$(used_from_here "$_name")$(taken_before "$_name")"
+    if [ -z "$_said" ] || grep -qxF "$_name" "$part/off"; then echo "* goes     $_goes"
+    else echo "* goes     $_goes. $(system_says "$_said" keep "$_name")"
     fi
     sed "s/^/* means    $_name: /" "$OWN/data/$_name/ends" 2>/dev/null
+  done
+}
+
+# Behind a plugin that goes: the other computers that use what it runs here, out of the settings that name both.
+used_from_here() {
+  _was=$OWN/data/$1/settings
+  case "\"$COMPUTER\"" in "$(value_in "$_was" desk_on)" | "$(value_in "$_was" laptop)") ;; *) return 0 ;; esac
+  for _word in computers hosts; do
+    _said=$(value_in "$_was" $_word)
+    [ "$_said" = nothing ] || printf ', which other computers use from here: %s' "$(printf '%s\n' "$_said" | sed 's/"\([^"=]*\)[^"]*"/\1/g')"
   done
 }
 
@@ -679,6 +709,7 @@ plan_one() {
   [ "$_state" != same ] || ! disturbed "$1" || _state=touched
   [ "$_state" != same ] || ! on_other_node "$1" || _state=moves
   [ "$_state" != same ] || ! on_other_path "$1" || _state=path
+  [ "$_state" != same ] || ! has_come "$1" || _state=came
   # For "unseen" only the lines with * count, and a look changes those only where something was taken over.
   _looked=
   if [ "$_state" != same ] && { [ "$verb" != up ] || [ -f "$OWN/data/$1/taken" ]; }; then
@@ -691,6 +722,7 @@ plan_one() {
       if [ -z "$_crosses" ]; then echo "$1" >> "$WORK/same"; else echo "  stays    $1$_crosses"; fi
       [ "$verb" != plan ] || [ ! -f "$OWN/data/$1/offers" ] || { offers_of "$1"; show_told "$1"; } ;;
     touched) echo "  again    $1: not all of it stands here as it was written$_crosses" ;;
+    came) echo "  again    $1: $(_short "$_file") is there now, and its setting comes$_crosses" ;;
     moves) echo "  again    $1$_crosses" ;;
     path) echo "  again    $1: it has to name a program by another path now$_crosses" ;;
     unfinished)
@@ -729,10 +761,10 @@ plan_one() {
 }
 
 show_plan() {
+  show_goes
   # A computer from before 0.0.3 does not say which it was.
   [ ! -f "$OWN/config/name" ] || [ ! -d "$OWN/data" ] || cmp -s "$part/version" "$OWN/config/version" ||
     echo "  now by   Loading Dock $(cat "$part/version"), before by $(cat "$OWN/config/version" 2>/dev/null || echo "an older one"). What agents find the commands by is written anew where it is other"
-  show_goes
   look_at_areas | sed 's/^/* waits    areas: /'
   others | sed -n "s/^same$_tab//p" | while IFS= read -r card; do
     case $card in "$OMA"/*) ;; *) echo "  moves    areas: $(_short "$card") to ~/.oma/areas" ;; esac
@@ -760,13 +792,28 @@ unseen() {
 
 lock() {
   mkdir -p "$OWN/config" "$OWN/data" "$OWN/cache" "$OMA/areas"
-  if ! mkdir "$OWN/lock" 2>/dev/null; then
-    ! kill -0 "$(cat "$OWN/lock/number" 2>/dev/null)" 2>/dev/null || exit 4
-    rm -rf "${OWN:?}/lock"
-    mkdir "$OWN/lock" 2>/dev/null || exit 4
+  mkdir -p "$OWN/lock"
+  # A link comes whole or not at all, so nobody ever finds the lock without its number.
+  echo $$ > "$OWN/lock/$$"
+  if ! ln "$OWN/lock/$$" "$OWN/lock/number" 2>/dev/null && ! lock_of_a_cut; then
+    rm -f "$OWN/lock/$$"
+    exit 4
   fi
   LOCKED=yes
-  echo $$ > "$OWN/lock/number"
+}
+
+# Of several that find the lock of one that was cut only one can move it away.
+lock_of_a_cut() {
+  _by=$(cat "$OWN/lock/number" 2>/dev/null)
+  [ -n "$_by" ] && ! kill -0 "$_by" 2>/dev/null && mv "$OWN/lock/number" "$OWN/lock/cut.$$" 2>/dev/null || return 1
+  # Somebody was faster, and this is theirs.
+  [ "$(cat "$OWN/lock/cut.$$")" = "$_by" ] || { ln "$OWN/lock/cut.$$" "$OWN/lock/number"; rm -f "$OWN/lock/cut.$$"; return 1; }
+  ln "$OWN/lock/$$" "$OWN/lock/number" 2>/dev/null
+}
+
+# "plan" and "up" from a copy of the repository that lacks the commit of the last "up" here.
+stop_at_older() {
+  [ ! -s "$OWN/config/commit" ] || grep -qxF "$(cat "$OWN/config/commit")" "$part/history" || exit 7
 }
 
 # --- the cards of the areas -------------------------------------------------------------------------------------------
@@ -828,7 +875,13 @@ look_at_areas() {
 }
 
 prepare() {
-  lock
+  if [ -z "$LOCKED" ]; then
+    lock
+    # The first "up" here compared without a lock, and another one has come to its end since.
+    [ ! -f "$OWN/config/version" ] || exit 4
+  fi
+  # Before any change: also after a cut an older copy must not go on here.
+  [ ! -s "$part/history" ] || { sed 1q "$part/history" > "$OWN/config/commit.new" && mv -f "$OWN/config/commit.new" "$OWN/config/commit"; } || exit 1
   echo "$COMPUTER" > "$OWN/config/name"
   cp "$part/version" "$OWN/config/version"
   _clear_half
@@ -938,18 +991,19 @@ touch "$part/signs"
 leave_out
 case $verb in
   plan)
+    stop_at_older
     show_plan
     forget_brought ;;
   up)
+    [ ! -f "$OWN/config/version" ] || lock
+    stop_at_older
     unseen > "$WORK/unseen"
     if [ -s "$WORK/unseen" ]; then cat "$WORK/unseen"; exit 5; fi
     stop_at_wrong_signs
     prepare
     answer_all
     rm -f "$OWN/half"
-    forget_brought
-    # What was made for plugins that are gone now, and holds nothing.
-    rmdir "$OWN/data" "$OWN/cache/from" "$OWN/cache/git" "$OWN/cache/past" "$OWN/cache" "$OMA/areas" 2>/dev/null || : ;;
+    forget_brought ;;
   check)
     show_waiting >> "$WORK/rest"
     answer_all ;;
