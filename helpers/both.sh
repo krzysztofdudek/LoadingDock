@@ -119,7 +119,7 @@ _there() {
 _take() {
   if [ -n "$LOOK" ]; then see unknown script "takes things off by itself"; return 1; fi
   _split "$1"
-  if _behind_new_link "$_kind" "$_thing" "$_more"; then _leave_behind; return; fi
+  if _behind_new_link "$_kind" "$_thing"; then _leave_behind; return; fi
   case $_kind in
     file)
       [ -e "$_thing" ] || return 0
@@ -168,45 +168,20 @@ _take() {
   esac
 }
 
-# Whether a thing of the list is reached by a link that was not there when it was laid, whoever laid that link. What lies
-# behind it is the person's: nothing there is deleted or written, and the thing leaves the list.
-_behind_new_link() { # kind, thing, the rest of its line
+# Whether a file or a link of the list is reached by a link that was not there when it was laid, whoever laid that link. What
+# lies behind it is the person's: nothing there is deleted or written, and the thing leaves the list. A block, a field and an
+# entry are known by themselves, wherever the way to their file leads now, and only they are taken out there.
+_behind_new_link() { # kind, thing
   case $1 in
     file) _came_back "$2" ;;
     link) _led_elsewhere "$2" "$ON/targets" ;;
-    field | codex) _led_elsewhere "$2" "$ON/fields$2/$3.ours" in ;;
-    block) _led_elsewhere "$2" "$ON/blocks$2" in ;;
-    end) _led_elsewhere "$2" "$ON/ends$2" in ;;
-    item) _led_elsewhere "$2" "$ON/items$2" in ;;
     *) return 1 ;;
   esac
 }
 
-# Fails when the old value, which is no longer the file's, could not be laid aside.
 _leave_behind() {
-  _called=$(_short "$_thing")
-  case $_kind in
-    file | link) [ -e "$_thing" ] || [ -L "$_thing" ] || return 0 ;;
-    block | end)
-      _called="the block in $_called"
-      _which "$_kind"
-      if _first_kept "${_copies##*/}$_thing"; then
-        _lay_aside "$_held" "/${_copies##*/}$_thing" || return 1
-        _told "what the block in $(_short "$_thing") was before lies in $(_short "$_beside")"
-        rm -f "$_held.at"
-        _let_go "$_held" || return 1
-      fi ;;
-    field | codex)
-      _called="$_more in $_called"
-      _record=$ON/fields$_thing/$_more
-      if [ -s "$_record.before" ]; then
-        _lay_aside "$_record.before" "/$(_field_name "$_thing" "$_more")" || return 1
-        _told "what $_called was before lies in $(_short "$_beside")"
-      fi
-      rm -f "$_record.before" "$_record.default" "$_record.ours" "$_record.next" "$_record.parents" "$_record.tables" ;;
-    item) _called="the entry of ${_more%%"$_tab"*} in $_called" ;;
-  esac
-  did "left $_called, because a link that was not there before leads there now"
+  [ -e "$_thing" ] || [ -L "$_thing" ] || return 0
+  did "left $(_short "$_thing"), because a link that was not there before leads there now"
 }
 
 # What this version no longer makes goes before something new is laid behind it: else that would come into what a link leads
@@ -223,7 +198,7 @@ _make_way() { # path
       _is_leaving "$_line" || continue
       if [ -e "$_on_way" ] || [ -L "$_on_way" ]; then
         if [ "$_kind" = link ]; then _is_our_link "$_on_way"; else [ ! -L "$_on_way" ] && _is_ours "$_on_way"; fi || continue
-        ! _behind_new_link "$_kind" "$_on_way" "" || continue
+        ! _behind_new_link "$_kind" "$_on_way" || continue
         if [ -n "$LOOK" ]; then _clears=yes; continue; fi
         printf '%s\n' "$_line" > "$WORK/goes"
         _asked=$(_of_taken "$NAME" "$WORK/goes" | sed "s/$_tab.*//")
@@ -309,10 +284,24 @@ _remove() {
   rm -rf "${1:?}"
 }
 
+# _begin <path>   sets _half to where its new content is written first, beside it, and nothing stands there then. Of all names
+# only this one is ours beside a file of the person, and a link of that name would lead what is written elsewhere. "half" is the
+# note by which the next "up" takes away what a cut leaves there.
+_begin() {
+  _half=$1.loading-dock-new
+  printf '%s\n' "$_half" > "$OWN/half" && _remove "$_half"
+}
+
+_clear_half() {
+  _half=$(cat "$OWN/half" 2>/dev/null) || return 0
+  # A note that was itself cut short names something else.
+  case $_half in /*.loading-dock-new) _remove "$_half" ;; esac
+  rm -f "$OWN/half"
+}
+
 # _whole_copy <from> <to>   fails without a trace at <to>.
 _whole_copy() {
-  _half=$2.loading-dock-new
-  if mkdir -p "$(dirname "$2")" && _remove "$_half" && cp -pPR "$1" "$_half" 2>/dev/null && _same_thing "$1" "$_half" &&
+  if mkdir -p "$(dirname "$2")" && _begin "$2" && cp -pPR "$1" "$_half" 2>/dev/null && _same_thing "$1" "$_half" &&
     _remove "$2" && mv "$_half" "$2"; then return 0; fi
   _remove "$_half"
   return 1
@@ -634,10 +623,24 @@ _note_way() {
   [ "$(_way_noted "$@")" = "$_way" ] || printf '%s\t%s\n' "${3:+in }$1" "$_way" >> "$ON/folders"
 }
 
+# The note ".new" beside the record of a thing in a file says that the file was made for it, and where. An older Loading Dock
+# left it empty. The file goes when nothing else is in it, and a link of the person that leads to it stays.
+_note_new() { # file, note, the copy of the thing
+  if [ ! -e "$1" ]; then _way_of "$1" "" in > "$2"
+  elif [ -f "$2" ] && [ ! -s "$2" ] && _led_elsewhere "$1" "$3" in; then rm -f "$2"
+  fi
+}
+_was_new() {
+  [ -f "$2" ] || return 1
+  if [ -s "$2" ]; then [ "$(cat "$2")" = "$(_way_of "$1" "" in)" ]; else ! _led_elsewhere "$1" "$3" in; fi
+}
+
 _came_back() { [ -L "$1" ] || _led_elsewhere "$1" "$ON/files$1"; }
 
 # The same for what would be written now. When neither its way nor its copy is there, a cut came before it was ever written.
+# No plan shows the entries of Loading Dock itself, so nobody could say yes to one, and in a file it is written anew.
 _led_away() {
+  [ -z "${3:-}" ] || [ "$ON" != "$OWN/shell" ] || return 1
   [ -n "$(_way_noted "$@")" ] || [ -e "$2" ] || [ -e "$2.next" ] || return 1
   _led_elsewhere "$@"
 }
@@ -646,8 +649,9 @@ _led_away() {
 _moved() { ! [ -e "$1" ] && ! [ -L "$1" ] && _led_away "$@"; }
 
 _wants_yes_behind() { # kind, path, place, key
-  _above=$(_link_above "$2") || _above=$2
-  in_the_way "On $COMPUTER ${4:+$4 in }$(_short "$2") would now be written behind the link $(_short "$_above"), which was not there when Loading Dock laid it. Make $(_short "$_above") a folder of its own" \
+  _own_kind=folder
+  _above=$(_link_above "$2") || { _above=$2 _own_kind=file; }
+  in_the_way "On $COMPUTER ${4:+$4 in }$(_short "$2") would now be written behind the link $(_short "$_above"), which was not there when Loading Dock laid it. Make $(_short "$_above") a $_own_kind of its own" \
     "$1" "$3" "${4:-}" || return 1
   differs "it is not there, and would be written behind the link $(_short "$_above"), which leads to $(_short "$(readlink "$_above")")"
   printf '%s\n%s\n%s\n' "$NAME" "$_other" "$(readlink "$_above")" | _signed
@@ -755,8 +759,8 @@ _lay() {
     return 0
   fi
   # The copy comes first and under a second name, so that a cut leaves a file that equals one of the two.
-  mkdir -p "${_to%/*}" && _clear_records "$_copy" "$ON/files" && _note_way "$_to" && cp "$2" "$_copy.next" && cp "$2" "$_to.new" &&
-    { [ ! -x "$2" ] || chmod +x "$_to.new"; } && mv -f "$_to.new" "$_to" && mv -f "$_copy.next" "$_copy" || { _not_written "$_to"; return 1; }
+  mkdir -p "${_to%/*}" && _clear_records "$_copy" "$ON/files" && _note_way "$_to" && cp "$2" "$_copy.next" && _begin "$_to" && cp "$2" "$_half" &&
+    { [ ! -x "$2" ] || chmod +x "$_half"; } && mv -f "$_half" "$_to" && mv -f "$_copy.next" "$_copy" || { _not_written "$_to"; return 1; }
   did "wrote $(_short "$_to")"
 }
 
@@ -774,7 +778,7 @@ _clear_records() {
 
 # What stands there stays as it is, and half a file beside it goes.
 _not_written() {
-  rm -f "$1.new"
+  [ "${_half:-}" != "$1.loading-dock-new" ] || _remove "$_half"
   _told "$(_short "$1") could not be written, and stays as it was"
   broken "$(_short "$1") could not be written, and stays as it was" "make room on the disk of $COMPUTER, then loading-dock up $COMPUTER"
 }
@@ -789,7 +793,7 @@ _take_over() {
   [ "$1" = part ] || taken_over "$1" "$_place"
   _note_way "$_to"
   [ -L "$_to" ] || return 0
-  cp -p "$_to" "$_to.new" && mv -f "$_to.new" "$_to" || { _not_written "$_to"; return 1; }
+  _begin "$_to" && cp -p "$_to" "$_half" && mv -f "$_half" "$_to" || { _not_written "$_to"; return 1; }
   _told "put a file in place of the link $(_short "$_to")"
 }
 
@@ -1753,7 +1757,7 @@ _judge() {
       in_the_way "On $COMPUTER the field $_key in $(_short "$_file") is set already, and Loading Dock did not set it. Take its value into the settings, or remove it" \
         field "$(_short "$_file")" "$_key" || return 1
       differ_value "$_key" "$_now" "$_new"
-    elif ! _was_set || _field_led_away; then
+    elif ! _was_set; then
       in_the_way "On $COMPUTER somebody has changed the field $_key in $(_short "$_file"). Take the change in, or remove the field" \
         field "$(_short "$_file")" "$_key" || return 1
       differ_value "$_key" "$_now" "$_new"
@@ -1779,7 +1783,6 @@ _write() {
         [ "$_raw" = "$(cat "$_record.before")" ] || { _not_kept "$_file"; return 1; }
       # Codex keeps a table that it had to make for a field, also when the field is gone. Which ones those are.
       [ "$_how" != codex ] || _no_tables "$_file" "$_key" > "$_record.tables"
-      [ -e "$_file" ] || : > "${_record%/*}/.new"
     fi
     if [ -n "$_raw" ] && [ "$_now" != "$_new" ] && _agreed field "$(_short "$_file")" "$_key"; then
       if [ ! -s "$_record.before" ]; then
@@ -1799,7 +1802,8 @@ _write() {
       rm -f "$_record.next"
     else
       _real=$(_behind "$_file")
-      mkdir -p "${_real%/*}" && _note_way "$_file" "" in
+      mkdir -p "${_real%/*}" && { [ "$_how" = codex ] || _note_new "$_file" "$ON/fields$_file/.new" "$_record.ours"; } &&
+        _note_way "$_file" "" in || { _not_written "$_file"; return 1; }
       printf '%s' "$_new" > "$_record.next"
       _put "$_how" "$_file" "$_key" "$2" || return 1
       mv -f "$_record.next" "$_record.ours"
@@ -1814,11 +1818,15 @@ _field_led_away() { _led_away "$_file" "$_record.ours" in; }
 # What the old value of a field is called where it is kept.
 _field_name() { printf 'fields%s/%s' "$1" "$(printf '%s' "$2" | tr / _)"; }
 
+# The name around the last one of a key, or nothing.
+_outer() {
+  case $1 in *.\"*\") printf '%s' "${1%.\"*}" ;; *.*\") ;; *.*) printf '%s' "${1%.*}" ;; esac
+}
+
 # The tables around a key that are not there, the inner one first.
 _no_tables() {
   _around=$2
-  while :; do
-    case $_around in *.\"*\") _around=${_around%.\"*} ;; *.*\") return 0 ;; *.*) _around=${_around%.*} ;; *) return 0 ;; esac
+  while _around=$(_outer "$_around") && [ -n "$_around" ]; do
     [ -n "$(_get codex "$1" "$_around")" ] || echo "$_around"
   done
 }
@@ -1886,9 +1894,8 @@ _edit() {
     return 1
   }
   # A file that was cut short is no JSON any more.
-  _is_json "$WORK/field" &&
-    { [ ! -f "$_real" ] || cp -p "$_real" "$_real.new"; } && cat "$WORK/field" > "$_real.new" && mv -f "$_real.new" "$_real" ||
-    { _not_written "$_real"; return 1; }
+  _is_json "$WORK/field" || { _not_written "$_real"; return 1; }
+  _write_over "$WORK/field" "$_real"
 }
 
 _is_json() { _FILE=$1 _KEY=x LC_ALL=C awk -v op=get -f "$TOOLS/json.awk" -f "$TOOLS/field.awk" >/dev/null; }
@@ -1951,14 +1958,39 @@ _put_back() {
     elif [ -n "$_raw" ]; then did "left $3 in $(_short "$2"), because somebody has changed it"
     fi
   fi
-  [ "$1" != field ] || _drop_new "$2" "${_record%/*}/.new"
-  if [ -f "$_record.tables" ]; then
-    while IFS= read -r _around; do
-      [ "$(_plain "$(_get codex "$2" "$_around")")" != "{}" ] || _put codex "$2" "$_around" "" || :
-    done < "$_record.tables"
-  fi
-  rm -f "$_record.tables"
-  rm -f "$_record.before" "$_record.default" "$_record.ours" "$_record.next" "$_record.parents"
+  _drop_around "$1" "$2" "$3"
+  [ "$1" != field ] || _drop_new "$2" "$_record.ours"
+  rm -f "$_record.tables" "$_record.before" "$_record.default" "$_record.ours" "$_record.next" "$_record.parents"
+}
+
+# What was made around a field goes once it is empty. While another field of ours stands in it, that one takes over the note, in
+# "tables": which of them goes last, a newer version may have changed.
+_drop_around() { # kind, file, key
+  {
+    cat "$_record.tables" 2>/dev/null || :
+    _around=$3
+    _left=$(cat "$_record.parents" 2>/dev/null) || :
+    while [ "${_left:-0}" -gt 0 ]; do
+      _around=$(_outer "$_around")
+      printf '%s\n' "$_around"
+      _left=$((_left - 1))
+    done
+  } | LC_ALL=C sort -ru > "$WORK/around"
+  # The inner one first.
+  while IFS= read -r _around; do
+    [ -n "$_around" ] || continue
+    _holds=$(_get "$1" "$2" "$_around") || return 0
+    [ -n "$_holds" ] || continue
+    if [ "$(_plain "$_holds")" = "{}" ]; then
+      _put "$1" "$2" "$_around" "" || :
+      continue
+    fi
+    for _heir in "$ON/fields$2"/*.ours; do
+      _heir=${_heir%.ours}
+      [ "$_heir" != "$_record" ] || continue
+      case ${_heir#"$ON/fields$2/"} in "$_around".*) printf '%s\n' "$_around" >> "$_heir.tables"; break ;; esac
+    done
+  done < "$WORK/around"
 }
 
 # --- marked blocks in a shell file of the person ----------------------------------------------------------------------
@@ -2011,12 +2043,12 @@ block() {
         if [ -n "$LOOK" ]; then see same block "$(_short "$_to")"; return 0; fi
         _clear_records "$_store" "$_copies" || return 1
       fi
-    elif { [ -z "$_known" ] || [ -n "$_away" ] || ! _block_is_ours "$_to"; } && _agreed block "$(_short "$_to")"; then
+    elif { [ -z "$_known" ] || ! _block_is_ours "$_to"; } && _agreed block "$(_short "$_to")"; then
       _hold "$WORK/block.old" "${_copies##*/}$_to" && _first_kept "${_copies##*/}$_to" || { _not_kept "$_to"; return 1; }
       [ -f "$_held.at" ] || sed "/^# >>> loading-dock: $_mark >>>\$/,\$d" "$_to" | wc -l | tr -d ' ' > "$_held.at" || { _not_kept "$_to"; return 1; }
       rows block "$(_short "$_to")" "$(sed '1d; $d' "$WORK/block.old")"
       _replaced_block "$(_short "$_to")"
-    elif [ -z "$_known" ] || [ -n "$_away" ] || ! _block_is_ours "$_to"; then
+    elif [ -z "$_known" ] || ! _block_is_ours "$_to"; then
       in_the_way "On $COMPUTER somebody has changed the block of $NAME in $(_short "$_to"). Take the change in, or remove the block" \
         block "$(_short "$_to")" || return 1
       differ "$WORK/block.old" "$WORK/block" "$(_short "$_to")"
@@ -2045,7 +2077,7 @@ block() {
   if [ -n "$LOOK" ]; then see new block "$(_short "$_to")$_lines"; return 0; fi
   _real=$(_behind "$_to")
   mkdir -p "${_real%/*}" && _clear_records "$_store" "$_copies" || return 1
-  [ -e "$_real" ] || : > "$_store.new"
+  _note_new "$_to" "$_store.new" "$_store"
   cp "$WORK/block" "$_store.next" && _note "$_entry" || { _not_written "$_to"; return 1; }
   # A file without a block of ours is not put through sed: the sed of a Mac would end its last line.
   : > "$WORK/without"
@@ -2104,14 +2136,14 @@ _take_block() {
     _write_over "$WORK/without" "$_real" || return 0
     did "took its block out of $(_short "$1")"
   fi
-  [ ! -f "$_copies$1.new" ] || [ -s "$_real" ] || rm -f "$_real"
+  [ -s "$_real" ] || ! _was_new "$1" "$_copies$1.new" "$_copies$1" || rm -f "$_real"
   [ ! -f "$_held" ] || { rm -f "$_held.at"; _let_go "$_held"; } || return 1
   rm -f "$_copies$1" "$_copies$1.next" "$_copies$1.new" "$_copies$1.open"
 }
 
 # Puts a new content into a file that keeps its rights. When it cannot be written whole, the old one stays.
 _write_over() { # content, file
-  { [ ! -f "$2" ] || cp -p "$2" "$2.new"; } && cat "$1" > "$2.new" && mv -f "$2.new" "$2" || { _not_written "$2"; return 1; }
+  _begin "$2" && { [ ! -f "$2" ] || cp -p "$2" "$_half"; } && cat "$1" > "$_half" && mv -f "$_half" "$2" || { _not_written "$2"; return 1; }
 }
 
 # --- one entry of a list in a file that others write too --------------------------------------------------------------
@@ -2158,10 +2190,10 @@ item() {
       return 1 ;;
   esac
   mkdir -p "$ON/items$_file"
-  [ -e "$_file" ] || : > "$ON/items$_file/.new"
   _note "$_entry"
   _real=$(_behind "$_file")
-  mkdir -p "${_real%/*}" && _note_way "$_file" "" in
+  mkdir -p "${_real%/*}" && _note_new "$_file" "$ON/items$_file/.new" "$ON/items$_file" && _note_way "$_file" "" in ||
+    { _not_written "$_file"; return 1; }
   _edit append "$_file" "$2" "$3" "$ON/items$_file/$2.parents" || return 1
   did "added to $2 in $(_short "$_file")"
 }
@@ -2174,12 +2206,15 @@ _take_item() {
     _edit drop "$1" "$_list" "$_value" "$ON/items$1/$_list.parents" || return 0
     did "took its entry out of $_list in $(_short "$1")"
   fi
-  _drop_new "$1" "$ON/items$1/.new"
+  _drop_new "$1" "$ON/items$1"
 }
 
-# A file that was made for what is now gone again, and holds nothing else.
-_drop_new() {
-  [ ! -f "$2" ] || [ ! -f "$1" ] || [ "$(tr -d ' \t\r\n' < "$1")" != "{}" ] || rm -f "$1"
+# A file that was made for what is now gone again, and holds nothing else. A field and an entry may stand in the same one.
+_drop_new() { # file, the copy of the thing
+  for _made_for in "$ON/fields$1/.new" "$ON/items$1/.new"; do
+    _was_new "$1" "$_made_for" "$2" && [ -f "$1" ] && [ "$(tr -d ' \t\r\n' < "$1")" = "{}" ] || continue
+    rm -f "$(_behind "$1")" "$_made_for"
+  done
 }
 
 # --- Codex, spoken to as its own window speaks to it ------------------------------------------------------------------

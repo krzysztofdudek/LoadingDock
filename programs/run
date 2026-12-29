@@ -222,7 +222,7 @@ take_left() {
 # hold it all the same.
 _still_there() {
   _split "$1"
-  ! _behind_new_link "$_kind" "$_thing" "$_more" || return 1
+  ! _behind_new_link "$_kind" "$_thing" || return 1
   case $1 in field"$_tab"* | codex"$_tab"*) ! _field_is_unread "$_kind" "$_thing" "$_more" || return 0 ;; esac
   case $1 in field"$_tab"* | codex"$_tab"* | block"$_tab"* | end"$_tab"* | item"$_tab"*) _there "$1" ;; *) return 1 ;; esac
 }
@@ -375,7 +375,7 @@ remains() {
   _made > "$WORK/made"
   while IFS= read -r _line; do
     _split "$_line"
-    ! _behind_new_link "$_kind" "$_thing" "$_more" || continue
+    ! _behind_new_link "$_kind" "$_thing" || continue
     case $_kind in
       installer) continue ;;
       file) _is_ours "$_thing" || continue ;;
@@ -746,6 +746,7 @@ prepare() {
   lock
   echo "$COMPUTER" > "$OWN/config/name"
   cp "$part/version" "$OWN/config/version"
+  _clear_half
   for _one in "${OWN:?}/cache"/gone-*; do _remove "$_one"; done
   clear_told
   leaving > "$WORK/leaving"
@@ -844,6 +845,7 @@ case $verb in
     stop_at_wrong_signs
     prepare
     answer_all
+    rm -f "$OWN/half"
     # What was made for plugins that are gone now, and holds nothing.
     rmdir "$OWN/data" "$OWN/cache/from" "$OWN/cache" "$OMA/areas" 2>/dev/null || : ;;
   check) answer_all ;;

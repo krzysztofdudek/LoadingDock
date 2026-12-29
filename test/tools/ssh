@@ -4,5 +4,10 @@ while [ $# -gt 2 ]; do shift; done
 [ -d "$BED/$1" ] || { echo "ssh: connect to host $1 port 22: Connection refused" >&2; exit 255; }
 cat > "$BED/sent-$1.tar"
 # No file there grows longer than that, as on a disk that is full. What writes gets an error, and is not ended.
-[ -z "$ROOM" ] || { trap '' XFSZ; ulimit -f "$ROOM"; }
+# $ROOM is in bytes. A shell counts in blocks of 512 or of 1024, which the first file tells.
+[ -z "$ROOM" ] || {
+  trap '' XFSZ
+  (ulimit -f 1; head -c 4096 /dev/zero > "$BED/block") 2>/dev/null
+  ulimit -f $((ROOM / $(wc -c < "$BED/block")))
+}
 HOME=$BED/$1 sh -c "$2" < "$BED/sent-$1.tar"

@@ -1770,8 +1770,152 @@ a_sign_in_of_an_agent_has_the_folder_first_and_the_persons_own_does_not() { # ca
   # A file that ends early never comes to the block.
   { echo 'return 0'; cat "$BED/desk/.bash_profile"; } > "$BED/early"
   cp "$BED/early" "$BED/desk/.bash_profile"
+  said_so="a shell of an agent that signs in does not look into ~/.oma/bin first. See what ends ~/.bash_profile early"
+  # "up" signs in once, and "check" never does: it says what was found, as long as the file is the same.
+  { echo 'echo x >> "$HOME/ran"'; cat "$BED/early"; } > "$BED/desk/.bash_profile"
+  dock up Desk
+  has "$said_so"
   dock check Desk
-  has "a shell of an agent that signs in does not look into ~/.oma/bin first. See what ends ~/.bash_profile early"
+  has "$said_so"
+  is "$(cat "$BED/desk/ran")" x "how often it signed in"
+  sed '/^return 0$/d' "$BED/desk/.bash_profile" > "$BED/early"
+  cp "$BED/early" "$BED/desk/.bash_profile"
+  dock check Desk
+  hasnt "waits"
+  dock up Desk
+  hasnt "waits"
+}
+
+a_zsh_gets_its_blocks_where_it_reads() { # case
+  fleet
+  put "$BED/zsh" <<'EOF'
+#!/bin/sh
+# Invented: a zsh whose .zshenv sets ZDOTDIR. It puts the folder first when its .zlogin says so.
+folder=$(cat "$BED/zdotdir")
+echo "ZDOTDIR is $folder"
+[ "$1" != -c ] || { echo "PATH is /usr/bin:$HOME/.oma/bin:/bin"; exit; }
+! grep -qs OMA_AGENT "$folder/.zlogin" || { echo "PATH is $HOME/.oma/bin:/usr/bin"; exit; }
+echo "PATH is /usr/bin"
+EOF
+  # It runs with an empty environment.
+  swap "$BED/zsh" '\$BED' "$BED"
+  chmod +x "$BED/zsh"
+  export SHELL=$BED/zsh
+  mine="$BED/desk/.config/my zsh"
+  echo "$mine/" > "$BED/zdotdir"
+  echo 'alias a=b' | put "$mine/.zshrc"
+  dock plan Desk
+  has "a block in ~/.zshenv and in ~/.config/my zsh/.zlogin"
+  dock up Desk
+  hasnt "waits"
+  is "$(cat "$mine/.zshrc" "$mine/.zlogin" | grep -c '^# >>>')" 2 "the blocks"
+  gone "$BED/desk/.zlogin"
+  gone "$BED/desk/.zshrc"
+  # In a folder where nobody may write nothing is laid, and nothing waits for good.
+  echo /dev/null/zsh > "$BED/zdotdir"
+  dock up Desk
+  hasnt "waits"
+  hasnt "broken"
+  is "$(cat "$mine/.zshrc")" 'alias a=b' "the person's .zshrc"
+  gone "$mine/.zlogin"
+}
+
+older_install_with_links() { # before, after or again: when the links were laid
+  fleet
+  export SHELL=/bin/bash
+  mkdir -p "$BED/desk/dots" "$BED/desk/.claude" "$BED/desk/.codex"
+  echo 'alias a=b' > "$BED/desk/.bashrc"
+  echo 'export TAPE=1' > "$BED/desk/.profile"
+  echo '{ "model": "x" }' | tee "$BED/desk/.claude/settings.json" > "$BED/desk/.codex/config.toml"
+  become_links() {
+    for one in .bashrc .profile .claude .codex; do
+      [ -L "$BED/desk/$one" ] || mv "$BED/desk/$one" "$BED/desk/dots/$one"
+      ln -sfn "dots/$one" "$BED/desk/$one"
+    done
+  }
+  [ $1 = after ] || become_links
+  dock up Desk
+  has "works    lamp, tape-names"
+  # As 0.0.15 left it: no way noted, the block without the line for agents, and what was made around a field noted elsewhere.
+  made=$BED/desk/.oma/loading-dock/shell
+  mv "$made/folders" "$BED/folders"
+  for one in "$BED/desk/.profile" "$made/ends$BED/desk/.profile"; do
+    grep -v OMA_AGENT "$one" > "$BED/older"
+    cat "$BED/older" > "$one"
+  done
+  env=$made/fields$BED/desk/.copilot/settings.json/env
+  mv "$env.OMA_AGENT.parents" "$env.PATH.parents"
+  set=$made/fields$BED/desk/.codex/config.toml/shell_environment_policy.set
+  mv "$set.OMA_AGENT.tables" "$set.BASH_ENV.tables"
+  find "$made" -exec touch -t 202601010000 {} +
+  [ $1 = before ] || become_links
+  dock up Desk
+  has "works    lamp, tape-names"
+  hasnt "waits"
+  is "$(grep -c OMA_AGENT "$BED/desk/.profile")" 1 "the renewed block"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  is "$(cat "$BED/desk/.bashrc" "$BED/desk/.profile" "$BED/desk/.claude/settings.json" "$BED/desk/.codex/config.toml")" 'alias a=b
+export TAPE=1
+{ "model": "x" }
+{ "model": "x" }' "the files of the person"
+  is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" "{}" "the settings of Copilot"
+  for one in .bashrc .profile .claude .codex; do is "$(readlink "$BED/desk/$one")" "dots/$one" "the link"; done
+}
+
+an_older_install_behind_links_is_renewed_and_taken_off() { # case
+  older_install_with_links before
+}
+
+an_older_install_whose_files_became_links_is_renewed_and_taken_off() { # case
+  older_install_with_links after
+}
+
+an_older_install_whose_links_were_laid_again_is_renewed_and_taken_off() { # case
+  older_install_with_links again
+}
+
+beside_a_file_of_the_person_only_our_own_name_is_written() { # case
+  shelf
+  echo ours > Plugins/shelf/one
+  shelf_makes 'lay "$PLUGIN/one" Shelf/one; fields Shelf/a.json level 4; item Shelf/b.json reels 7; block Shelf/rc "TAPE=1"'
+  mkdir -p "$BED/attic/Shelf"
+  echo keep > "$BED/attic/target"
+  echo '{ "mine": 1 }' | tee "$BED/attic/Shelf/a.json" > "$BED/attic/Shelf/b.json"
+  echo mine > "$BED/attic/Shelf/rc"
+  for one in one a.json b.json rc; do
+    case $one in one | rc) echo keep > "$BED/attic/Shelf/$one.new" ;; *) ln -s ../target "$BED/attic/Shelf/$one.new" ;; esac
+    ln -s ../target "$BED/attic/Shelf/$one.loading-dock-new"
+  done
+  theirs_too() {
+    is "$(cat "$BED/attic/target" "$BED/attic/Shelf/"*.new | paste -s -d ' ' -)" "keep keep keep keep keep" "$1"
+    is "$(find "$BED/attic" -name '*.loading-dock-new' -o -name half)" "" "what is left beside them, $1"
+  }
+  dock up Attic
+  has "works    shelf"
+  theirs_too "after up"
+  echo newer > Plugins/shelf/one
+  # What a cut left goes with the next "up", also where that writes nothing. A note that was cut short takes nothing away.
+  echo half > "$BED/attic/Shelf/gone.loading-dock-new"
+  echo "$BED/attic/Shelf/gone.loading-dock-new" > "$BED/attic/.oma/loading-dock/half"
+  dock up Attic
+  theirs_too "after a newer one"
+  printf '%s' "$BED/attic/Shelf/rc" > "$BED/attic/.oma/loading-dock/half"
+  shelf_off
+  theirs_too "after off"
+  is "$(cat "$BED/attic/Shelf/a.json" "$BED/attic/Shelf/b.json" "$BED/attic/Shelf/rc" | paste -s -d ' ' -)" '{ "mine": 1 } { "mine": 1 } mine' "their files"
+}
+
+a_link_that_led_nowhere_stays_when_the_file_made_there_goes() { # case
+  shelf
+  shelf_makes 'fields .a level 4; item .b reels 7; block .c "TAPE=1"'
+  for one in a b c; do ln -s "dots/$one" "$BED/attic/.$one"; done
+  dock up Attic
+  has "works    shelf"
+  is "$(ls "$BED/attic/dots" | paste -s -d ' ' -)" "a b c" "the files behind the links"
+  shelf_off
+  is "$(ls "$BED/attic/dots")" "" "what is left behind the links"
+  for one in a b c; do is "$(readlink "$BED/attic/.$one")" "dots/$one" "the link"; done
 }
 
 the_block_of_an_older_loading_dock_gets_the_line_for_agents() { # case
@@ -4533,7 +4677,7 @@ a_plugin_that_was_cut_while_it_went_can_come_again() { # case
 
 # There is room on attic for all that Loading Dock brings, and none for the long files of the person.
 limited() {
-  export ROOM=400
+  export ROOM=204800
   typed "$@"
   unset ROOM
 }
@@ -5611,12 +5755,12 @@ nothing_is_deleted_or_written_through_a_link_that_came_later() { # case
     agreed
     has "works    shelf"
     has "shelf: left ~/Shelf/one, because a link that was not there before leads there now"
-    has "left level in ~/Shelf/tape.json, because a link"
-    has "left the block in ~/Shelf/rc, because a link"
-    same "$before" "$(cd "$BED/attic/films/Shelf" && cksum *)" "what was $how"
+    # In a file only our own lines go, and the file stays, though it was made for them.
+    same "$(printf '%s\n' "$before" | grep ' one$')" "$(cd "$BED/attic/films/Shelf" && cksum one)" "what was $how"
+    is "$(cd "$BED/attic/films/Shelf" && cat rc tape.json)" "{}" "what is left in the files, $how"
     ! grep -q "Shelf/" "$(notes_of shelf)/made" || wrong "it is still on the list"
     shelf_off
-    same "$before" "$(cd "$BED/attic/films/Shelf" && cksum *)" "what was $how, after off"
+    is "$(ls "$BED/attic/films/Shelf" | paste -s -d ' ' -)" "one rc tape.json" "what was $how, after off"
     rm -rf "$BED/attic/films" "$BED/attic/Shelf"
     shelf_again
   done

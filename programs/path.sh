@@ -7,24 +7,48 @@ _has_commands() {
   cat "$OWN"/data/*/made "$OWN"/data/*/now 2>/dev/null | grep -qF "file$_tab$OMA/bin/"
 }
 
+# The folder in which a zsh looks for .zshrc and .zlogin, or nothing when nobody can write there. $ZDOTDIR names it, mostly out of
+# ~/.zshenv, and a zsh that neither signs in nor talks to anybody reads no other file of the person. One that does not answer
+# leaves it at what was found before.
+_zsh_folder() {
+  if [ ! -f "$WORK/zsh.folder" ]; then
+    _ask_shell -c
+    _folder=$(sed -n 's/^ZDOTDIR is //p' "$WORK/shell.said" | tail -n 1)
+    [ -n "$_folder" ] || _folder=$(sed -n "s|^end$_tab\(.*\)/\.zlogin\$|\1|p" "$OWN/shell/made" 2>/dev/null | tail -n 1)
+    _folder=${_folder:-$HOME}
+    while case $_folder in ?*/) true ;; *) false ;; esac; do _folder=${_folder%/}; done
+    case $_folder in
+      "$HOME" | "$HOME"/*) ;;
+      /*) [ -d "$_folder" ] && [ -w "$_folder" ] || _folder= ;;
+      *) _folder= ;;
+    esac
+    printf '%s\n' "$_folder" > "$WORK/zsh.folder"
+  fi
+  cat "$WORK/zsh.folder"
+}
+
 # What a bash or zsh that signs in reads last. A bash reads the first of these three that is there.
 _login_file() {
   case ${SHELL:-} in
-    */zsh) echo .zlogin ;;
+    */zsh)
+      _folder=$(_zsh_folder)
+      [ -z "$_folder" ] || printf '%s\n' "$_folder/.zlogin" ;;
     */bash)
-      if [ -f "$HOME/.bash_profile" ]; then echo .bash_profile
-      elif [ -f "$HOME/.bash_login" ]; then echo .bash_login
-      else echo .profile
+      if [ -f "$HOME/.bash_profile" ]; then echo "$HOME/.bash_profile"
+      elif [ -f "$HOME/.bash_login" ]; then echo "$HOME/.bash_login"
+      else echo "$HOME/.profile"
       fi ;;
   esac
 }
 
-# What the person's own terminal reads, with bash or zsh. A Mac opens it as a sign-in, and then bash reads not .bashrc.
+# What the person's own terminal reads, with bash or zsh, a line each. A Mac opens it as a sign-in, and then bash reads not .bashrc.
 _terminal_files() {
   case ${SHELL:-} in
-    */zsh) echo .zshrc ;;
+    */zsh)
+      _folder=$(_zsh_folder)
+      [ -z "$_folder" ] || printf '%s\n' "$_folder/.zshrc" ;;
     */bash)
-      echo .bashrc
+      echo "$HOME/.bashrc"
       _login_file ;;
   esac
 }
@@ -37,9 +61,11 @@ _plan_agents() {
   ! have codex || _who="$_who|Codex"
   _what=
   [ -z "$_who" ] || _what="an entry in the settings of $(printf '%s' "${_who#|}" | sed 's/|/, of /g; s/\(.*\), of /\1 and of /')"
+  _login=$(_login_file)
+  _login=${_login:+" and in $(_short "$_login")"}
   case ${SHELL:-} in
-    */zsh) _what="${_what:+$_what, and }a block in ~/.zshenv and in ~/.zlogin" ;;
-    */bash) _what="${_what:+$_what, and }a block in ~/.bashrc and in ~/$(_login_file)" ;;
+    */zsh) _what="${_what:+$_what, and }a block in ~/.zshenv$_login" ;;
+    */bash) _what="${_what:+$_what, and }a block in ~/.bashrc$_login" ;;
   esac
   [ -n "$_what" ] || return 0
   if [ -f "$OWN/shell/made" ]; then
@@ -76,23 +102,34 @@ _first_path() {
   printf '%s' "${_base:-/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin}"
 }
 
-# The PATH of a shell of the person that is started like this, or nothing. What stands in its files may print, end early,
-# or never end.
-_path_of() {
-  env -i HOME="$HOME" PATH="$(_first_path)" ${2:+"$2"} "$SHELL" "$1" 'echo "PATH is $PATH"' > "$WORK/path" 2>/dev/null </dev/null &
+# _ask_shell <how it starts> [<name>=<value>]   what a shell of the person says of itself, into "shell.said". What stands in its
+# files may print, end early, or never end. Fails when it had to be stopped.
+_ask_shell() {
+  env -i HOME="$HOME" PATH="$(_first_path)" ${2:+"$2"} "$SHELL" "$1" 'echo "PATH is $PATH"; echo "ZDOTDIR is ${ZDOTDIR:-$HOME}"' > "$WORK/shell.said" 2>/dev/null </dev/null &
   _number=$!
   (sleep 20; kill -9 $_number) >/dev/null 2>&1 &
-  wait $_number 2>/dev/null || :
+  _ended=0
+  wait $_number 2>/dev/null || _ended=$?
   kill $! 2>/dev/null || :
-  sed -n 's/^PATH is //p' "$WORK/path" | tail -n 1
+  [ $_ended != 137 ]
 }
 
-# The folder of commands, and behind it the PATH of a shell that signs in, as it is now. For an agent program that can
-# only be given the whole of it.
+_said_path() { sed -n 's/^PATH is //p' "$WORK/shell.said" | tail -n 1; }
+
+# Has the person sign in once, as an agent. The files that are read then may start something each time, or take long, so this
+# answers for all that one "up" wants to know. Behind the first word the shell reads .bashrc or .zshrc too, where many tools add
+# their folder, and one that starts something else for whoever talks to it is asked again without that.
+_sign_in() { # -lic or -lc
+  if ! _ask_shell "$1" OMA_AGENT=yes; then : > "$WORK/shell.said"
+  elif [ "$1" = -lic ] && [ -z "$(_said_path)" ]; then _ask_shell -lc OMA_AGENT=yes || : > "$WORK/shell.said"
+  fi
+  _signed_in=$(_said_path)
+}
+
+# The folder of commands, and behind it the PATH of the shell that signed in. For an agent program that can only be given the
+# whole of it. What our own lines added to it is taken out.
 _whole_path() {
-  # With -i it reads .bashrc or .zshrc too, where many tools add their folder. The line of Loading Dock there is taken out.
-  _path=$(_path_of -lic)
-  [ -n "$_path" ] || _path=$(_path_of -lc)
+  _path=${_signed_in#"$OMA/bin:"}
   _path=${_path%":$OMA/bin"}
   quoted "$OMA/bin:${_path:-$(_first_path)}"
 }
@@ -123,17 +160,11 @@ END
       ! have copilot || fields .copilot/settings.json env.OMA_AGENT '"yes"' || :
       ! have codex || codex_fields shell_environment_policy.set.OMA_AGENT '"yes"' || : ;;
   esac
-  # Copilot sets BASH_ENV itself and reads no file of ours, but gives each process it starts what "env" says, word for word.
   case ${SHELL:-} in
-    */bash | */zsh) ! have copilot || fields .copilot/settings.json env.PATH "$(_whole_path)" || : ;;
+    # It reads no BASH_ENV.
+    */zsh) ;;
+    *) ! have codex || codex_fields shell_environment_policy.set.BASH_ENV "$_env" || : ;;
   esac
-  if have codex; then
-    case ${SHELL:-} in
-      # zsh reads no BASH_ENV.
-      */zsh) codex_fields shell_environment_policy.set.PATH "$(_whole_path)" || : ;;
-      *) codex_fields shell_environment_policy.set.BASH_ENV "$_env" || : ;;
-    esac
-  fi
   # A command over ssh, which no program of an agent starts. A dash reads nothing then, and there the path is typed.
   case ${SHELL:-} in
     */zsh) block .zshenv '[[ -o interactive ]] || [[ -z $SSH_CONNECTION$SSH_CLIENT ]] || path=($HOME/.oma/bin $path)' ;;
@@ -146,25 +177,56 @@ END
   _login=$(_login_file)
   _both=$_first
   if [ "$TERMINAL" != false ]; then
-    for _rc in $(_terminal_files); do
+    _terminal_files > "$WORK/terminal"
+    while IFS= read -r _rc; do
       if [ "$_rc" != "$_login" ]; then block "$_rc" "$_last" end || :
       else _both="$_last
 $_first"
       fi
-    done
+    done < "$WORK/terminal"
   fi
   [ -z "$_login" ] || block "$_login" "$_both" end || :
+  # Copilot sets BASH_ENV itself and reads no file of ours, but gives each process it starts what "env" says, word for word.
+  _by_path=
+  case ${SHELL:-} in
+    */bash) ! have copilot || _by_path=copilot ;;
+    */zsh)
+      ! have copilot || _by_path=copilot
+      ! have codex || _by_path="$_by_path codex" ;;
+    *) return 0 ;;
+  esac
+  _signed_in=
+  if [ -n "$_by_path" ]; then _sign_in -lic; elif [ -n "$_login" ]; then _sign_in -lc; fi
+  for _one in $_by_path; do
+    case $_one in
+      copilot) fields .copilot/settings.json env.PATH "$(_whole_path)" || : ;;
+      codex) codex_fields shell_environment_policy.set.PATH "$(_whole_path)" || : ;;
+    esac
+  done
+  _note_sign_in
 }
 
-# Asks a shell of an agent that signs in. A file that ends early never comes to our lines.
-_ask_login() {
-  _login=$(_login_file)
-  [ -n "$_login" ] || return 0
-  _got=$(_path_of -lc OMA_AGENT=yes)
-  case $_got: in
-    : | "$OMA/bin":*) ;;
-    *) waits "On $COMPUTER a shell of an agent that signs in does not look into ~/.oma/bin first. See what ends ~/$_login early, or stands behind the block of Loading Dock there" ;;
+# What came of the sign-in, for this "up" and for each "check" behind it: the file that is read last, its sum, and whether our
+# folder comes first. A shell that said nothing, or that looks for its files in another folder by the end, tells nothing.
+_note_sign_in() {
+  rm -f "$ON/login"
+  [ -n "$_login" ] && [ -n "$_signed_in" ] || return 0
+  case ${SHELL:-} in
+    */zsh)
+      _folder=$(sed -n 's/^ZDOTDIR is //p' "$WORK/shell.said" | tail -n 1)
+      [ "${_folder:-${_login%/*}}/" -ef "${_login%/*}/" ] || return 0 ;;
   esac
+  _found=late
+  case $_signed_in: in "$OMA/bin":*) _found=first ;; esac
+  printf '%s\n%s\n%s\n' "$_login" "$(cksum < "$_login" 2>/dev/null)" "$_found" > "$ON/login"
+}
+
+# A file that ends early never comes to our lines. Only "up" signs in. Once the file is another one, nobody knows.
+_say_sign_in() {
+  { IFS= read -r _login && IFS= read -r _sum && IFS= read -r _found; } 2>/dev/null < "$ON/login" || return 0
+  [ "$_found" = late ] && [ "$(cksum < "$_login" 2>/dev/null)" = "$_sum" ] || return 0
+  case ${SHELL:-} in */bash) [ "$_login" = "$(_login_file)" ] || return 0 ;; esac
+  waits "On $COMPUTER a shell of an agent that signs in does not look into ~/.oma/bin first. See what ends $(_short "$_login") early, or stands behind the block of Loading Dock there, then loading-dock up $COMPUTER"
 }
 
 # Asks a shell that is started as ssh starts it. The bash of a Mac cannot be asked like this.
@@ -216,7 +278,7 @@ shell_path() (
       take_left
       mv -f "$ON/now" "$ON/made"
       _ask_ssh
-      _ask_login
+      _say_sign_in
     else
       undo
       rm -rf "${ON:?}" "${OWN:?}/env.sh"
@@ -224,7 +286,7 @@ shell_path() (
   elif [ -f "$ON/made" ] && _has_commands; then
     look_at_list
     _ask_ssh
-    _ask_login
+    _say_sign_in
   fi
   sort -u "$ANSWER" | sed "s/^broken$_tab/  broken   $NAME: /; s/^waits$_tab/  waits    $NAME: /" >> "$WORK/rest"
 )
