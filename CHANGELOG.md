@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.17 (2026-12-29)
+
+### Before you upgrade
+
+- `house-rules` sets up House Rules 0.1.1. A Workspace you already have does not take rules of a project until it gets the new pattern. Your agent tells you that there is a newer one, and changes it only after your yes.
+
+### Changed
+
+- `house-rules` sets up House Rules 0.1.1. You can give one project rules of its own, for everybody, for the lead or for the workers, each with an end if you like.
+- `caretaker` sets up Caretaker 0.5.0. It brings a guard for agents, off until you type `caretaker guard on`. Taking `caretaker` off takes that yes back, and names each start file from which you have to take the guard's 3 lines yourself.
+- `concierge` sets up Concierge 0.4.1.
+
 ## 0.0.16 (2026-12-29)
 
 ### Added
