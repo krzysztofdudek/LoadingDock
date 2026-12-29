@@ -830,13 +830,13 @@ off() {
   comes_back
   # What goes with a plugin would take the program of one that was not taken over.
   if by_hand; then
-    echo "  engine-room: Engine Room was installed by hand on $COMPUTER. Take it off with its installer first"
+    waits "Engine Room was installed by hand on $COMPUTER. Take it off with its installer first"
     return 1
   fi
   if holds_files "$program" || [ -d "$removing" ]; then
     strange_units > "$WORK/units"
     if [ -s "$WORK/units" ]; then
-      stays_as "another tool starts it by the service $(paste -s -d , - < "$WORK/units" | sed 's/,/, /g'). Stop that tool and take the service away first. Then loading-dock up $COMPUTER"
+      waits_as "another tool starts it by the service $(paste -s -d , - < "$WORK/units" | sed 's/,/, /g'). Stop that tool and take the service away first. Then loading-dock plan $COMPUTER, then loading-dock up $COMPUTER"
       return 1
     fi
     ! is_untouched || rm -rf "$removing"
@@ -860,16 +860,19 @@ off() {
 
 stays_as() { echo "  engine-room: Engine Room on $COMPUTER stays as it is: $1"; }
 
+# For what only has to be waited for, or done by the person: all of it stays and works.
+waits_as() { waits "Engine Room on $COMPUTER stays as it is: $1"; }
+
 keeps_for_others() {
   door=$(queue_by_itself)
   if [ -n "$door" ]; then
-    stays_as "a queue runs there at $door, and no service that names it runs, so nobody can tell what starts it. Find that and end it, if need be with the tool that laid it. Then loading-dock up $COMPUTER"
+    waits_as "a queue runs there at $door, and no service that names it runs, so nobody can tell what starts it. Find that and end it, if need be with the tool that laid it. Then loading-dock plan $COMPUTER, then loading-dock up $COMPUTER"
     return 1
   fi
   unit_there "$queue" || return 0
   names=$(ls "$place/config/keys" 2>/dev/null | grep -vxF "$(name_there)" | paste -s -d , - | sed 's/,/, /g')
   [ -n "$names" ] || return 0
-  stays_as "it keeps the queue for $names. Take engine-room off those first. One that is gone for good leaves with lease leave \"<its name>\", typed on $COMPUTER. Then loading-dock up $COMPUTER"
+  waits_as "it keeps the queue for $names. Take engine-room off those first. One that is gone for good leaves with lease leave \"<its name>\", typed on $COMPUTER. Then loading-dock plan $COMPUTER, then loading-dock up $COMPUTER"
   return 1
 }
 
@@ -878,7 +881,7 @@ leaves_and_rests() {
   if ! unit_there "$queue" && [ -n "$(said_here server.address)" ]; then
     alone=
     rests || return 1
-    if ! leave; then stays_as "$why. Then loading-dock up $COMPUTER"; return 1; fi
+    if ! leave; then stays_as "$why. Then loading-dock plan $COMPUTER, then loading-dock up $COMPUTER"; return 1; fi
     alone=yes
   fi
   rests
@@ -895,7 +898,7 @@ rests_if_asked() {
 rests() {
   if ! "$program/lease" status --json </dev/null > "$WORK/status.json" 2> "$WORK/status.txt"; then
     is=$(cat "$WORK/status.txt" "$WORK/status.json" | grep . | head -n 1 | sed 's/^lease: //' | with_tilde)
-    stays_as "nobody can tell whether a job runs, because lease status fails${is:+ and says: ${is%.}}. Name engine-room on the card again and up, which mends it, then take it off"
+    stays_as "nobody can tell whether a job runs, because lease status fails${is:+ and says: ${is%.}}. Name engine-room on the card again, then loading-dock plan $COMPUTER and loading-dock up $COMPUTER, which mends it, then take it off"
     return 1
   fi
   cat > "$WORK/status.awk" <<'AWK'
@@ -920,9 +923,9 @@ AWK
   open=$(_WHO=$who LC_ALL=C awk -f "$TOOLS/json.awk" -f "$WORK/status.awk" "$WORK/status.json") || open=unread
   case $open in
     0) return 0 ;;
-    1) stays_as "a job runs or waits there. When it is over, loading-dock up $COMPUTER takes it off" ;;
+    1) waits_as "a job runs or waits there. When it is over, loading-dock plan $COMPUTER, then loading-dock up $COMPUTER takes it off" ;;
     unread) stays_as "lease status says something that nobody here can read, so a job may run there" ;;
-    *) stays_as "$open jobs run or wait there. When they are over, loading-dock up $COMPUTER takes it off" ;;
+    *) waits_as "$open jobs run or wait there. When they are over, loading-dock plan $COMPUTER, then loading-dock up $COMPUTER takes it off" ;;
   esac
   return 1
 }

@@ -291,6 +291,8 @@ A path in the home begins with `~/`. A line that may hold a secret is not printe
 
 **What a plugin needs stays as long as the plugin.** When one cannot be taken off, all that it needs, directly or through another, stays too, and `up` names it. The next `up` tries again.
 
+**A plugin that cannot go yet waits.** Its `off` takes nothing, says why with `waits` and returns 1. That is no fault: `up` says `waits` with that reason and notes it in `data/<plugin>/waiting`, from which `check` says it again until the plugin has gone or is named again. Every other end of `off` but success is `broken`, so a script that says nothing of this reads as before.
+
 **A cut** leaves a plugin marked as unfinished. `up` does it again, and every script has to bear that. Where it was only waiting for the person, `check` asks the plugin anew, and says the old reason only as what the last `up` waited for. The way back to an older version of a plugin is no command: the agent writes that version into the repository and types `up`.
 
 **Two at once:** the second one is told that somebody else is at work on that computer.

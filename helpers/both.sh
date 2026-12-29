@@ -859,8 +859,9 @@ npm_command() {
   [ -n "$_wanted" ] || { broken "the setting packages has no line for $1" "write one under $NAME, such as \"$1 1.0.0 sha512-…\""; return 1; }
   _theirs=$(_on_path "$1" "$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$OMA/bin" | paste -s -d : -)") || _theirs=
   _taken_over=
-  if [ -n "$_theirs" ] && leads_to_ours "$_theirs" "$1"; then keep_link "$_theirs"
-  elif [ -n "$_theirs" ]; then
+  if [ -z "$_theirs" ]; then _keep_our_links "$1"
+  elif leads_to_ours "$_theirs" "$1"; then keep_link "$_theirs"
+  else
     _real=$(_behind "$_theirs")
     case $_real in
       */node_modules/"$1"/*)
@@ -869,6 +870,7 @@ npm_command() {
       *) mkdir -p "$WORK/look"; _has=$(_version_of "$1" "$_theirs") ;;
     esac
     if _is_older "$_wanted" "$_has"; then
+      ! _listed "file$_tab$OMA/bin/$1" || act "~/.oma/bin/$1 goes, so that $1 $_has is what runs" _ours_goes "$1" || return 1
       waits "On $COMPUTER $1 $_has at $(_short "$_theirs") is newer than $_wanted of the card, and an older one does not take its place. Under $NAME write the commit and the packages of $_has or newer"
       return 1
     fi
@@ -882,6 +884,39 @@ npm_command() {
   PATH=$_searched; unset _searched
   act "a link to ours in place of $(_short "$_theirs"), which is $1 $_has from npm, so that open conversations still find it. Theirs comes back when $NAME goes" _link_in_place "$_theirs" "$1" || return 1
   [ -z "$LOOK" ] || _note "link$_tab$_theirs"
+}
+
+# The links of the list that lead to our command of that name, wherever they were laid.
+_our_links() { # command
+  cat "$ON/made" "$ON/now" 2>/dev/null |
+    _NAMED=$1 awk -F "$_tab" '$1 == "link" && !seen[$2]++ { n = split($2, part, "/"); if (part[n] == ENVIRON["_NAMED"]) print $2 }' |
+    while IFS= read -r _at; do ! leads_to_ours "$_at" "$1" || printf '%s\n' "$_at"; done
+}
+
+# On a shorter PATH, such as that of ssh, nobody finds where a link of ours stands. It stays all the same.
+_keep_our_links() { # command
+  _our_links "$1" > "$WORK/links"
+  while IFS= read -r _at; do keep_link "$_at"; done < "$WORK/links"
+}
+
+# Our command and the links to it go, and what stood at a link before comes back. The program stays for a later card.
+_ours_goes() { # command
+  _our_links "$1" > "$WORK/links"
+  while IFS= read -r _at; do
+    _off "link$_tab$_at" || return 1
+    cat "$ON/made" "$ON/now" > "$WORK/stays" 2>/dev/null
+    _kept_list=$WORK/stays
+    _give_back_file "$_at" || return 1
+  done < "$WORK/links"
+  _off "file$_tab$OMA/bin/$1"
+}
+
+# Takes one thing and its line off both lists.
+_off() { # line
+  _take "$1" || return 1
+  for _list in "$ON/made" "$ON/now"; do
+    [ ! -f "$_list" ] || { _LINE=$1 awk '$0 != ENVIRON["_LINE"]' "$_list" > "$_list.new" && mv -f "$_list.new" "$_list"; } || return 1
+  done
 }
 
 _link_in_place() {
@@ -908,15 +943,18 @@ _npm_files() { # command, lock
 
 # Beside the one that stands, so that a failure leaves that one.
 _npm_install() { # command
+  # A cut between the two renamings below has left the old one aside.
+  [ -e "$PROGRAM" ] || [ ! -d "$PROGRAM.old" ] || mv "$PROGRAM.old" "$PROGRAM" || return 1
   _npm_files "$1" lock > "$CACHE/package-lock.json"
   [ ! -d "$PROGRAM/node_modules/$1" ] || ! cmp -s "$CACHE/package-lock.json" "$PROGRAM/package-lock.json" || return 0
   rm -rf "$PROGRAM.new"
   mkdir -p "$PROGRAM.new" && _npm_files "$1" > "$PROGRAM.new/package.json" && cp "$CACHE/package-lock.json" "$PROGRAM.new/" || return 1
-  if ! (cd "$PROGRAM.new" && npm_config_cache="$CACHE/npm" npm ci --omit=dev --ignore-scripts --no-audit --no-fund </dev/null > "$CACHE/npm.txt" 2>&1); then
+  # What the person has set for their own installs stops this one. Their registry and proxy still count.
+  if ! (cd "$PROGRAM.new" && npm_config_cache="$CACHE/npm" npm ci --global=false --location=project --before=null --min-release-age=null --omit=dev --ignore-scripts --no-audit --no-fund </dev/null > "$CACHE/npm.txt" 2>&1); then
     broken "npm did not install $1" "read $(_short "$CACHE/npm.txt") on $COMPUTER, then loading-dock up $COMPUTER"
     return 1
   fi
-  rm -rf "$PROGRAM" && mv "$PROGRAM.new" "$PROGRAM" || return 1
+  rm -rf "$PROGRAM.old" && { [ ! -e "$PROGRAM" ] || mv "$PROGRAM" "$PROGRAM.old"; } && mv "$PROGRAM.new" "$PROGRAM" && rm -rf "$PROGRAM.old" || return 1
   did "installed $1 with npm"
 }
 

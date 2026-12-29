@@ -342,6 +342,19 @@ old_cards_of_the_areas_move_and_those_of_others_wait() { # case
   gone "$BED/attic/.oma/areas/Own work.json"
 }
 
+a_card_that_another_tool_lays_for_an_area_stays() { # case
+  fleet
+  echo '{ "here": "holds", "area": 1, "name": "Choir" }' | put "$BED/attic/.oma/areas/Choir.json"
+  dock up Attic
+  hasnt Choir
+  there "$BED/attic/.oma/areas/Choir.json"
+  swap Computers/Attic.json '"works_for": \["Own work"\], ' ''
+  dock up Attic
+  has "areas: deleted ~/.oma/areas/Own work.json"
+  hasnt Choir
+  there "$BED/attic/.oma/areas/Choir.json"
+}
+
 two_at_once_do_not_mix() { # case
   fleet
   mkdir -p "$BED/attic/.oma/loading-dock/lock"
@@ -450,6 +463,45 @@ END
     hasnt "tape-names: gone"
     there "$BED/desk/.oma/loading-dock/data/tape-names/made"
   done
+}
+
+what_cannot_go_yet_waits_and_what_stays_is_named_once() { # case
+  fleet
+  swap Plugins/tape-names/plugin.json '"what"' '"changes_system": "It hums", "what"'
+  put Plugins/tape-names/linux.sh <<'END'
+up() { fields .config/tape.json sound.level 4 sound.tone 2; }
+off() {
+  [ ! -f "$HOME/jobs" ] || { waits "A tape runs on $COMPUTER"; return 1; }
+  [ ! -f "$HOME/fault" ] || return 1
+  undo
+}
+END
+  swap Sets/Everyday.json ', "tape-names": {}' ''
+  on_desk '"tape-names": {}'
+  dock up Desk
+  has "works    lamp, tape-names"
+  # It stands here by no card now, and a set alone does not keep what changes the system.
+  on_desk ''
+  : > "$BED/desk/jobs"
+  dock up Desk
+  has "waits    tape-names: it has to go, and waits: A tape runs on Desk"
+  hasnt "still there"
+  dock check Desk
+  has "waits    tape-names: it waits to go. The last up said: A tape runs on Desk"
+  rm "$BED/desk/jobs"
+  : > "$BED/desk/fault"
+  dock up Desk
+  has "broken   tape-names: it had to go, and is not taken off whole"
+  has "tape-names: still there: field $BED/desk/.config/tape.json sound.level"
+  has "tape-names: still there: field $BED/desk/.config/tape.json sound.tone"
+  is "$(printf '%s\n' "$said" | grep 'still there' | sort | uniq -d)" "" "a line said twice"
+  dock check Desk
+  hasnt "waits to go"
+  rm "$BED/desk/fault"
+  dock up Desk
+  has "tape-names: gone"
+  dock check Desk
+  hasnt "tape-names: it waits"
 }
 
 what_a_plugin_that_stays_needs_stays_too() { # case
@@ -3898,10 +3950,13 @@ caretaker_stays_while_jobs_run_through_it() { # case
   dock plan Desk
   before=$(hand_made caretaker)
   dock up Desk
-  has "stays as it runs, because it names jobs that run through it"
+  has "waits    caretaker: it has to go, and waits: Caretaker on Desk stays as it runs, because it names jobs that run through it"
+  has "then loading-dock plan Desk, then loading-dock up Desk:"
+  hasnt "broken "
   has "your crontab $BED/desk/.config/systemd/user/films.service"
-  has "broken   caretaker: it had to go"
   same "$before" "$(hand_made caretaker)" "something went"
+  dock check Desk
+  has "waits    caretaker: it waits to go. The last up said: Caretaker on Desk stays as it runs"
   there "$BED/desk/.oma/bin/caretaker"
   there "$BED/desk/.oma/caretaker/job.sh"
   is "$(cat "$BED/desk/.tools/claude")" "caretaker@caretaker-marketplace" "the agent plugin"
@@ -4157,6 +4212,7 @@ caretaker_stays_until_its_install_off_is_through_the_guard() { # case
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   has "the install/off of Caretaker failed on Desk"
+  has "broken   caretaker: it had to go, and is not taken off whole"
   gone "$BED/desk/.oma/caretaker/program"
   there "$BED/desk/.oma/bin/caretaker"
   rm "$BED/desk/.tools/full-disk"
@@ -7913,7 +7969,12 @@ stenographer_comes_stays_and_goes_without_losing_settings() { # case
   is "$(cat "$steno/program/current/src/version")" 0.1.0 "the program while it records"
   stenographer_card ""
   dock up Desk
-  has "it is recording. When the meeting is over, loading-dock up Desk takes it off"
+  has "waits    stenographer: it has to go, and waits:"
+  has "it is recording. When the meeting is over, loading-dock plan Desk, then loading-dock up Desk takes it off"
+  hasnt "broken "
+  dock check Desk
+  has "waits    stenographer: it waits to go. The last up said:"
+  has "it is recording."
   there "$steno/program/current/src/version"
   there "$steno/config/config.json"
   there "$BED/desk/.tools/running/oma.stenographer"
@@ -9308,13 +9369,20 @@ engine_room_goes_when_no_job_runs_and_the_queue_goes_last() { # case
   engine_card Desk ""
   : > "$BED/desk/.tools/job"
   dock up Desk
-  has "Engine Room on Desk stays as it is: a job runs or waits there"
+  has "waits    engine-room: it has to go, and waits: Engine Room on Desk stays as it is: a job runs or waits there. When it is over, loading-dock plan Desk, then loading-dock up Desk takes it off"
+  hasnt "broken "
+  hasnt "still there"
+  dock check Desk
+  has "waits    engine-room: it waits to go. The last up said: Engine Room on Desk stays as it is: a job runs or waits there"
   there "$room/config/keys/Desk"
   there "$BED/desk/.tools/running/engine-room.receiver"
   rm "$BED/desk/.tools/job"
   : > "$BED/desk/.tools/no-queue"
   dock up Desk
   has "nobody can tell whether a job runs, because lease status fails and says: the queue does not answer"
+  has "broken   engine-room: it had to go, and is not taken off whole"
+  dock check Desk
+  hasnt "waits to go"
   there "$BED/desk/.oma/engine-room/program/current/node"
   rm "$BED/desk/.tools/no-queue"
   dock up Desk
@@ -10022,8 +10090,13 @@ case $1 in --version) echo v24.0.0 ;; *) sh "$@" ;; esac
 END
   put "$BED/tools/npm" <<'END'
 #!/bin/sh
+given=$*
 name=$(sed -n -e 's/.*"\(lawcheck\)": "\([^"]*\)".*/\1 \2/p' -e 's/.*"\(whycheck\)": "\([^"]*\)".*/\1 \2/p' package.json)
 set -- $name
+# What the person has set for their own installs would stop this one without these.
+for one in --global=false --location=project --before=null --min-release-age=null; do
+  case " $given " in *" $one "*) ;; *) exit 1 ;; esac
+done
 case $1 in lawcheck) file=bin.cjs ;; *) file=cli.js ;; esac
 grep -q "\"node_modules/$1\": { \"version\": \"$2\"" package-lock.json || exit 1
 mkdir -p "node_modules/$1/dist"
@@ -10106,6 +10179,16 @@ lawcheck_and_whycheck_from_npm_are_renewed_and_come_back_or_wait() { # case
   grep -q second "$BED/desk/.claude/plugins/cache/lawcheck-marketplace/lawcheck"/*/skills/lawcheck/SKILL.md || wrong "the older agent plugin stays"
   dock up Desk
   is "$(says_version .local/bin/lawcheck)" 1.0.0 "what the old place says after a second up"
+  # "npm install -g" of a newer one writes over our link.
+  by_npm lawcheck bin.cjs 3.0.0
+  dock up Desk
+  has "waits    lawcheck: On Desk lawcheck 3.0.0"
+  gone "$BED/desk/.oma/bin/lawcheck"
+  is "$(says_version .local/bin/lawcheck)" 3.0.0 "theirs, which is newer"
+  checks_card 3.0.0
+  dock up Desk
+  has "works    basics, node, lawcheck"
+  is "$(says_version .oma/bin/lawcheck) $(says_version .local/bin/lawcheck)" "3.0.0 3.0.0" "ours is back"
   on_desk ''
   dock up Desk
   is "$(readlink "$BED/desk/.local/bin/lawcheck")" "../lib/node_modules/lawcheck/dist/bin.cjs" "the link of npm after off"
@@ -10125,4 +10208,40 @@ lawcheck_and_whycheck_of_the_same_version_from_npm_are_taken_over() { # case
   hasnt "which stays"
   dock up Desk
   is "$(readlink "$BED/desk/.local/bin/whycheck")" "$BED/desk/.oma/bin/whycheck" "the old place"
+  # A cut between the two renamings of a renewal, and an npm that reaches nothing.
+  program=$(find "$BED/desk/.oma" -type d -path '*/node_modules/lawcheck' | sed 's|/node_modules/lawcheck$||')
+  mv "$program" "$program.old"
+  put "$BED/tools/npm" <<'END'
+#!/bin/sh
+exit 1
+END
+  dock up Desk
+  has "works    basics, node, lawcheck, whycheck"
+  is "$(says_version .oma/bin/lawcheck)" 1.0.0 "the program after a cut"
+}
+
+lawcheck_link_in_place_of_one_from_npm_stays_off_the_path() { # case
+  fleet
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  checks_makers
+  mkdir -p "$BED/desk/.npm-global/bin" "$BED/desk/.npm-global/lib/node_modules/lawcheck/dist"
+  echo '{ "name": "lawcheck", "version": "0.9.0" }' > "$BED/desk/.npm-global/lib/node_modules/lawcheck/package.json"
+  printf '#!/bin/sh\necho 0.9.0\n' | put "$BED/desk/.npm-global/lib/node_modules/lawcheck/dist/bin.cjs"
+  chmod +x "$BED/desk/.npm-global/lib/node_modules/lawcheck/dist/bin.cjs"
+  ln -s ../lib/node_modules/lawcheck/dist/bin.cjs "$BED/desk/.npm-global/bin/lawcheck"
+  checks_card 1.0.0
+  short=$PATH
+  PATH=$BED/desk/.npm-global/bin:$short
+  dock up Desk
+  is "$(readlink "$BED/desk/.npm-global/bin/lawcheck")" "$BED/desk/.oma/bin/lawcheck" "the link"
+  PATH=$short
+  dock up Desk
+  is "$(readlink "$BED/desk/.npm-global/bin/lawcheck")" "$BED/desk/.oma/bin/lawcheck" "the link on a shorter PATH"
+  # A newer one with npm under another prefix, found where the older link is not on the PATH.
+  by_npm lawcheck bin.cjs 3.0.0
+  dock up Desk
+  has "waits    lawcheck: On Desk lawcheck 3.0.0"
+  gone "$BED/desk/.oma/bin/lawcheck"
+  is "$(readlink "$BED/desk/.npm-global/bin/lawcheck")" "../lib/node_modules/lawcheck/dist/bin.cjs" "the older one of npm is back"
+  PATH=$short
 }

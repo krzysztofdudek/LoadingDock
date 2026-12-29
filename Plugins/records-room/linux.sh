@@ -360,7 +360,7 @@ is_ours() { [ -f "$ON/by-us" ] || grep -qsF "file$_tab$(_short "$program")$_tab"
 
 off() {
   if [ -e "$(current)/install" ] && ! is_ours; then
-    echo "  records-room: Records Room was installed by hand on $COMPUTER. Take it off with its own install first: sh $(_short "$(current)")/install --remove, and press Enter at its question, so that settings and data stay"
+    waits "Records Room was installed by hand on $COMPUTER. Take it off with its own install first: sh $(_short "$(current)")/install --remove, and press Enter at its question, so that settings and data stay"
     return 1
   fi
   if [ -e "$(current)/install" ]; then
