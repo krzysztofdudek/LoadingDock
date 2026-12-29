@@ -22,6 +22,11 @@ is still to be let in. Then delete `~/.oma/engine-room/config/key` there and `~/
 queue is, and type the line. A computer that left the queue and comes back needs that too, because the queue has dropped its
 side.
 
+**Another address on a client's computer.** Its card names no `queue_on`, so nobody can tell whether the queue moved or this
+is another one, and it does not leave the old queue by itself. `up` waits. Ask the person. For another queue type `lease
+leave` on that computer. For the same one write the new address under `server` in its
+`~/.oma/engine-room/config/computer.json`. Then `up`.
+
 **The cards of the areas** are the person's, and nothing here writes them. Work leaves the computer where it was typed only
 when its card says both whose code it is and where it may run, such as `"recognise": { "repositories":
 ["example.org/marta/*"] }` and `"heavy_on": ["Attic"]`, and that card lies on both computers. `rented` lets it onto a rented
@@ -41,6 +46,7 @@ changelog of Engine Room before: where it says that the older one cannot read th
 put an old copy of that state back, or jobs run twice.
 
 **Off** waits as long as a job runs or waits. A computer leaves the queue by itself. The one that keeps the queue goes last,
-when no other has a key there. For one that is gone for good, type `lease leave "<its name>"` where the queue is. Settings
-and keys stay in `~/.oma/engine-room/config-kept`, the record in `data`, and the next `up` takes them back. Limits of renting
-go with the queue. Ask before you delete either.
+when no other has a key there. For one that is gone for good, type `lease leave "<its name>"` where the queue is. When it was
+cut off, `up` again goes on with it, and so it does after the card names engine-room again. Keys and settings that were not
+from the card stay in `~/.oma/engine-room/config`, the record in `data`, and the next `up` finds them. Limits of renting go
+with the queue. Ask before you delete any of it.
