@@ -11,6 +11,7 @@
 ### Fixed
 
 - **`concierge`** sets up Concierge 0.4.2. On a Mac, each browser of Concierge put two icons into the menu bar, also without a window. They stay until that browser starts anew.
+- **`caretaker`** sets up Caretaker 0.5.3. On a Linux computer with some hundreds of programs it took more than the 2 % of a processor core that it promises to stay under. It now takes about half as much.
 
 ## 0.0.19 (2026-12-29)
 
