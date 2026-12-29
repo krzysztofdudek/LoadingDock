@@ -94,8 +94,8 @@ take_in() {
     if ! curl -fsSL "$(address "$now_at")" -o "$CACHE/before.tar.gz" </dev/null || ! tar -xzf "$CACHE/before.tar.gz" -C "$release" --strip-components 1; then
       in_the_way "On $COMPUTER stands Stenographer $now_at, installed by hand, and its release could not be brought to compare it with. It stays as it is. Is the network up? Then loading-dock up $COMPUTER. When there is no release $now_at, it was built from a working copy" \
         file "$(_short "$place/program")" || return 1
-      now_at=$sum
       differs "the release $now_at did not come"
+      now_at=$sum
       return
     fi
   fi
