@@ -17,7 +17,8 @@ into a file, a card or an answer.
 ssh KEEPER 'cd ~/.oma/engine-room/config && if test -e "keys/NAME"; then echo "The queue has a key of NAME already"; false; fi' && ssh COMPUTER 'cd ~/.oma/engine-room/config && umask 077 && if test -e key; then echo "NAME has a key already" >&2; false; else head -c 32 /dev/urandom > key.new && cat key.new; fi' | ssh KEEPER 'cd ~/.oma/engine-room/config && umask 077 && mkdir -p keys && cat > "keys/.NAME" && if test $(wc -c < "keys/.NAME") -eq 32; then mv "keys/.NAME" "keys/NAME"; else rm -f "keys/.NAME"; false; fi' && ssh COMPUTER 'cd ~/.oma/engine-room/config && mv key.new key'
 ```
 
-It never writes over a key. When one side has it already, or the two are not the same, ask the person whether that computer
+It never writes over a key. `lease check --json`, typed where the queue is, lists under `computers` whom the queue has a key of
+and whether it can use it. When one side has it already, or the two are not the same, ask the person whether that computer
 is still to be let in. Then delete `~/.oma/engine-room/config/key` there and `~/.oma/engine-room/config/keys/NAME` where the
 queue is, and type the line. A computer that left the queue and comes back needs that too, because the queue has dropped its
 side.
@@ -38,8 +39,11 @@ heavy commands typed without `lease`. Nothing on a card switches them on, and wh
 
 **One that stands already** is taken over with its settings, keys, queue, record, open jobs and renting. The same version
 does not start anew, an older one is renewed, and a newer one waits until the card names it. Its sum: `curl -fsSL <the
-address that check names> | shasum -a 256`. What another tool laid beside it, `plan` names. A service or a command `lease` of that
-tool goes after a yes to its sign; stop that tool first, or it comes back. A hook of it the person takes out.
+address that check names> | shasum -a 256`. What another tool laid beside it, `plan` names. A service or a command `lease`
+of that tool goes after a yes to its sign; stop that tool first, or it comes back. When the installer fails after the yes,
+the service is laid back and runs again. A queue that `up` finds running without a service that names it is started by a
+script: `systemctl --user status <its process>` on Linux, or its parents in `ps`, tell which. A hook of it the person takes
+out.
 
 **Back to an older version:** write that version and its sum on the cards, and `up` the computers in the same order. Read the
 changelog of Engine Room before: where it says that the older one cannot read the state of the queue, do not go back. Never

@@ -17,6 +17,10 @@ installing=$place/cache/installing
 # plugin, and "queue" where a queue ran.
 removing=$place/cache/removing
 record_kept=$place/data/record-kept
+# What lies here comes back when its installer does not come to its end: services of another tool, each in a folder of its name,
+# and the folder of a version in which something is gone. The installer looks at no such name.
+set_aside=$place/cache/set-aside
+lacking=$program/lacking
 # Its settings, its keys and its data are its own, and stay when the plugin goes.
 keeps_config
 
@@ -38,6 +42,7 @@ ask_whole() { "$program/lease" check --json; }
 # Engine Room reads these while it runs, so what the card gives less of counts before all else. The door of the queue lets
 # nobody in without a key, and a computer loses its key by leaving the queue.
 withdraw() {
+  comes_back
   [ -f "$settings" ] && whole_number "$cores" && whole_number "$of_others" || return 0
   less cores "$cores"
   less of_others "$of_others"
@@ -53,21 +58,23 @@ less() {
 
 up() {
   roles && settings_fit || return 1
-  if [ -z "$version" ] || [ -z "$sum" ]; then
-    waits "The list of Loading Dock names no release of Engine Room yet, so nothing was set up on $COMPUTER. Once Engine Room $least is out, a newer Loading Dock names it. Until then take engine-room off the card"
-    return 1
-  fi
   if ! [ "$version" = "$(printf '%s' "$version" | _version_in)" ] || _is_older "$version" "$least"; then
     broken "the version of engine-room cannot be \"$version\"" "write a release of $least or newer, such as \"$least\", and its sum"
     return 1
   fi
-  stood=$(version_here)
-  took=
-  if by_hand; then took=yes; fi
+  if [ -z "$sum" ]; then broken "engine-room has no sum" "write under engine-room as sum the sha256 of $(release_at)/release, or take version and sum out"; return 1; fi
   # Everything in these is the work of Engine Room, and of whoever wrote its settings.
   knows "$place/cache"
   knows "$place/program"
-  [ -n "$LOOK" ] || record_back
+  if [ -z "$LOOK" ]; then
+    record_back
+    ! is_untouched || rm -rf "$removing"
+    comes_back
+    trap 'ended=$?; comes_back failed; exit $ended' EXIT
+  fi
+  stood=$(version_here)
+  took=
+  if by_hand; then took=yes; fi
   wanted=$version
   not_newer || return 1
   roles_fit || return 1
@@ -86,6 +93,7 @@ up() {
   lay_settings || return 1
   [ -z "$keeper" ] || own_key || return 1
   install_it || return 1
+  [ -n "$LOOK" ] || replaced_for_good || return 1
   [ ! -d "$CACHE/before" ] || EARLIER=$CACHE/before
   # After an "off" that was cut the agent programs still have the plugin, and only the copy says of which marketplace.
   [ -z "$LOOK" ] || [ -d "$PROGRAM" ] || [ ! -d "$removing/marketplace" ] || PROGRAM=$removing/marketplace
@@ -168,7 +176,13 @@ version_here() { readlink "$program/current" 2>/dev/null | _version_in; }
 
 is_whole() {
   [ -n "$(version_here)" ] && [ -x "$program/current/node" ] && [ -d "$program/current/src" ] && [ -x "$program/start" ] && [ -x "$program/lease" ] &&
-    [ -f "$PROGRAM/.claude-plugin/marketplace.json" ] && [ ! -d "$program/before" ] && [ ! -d "$removing" ]
+    [ -f "$PROGRAM/.claude-plugin/marketplace.json" ] && [ ! -d "$program/before" ] && [ ! -d "$removing" ] && has_its_files
+}
+
+# A version names its own files in "files".
+has_its_files() {
+  [ -f "$program/current/files" ] || return 0
+  while IFS= read -r one; do [ -e "$program/current/$one" ] || return 1; done < "$program/current/files"
 }
 
 # Whether what stands here and runs is not all that the card asks for.
@@ -197,8 +211,16 @@ unit_there() { [ -e "$units/$1.$kind" ]; }
 
 # The address and the port of the queue that a service starts, as far as they can be read.
 door_of() {
+  # As its installer writes it, where a folder may have a space in its name. Then without the quotes.
+  is=$(sed -n "s/.*program\/start' queue '[^']*engine-room\/data\/queue' \([^ \"<']*\) \([0-9]*\).*/\1 \2/p" "$units/$1.$kind" 2>/dev/null | head -n 1)
+  if [ -n "$is" ]; then echo "$is"; return; fi
   grep -v '^Description=' "$units/$1.$kind" 2>/dev/null |
     sed -n "s/.*[/ ]queue\(\.ts\)\{0,1\}[\"']* \{1,\}[\"']*[^ \"']*engine-room\/data\/queue[\"']* \{1,\}[\"']*\([^ \"'<]*\)[\"']* \{1,\}[\"']*\([0-9]\{1,\}\).*/\2 \3/p" | head -n 1
+}
+
+queue_that_runs() {
+  ps -xwwo command= 2>/dev/null | _ITS=$(cd "$HOME" && pwd -P)/.oma/engine-room/program/ awk '
+    index($0, ENVIRON["_ITS"]) && /\/src\/programs\/queue\.ts / && NF > 2 { print $(NF - 1), $NF; exit }'
 }
 
 # Without a name in the file Engine Room takes that of the system.
@@ -241,6 +263,13 @@ roles_fit() {
       fi
     fi
   done < "$WORK/queues"
+  # A script may stand between the service and the queue, and then only the queue itself shows.
+  door=
+  [ -s "$WORK/queues" ] || door=$(queue_that_runs)
+  if [ -n "$door" ]; then
+    in_the_way "On $COMPUTER runs a queue of Engine Room at $door, and no service here names it, so nobody can tell what starts it. Find that and end it, if need be with the tool that laid it. Then loading-dock up $COMPUTER" program "the queue of Engine Room at $door" || return 1
+    differs "it runs, and nobody can tell what starts it"
+  fi
   asks=$(said_here server.address)
   [ -n "$asks" ] || return 0
   if [ -z "$keeper$member" ] && ! _listed "field$_tab$settings${_tab}server.address"; then
@@ -299,17 +328,70 @@ other_units() {
 }
 
 put_away() { # service, its file
-  _hold_as later "$2" "files$2" || { _not_kept "$2"; return 1; }
-  _lost=lost
-  _replaced service "$1"
-  _lost=
+  at=$set_aside/$1
+  own=$receiver
+  ! starts_queue "$1" || own=$queue
+  rm -rf "$at.new"
+  mkdir -p "$at.new" && _service_state "$1" > "$at.new/state" && echo "$own" > "$at.new/own" || { _not_kept "$2"; return 1; }
+  [ "$1" = "$own" ] || ! unit_there "$own" || : > "$at.new/both"
+  rm -rf "$at" && mv "$at.new" "$at" || return 1
   _service_off "$1"
   if _service_runs "$1"; then
     broken "the service $1 on $COMPUTER does not end" "end it, then loading-dock up $COMPUTER"
     return 1
   fi
-  rm -f "$2" || return 1
-  did "took away the service $1, which another tool had laid. It is kept, and does not come back by itself"
+  mv "$2" "$at/unit" || return 1
+}
+
+# comes_back [failed]   after an "up" that was cut, and with the word at the end of one that failed. After a cut the services
+# of Engine Room itself may run already, and then they stay.
+comes_back() {
+  if [ -d "$lacking" ]; then
+    for at in "$lacking"/*; do
+      [ -d "$at" ] || continue
+      # Its installer gives a folder this name only when it is whole.
+      if [ -d "$program/${at##*/}" ]; then rm -rf "$at"; else mv "$at" "$program/"; fi
+    done
+    rmdir "$lacking" 2>/dev/null || :
+  fi
+  [ -d "$set_aside" ] || return 0
+  for at in "$set_aside"/*; do
+    [ -f "$at/own" ] || continue
+    case $at in *.new) continue ;; esac
+    unit=${at##*/}
+    own=$(cat "$at/own")
+    if [ ! -f "$at/both" ] && [ -f "$at/unit" ] && unit_there "$own" && ! is_strange "$own"; then
+      if [ -z "${1:-}" ] && _service_runs "$own"; then goes_for_good "$at" || :; continue; fi
+      _service_off "$own"
+      rm -f "$units/$own.$kind"
+    fi
+    if [ -f "$at/unit" ] && ! mv "$at/unit" "$units/$unit.$kind"; then
+      broken "the service $unit on $COMPUTER is not back in its place" "move $(_short "$at/unit") to $(_short "$units/$unit.$kind") and start it"
+      continue
+    fi
+    did "laid the service $unit back"
+    _service_runs "$unit" || _start_again "$unit" "$(cat "$at/state")"
+    rm -rf "$at"
+  done
+  rmdir "$set_aside" 2>/dev/null || :
+}
+
+replaced_for_good() {
+  [ -d "$set_aside" ] || return 0
+  for at in "$set_aside"/*; do
+    [ ! -f "$at/unit" ] || goes_for_good "$at" || return 1
+  done
+  rm -rf "$set_aside"
+}
+
+goes_for_good() {
+  unit=${1##*/}
+  _hold_as later "$1/unit" "files$units/$unit.$kind" || { _not_kept "$1/unit"; return 1; }
+  _lost=lost
+  _replaced service "$unit"
+  _lost=
+  did "took away the service $unit, which another tool had laid. It is kept, and does not come back by itself"
+  rm -rf "$1"
 }
 
 # Its installer lays the link where nothing stands, and leaves what somebody else put there.
@@ -470,7 +552,10 @@ run_installer() {
     [ ! -d "$PROGRAM" ] || cp -R "$PROGRAM" "$CACHE/before"
   fi
   # Its installer takes each folder of a version for a whole one, also when something in it is gone.
-  if [ -d "$program/$version" ] && lacks_files; then rm -rf "${program:?}/${version:?}"; fi
+  if [ -d "$program/$version" ] && lacks_files; then
+    # Services may run out of it, so it stays until there is another one.
+    mkdir -p "$lacking" && mv "$program/$version" "$lacking/" || return 1
+  fi
   cut_off=
   [ ! -f "$installing" ] || cut_off=yes
   : > "$installing"
@@ -480,7 +565,8 @@ run_installer() {
     rm -f "$installing"
     why=$(sed -n 's/^Engine Room: //p' "$CACHE/installer.txt" | tail -n 1)
     [ -n "$why" ] || why=$(grep . "$CACHE/installer.txt" | tail -n 1)
-    why=$(printf '%s\n' "$why" | with_tilde)
+    # It speaks of itself alone. The settings were written before it.
+    why=$(printf '%s\n' "$why" | with_tilde | sed 's/\.* *Nothing changed\.*$//; s/\. Type the command again$//')
     why=${why:-its installer ended with $ended and said nothing}
     case $ended.$why in
       "$later".* | *.'it needs '*) waits "On $COMPUTER Engine Room was not installed: ${why%.}. Then loading-dock up $COMPUTER" ;;
@@ -494,7 +580,7 @@ run_installer() {
   fi
   # The installer that was cut off may have brought the version and not have come to the service, which then still runs the old one.
   if [ -n "$cut_off" ] && unit_there "$receiver"; then restart "$receiver"; fi
-  rm -rf "$installing" "$removing"
+  rm -rf "$installing" "$removing" "$lacking"
   if [ -z "$stood" ]; then did "installed Engine Room $version"
   elif [ "$stood" = "$version" ]; then did "completed Engine Room $version by its own installer"
   else did "installed Engine Room $version in place of $stood"
@@ -611,16 +697,18 @@ engine_says() {
 { text = text $0 "\n" }
 END {
   if (text == "" || !read_json(text, 1)) exit 1
-  for (i = 1; i <= COUNT[1, "wrong"]; i++) print VALUE[1, "wrong." i ".code"] "\t" VALUE[1, "wrong." i ".of"]
+  for (i = 1; i <= COUNT[1, "computers"]; i++) why[VALUE[1, "computers." i ".name"]] = VALUE[1, "computers." i ".why"]
+  for (i = 1; i <= COUNT[1, "wrong"]; i++) { of = VALUE[1, "wrong." i ".of"]; if (of == "null") of = ""; print VALUE[1, "wrong." i ".code"] "\t" of "\t" why[of] }
 }
 AWK
   LC_ALL=C awk -f "$TOOLS/json.awk" -f "$WORK/check.awk" "$WORK/check.json" > "$WORK/check.wrong" 2>/dev/null || : > "$WORK/check.wrong"
   if [ ! -s "$WORK/check.wrong" ]; then
     is=$(cat "$WORK/check.txt" "$WORK/check.json" | grep . | head -n 1 | with_tilde)
+    is=${is#Engine Room: }
     broken "lease check ended with $ended${is:+ and says: ${is%.}}" "loading-dock up $COMPUTER, and if that does not help, lease check there"
     return 0
   fi
-  while IFS=$_tab read -r code of; do wrong_with "$code" "$of"; done < "$WORK/check.wrong"
+  while IFS=$_tab read -r code of why; do wrong_with "$code" "$of" "$why"; done < "$WORK/check.wrong"
 }
 
 wrong_with() {
@@ -633,7 +721,7 @@ wrong_with() {
     receiver-cannot-begin) broken "the receiver of Engine Room cannot begin" "read the end of $(_short "$place/data/receiver.log") there" ;;
     receiver-other-version) broken "the receiver of Engine Room still runs another version" "wait until its jobs are over, then look again. If it stays so, restart $receiver there" ;;
     settings-wrong) broken "${2:-something} in $(_short "$settings") is wrong" "mend it on the card of $COMPUTER, or in that file when the card does not write it, then $mend" ;;
-    key-absent | key-open-to-others | key-wrong) [ -n "$said_key" ] || broken "Engine Room cannot use its key: $1" "look at $(_short "$(key_file)") on $COMPUTER" ;;
+    key-absent | key-open-to-others | key-wrong | key-unread) [ -n "$said_key" ] || broken "Engine Room cannot use its key: $1" "look at $(_short "$(key_file)") on $COMPUTER" ;;
     key-refused) [ -n "$said_key" ] || broken "the key of $COMPUTER is there on one side only: the queue has none of it, or another one" "see in Agent.md of engine-room what to do with a key on one side only" ;;
     other-name) broken "the queue knows the key of $COMPUTER by another name than $called" "write that name under engine-room, as \"more\": [\"name=\\\"…\\\"\"]. It is the name of its file in config/keys of the computer that keeps the queue" ;;
     too-far-apart) broken "Engine Room on $COMPUTER and on the computer that keeps the queue are too far apart to understand each other" "bring both to one version, the one that keeps the queue first" ;;
@@ -643,7 +731,7 @@ wrong_with() {
       elif [ -z "$said_key" ]; then waits "$COMPUTER does not reach the computer that keeps the queue, and goes on with a line of its own. Is that one on, and are both in the private network?"
       fi ;;
     keys-open-to-others) broken "$(_short "$CONFIG/keys") is open to other accounts, and Engine Room takes no key from it" "type on $COMPUTER: chmod 700 $(_short "$CONFIG") $(_short "$CONFIG/keys")" ;;
-    computer-key-unusable) broken "the queue cannot use the key of ${2:-a computer}, in $(_short "$CONFIG/keys")" "it has to be a file of 32 bytes that only its owner can read, and no two may be the same. lease check there says which it is" ;;
+    computer-key-unusable) broken "the queue cannot use the key of ${2:-a computer}, in $(_short "$CONFIG/keys")${3:+: $3}" "it has to be a file of 32 bytes that only its owner can read, and no two may be the same. lease check there says which it is" ;;
     *) broken "Engine Room says $1${2:+ of $2}" "lease check on $COMPUTER says more" ;;
   esac
 }
@@ -662,15 +750,21 @@ cards_say() {
 
 off() {
   roles 2>/dev/null || :
+  comes_back
   # What goes with a plugin would take the program of one that was not taken over.
   if by_hand; then
     echo "  engine-room: Engine Room was installed by hand on $COMPUTER. Take it off with its installer first"
     return 1
   fi
   if holds_files "$program" || [ -d "$removing" ]; then
+    strange_units > "$WORK/units"
+    if [ -s "$WORK/units" ]; then
+      stays_as "another tool starts it by the service $(paste -s -d , - < "$WORK/units" | sed 's/,/, /g'). Stop that tool and take the service away first. Then loading-dock up $COMPUTER"
+      return 1
+    fi
+    ! is_untouched || rm -rf "$removing"
     keeps_for_others || return 1
-    # Once its installer has begun there may be nobody left to ask, and it was asked before.
-    [ -d "$removing" ] || leaves_and_rests || return 1
+    if [ -d "$removing" ]; then rests_if_asked; else leaves_and_rests; fi || return 1
     remove_it || return 1
   fi
   record_back
@@ -679,6 +773,11 @@ off() {
   # Its installer takes the cache away too.
   mkdir -p "$CACHE"
   undo
+  # One that names no queue any more is no server, and Engine Room would refuse the file.
+  if [ -n "$(said_here server)" ] && [ -z "$(said_here server.address)" ]; then
+    _edit del "$settings" server "" "$WORK/none"
+    did "took server out of $(_short "$settings"), because it names no queue any more"
+  fi
 }
 
 stays_as() { echo "  engine-room: Engine Room on $COMPUTER stays as it is: $1"; }
@@ -699,6 +798,13 @@ leaves_and_rests() {
     if ! leave; then stays_as "$why. Then loading-dock up $COMPUTER"; return 1; fi
     alone=yes
   fi
+  rests
+}
+
+# Its installer has begun, and was let do so. When the program can still be asked, a job may have come since.
+rests_if_asked() {
+  "$program/lease" status --json </dev/null >/dev/null 2>&1 || return 0
+  alone=yes
   rests
 }
 
@@ -762,8 +868,15 @@ remove_it() {
   [ ! -f "$removing/queue" ] || did "the queue went with it, and with it the limits of renting and the key of the renting service, when there were any"
 }
 
+# Whether the note lies there, and nothing is taken away yet. Its installer takes the services first, and then the program.
 is_untouched() {
-  [ -x "$program/lease" ] && [ -x "$program/current/node" ] && { [ ! -f "$removing/queue" ] || unit_there "$queue"; }
+  [ -d "$removing" ] || return 1
+  while read -r one is; do
+    unit_there "$one" || return 1
+    # It shuts a service off a moment before it takes the file.
+    case " $(_service_state "$one") " in *" ${is%% *} "*) ;; *) return 1 ;; esac
+  done < "$removing/services"
+  while IFS= read -r one; do [ -e "$program/$one" ] || [ -L "$program/$one" ] || return 1; done < "$removing/files"
 }
 
 # What is needed when the program is gone already. It has its name only when it is whole.
@@ -777,6 +890,8 @@ begin_removing() {
   mkdir -p "$removing.new" && cp "$with" "$removing.new/install" || return 1
   [ ! -d "$PROGRAM" ] || cp -R "$PROGRAM" "$removing.new/marketplace" || return 1
   ! unit_there "$queue" || : > "$removing.new/queue"
+  for one in "$receiver" "$queue"; do ! unit_there "$one" || echo "$one $(_service_state "$one")"; done > "$removing.new/services" || return 1
+  (cd "$program" && find . ! -type d) > "$removing.new/files" || return 1
   mv "$removing.new" "$removing"
 }
 

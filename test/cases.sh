@@ -7837,6 +7837,8 @@ engine_release() { # version
   echo '{ "name": "engine-room-marketplace", "plugins": [ { "name": "engine-room", "source": "./plugin" } ] }' > "$at/marketplace/.claude-plugin/marketplace.json"
   echo "lease hook $1" > "$at/marketplace/plugin/hooks/engine-room.sh"
   echo '#!/bin/sh' > "$at/node"
+  echo words | put "$at/src/words"
+  printf 'src/lease.sh\nsrc/words\n' > "$at/files"
   put "$at/src/lease.sh" <<'END'
 base=$HOME/.oma/engine-room
 config=$base/config
@@ -7849,7 +7851,9 @@ laid() { [ -f "$HOME/.config/systemd/user/$1.service" ] || [ -f "$HOME/Library/L
 wrong() { echo "$1	$2" >> "$HOME/.tools/wrong"; }
 case "$1 $2" in
   "check --json")
+    if [ -f "$HOME/.tools/cannot-start" ]; then echo "Engine Room: this computer has no room left." >&2; exit 1; fi
     : > "$HOME/.tools/wrong"
+    [ -f "$base/program/current/src/words" ] || wrong program-incomplete
     if [ -n "$server" ]; then
       if ! laid engine-room.receiver; then wrong receiver-service-absent
       elif ! runs engine-room.receiver; then wrong receiver-service-stopped
@@ -7861,11 +7865,12 @@ case "$1 $2" in
     if laid engine-room.queue && ! runs engine-room.queue; then wrong queue-service-stopped; fi
     cat "$HOME/.tools/more-wrong" >> "$HOME/.tools/wrong" 2>/dev/null
     awk -F '\t' '{ all = all (NR > 1 ? "," : "") "{\"code\":\"" $1 "\",\"of\":" ($2 == "" ? "null" : "\"" $2 "\"") "}" }
-      END { print "{\"form\":1,\"version\":\"0\",\"receiver_version\":null,\"whole\":" (NR ? "false" : "true") ",\"wrong\":[" all "],\"computers\":null}" }' "$HOME/.tools/wrong"
+      END { print "{\"form\":1,\"version\":\"0\",\"receiver_version\":null,\"whole\":" (NR ? "false" : "true") ",\"wrong\":[" all "],\"computers\":[{\"name\":\"Garden\",\"usable\":false,\"why\":\"not-32-bytes\"}]}" }' "$HOME/.tools/wrong"
     [ ! -s "$HOME/.tools/wrong" ] ;;
   "status --json")
     job=
-    [ ! -f "$HOME/.tools/job" ] || job="{\"number\":\"7\",\"on\":\"$name\",\"typed_on\":\"Garden\"}"
+    # The installer sees nothing of a job on another computer whose command is gone.
+    if [ -f "$HOME/.tools/job" ] || [ -f "$HOME/.tools/far-job" ]; then job="{\"number\":\"7\",\"on\":\"$name\",\"typed_on\":\"Garden\"}"; fi
     echo "{\"form\":1,\"groups\":[{\"name\":\"$name\",\"runs\":[$job],\"hidden\":{\"jobs\":0}}],\"waiting\":[],\"waiting_hidden\":0,\"rented\":null,\"own\":[]}" ;;
   "leave ")
     if [ -f "$HOME/.tools/no-queue" ]; then echo "lease: The queue does not answer, so nothing was changed." >&2; exit 1; fi
@@ -8022,8 +8027,15 @@ engine_room_alone_is_its_installer_and_nothing_else() { # case
   put Computers/Attic.json <<'END'
 { "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "works_for": ["Own work"], "plugins": { "engine-room": {} } }
 END
+  # The list names a release that the invented web does not have.
   dock up Attic
-  has "waits    engine-room: The list of Loading Dock names no release of Engine Room yet"
+  has "EngineRoom/releases/download/v0.6.0/release is not the file it should be"
+  gone "$room/program"
+  put Computers/Attic.json <<'END'
+{ "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "works_for": ["Own work"], "plugins": { "engine-room": { "sum": "" } } }
+END
+  dock up Attic
+  has "broken   engine-room: engine-room has no sum"
   gone "$room/program"
   gone "$BED/attic/.tools/installer"
   engine_card Attic 0.6.0
@@ -8219,6 +8231,27 @@ engine_room_that_stands_is_taken_over_as_it_runs() { # case
   has "works    basics, engine-room"
   same "$before" "$(engine_as_it_runs attic)" "taking over the one with the queue"
   hasnt "made the key"
+  # A home may have a space in its name.
+  for file in engine-room.queue engine-room.receiver; do
+    file=$BED/attic/.config/systemd/user/$file.service
+    sed "s|$BED/attic/|$BED/the attic/|g" "$file" > "$BED/spaced"
+    cat "$BED/spaced" > "$file"
+  done
+  grep -qF "$BED/the attic/.oma/engine-room/data/queue'" "$BED/attic/.config/systemd/user/engine-room.queue.service" || wrong "the service has no space in it"
+  before=$(engine_as_it_runs attic)
+  dock up Attic
+  has "works    basics, engine-room"
+  same "$before" "$(engine_as_it_runs attic)" "a queue in a home with a space"
+  # Off again, no server without an address is left, which its installer would refuse.
+  rm "$BED/attic/.tools/job"
+  rm "$room/config/keys/Desk"
+  key=$(cksum < "$room/config/key")
+  engine_card Attic ""
+  dock up Attic
+  has "took Engine Room away with its own installer"
+  has "took server out of ~/.oma/engine-room/config/computer.json"
+  ! grep -q server "$room/config/computer.json" || wrong "a server without an address: $(cat "$room/config/computer.json")"
+  is "$(cksum < "$room/config/key")" "$key" "the key of the one that went"
   # A further one, which the queue knows by the name of its system.
   client
   engine_let_in booth booth-7
@@ -8429,6 +8462,20 @@ engine_room_leaves_a_queue_that_another_tool_starts() { # case
     has "did not come to Attic"
     same "$before" "$(engine_as_it_runs attic)" "the queue $name after a download that failed"
     mv "$BED/aside" "$BED/web"
+    # Nor when its installer fails after the yes.
+    : > "$BED/attic/.tools/no-git"
+    unit=$(cksum < "$BED/attic/.config/systemd/user/$name.service")
+    typed plan Attic
+    typed up Attic $(signs)
+    has "Engine Room was not installed: it needs git, and this computer has none. Then loading-dock up Attic"
+    hasnt "Nothing changed"
+    hasnt "took away the service"
+    has "laid the service $name back"
+    has "started $name again as it was"
+    is "$(cksum < "$BED/attic/.config/systemd/user/$name.service")" "$unit" "the service $name after an installer that failed"
+    there "$BED/attic/.tools/running/$name"
+    gone "$room/cache/set-aside"
+    rm "$BED/attic/.tools/no-git"
     [ $name = engine-room.queue ] || break
     rm "$BED/attic/.config/systemd/user/$name.service" "$BED/attic/.tools/running/$name"
   done
@@ -8465,9 +8512,50 @@ engine_room_that_is_newer_and_broken_is_not_made_older() { # case
   # Its installer takes the folder of a version for a whole one.
   engine_out 0.7.0
   engine_card Attic 0.7.0
+  # Services run out of it, so it stays when the installer fails.
+  before=$(cd "$room/program" && find . ! -type d | sort)
+  : > "$BED/attic/.tools/no-git"
+  dock up Attic
+  has "it needs git"
+  same "$before" "$(cd "$room/program" && find . ! -type d | sort)" "the program after an installer that failed"
+  rm "$BED/attic/.tools/no-git"
+  # After a cut it still lies aside.
+  mkdir "$room/program/lacking"
+  mv "$room/program/0.7.0" "$room/program/lacking/"
+  : > "$BED/attic/.tools/no-git"
+  dock up Attic
+  there "$room/program/current/src/lease.sh"
+  gone "$room/program/lacking"
+  rm "$BED/attic/.tools/no-git"
   dock up Attic
   has "completed Engine Room 0.7.0"
   there "$room/program/0.7.0/node"
+  gone "$room/program/lacking"
+}
+
+engine_room_sees_a_queue_that_a_script_starts() { # case
+  engines
+  engine_let_in attic Attic
+  engine_by_hand attic 0.6.0
+  printf '[Service]\nExecStart=%s/turns\n' "$BED/attic" | put "$BED/attic/.config/systemd/user/turns.service"
+  : | put "$BED/attic/.tools/running/turns"
+  echo "77 $room/program/current/node $room/program/current/src/programs/queue.ts $room/data/queue attic.example.ts.net 4600" > "$BED/processes"
+  before=$(engine_as_it_runs attic)
+  for card in "" "$shared"; do
+    engine_card Attic 0.6.0 "$card"
+    typed plan Attic
+    is "$(signs)" "" "a sign for a queue of which nobody knows the service"
+    typed up Attic
+    has "On Attic runs a queue of Engine Room at attic.example.ts.net 4600, and no service here names it"
+    same "$before" "$(engine_as_it_runs attic)" "a queue that a script starts"
+  done
+  # Its own service is known, and then the process is that one's.
+  rm "$BED/processes" "$BED/attic/.config/systemd/user/turns.service" "$BED/attic/.tools/running/turns"
+  dock up Attic
+  there "$BED/attic/.tools/running/engine-room.queue"
+  echo "78 $room/program/current/node $room/program/current/src/programs/queue.ts $room/data/queue attic.example.ts.net 4600" > "$BED/processes"
+  dock up Attic
+  hasnt "no service here names it"
 }
 
 engine_room_asks_whether_the_queue_of_a_client_moved() { # case
@@ -8553,14 +8641,25 @@ engine_room_says_what_lease_check_finds() { # case
   finds receiver-other-version "" "still runs another version"
   finds too-far-apart "" "the one that keeps the queue first"
   finds queue-silent "" "the queue on Attic does not answer"
-  finds computer-key-unusable Garden "the queue cannot use the key of Garden"
+  finds computer-key-unusable Garden "the queue cannot use the key of Garden, in ~/.oma/engine-room/config/keys: not-32-bytes"
   finds something-new Garden "Engine Room says something-new of Garden"
+  finds could-not-ask "" "Engine Room says could-not-ask."
+  : > "$BED/attic/.tools/cannot-start"
+  dock check Attic
+  has "lease check ended with 1 and says: this computer has no room left."
+  rm "$BED/attic/.tools/cannot-start"
   rm "$BED/attic/.tools/more-wrong" "$BED/attic/.tools/running/engine-room.queue"
   dock check Attic
   has "broken   engine-room: the service engine-room.queue is stopped"
   dock up Attic
   hasnt "is stopped"
   there "$BED/attic/.tools/running/engine-room.queue"
+  rm "$room/program/current/src/words"
+  dock check Attic
+  has "Engine Room does not stand there whole"
+  dock up Attic
+  has "completed Engine Room 0.6.0 by its own installer"
+  there "$room/program/current/src/words"
 }
 
 engine_room_on_a_mac() { # case
@@ -8648,6 +8747,17 @@ engine_cut_as_it_goes() {
     there "$room/program/current/node"
     there "$BED/attic/.tools/running/engine-room.queue"
   else
+    # Before its installer takes anything, a job may begin that only the queue knows of.
+    if [ -d "$room/cache/removing" ] && ! grep -qx remove "$BED/attic/.tools/installer"; then
+      : > "$all/noted-$1"
+      : > "$BED/attic/.tools/far-job"
+      dock up Attic
+      has "Engine Room on Attic stays as it is: a job runs or waits there"
+      there "$room/program/current/node"
+      there "$BED/attic/.tools/running/engine-room.queue"
+      ! grep -qx remove "$BED/attic/.tools/installer" || wrong "after a cut at $1 the installer was called while a job ran"
+      rm "$BED/attic/.tools/far-job"
+    fi
     dock up Attic
     hasnt "stays as it is"
     hasnt "broken "
@@ -8665,6 +8775,41 @@ engine_cut_as_it_goes() {
 a_cut_of_engine_room_that_goes() { # case
   named_again=
   moments engine_before_it_goes engine_cut_as_it_goes 8
+  ls "$BED"/noted-* >/dev/null 2>&1 || wrong "no cut came between the note and the installer"
+}
+
+engine_before_it_takes_over() {
+  one_agent
+  engines
+  engine_let_in attic Attic
+  engine_by_hand attic 0.6.0
+  engine_odd_queue turns
+  engine_card Attic 0.6.0 "$shared"
+  typed plan Attic
+  signs > "$BED/signs"
+}
+
+engine_queues_that_run() { ls "$BED/attic/.tools/running" | grep -vx engine-room.receiver | paste -s -d , -; }
+
+engine_cut_as_it_takes_over() {
+  export CUT=$1
+  typed up Attic $(cat "$BED/signs")
+  unset CUT
+  [ $ended != 0 ] || : > "$all/whole-$1"
+  [ "$(engine_queues_that_run)" ] || : > "$all/without-$1"
+  # Without a further yes one of the two runs, and never both.
+  dock up Attic
+  case $(engine_queues_that_run) in turns | engine-room.queue) ;; *) wrong "after a cut at $1 these run: $(engine_queues_that_run)" ;; esac
+  typed plan Attic
+  typed up Attic $(signs)
+  is "$(engine_queues_that_run)" engine-room.queue "the queue after a cut at $1 and a yes"
+  gone "$BED/attic/.config/systemd/user/turns.service"
+  gone "$room/cache/set-aside"
+}
+
+a_cut_of_engine_room_that_takes_over_a_queue() { # case
+  moments engine_before_it_takes_over engine_cut_as_it_takes_over 8
+  ls "$BED"/without-* >/dev/null 2>&1 || wrong "no cut came while no queue ran"
 }
 
 a_cut_of_engine_room_that_goes_and_is_named_again() { # case
