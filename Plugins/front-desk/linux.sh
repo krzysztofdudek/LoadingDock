@@ -563,7 +563,7 @@ lay_command() {
     return
   fi
   # Else it would say that the other one stays.
-  (PATH=/usr/bin:/bin; launcher "$@")
+  (_searched=$PATH; PATH=/usr/bin:/bin; launcher "$@")
   has_yes command && return 0
   in_the_way "On $COMPUTER $(_short "$their_command") starts the Front Desk that stood there before" command "$(_short "$their_command")"
   differs "it would go, because it starts the program of before. Ours is $(_short "$HOME/.oma/bin/front-desk")"
