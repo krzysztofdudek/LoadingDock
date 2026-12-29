@@ -2337,6 +2337,8 @@ case "$1 $2" in
       match($0, /"(codex|claudeWorker)":\{[^{}]*(\{[^{}]*\}[^{}]*)*\}/) && substr($0, RSTART, RLENGTH) !~ /"driver"/ { print "  Missing key\n    at [\"providerInstances\"][\"a profile\"][\"driver\"]"; exit }
       /"workflowsEnabled":"/ { print "  Expected boolean | undefined\n    at [\"workflowsEnabled\"]"; exit }
       /"textGenerationModelSelection":\{"model":"[^"]*"\}/ { print "  Expected string\n    at [\"textGenerationModelSelection\"][\"instanceId\"]" }')
+    [ -n "$said" ] || ! grep -q '"no name"' "$4/userdata/settings.json" ||
+      printf 'Settings file skipped invalid provider instance keys: %s\n  T3 Code loaded the other settings and skipped:\n  no name\n' "$4"
     [ -z "$said" ] || printf 'Settings file rejected: %s\n  T3 Code is using default settings and cannot save changes until this file is fixed:\n%s\n' "$4" "$said"
     echo "[10:00:00.000] ERROR (#1): DatabaseMissingError: No existing T3 Code database was found in this data directory."
     exit 1 ;;
@@ -2470,7 +2472,8 @@ more_of_t3_takes_no_field_twice_and_none_of_the_worker() { # case
 # Out of a plan: the sign with which claudeWorker follows.
 follow_sign() { sign=$(printf '%s\n' "$said" | sed -n 's/^\* waits  *t3-code: claudeWorker .*  \[\(.*\)\]$/\1/p'); }
 
-the_worker_of_t3_follows_the_usual_profile_of_claude() { # case
+# A claudeAgent with something in each of its fields, and what claudeWorker has of its own.
+agent_bed() {
   t3_bed
   settings=$BED/desk/.t3/userdata/settings.json
   cat > "$settings" <<'END'
@@ -2489,6 +2492,10 @@ END
   value() { tr -d ' \n' < "$settings" | sed 's/.*"claudeWorker":{\("driver".*\)/\1/'; }
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
   dock up Desk
+}
+
+a_new_worker_of_t3_is_like_the_usual_profile_of_claude() { # case
+  agent_bed
   said=$(value)
   has '"config":{"autoCompactWindow":"400000","homePath":"~/other"}'
   has '"environment":[{"name":"ROOM"'
@@ -2501,7 +2508,15 @@ END
   dock up Desk
   hasnt "t3-code: "
 
-  # Later one is another one there, one goes and one comes. It follows with its sign alone.
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  said=$(value)
+  has '"claudeWorker":{"accentColor":"blue","driver":"claudeAgent"}}'
+}
+
+the_worker_of_t3_follows_with_its_sign_alone() { # case
+  agent_bed
+  # One is another one there, one goes and one comes.
   swap "$settings" '"hiddenModels": \["x-5.6"\]' '"hiddenModels": ["y"]'
   swap "$settings" '"displayName": "Mine", "accentColor": "red"' '"displayName": "Mine", "usageAccess": "allowed"'
   dock check Desk
@@ -2535,11 +2550,6 @@ END
   follow_sign
   dock up Desk "$sign"
   has "waits    t3-code: claudeAgent on Desk has a secret in its environment"
-
-  echo '{ "plugins": {} }' > Sets/Everyday.json
-  dock up Desk
-  said=$(value)
-  has '"claudeWorker":{"accentColor":"blue","driver":"claudeAgent"}}'
 }
 
 # Writes down each content that settings.json of T3 gets, a line each, into $BED/written.
@@ -2672,6 +2682,12 @@ END
   dock plan Desk
   has "* means    t3-code: ends the threads that run in codex"
   dock up Desk
+  has "works    lamp, tape-names, basics, t3-code"
+  # A profile that T3 passes over stops nothing.
+  swap "$settings" '"codex": {' '"no name": { "driver": "codex" }, "codex": {'
+  swap Sets/Everyday.json 'bin/codex' 'bin/other'
+  dock up Desk
+  has "set providerInstances.codex.config.binaryPath"
   has "works    lamp, tape-names, basics, t3-code"
   # Somebody else has written there what T3 rejects.
   swap "$settings" '"defaultAutoPull": true' '"workflowsEnabled": "no"'

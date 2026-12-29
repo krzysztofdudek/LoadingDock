@@ -97,8 +97,15 @@ t3_write() {
 
 t3_last() {
   no_stub
-  _why=$(rejects "$1")
+  _why=$(rejects_anew "$1")
   [ -z "$_why" ] || { say_rejected "$_why"; return 1; }
+}
+
+# A profile with a name that T3 does not take is only passed over, so one that stood there before is no reason.
+rejects_anew() {
+  _why=$(rejects "$1")
+  case $_why in "it passes over "*) [ "$_why" != "$(rejects "$_settings")" ] || _why= ;; esac
+  printf '%s' "$_why"
 }
 
 # rejects <file>: why T3 would reject it, or nothing, also where T3 cannot be asked. It is asked in a folder of its own.
@@ -109,11 +116,11 @@ rejects() {
     mkdir -p "$WORK/judge/userdata"
     cat "$1" > "$WORK/judge/userdata/settings.json"
     t3_do doctor --dry-run --base-dir "$WORK/judge" 2>/dev/null | awk '
-      /^Settings file (rejected|skipped)/ { open = 1; next }
+      /^Settings file (rejected|skipped)/ { open = 1; if ($3 == "skipped") begin = "it passes over "; next }
       !open || /^  T3 Code / { next }
       /^  / { sub(/^ +/, ""); words = words (words == "" ? "" : ", ") $0; next }
       { open = 0 }
-      END { print words }' > "$_judged"
+      END { if (words != "") print begin words }' > "$_judged"
   fi
   cat "$_judged"
 }
@@ -151,7 +158,7 @@ look_at_what_comes() {
     what_ends "$_now_there" "$_settings" > "$WORK/try/ends"
   ) > /dev/null
   while IFS= read -r _words; do printf 'means\t\t\t%s\n' "$_words" >> "$WORK/seen"; done < "$WORK/try/ends"
-  _why=$(rejects "$WORK/try/settings.json")
+  _why=$(rejects_anew "$WORK/try/settings.json")
   [ -z "$_why" ] || say_rejected "$_why"
   [ -z "$worker" ] || [ -n "$_first" ] || look_at_follow
 }
@@ -387,7 +394,7 @@ no_stub() {
 t3_look() {
   _why=
   [ ! -f "$_settings" ] || _why=$(rejects "$_settings")
-  [ -z "$_why" ] || broken "T3 rejects $(_short "$_settings"): $_why. It runs with its defaults, without the profiles there, and cannot save a change" "mend that with the person"
+  case $_why in '' | "it passes over "*) ;; *) broken "T3 rejects $(_short "$_settings"): $_why. It runs with its defaults, without the profiles there, and cannot save a change" "mend that with the person" ;; esac
   [ -z "$worker" ] || look_at_worker
   [ -z "$links" ] || look_at_links
   [ -z "$phone" ] || look_at_phone
