@@ -17,8 +17,12 @@ waits()  { printf 'waits\t%s\n' "$1" >> "$ANSWER"; }
 # awaits <file> "<sentence>"   for "up" of a plugin that works without the file, all but one setting. It ends well then, what needs
 # the plugin does not wait, and "plan" says when the file is there and may run. "check" of the plugin has to say the sentence too.
 awaits() {
-  if [ -n "$LOOK" ]; then waits "$2"; else printf '%s\n' "$1" > "$ON/awaits"; fi
+  if [ -n "$LOOK" ]; then waits "$2"; else printf '%s\n' "$1" "$2" > "$ON/awaits"; fi
 }
+
+# leans_on <file>   for "up": a setting works with this file of somebody else. When the same "up" takes it away, the plugin is
+# asked once more, "withdraw" first, and "plan" says when it is gone.
+leans_on() { [ -n "$LOOK" ] || printf '%s\n' "$1" > "$ON/leans"; }
 
 # _stops_after_20 <number> [signal]   stops a program that takes too long. Start it in the background. The sleep goes with it, or it
 # would stay behind for as long.

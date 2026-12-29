@@ -9,11 +9,27 @@ asked_now() { sed -n 1p "$CONFIG/before" 2>/dev/null || :; }
 
 not_asked_yet() {
   goes_on="git goes on without it"
-  [ -z "$(asked_now)" ] || goes_on="$(asked_now) is asked as before"
+  now=$(asked_now)
+  if [ -n "$now" ] && may_run "$now"; then goes_on="$now is asked as before"; fi
   case $before in
-    /* | '~/'*) echo "On $COMPUTER $before, the command of the setting before, is not there or may not run, so git-guard does not ask it yet, and $goes_on. Once it is there, loading-dock up $COMPUTER" ;;
+    /* | '~/'*)
+      if may_run "$before"; then echo "On $COMPUTER $before, the command of the setting before, is there now, and git-guard does not ask it yet: $goes_on. The next loading-dock up $COMPUTER takes it"
+      else echo "On $COMPUTER $before, the command of the setting before, is not there or may not run, so git-guard does not ask it yet, and $goes_on. Once it is there, loading-dock up $COMPUTER"
+      fi ;;
     *) echo "The setting before of git-guard, $before, is not a whole path, so nobody is asked by it, and $goes_on. Write it from / or ~/, then loading-dock up $COMPUTER" ;;
   esac
+}
+
+# A command that is gone would have every git refused, also that of whoever has to bring it back. It is let go here and not in
+# "up", because this comes first, also when something that git-guard needs does not work.
+withdraw() {
+  now=$(asked_now)
+  if [ -z "$now" ] || may_run "$now"; then return 0; fi
+  rm -f "$CONFIG/before"
+  did "$now, which was asked before git, is not there any more or may not run, so nobody asks it"
+  [ -n "$before" ] || return 0
+  may_run "$before" || :
+  awaits "$ask" "$(not_asked_yet)"
 }
 
 up() {
@@ -22,14 +38,20 @@ up() {
   lay "$CACHE/words" "$CONFIG/words"
   lay "$CACHE/allow" "$CONFIG/allow"
   rm "$CACHE/words" "$CACHE/allow"
-  if [ -n "$before" ] && [ "$before" != "$(asked_now)" ] && ! may_run "$before"; then
-    # Written now, it would refuse every git command, also of whoever has to lay the file.
-    awaits "$ask" "$(not_asked_yet)"
-    [ -z "$(asked_now)" ] || _note "file$_tab$CONFIG/before"
-  elif [ -n "$before" ]; then
+  if [ -z "$before" ]; then :
+  elif may_run "$before"; then
+    leans_on "$ask"
     printf '%s\n' "$before" > "$CACHE/before"
     lay "$CACHE/before" "$CONFIG/before"
     rm "$CACHE/before"
+  else
+    # Written now, it would refuse every git command, also of whoever has to lay the file.
+    awaits "$ask" "$(not_asked_yet)"
+    now=$(asked_now)
+    if [ -n "$now" ] && may_run "$now"; then
+      leans_on "$ask"
+      _note "file$_tab$CONFIG/before"
+    fi
   fi
   lay "$PLUGIN/git.sh" "$PROGRAM/git.sh"
   launcher git sh "$PROGRAM/git.sh" "$CONFIG" "$ai_signature"
@@ -37,9 +59,10 @@ up() {
 
 check() {
   now=$(asked_now)
-  [ -z "$now" ] || may_run "$now" ||
-    broken "the command of the setting before, $now, is not there or may not run, so git-guard runs no git" "put it there, or take before out of the settings and loading-dock up $COMPUTER"
-  [ "$before" = "$now" ] || waits "$(not_asked_yet)"
+  if [ -n "$now" ] && ! may_run "$now"; then
+    broken "the command of the setting before, $now, is not there or may not run, so git-guard runs no git" "put it there. Or loading-dock up $COMPUTER, and git goes on without it. When up wants something committed first, and git-guard stands in front of that git too, the person commits it in a terminal of their own"
+  elif [ "$before" != "$now" ]; then waits "$(not_asked_yet)"
+  fi
   printf '%s\n' "$allow" | awk -F '|' 'NF && (NF < 3 || $3 ~ /^[ \t]*$/) { exit 1 }' ||
     broken "an exception does not say what, for which repository and why" "write it as: what | owner/name or * | why"
 }
