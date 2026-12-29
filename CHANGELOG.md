@@ -5,6 +5,8 @@
 ### Before you upgrade
 
 - `front-desk reply <number> "..."` now needs `--waits` or `--settled`. Without one it sends nothing. A script that calls it has to say which.
+- A computer of another area on whose card `talks` is `"true"` shows its agents on the page of Front Desk after this. Take the word out first if you do not want that.
+- Front Desk goes back one version only, from 0.1.20 to 0.1.19. To go back to Loading Dock 0.0.17, name a commit of Front Desk 0.1.19 as `version` first.
 
 ### Added
 
