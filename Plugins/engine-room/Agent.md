@@ -38,6 +38,11 @@ decide.
 ["who=[\"~/bin/who-types\"]"]`, from Engine Room 0.7.0 on. `lease` asks it when neither `--as` nor `LEASE_WHO` says a name. A list
 of words, the first a whole path. The program itself is the person's, and nothing here lays it.
 
+**Large programs of the person's own,** such as a local model that they start themselves, can stand there too:
+`"more": ["own_programs=[{\"program\":\"python3.12\",\"with\":[\"main.py\"],\"memory_gb\":30}]"]`. While one runs outside of a job,
+the queue keeps that memory for it. `with` names whole arguments that must all be there. Only for a computer with Engine
+Room 0.7.1 or later: 0.7.0 passes over `with`.
+
 **Only the person types** `lease rent`, its limits and its key, and `lease guard on`. Renting costs money, and the guard stops
 heavy commands typed without `lease`. Nothing on a card switches them on, and what is on stays on.
 

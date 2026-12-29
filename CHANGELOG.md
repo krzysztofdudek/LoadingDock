@@ -9,7 +9,7 @@
 
 ### Changed
 
-- `engine-room` sets up Engine Room 0.7.0. On a Mac, an agent in Claude Code or GitHub Copilot CLI now hears that `lease guard` has ended its command, why, and what to type in its place.
+- `engine-room` sets up Engine Room 0.7.1. On a Mac, an agent in Claude Code or GitHub Copilot CLI now hears that `lease guard` has ended its command, why, and what to type in its place.
 
 ## 0.0.21 (2026-12-29)
 

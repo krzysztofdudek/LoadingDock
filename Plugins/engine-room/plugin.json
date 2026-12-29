@@ -5,8 +5,8 @@
   "opens": "Only where several computers share a queue: a port of the computer that keeps it, on your private network alone and to nobody without a key. The code of a job goes through that computer to the one that runs it, and there the job can do whatever your account can",
   "needs": ["basics"],
   "settings": {
-    "version":   { "say": "a release of Engine Room, 0.6.0 or newer", "is": "0.7.0" },
-    "sum":       { "say": "the sha256 of the file named release in that release", "is": "8124bca0bef614dd1f077b89f50385d400b4d2a25390357e4eef411b4ebbb8f2" },
+    "version":   { "say": "a release of Engine Room, 0.6.0 or newer", "is": "0.7.1" },
+    "sum":       { "say": "the sha256 of the file named release in that release", "is": "333df730eb323ac7989b0d6317f9557ec27d0be3a384ff5e65e62ee54013f4d5" },
     "queue_on":  { "opens": true, "say": "when several computers share a queue: the one that keeps it, by the name of its card. On a client's computer leave it out, and write only address and port", "is": "" },
     "address":   { "opens": true, "say": "the address of that computer in your private network, by which the others reach it, in numbers or as a name", "is": "" },
     "port":      { "opens": true, "say": "the port of the queue on that computer, such as 4600", "is": "" },

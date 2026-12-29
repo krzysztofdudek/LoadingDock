@@ -8323,7 +8323,7 @@ engine_room_alone_is_its_installer_and_nothing_else() { # case
 END
   # The list names a release that the invented web does not have.
   dock up Attic
-  has "EngineRoom/releases/download/v0.7.0/release is not the file it should be"
+  has "EngineRoom/releases/download/v0.7.1/release is not the file it should be"
   gone "$room/program"
   put Computers/Attic.json <<'END'
 { "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "works_for": ["Own work"], "plugins": { "engine-room": { "sum": "" } } }
@@ -8345,10 +8345,10 @@ END
   before=$(all_of attic)
   dock up Attic
   same "$(engine_quiet "$before")" "$(engine_quiet "$(all_of attic)")" "the second up changed something"
-  engine_card Attic 0.6.0 '"cores": "4", "last": "true", "of_others": "0", "group": "mac=10=Desk", "more": ["secret_files=[\"~/.netrc\"]", "who=[\"~/bin/who-types\"]"]'
+  engine_card Attic 0.6.0 '"cores": "4", "last": "true", "of_others": "0", "group": "mac=10=Desk", "more": ["secret_files=[\"~/.netrc\"]", "who=[\"~/bin/who-types\"]", "own_programs=[{\"program\":\"python3.12\",\"with\":[\"main.py\"],\"memory_gb\":30}]"]'
   dock up Attic
   has "works    basics, engine-room"
-  is "$(tr -d ' \n' < "$room/config/computer.json")" '{"cores":4,"last":true,"of_others":0,"group":{"name":"mac","cores":10,"alone":"Desk"},"secret_files":["~/.netrc"],"who":["~/bin/who-types"]}' "the settings"
+  is "$(tr -d ' \n' < "$room/config/computer.json")" '{"cores":4,"last":true,"of_others":0,"group":{"name":"mac","cores":10,"alone":"Desk"},"secret_files":["~/.netrc"],"who":["~/bin/who-types"],"own_programs":[{"program":"python3.12","with":["main.py"],"memory_gb":30}]}' "the settings"
   engine_card Attic 0.6.0
   dock up Attic
   is "$(tr -d ' \n' < "$room/config/computer.json")" '{"last":false}' "the settings after they left the card"
