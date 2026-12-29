@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A plugin that left the card and cannot go yet, such as `engine-room` while a job runs, no longer reads as broken: `up` says that it waits and why, `check` goes on saying so, the reason names `plan` before `up`, and what "still there" lists names each field, once.
+
 ## 0.0.22 (2026-12-29)
 
 ### Before you upgrade

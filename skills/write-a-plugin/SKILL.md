@@ -132,6 +132,15 @@ check() {
 }
 ```
 
+**An `off` that cannot go yet** (a job runs, others still use it, the person has to do something first) takes nothing away, says `waits "<why, and what to do then>"` and returns 1. `up` then says that the plugin waits, and `check` repeats it. What has to be typed there is `loading-dock plan` and then `up`. An `off` that fails in any other way counts as broken.
+
+```sh
+off() {
+  if tape-desk busy; then waits "A tape is running on $COMPUTER. When it has ended, loading-dock plan $COMPUTER, then loading-dock up $COMPUTER takes it off"; return 1; fi
+  undo
+}
+```
+
 `broken` is for an agent, `waits` for the person. `up` may say them too, and then returns 1. When it only waited, `check` is asked until the next `up`, also
 where `up` never made a thing, and only its `waits` count.
 

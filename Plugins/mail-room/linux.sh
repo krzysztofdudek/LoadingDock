@@ -219,7 +219,7 @@ check() {
 off() {
   # Loading Dock deletes the program and the settings of a plugin that goes, and one that it did not take over is not from here.
   if by_hand && ! is_ours; then
-    echo "  mail-room: Mail Room was installed by hand on $COMPUTER. Take it off with its install/off first"
+    waits "Mail Room was installed by hand on $COMPUTER. Take it off with its install/off first"
     return 1
   fi
   # What an agent showed would stay shared with the private network, with nothing left that ends it.

@@ -336,7 +336,7 @@ check() {
 off() {
   # Loading Dock takes the program and the settings of a plugin that goes. Of one that it did not take over it takes neither.
   if by_hand && ! is_ours; then
-    echo "  caretaker: Caretaker was installed by hand on $COMPUTER. Take it off with its install/off first"
+    waits "Caretaker was installed by hand on $COMPUTER. Take it off with its install/off first"
     return 1
   fi
   # Its own install takes off what it made, and what Caretaker measured stays. It goes first: while a job runs through
@@ -409,7 +409,7 @@ left_lines() {
 stays() {
   jobs=$(sed -n 's/.*install\/off again:\(.*\)\. Nothing was changed\.$/\1/p' "$WORK/caretaker.off")
   if [ -n "$jobs" ]; then
-    echo "  caretaker: Caretaker on $COMPUTER stays as it runs, because it names jobs that run through it: take \`caretaker run\` out of these, then loading-dock up $COMPUTER:$jobs"
+    waits "Caretaker on $COMPUTER stays as it runs, because it names jobs that run through it: take \`caretaker run\` out of these, then loading-dock plan $COMPUTER, then loading-dock up $COMPUTER:$jobs"
   else echo "  caretaker: the install/off of Caretaker failed on $COMPUTER: $(grep . "$WORK/caretaker.off" | tail -n 1)"
   fi
 }
