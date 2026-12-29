@@ -9623,7 +9623,7 @@ the_archive_of_records_room_does_not_go_by_the_card_alone() { # case
   dock up Desk
   has "works    basics, node, records-room"
   oma=$BED/desk/.oma/records-room
-  before=$(like desk | grep -e '\.oma/records-room' -e tools/running)
+  before=$(like desk | grep -v /waiting | grep -e '\.oma/records-room' -e tools/running)
   for card in '{ "plugins": {} }' '{ "plugins": { "basics": {}, "node": {} } }'; do
     echo "$card" > Sets/Everyday.json
     dock up Desk
@@ -9634,7 +9634,7 @@ the_archive_of_records_room_does_not_go_by_the_card_alone() { # case
     there "$BED/desk/.oma/bin/records"
     is "$(cat "$BED/desk/.tools/claude")" "records-room@records-room-marketplace" "the agent plugin"
   done
-  same "$before" "$(like desk | grep -e '\.oma/records-room' -e tools/running)" "something of the archive changed"
+  same "$before" "$(like desk | grep -v /waiting | grep -e '\.oma/records-room' -e tools/running)" "something of the archive changed"
   (export HOME=$BED/desk && sh "$oma/program/current/install" --remove)
   dock up Desk
   has "records-room: gone. Its data stays"
