@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Caretaker and Mail Room move to the Node of Loading Dock once it is there, and `plan` says that they start again. Before, they kept an older one until their next version.
+- On a Mac, a Codex that does not answer no longer holds up each question to it for 20 seconds.
+
 ## 0.0.17 (2026-12-29)
 
 ### Before you upgrade
