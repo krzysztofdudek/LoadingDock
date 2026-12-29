@@ -5,6 +5,7 @@
 ### Before you upgrade
 
 - For whoever writes a plugin: `$PROGRAM` is no git repository any more. A script of yours that calls `git` in it has to use `at_commit` instead.
+- Front Desk, Concierge and Mail Room start again once with this `up`. A sign-in that Mail Room has open then has to be started again.
 
 ### Changed
 

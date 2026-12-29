@@ -1415,12 +1415,15 @@ _fetched_into() {
 }
 
 _files_of_commit() { # address, version, folder
-  if ! { _is_whole "$2" && git init -q "$3" && git -C "$3" -c protocol.version=2 fetch -q --depth 1 --no-tags "$1" "$2" </dev/null; } 2>/dev/null; then
+  # With its address as origin, as a clone has it: by that git-lfs finds what it brings.
+  if ! { _is_whole "$2" && git init -q "$3" && git -C "$3" remote add origin "$1" &&
+    git -C "$3" -c protocol.version=2 fetch -q --depth 1 --no-tags origin "$2" </dev/null &&
+    git -C "$3" checkout -q --force --detach "$2" </dev/null; } 2>/dev/null; then
     "$_system_rm" -rf "${3:?}"
     git clone -q --no-checkout "$1" "$3" </dev/null || return 1
   fi
   _is=$(git -C "$3" rev-parse -q --verify "$2^{commit}") || { echo "$1 has no $2" >&2; return 1; }
-  git -C "$3" checkout -q --force --detach "$_is" && _note_commit "$3" "$2" "${3%/*}/commit" && "$_system_rm" -rf "$3/.git"
+  git -C "$3" checkout -q --force --detach "$_is" </dev/null && _note_commit "$3" "$2" "${3%/*}/commit" && "$_system_rm" -rf "$3/.git"
 }
 
 # _note_commit <repository> <version> <file>
@@ -1447,35 +1450,35 @@ _from_beside() { # version
 }
 
 # The new one takes the place of the old one by renaming, so that a cut leaves one of them whole. What lies beside the old one:
-#   .old and .commit.old   the old one, while the new one takes its place
+#   .loading-dock-old and .commit.old   the old one, while the new one takes its place
 #   .commit.new            the note of the new one. Without a .commit the new one is in its place already
 _into_place() {
   # Nothing is lost when it fails before the old one is moved.
   if [ -s "$PROGRAM/.git/loading-dock" ]; then _without_history "" || return 1; fi
-  mkdir -p "$(dirname "$PROGRAM")" && rm -rf "$PROGRAM.new" && mv "$_kept/tree" "$PROGRAM.new" && cp "$_kept/commit" "$PROGRAM.commit.half" || return 1
+  mkdir -p "$(dirname "$PROGRAM")" && rm -rf "$PROGRAM.loading-dock-new" && mv "$_kept/tree" "$PROGRAM.loading-dock-new" && cp "$_kept/commit" "$PROGRAM.commit.half" || return 1
   if [ -e "$PROGRAM" ] && [ -s "$PROGRAM.commit" ]; then
-    mv "$PROGRAM.commit.half" "$PROGRAM.commit.new" && mv "$PROGRAM" "$PROGRAM.old" && mv "$PROGRAM.commit" "$PROGRAM.commit.old" || return 1
+    mv "$PROGRAM.commit.half" "$PROGRAM.commit.new" && mv "$PROGRAM" "$PROGRAM.loading-dock-old" && mv "$PROGRAM.commit" "$PROGRAM.commit.old" || return 1
   else
     rm -rf "$PROGRAM" "$PROGRAM.commit" && mv "$PROGRAM.commit.half" "$PROGRAM.commit.new" || return 1
   fi
-  mv "$PROGRAM.new" "$PROGRAM" && _from_the_old || return 1
+  mv "$PROGRAM.loading-dock-new" "$PROGRAM" && _from_the_old || return 1
   rm -rf "$_kept"
 }
 
 _after_a_cut() {
-  if [ ! -e "$PROGRAM" ] && [ -d "$PROGRAM.old" ]; then
+  if [ ! -e "$PROGRAM" ] && [ -d "$PROGRAM.loading-dock-old" ]; then
     [ ! -f "$PROGRAM.commit.old" ] || mv "$PROGRAM.commit.old" "$PROGRAM.commit" || return 1
-    mv "$PROGRAM.old" "$PROGRAM" || return 1
+    mv "$PROGRAM.loading-dock-old" "$PROGRAM" || return 1
   elif [ -e "$PROGRAM" ] && [ ! -s "$PROGRAM.commit" ] && [ -s "$PROGRAM.commit.new" ]; then
     _from_the_old || return 1
   fi
-  rm -rf "$PROGRAM.old" "$PROGRAM.new" "$PROGRAM.commit.old" "$PROGRAM.commit.new" "$PROGRAM.commit.half"
+  rm -rf "$PROGRAM.loading-dock-old" "$PROGRAM.loading-dock-new" "$PROGRAM.commit.old" "$PROGRAM.commit.new" "$PROGRAM.commit.half"
 }
 
 # What the plugin has made beside the maker's files goes on: what npm brought, or a browser.
 _from_the_old() {
-  if [ -d "$PROGRAM.old" ]; then
-    (cd "$PROGRAM.old" && find . ! -name .) | sed 's|^\./||' | _LIST=$PROGRAM.commit.old LC_ALL=C awk '
+  if [ -d "$PROGRAM.loading-dock-old" ]; then
+    (cd "$PROGRAM.loading-dock-old" && find . ! -name .) | sed 's|^\./||' | _LIST=$PROGRAM.commit.old LC_ALL=C awk '
       BEGIN {
         while ((getline line < ENVIRON["_LIST"]) > 0) if (++n > 2) {
           has[line]
@@ -1485,11 +1488,11 @@ _from_the_old() {
       last != "" && index($0, last "/") == 1 { next }
       !($0 in has) { last = $0; print }' > "$WORK/beside" || return 1
     while IFS= read -r _one; do
-      [ ! -e "$PROGRAM/$_one" ] && [ ! -L "$PROGRAM/$_one" ] && [ -e "$PROGRAM.old/$_one" ] || continue
-      mkdir -p "$(dirname "$PROGRAM/$_one")" && mv "$PROGRAM.old/$_one" "$PROGRAM/$_one" || return 1
+      [ ! -e "$PROGRAM/$_one" ] && [ ! -L "$PROGRAM/$_one" ] && [ -e "$PROGRAM.loading-dock-old/$_one" ] || continue
+      mkdir -p "$(dirname "$PROGRAM/$_one")" && mv "$PROGRAM.loading-dock-old/$_one" "$PROGRAM/$_one" || return 1
     done < "$WORK/beside"
   fi
-  mv "$PROGRAM.commit.new" "$PROGRAM.commit" && rm -rf "$PROGRAM.old" "$PROGRAM.commit.old"
+  mv "$PROGRAM.commit.new" "$PROGRAM.commit" && rm -rf "$PROGRAM.loading-dock-old" "$PROGRAM.commit.old"
 }
 
 # What an older Loading Dock brought has its whole history in it.
@@ -1551,20 +1554,20 @@ archive() {
     broken "$1 is not the file it should be" "leave it, and tell the person that this address gives out something else than before"
     return 1
   fi
-  rm -rf "$PROGRAM.new" "$PROGRAM.open"
-  mkdir -p "$PROGRAM.open"
+  rm -rf "$PROGRAM.loading-dock-new" "$PROGRAM.loading-dock-open"
+  mkdir -p "$PROGRAM.loading-dock-open"
   case $1 in
-    *.zip) unzip -q "$CACHE/archive" -d "$PROGRAM.open" </dev/null ;;
-    *) tar -xzf "$CACHE/archive" -C "$PROGRAM.open" ;;
+    *.zip) unzip -q "$CACHE/archive" -d "$PROGRAM.loading-dock-open" </dev/null ;;
+    *) tar -xzf "$CACHE/archive" -C "$PROGRAM.loading-dock-open" ;;
   esac
   # Some makers put all into one folder, and some do not.
-  _only=$(ls -A "$PROGRAM.open")
-  if [ -d "$PROGRAM.open/$_only" ]; then mv "$PROGRAM.open/$_only" "$PROGRAM.new"; rmdir "$PROGRAM.open"
-  else mv "$PROGRAM.open" "$PROGRAM.new"
+  _only=$(ls -A "$PROGRAM.loading-dock-open")
+  if [ -d "$PROGRAM.loading-dock-open/$_only" ]; then mv "$PROGRAM.loading-dock-open/$_only" "$PROGRAM.loading-dock-new"; rmdir "$PROGRAM.loading-dock-open"
+  else mv "$PROGRAM.loading-dock-open" "$PROGRAM.loading-dock-new"
   fi
-  echo "$2" > "$PROGRAM.new/.archive"
+  echo "$2" > "$PROGRAM.loading-dock-new/.archive"
   rm -rf "$PROGRAM" "$PROGRAM.commit" "$CACHE/archive"
-  mv "$PROGRAM.new" "$PROGRAM"
+  mv "$PROGRAM.loading-dock-new" "$PROGRAM"
   if [ -n "$_first" ]; then _told "brought $1"; else did "brought $1"; fi
 }
 

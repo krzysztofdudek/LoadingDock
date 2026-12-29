@@ -5506,8 +5506,11 @@ what_comes_from_git_comes_without_its_history() { # case
   # Where nothing of Loading Dock stands yet, a look leaves nothing.
   dock plan Attic
   gone "$BED/attic/.oma"
+  # Somebody's own backups beside it.
+  for one in old new; do echo mine | put "$program.$one/notes"; done
   dock up Attic
   has "works    tape-press"
+  is "$(cat "$program.old/notes" "$program.new/notes" | paste -s -d ' ' -)" "mine mine" "the backups of the person"
   gone "$program/.git"
   gone "$codex/.git"
   is "$(cat "$codex/lamp.sh")" first "what Codex has"
@@ -5658,7 +5661,7 @@ cut_new_version() {
   [ $ended != 0 ] || : > "$all/whole-$1"
   # At each moment one of the two lies there whole.
   whole=$program
-  [ -d "$whole" ] || whole=$program.old
+  [ -d "$whole" ] || whole=$program.loading-dock-old
   case $(cat "$whole/lamp.sh") in first | second) ;; *) wrong "after a cut at $1 no version is whole" ;; esac
   dock up Attic
   has "works    tape-press"
