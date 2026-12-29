@@ -11,6 +11,10 @@
 
 - `caretaker` sets up Caretaker 0.4.1.
 
+### Fixed
+
+- A login shell that an agent starts, with bash or zsh, finds the commands in `~/.oma/bin` first, also when your own files or a Mac put other folders in front. Conversations that already run get this after a restart.
+
 ## 0.0.15 (2026-12-29)
 
 ### Before you upgrade
