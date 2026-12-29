@@ -24,12 +24,14 @@ service() {
   [ -z "${SERVICE_IN_DESKTOP:-}" ] || _target=graphical-session.target
   _reach "service-$_unit" "$(_plain_path)" "$@"
   [ -z "$LOOK" ] || [ -z "$_lacks" ] || _say_lacks "the service $_unit"
+  # Behind all others, so that what the program starts by itself is found beside it, and nothing is found elsewhere.
+  _beside_it=${_whole:+:${_whole%/*}}
   {
     printf '[Unit]\nDescription=%s\n' "$_unit"
     [ -z "${SERVICE_IN_DESKTOP:-}" ] || printf 'After=%s\nPartOf=%s\n' "$_target" "$_target"
     printf '\n[Service]\n'
     # Not the PATH of this session: it differs from one way in to the next, and each time the unit would be a new one.
-    printf 'Environment="PATH=%s/.oma/bin:%s/.local/bin:/usr/local/bin:/usr/bin:/bin"\n' "$(_for_systemd "$HOME")" "$(_for_systemd "$HOME")"
+    printf 'Environment="PATH=%s/.oma/bin:%s/.local/bin:/usr/local/bin:/usr/bin:/bin%s"\n' "$(_for_systemd "$HOME")" "$(_for_systemd "$HOME")" "$(_for_systemd "$_beside_it")"
     printf 'ExecStart=/usr/bin/env'
     _place=0
     for _word; do

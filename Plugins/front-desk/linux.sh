@@ -279,7 +279,9 @@ unit_fits() {
 
 # Whether our service finds t3, which Front Desk starts by its name, or theirs finds none either.
 path_does() {
-  for one in "$HOME/.oma/bin" "$HOME/.local/bin" /opt/homebrew/bin /usr/local/bin /usr/bin /bin; do [ ! -x "$one/t3" ] || return 0; done
+  # Ours has the folder of node too, where it names node by its whole path.
+  folder=$(_reach "service-$unit" "$(_plain_path)" node; printf %s "${_whole%/*}")
+  ! _on_path t3 "$(_plain_path)${folder:+:$folder}" >/dev/null || return 0
   if their_unit; then cat "$unit_file"; fi | cat - "$WORK/system.unit" | sed "s|%h|$HOME|g" | tr ':"= <>\047' '\n' | grep '^/' > "$WORK/folders"
   while IFS= read -r one; do [ ! -x "$one/t3" ] || return 1; done < "$WORK/folders"
 }

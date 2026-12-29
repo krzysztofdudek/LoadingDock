@@ -21,11 +21,13 @@ service() {
   _short_path=$(_plain_path)
   _reach "service-$_unit" "$_short_path" "$@"
   [ -z "$LOOK" ] || [ -z "$_lacks" ] || _say_lacks "the service $_unit"
+  # Behind all others, so that what the program starts by itself is found beside it, and nothing is found elsewhere.
+  [ -z "$_whole" ] || _short_path=$_short_path:${_whole%/*}
   {
     printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>\n'
     printf '<key>Label</key><string>%s</string>\n' "$_unit"
     printf '<key>EnvironmentVariables</key><dict><key>PATH</key>'
-    printf '<string>%s</string></dict>\n' "$_short_path"
+    printf '<string>%s</string></dict>\n' "$(printf '%s' "$_short_path" | sed 's/&/\&amp;/g; s/</\&lt;/g')"
     printf '<key>ProgramArguments</key><array><string>/usr/bin/env</string>'
     _place=0
     for _word; do

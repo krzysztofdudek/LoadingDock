@@ -957,6 +957,13 @@ starts() { # the word by which the unit has to name wick
   esac
 }
 
+ends_with() { # the folder that the PATH of the unit ends with
+  case $unit_of_lamp in
+    *.plist) is "$(grep -c ":/usr/bin:/bin:$1</string></dict>" "$unit_of_lamp")" 1 "the end of the PATH of the service" ;;
+    *) is "$(grep -c ":/usr/bin:/bin:$1\"$" "$unit_of_lamp")" 1 "the end of the PATH of the service" ;;
+  esac
+}
+
 a_program_outside_the_path_of_a_service() { # system
   wick_fleet $1
   wick_in "$BED/nvm/v24/bin"
@@ -964,6 +971,7 @@ a_program_outside_the_path_of_a_service() { # system
   dock up Desk
   has "works    lamp, tape-names"
   starts "$old"
+  ends_with "${old%/*}"
   dock plan Desk
   hasnt "again    lamp"
   # A way in that does not find it keeps what another one found.
@@ -1064,6 +1072,11 @@ a_command_names_a_program_outside_the_plain_path_by_its_whole_path() { # system
   dock up Desk
   has "works    lamp, tape-names"
   runs_by "$old"
+  is "$(sed -n 2p "$command")" "PATH=\$PATH:\$HOME/.oma/bin:'${old%/*}'" "the PATH of the command"
+  # What the program starts by itself lies beside it.
+  echo '#!/bin/sh' | put "${old%/*}/sibling"
+  chmod +x "${old%/*}/sibling"
+  echo 'command -v sibling >/dev/null' >> "$old"
   # A shell without the PATH of the person.
   HOME=$BED/desk PATH=/usr/bin:/bin "$command" || wrong "the command does not start"
   export PATH="$outside"
@@ -1087,6 +1100,7 @@ a_command_names_a_program_outside_the_plain_path_by_its_whole_path() { # system
   wick_in "$BED/desk/.local/bin"
   dock up Desk
   runs_by wick
+  is "$(sed -n 2p "$command")" 'PATH=$PATH:$HOME/.oma/bin' "the PATH of a command that names it bare"
   gone "$BED/desk/.oma/loading-dock/data/lamp/reached/command-lamp"
 }
 
@@ -4701,6 +4715,13 @@ END
   swap "$BED/desk/.tools/status.json" '"desk.example.ts.net."' '"den.example.ts.net."'
   typed plan Desk
   has "it sets EnvironmentFile, NODE_EXTRA_CA_CERTS, PATH, and ours would not"
+  # A t3 beside a node that ours names by its whole path is found by ours too.
+  echo '#!/bin/sh' | put "$BED/tools/t3"
+  chmod +x "$BED/tools/t3"
+  typed plan Desk
+  has "it sets EnvironmentFile, NODE_EXTRA_CA_CERTS, and ours would not"
+  rm "$BED/tools/t3"
+  typed plan Desk
   has "the page has the name desk.example.ts.net, and the door would have den.example.ts.net"
   hasnt QUIET
   hasnt quiet

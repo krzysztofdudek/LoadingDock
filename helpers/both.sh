@@ -981,7 +981,10 @@ launcher() {
   {
     echo '#!/bin/sh'
     # Typed with its whole path it may run where nobody looks into this folder, and what it calls may lie here too.
-    case $1 in */* | sh | env) ;; *) echo 'PATH=$PATH:$HOME/.oma/bin' ;; esac
+    # The folder of a program that is named whole comes last, for what it starts by itself.
+    _beside_it=
+    [ -z "$_whole" ] || _beside_it=":'$(printf '%s' "${_whole%/*}" | sed "s/'/'\\\\''/g")'"
+    case $1 in */* | sh | env) ;; *) printf 'PATH=$PATH:$HOME/.oma/bin%s\n' "$_beside_it" ;; esac
     printf 'exec'
     _place=0
     for _word; do
