@@ -6,6 +6,11 @@
 
 - **`records-room`** sets up Records Room, an archive of what you and your agents said at work, and gives its plugin to Claude Code, Codex and Copilot. One computer with Linux keeps the archive when its card says `"store": "true"`. All others bring to it and ask it.
 - A Records Room that you installed yourself is not replaced before you say which commit it is. An older build never replaces a newer one.
+- For whoever writes a plugin: on Linux, `unit <name> <file>` runs a service from a systemd user unit file of your own, and `off` takes it away like one of `service`.
+
+### Fixed
+
+- **`concierge`** sets up Concierge 0.4.2. On a Mac, each browser of Concierge put two icons into the menu bar, also without a window. They stay until that browser starts anew.
 
 ## 0.0.19 (2026-12-29)
 

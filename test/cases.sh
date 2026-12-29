@@ -948,6 +948,67 @@ a_service_that_dies_at_once_is_broken() { # case
   has "works    lamp, tape-names"
 }
 
+# lamp writes its own unit file instead of asking "service" for one.
+own_unit() {
+  fleet
+  put Plugins/lamp/lamp.service <<'UNIT'
+[Service]
+Environment=LAMP=warm
+ExecStart=/usr/bin/env lamp
+
+[Install]
+WantedBy=default.target
+UNIT
+  echo 'up() { unit lamp "$PLUGIN/lamp.service"; }' | put Plugins/lamp/linux.sh
+}
+
+a_unit_of_the_plugin_is_laid_runs_on_and_goes_with_it() { # case
+  own_unit
+  lamp_unit=$BED/desk/.config/systemd/user/lamp.service
+  runs_since() { (cd "$BED/desk" && ls -lin .tools/running/lamp .config/systemd/user/lamp.service); }
+  dock up Desk
+  has "started lamp"
+  same "$(cat Plugins/lamp/lamp.service)" "$(cat "$lamp_unit")" "the unit"
+  before=$(runs_since)
+  dock up Desk
+  hasnt "lamp: "
+  same "$before" "$(runs_since)" "the second up started the service again"
+  swap Plugins/lamp/lamp.service warm bright
+  dock up Desk
+  has "started lamp"
+  is "$(grep -c LAMP=bright "$lamp_unit")" 1 "the changed line"
+  : > Plugins/lamp/lamp.service
+  before=$(runs_since)
+  dock up Desk
+  has "broken   lamp: the unit file of lamp is missing or empty"
+  same "$before" "$(runs_since)" "an empty file changed something"
+  rm Plugins/lamp/lamp.service
+  dock up Desk
+  has "broken   lamp: the unit file of lamp is missing or empty"
+  same "$before" "$(runs_since)" "a missing file changed something"
+  swap Sets/Everyday.json '"lamp": {[^}]*},' ''
+  dock up Desk
+  gone "$lamp_unit"
+  gone "$BED/desk/.tools/running/lamp"
+}
+
+a_standing_unit_of_the_plugin_is_taken_over_as_it_runs() { # case
+  own_unit
+  swap Plugins/lamp/plugin.json '"plugin": 1,' '"plugin": 1, "looks": true,'
+  put "$BED/desk/.config/systemd/user/lamp.service" < Plugins/lamp/lamp.service
+  : | put "$BED/desk/.tools/running/lamp"
+  runs_since() { (cd "$BED/desk" && ls -lin .tools/running/lamp .config/systemd/user/lamp.service); }
+  before=$(runs_since)
+  dock up Desk
+  has "works    "
+  hasnt "started lamp"
+  same "$before" "$(runs_since)" "the service was started again"
+  swap Sets/Everyday.json '"lamp": {[^}]*},' ''
+  dock up Desk
+  gone "$BED/desk/.config/systemd/user/lamp.service"
+  gone "$BED/desk/.tools/running/lamp"
+}
+
 # git-guard on Desk, with a repository of Marta whose address looks like GitHub and leads to a folder of the bed.
 # curl says "200" about it, so everybody can read it, until the file "code" says another number.
 guarded() {
