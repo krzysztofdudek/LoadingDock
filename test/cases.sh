@@ -9382,8 +9382,13 @@ case $1 in --version) echo v24.0.0 ;; *) sh "$@" ;; esac
 END
   put "$BED/tools/npm" <<'END'
 #!/bin/sh
+given=$*
 name=$(sed -n -e 's/.*"\(lawcheck\)": "\([^"]*\)".*/\1 \2/p' -e 's/.*"\(whycheck\)": "\([^"]*\)".*/\1 \2/p' package.json)
 set -- $name
+# What the person has set for their own installs would stop this one without these.
+for one in --global=false --location=project --before=null --min-release-age=null; do
+  case " $given " in *" $one "*) ;; *) exit 1 ;; esac
+done
 case $1 in lawcheck) file=bin.cjs ;; *) file=cli.js ;; esac
 grep -q "\"node_modules/$1\": { \"version\": \"$2\"" package-lock.json || exit 1
 mkdir -p "node_modules/$1/dist"
@@ -9466,6 +9471,16 @@ lawcheck_and_whycheck_from_npm_are_renewed_and_come_back_or_wait() { # case
   grep -q second "$BED/desk/.claude/plugins/cache/lawcheck-marketplace/lawcheck"/*/skills/lawcheck/SKILL.md || wrong "the older agent plugin stays"
   dock up Desk
   is "$(says_version .local/bin/lawcheck)" 1.0.0 "what the old place says after a second up"
+  # "npm install -g" of a newer one writes over our link.
+  by_npm lawcheck bin.cjs 3.0.0
+  dock up Desk
+  has "waits    lawcheck: On Desk lawcheck 3.0.0"
+  gone "$BED/desk/.oma/bin/lawcheck"
+  is "$(says_version .local/bin/lawcheck)" 3.0.0 "theirs, which is newer"
+  checks_card 3.0.0
+  dock up Desk
+  has "works    basics, node, lawcheck"
+  is "$(says_version .oma/bin/lawcheck) $(says_version .local/bin/lawcheck)" "3.0.0 3.0.0" "ours is back"
   on_desk ''
   dock up Desk
   is "$(readlink "$BED/desk/.local/bin/lawcheck")" "../lib/node_modules/lawcheck/dist/bin.cjs" "the link of npm after off"
@@ -9485,4 +9500,40 @@ lawcheck_and_whycheck_of_the_same_version_from_npm_are_taken_over() { # case
   hasnt "which stays"
   dock up Desk
   is "$(readlink "$BED/desk/.local/bin/whycheck")" "$BED/desk/.oma/bin/whycheck" "the old place"
+  # A cut between the two renamings of a renewal, and an npm that reaches nothing.
+  program=$(find "$BED/desk/.oma" -type d -path '*/node_modules/lawcheck' | sed 's|/node_modules/lawcheck$||')
+  mv "$program" "$program.old"
+  put "$BED/tools/npm" <<'END'
+#!/bin/sh
+exit 1
+END
+  dock up Desk
+  has "works    basics, node, lawcheck, whycheck"
+  is "$(says_version .oma/bin/lawcheck)" 1.0.0 "the program after a cut"
+}
+
+lawcheck_link_in_place_of_one_from_npm_stays_off_the_path() { # case
+  fleet
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  checks_makers
+  mkdir -p "$BED/desk/.npm-global/bin" "$BED/desk/.npm-global/lib/node_modules/lawcheck/dist"
+  echo '{ "name": "lawcheck", "version": "0.9.0" }' > "$BED/desk/.npm-global/lib/node_modules/lawcheck/package.json"
+  printf '#!/bin/sh\necho 0.9.0\n' | put "$BED/desk/.npm-global/lib/node_modules/lawcheck/dist/bin.cjs"
+  chmod +x "$BED/desk/.npm-global/lib/node_modules/lawcheck/dist/bin.cjs"
+  ln -s ../lib/node_modules/lawcheck/dist/bin.cjs "$BED/desk/.npm-global/bin/lawcheck"
+  checks_card 1.0.0
+  short=$PATH
+  PATH=$BED/desk/.npm-global/bin:$short
+  dock up Desk
+  is "$(readlink "$BED/desk/.npm-global/bin/lawcheck")" "$BED/desk/.oma/bin/lawcheck" "the link"
+  PATH=$short
+  dock up Desk
+  is "$(readlink "$BED/desk/.npm-global/bin/lawcheck")" "$BED/desk/.oma/bin/lawcheck" "the link on a shorter PATH"
+  # A newer one with npm under another prefix, found where the older link is not on the PATH.
+  by_npm lawcheck bin.cjs 3.0.0
+  dock up Desk
+  has "waits    lawcheck: On Desk lawcheck 3.0.0"
+  gone "$BED/desk/.oma/bin/lawcheck"
+  is "$(readlink "$BED/desk/.npm-global/bin/lawcheck")" "../lib/node_modules/lawcheck/dist/bin.cjs" "the older one of npm is back"
+  PATH=$short
 }
