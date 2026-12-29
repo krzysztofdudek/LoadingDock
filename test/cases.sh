@@ -3364,7 +3364,7 @@ the_archive_of_records_room_opens_only_as_the_card_says() { # case
   records_maker ', "store": "true"'
   typed plan Desk
   has "* means    records-room: this computer keeps the archive"
-  has "Records Room and its services, by its own install, command records, agent plugin records-room in claude"
+  has "Records Room and its services, by its own install, command ~/.oma/bin/records, agent plugin records-room@records-room-marketplace in claude"
   hasnt unknown
   dock up Desk
   has "may take over 12 minutes"
