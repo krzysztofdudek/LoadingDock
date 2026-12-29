@@ -975,12 +975,21 @@ link() {
 launcher() {
   _name=$1
   shift
+  _reach "command-$_name" "$(_plain_path)" "$@"
+  [ -z "$_lacks" ] || _say_lacks "the command $_name"
+  _lacks=
   {
     echo '#!/bin/sh'
     # Typed with its whole path it may run where nobody looks into this folder, and what it calls may lie here too.
-    case $1 in */* | sh | env) ;; *) echo 'PATH=$PATH:$HOME/.oma/bin' ;; esac
+    # The folder of a program that is named whole comes last, for what it starts by itself.
+    _beside_it=
+    [ -z "$_whole" ] || _beside_it=":'$(printf '%s' "${_whole%/*}" | sed "s/'/'\\\\''/g")'"
+    case $1 in */* | sh | env) ;; *) printf 'PATH=$PATH:$HOME/.oma/bin%s\n' "$_beside_it" ;; esac
     printf 'exec'
+    _place=0
     for _word; do
+      _place=$((_place + 1))
+      [ -z "$_whole" ] || [ $_place != $_at_word ] || _word=$_whole
       case $_word in *\'*) _word=$(printf '%s' "$_word" | sed "s/'/'\\\\''/g") ;; esac
       printf " '%s'" "$_word"
     done
@@ -1638,6 +1647,75 @@ brought() { _listed installer; }
 
 # --- services ---------------------------------------------------------------------------------------------------------
 
+# Only a file counts: a shell would name its own "true" too.
+_on_path() ( # name, PATH
+  IFS=:
+  set -f
+  for _folder in $2; do
+    case $_folder in
+      /*) [ -f "$_folder/$1" ] && [ -x "$_folder/$1" ] && { printf '%s\n' "$_folder/$1"; exit 0; } ;;
+    esac
+  done
+  exit 1
+)
+
+# By the folder that it really lies in: fnm names one of its own for each session. A plugin that has cut PATH for a
+# moment keeps the one of the run in _searched.
+_found_here() {
+  _found=$(_on_path "$1" "${_searched:-$PATH}") || return 1
+  _folder=$(cd -P "${_found%/*}" 2>/dev/null && pwd -P) || return 1
+  printf '%s/%s\n' "$_folder" "${_found##*/}"
+}
+
+# _reach <note> <plain PATH> <words…>   A service, and a shell that knows only the system, have a short PATH. Sets _whole
+# to the path by which the program has to be named where that PATH does not find it, as with the node of nvm, and
+# _at_word to the place of that word. Sets _lacks to the program where nobody finds it. $ON/reached/<note> keeps the name
+# and the path, for a later run and for "plan".
+_reach() {
+  _noted=$ON/reached/$1
+  _its_path=$2
+  shift 2
+  _whole= _lacks= _prog= _at_word=0
+  for _word; do
+    _at_word=$((_at_word + 1))
+    case $_word in
+      PATH=*) return 0 ;;
+      *=*) ;;
+      *) _prog=$_word; break ;;
+    esac
+  done
+  case $_prog in '' | */* | -*) return 0 ;; esac
+  if ! _on_path "$_prog" "$_its_path" >/dev/null && ! { [ -n "$LOOK" ] && grep -qsxF "$_prog" "$WORK/brings"; }; then
+    if ! _whole=$(_found_here "$_prog"); then
+      # This way in may not find what another one did.
+      _whole=
+      { IFS= read -r _was_name && IFS= read -r _was; } 2>/dev/null < "$_noted" &&
+        [ "$_was_name" = "$_prog" ] && [ -x "$_was" ] && _whole=$_was
+      [ -n "$_whole" ] || _lacks=$_prog
+    fi
+  fi
+  [ -n "$LOOK" ] || {
+    if [ -n "$_whole" ]; then mkdir -p "$ON/reached" && printf '%s\n' "$_prog" "$_whole" > "$_noted"
+    else rm -f "$_noted"
+    fi
+  }
+}
+
+_say_lacks() { # what starts it
+  broken "$1 starts $_lacks, which is found neither in the PATH of a service nor in that of this run" "install $_lacks on $COMPUTER, then loading-dock up $COMPUTER"
+}
+
+# A note goes with the service or the command that is made no more, or "plan" would look for its program for ever.
+_forget_reached() {
+  for _file in "$ON/reached"/*; do
+    case ${_file##*/} in
+      service-*) _line=service$_tab${_file##*/service-} ;;
+      *) _line=file$_tab$OMA/bin/${_file##*/command-} ;;
+    esac
+    grep -qxF "$_line" "$ON/made" || rm -f "$_file"
+  done
+}
+
 # _lay_unit <file> <where>: the file of the service $_unit. One of somebody is the same only while it runs. Sets _was_theirs to
 # yes when it was, and then nothing but a change of this run has it start again.
 _lay_unit() {
@@ -1698,6 +1776,7 @@ runs() {
 
 # One that dies at once runs for a moment too, and its system starts it again and again.
 _look_again() {
+  if [ -n "${_lacks:-}" ]; then _say_lacks "the service $1"; _lacks=; return 0; fi
   sleep 3
   if _service_runs "$1"; then _pass "$1"; _told "started $1"; CHANGED=yes
   else broken "$1 stopped right after its start" "read why, as the skill look-after says"

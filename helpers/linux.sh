@@ -13,6 +13,8 @@ _for_systemd() {
   printf '%s\n' "$1" | sed 's/[\\"]/\\&/g; s/%/%%/g' | awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }'
 }
 
+_plain_path() { printf '%s' "$HOME/.oma/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"; }
+
 # With SERVICE_IN_DESKTOP=yes the service belongs to the person's desktop: it has its environment, and what it opened there
 # stays when the service ends.
 service() {
@@ -20,14 +22,23 @@ service() {
   shift
   _target=default.target
   [ -z "${SERVICE_IN_DESKTOP:-}" ] || _target=graphical-session.target
+  _reach "service-$_unit" "$(_plain_path)" "$@"
+  [ -z "$LOOK" ] || [ -z "$_lacks" ] || _say_lacks "the service $_unit"
+  # Behind all others, so that what the program starts by itself is found beside it, and nothing is found elsewhere.
+  _beside_it=${_whole:+:${_whole%/*}}
   {
     printf '[Unit]\nDescription=%s\n' "$_unit"
     [ -z "${SERVICE_IN_DESKTOP:-}" ] || printf 'After=%s\nPartOf=%s\n' "$_target" "$_target"
     printf '\n[Service]\n'
     # Not the PATH of this session: it differs from one way in to the next, and each time the unit would be a new one.
-    printf 'Environment="PATH=%s/.oma/bin:%s/.local/bin:/usr/local/bin:/usr/bin:/bin"\n' "$(_for_systemd "$HOME")" "$(_for_systemd "$HOME")"
+    printf 'Environment="PATH=%s/.oma/bin:%s/.local/bin:/usr/local/bin:/usr/bin:/bin%s"\n' "$(_for_systemd "$HOME")" "$(_for_systemd "$HOME")" "$(_for_systemd "$_beside_it")"
     printf 'ExecStart=/usr/bin/env'
-    for _word; do printf ' "%s"' "$(_for_systemd "$_word" | sed 's/\$/$$/g')"; done
+    _place=0
+    for _word; do
+      _place=$((_place + 1))
+      [ -z "$_whole" ] || [ $_place != $_at_word ] || _word=$_whole
+      printf ' "%s"' "$(_for_systemd "$_word" | sed 's/\$/$$/g')"
+    done
     [ -z "${SERVICE_IN_DESKTOP:-}" ] || printf '\nKillMode=process'
     printf '\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=%s\n' "$_target"
   } > "$CACHE/$_unit.service"
@@ -37,6 +48,7 @@ service() {
 # For a unit file that the plugin writes itself. One for the desktop says so in the file, and takes SERVICE_IN_DESKTOP=yes too.
 unit() {
   _unit=$1
+  _lacks=
   # In a look, a file out of what was not brought is unknown and not missing.
   if { [ ! -f "$2" ] || [ ! -s "$2" ]; } && { [ -z "$LOOK" ] || ! _is_stale "$2"; }; then
     broken "the unit file of $_unit is missing or empty: $(_short "$2")" "mend the plugin, then loading-dock up $COMPUTER"

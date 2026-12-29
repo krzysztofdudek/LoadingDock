@@ -13,16 +13,28 @@ _tailscale() {
   fi
 }
 
+_plain_path() { printf '%s' "$HOME/.oma/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"; }
+
 service() {
   _unit=$1
   shift
+  _short_path=$(_plain_path)
+  _reach "service-$_unit" "$_short_path" "$@"
+  [ -z "$LOOK" ] || [ -z "$_lacks" ] || _say_lacks "the service $_unit"
+  # Behind all others, so that what the program starts by itself is found beside it, and nothing is found elsewhere.
+  [ -z "$_whole" ] || _short_path=$_short_path:${_whole%/*}
   {
     printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>\n'
     printf '<key>Label</key><string>%s</string>\n' "$_unit"
     printf '<key>EnvironmentVariables</key><dict><key>PATH</key>'
-    printf '<string>%s/.oma/bin:%s/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>\n' "$HOME" "$HOME"
+    printf '<string>%s</string></dict>\n' "$(printf '%s' "$_short_path" | sed 's/&/\&amp;/g; s/</\&lt;/g')"
     printf '<key>ProgramArguments</key><array><string>/usr/bin/env</string>'
-    for _word; do printf '<string>%s</string>' "$(printf '%s' "$_word" | sed 's/&/\&amp;/g; s/</\&lt;/g')"; done
+    _place=0
+    for _word; do
+      _place=$((_place + 1))
+      [ -z "$_whole" ] || [ $_place != $_at_word ] || _word=$_whole
+      printf '<string>%s</string>' "$(printf '%s' "$_word" | sed 's/&/\&amp;/g; s/</\&lt;/g')"
+    done
     printf '</array>\n<key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ThrottleInterval</key><integer>10</integer>\n'
     # What it opened on the desktop goes on when the service ends.
     [ -z "${SERVICE_IN_DESKTOP:-}" ] || printf '<key>AbandonProcessGroup</key><true/>\n'
