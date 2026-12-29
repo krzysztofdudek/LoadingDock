@@ -3,6 +3,7 @@
 #
 # The part: version (of Loading Dock), computer (its name, area and system, and what its card says of "terminal"), order, areas/, helpers/, and for each plugin
 # plugins/<name>/ with plugin/ (its folder), settings and about. One from an address has "address" instead, and is brought here.
+# "leaving" has public plugins in their present form, for one that leaves this computer and stands here with an older script.
 # "named" holds the plugins that the card itself names, "off" those set to false, "systemic" the public ones that change the system.
 # What stands on this computer lies in ~/.oma/loading-dock/data/<name>/ in the same form, with the list of what was made.
 #
@@ -31,6 +32,7 @@ exec 2>&1
 . "$part/system.sh"
 . "$part/see.sh"
 . "$part/path.sh"
+. "$part/lock.sh"
 
 if [ -f "$OWN/config/name" ] && [ "$(cat "$OWN/config/name")" != "$COMPUTER" ]; then
   cat "$OWN/config/name"
@@ -44,7 +46,7 @@ leave() {
   [ -n "$LOCKED" ] || return 0
   # What was made for plugins that are gone now, or for this run, and holds nothing.
   rmdir "$OWN/data" "$OWN/cache/from" "$OWN/cache/git" "$OWN/cache/past" "$OWN/cache" "$OMA/areas" 2>/dev/null
-  rm -rf "${OWN:?}/lock"
+  unlock
 }
 trap leave EXIT
 trap 'exit 1' HUP INT TERM
@@ -250,6 +252,12 @@ has_come() {
   [ "$verb" = plan ] && IFS= read -r _file 2>/dev/null < "$OWN/data/$1/awaits" && [ -f "$_file" ] && [ -x "$_file" ]
 }
 
+# Whether the file is gone, or may not run any more, with which a setting of a plugin works ("leans_on" in helpers/both.sh).
+# Sets _file to it.
+has_lost() {
+  IFS= read -r _file 2>/dev/null < "$OWN/data/$1/leans" && { [ ! -f "$_file" ] || [ ! -x "$_file" ]; }
+}
+
 # What the runs before made and this one did not.
 take_left() {
   [ -f "$ON/made" ] || return 0
@@ -336,7 +344,7 @@ set_up() (
   mkdir -p "$_on"
   keep_worked
   [ ! -f "$_on/gone" ] || forget_old "$_on" || exit
-  rm -f "$_on/never" "$_on/theirs" "$_on/gone" "$_on/offers" "$_on/awaits" "$_on/waiting"
+  rm -f "$_on/never" "$_on/theirs" "$_on/gone" "$_on/offers" "$_on/awaits" "$_on/leans" "$_on/waiting"
   # From here to the end of "up" there is a list "now", and it says that this plugin is not finished.
   [ ! -f "$_on/now" ] || cat "$_on/now" >> "$_on/made" || {
     printf 'broken\tIts list could not be written, so nothing was done. To mend it: make room on the disk of %s, then loading-dock up %s\n' "$COMPUTER" "$COMPUTER" > "$WORK/answers/$1"
@@ -452,7 +460,16 @@ remains() {
 
 # What is noted of an install that is off counts for no later one. What waits in "before" does.
 forget_old() {
-  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/awaits" && : > "$1/made"
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/awaits" "$1/leans" && : > "$1/made"
+}
+
+# Whether the part has the present script of a plugin that leaves. An older one may take off what must not go, and it is what
+# stands here until an "up" with the plugin on the card. One that brings its program from elsewhere is the person's own of the
+# same name, and keeps its own "off".
+has_present_script() {
+  _newer=$part/leaving/$1
+  _brings=$(grep -s '^from=' "$_newer/plugin/linux.sh") && grep -qsxF "$_brings" "$OWN/data/$1/plugin/linux.sh" &&
+    cp "$OWN/data/$1/settings" "$_newer/settings"
 }
 
 # When something of the plugin stays, so does the file "whole" stay away. An "off" that says with "waits" why it cannot
@@ -462,7 +479,7 @@ take_off() (
   if [ -f "$OWN/data/$1/never" ]; then echo "  $1: gone. It had only waited, and nothing of it was here"
   elif [ -f "$OWN/data/$1/theirs" ]; then echo "  $1: gone from here. What the person installed themselves stays as it is"
   elif [ -f "$OWN/data/$1/settings" ] && [ -d "$OWN/data/$1/plugin" ]; then
-    enter "$1"
+    if has_present_script "$1"; then enter "$1" "$part/leaving/$1"; else enter "$1"; fi
     mkdir -p "$CACHE"
     # Once all of it is off, "gone" says so. A cut behind that must not take off what has come back.
     if [ ! -f "$ON/gone" ]; then
@@ -708,6 +725,7 @@ plan_one() {
   [ "$_state" != same ] || ! on_other_node "$1" || _state=moves
   [ "$_state" != same ] || ! on_other_path "$1" || _state=path
   [ "$_state" != same ] || ! has_come "$1" || _state=came
+  [ "$_state" != same ] || [ "$verb" != plan ] || ! has_lost "$1" || _state=lost
   # For "unseen" only the lines with * count, and a look changes those only where something was taken over.
   _looked=
   if [ "$_state" != same ] && { [ "$verb" != up ] || [ -f "$OWN/data/$1/taken" ]; }; then
@@ -721,6 +739,7 @@ plan_one() {
       [ "$verb" != plan ] || [ ! -f "$OWN/data/$1/offers" ] || offers_of "$1" ;;
     touched) echo "  again    $1: not all of it stands here as it was written$_crosses" ;;
     came) echo "  again    $1: $(_short "$_file") is there now, and its setting comes$_crosses" ;;
+    lost) echo "  again    $1: $(_short "$_file") is not there any more or may not run, and its setting goes until it is$_crosses" ;;
     moves) echo "  again    $1$_crosses" ;;
     path) echo "  again    $1: it has to name a program by another path now$_crosses" ;;
     unfinished)
@@ -786,27 +805,6 @@ unseen() {
   show_plan | awk -v shown="$part/shown" 'BEGIN { while ((getline line < shown) > 0) has[line] = 1 }
     /^\* (goes|opens|system|costs|means) / && !($0 in has)'
   rm -f "$WORK/same"
-}
-
-lock() {
-  mkdir -p "$OWN/config" "$OWN/data" "$OWN/cache" "$OMA/areas"
-  mkdir -p "$OWN/lock"
-  # A link comes whole or not at all, so nobody ever finds the lock without its number.
-  echo $$ > "$OWN/lock/$$"
-  if ! ln "$OWN/lock/$$" "$OWN/lock/number" 2>/dev/null && ! lock_of_a_cut; then
-    rm -f "$OWN/lock/$$"
-    exit 4
-  fi
-  LOCKED=yes
-}
-
-# Of several that find the lock of one that was cut only one can move it away.
-lock_of_a_cut() {
-  _by=$(cat "$OWN/lock/number" 2>/dev/null)
-  [ -n "$_by" ] && ! kill -0 "$_by" 2>/dev/null && mv "$OWN/lock/number" "$OWN/lock/cut.$$" 2>/dev/null || return 1
-  # Somebody was faster, and this is theirs.
-  [ "$(cat "$OWN/lock/cut.$$")" = "$_by" ] || { ln "$OWN/lock/cut.$$" "$OWN/lock/number"; rm -f "$OWN/lock/cut.$$"; return 1; }
-  ln "$OWN/lock/$$" "$OWN/lock/number" 2>/dev/null
 }
 
 # "plan" and "up" from a copy of the repository that lacks the commit of the last "up" here.
@@ -920,8 +918,12 @@ say_waiting() { # name, words
 show_waiting() {
   leaving | while IFS= read -r _name; do
     [ ! -f "$OWN/data/$_name/waiting" ] || say_waiting "$_name" "it waits to go. The last up said"
+    does_without "$_name" | sed "s/^waits$_tab/  waits    $_name: /"
   done
 }
+
+# What a plugin said of the file without which it goes on, for when nobody asks the plugin itself.
+does_without() { sed -n "2s/^/waits$_tab/p" "$OWN/data/$1/awaits" 2>/dev/null; }
 
 # Writes the answer of one plugin into $WORK/answers/<name>, and sets it up before that when the word is "up".
 answer_one() {
@@ -953,7 +955,23 @@ answer_one() {
   elif grep -qxF "$lacking" "$part/order"; then printf 'waits\tIt needs %s first\n' "$lacking" > "$answer"
   else printf 'broken\tIt needs %s. To mend it: name %s before it in the same set\n' "$lacking" "$lacking" > "$answer"
   fi
+  [ -z "$lacking" ] || does_without "$1" >> "$answer"
   [ "$verb" != up ] || [ -z "$lacking" ] || say_why "$1"
+}
+
+# A plugin may have taken away a file with which one before it works. That one is asked again, so that it does without.
+mend_what_lost() {
+  for _one in "$OWN/data"/*/leans; do
+    [ -f "$_one" ] || continue
+    name=${_one%/leans}
+    name=${name##*/}
+    has_lost "$name" || continue
+    if grep -qxF "$name" "$part/order"; then answer_one "$name"
+    else
+      take_access "$name" "$OWN/data/$name"
+      does_without "$name" | sed "s/^waits$_tab/  waits    $name: /" >> "$WORK/rest"
+    fi
+  done
 }
 
 # A plugin that stands here and was begun has to say later why nobody went on.
@@ -963,9 +981,12 @@ answer_all() {
   look_at_areas | sed 's/^/  waits    areas: /' >> "$WORK/rest"
   while IFS= read -r name; do
     answer_one "$name"
-    if [ ! -s "$answer" ]; then
-      echo works > "$answer"
-      echo "$name" >> "$WORK/works"
+    [ -s "$answer" ] || echo works > "$answer"
+  done < "$part/order"
+  [ "$verb" != up ] || mend_what_lost
+  while IFS= read -r name; do
+    answer=$WORK/answers/$name
+    if [ ! -s "$answer" ] || [ "$(cat "$answer")" = works ]; then echo "$name" >> "$WORK/works"
     else
       sort -u "$answer" | sed "s/^broken$_tab/  broken   $name: /; s/^waits$_tab/  waits    $name: /" >> "$WORK/rest"
     fi

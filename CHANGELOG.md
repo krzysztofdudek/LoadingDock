@@ -4,7 +4,7 @@
 
 ### Before you upgrade
 
-- Commit the repository of your computers before `up`, and push it when it has a host. `up` now does nothing on a computer while something that it reads for it is not committed. `plan` says what.
+- Commit the repository of your computers before `up`, and push it when it has a host. `up` now does nothing on a computer while something that it reads for it is not committed. `plan` says what. A file that git ignores in the folder of a plugin counts too, because it is sent all the same, and so does what a link leads to. A set or a card behind a link that leads out of the repository has to move into it.
 - Do you work with two copies of that repository, clones or worktrees? Type `git pull` in each before `plan`. From the first `up` on, a computer refuses a copy that lacks the commit it was last set up from. That first `up` still passes from any copy, so type it in the newest one.
 - Renew Loading Dock on every computer from which you type `up`. An older one does not look at that commit.
 - A plan now counts only for the copy it was typed in. Type `plan` once more after the upgrade.
@@ -23,11 +23,13 @@
 - An `up` from an older copy of the repository took off what a newer copy had just set up. It is refused now, and says what to do.
 - An `up` typed in a worktree made that worktree the copy that every later `loading-dock` used from other folders, even when it was old or soon deleted. Now the first copy stays, and for a worktree its main copy counts.
 - A plan that one agent had seen let the `up` of another agent through, from another copy of the repository.
-- Two `up` that began on one computer in the same moment could both go on. Now only one does.
-- `records-room` went from the computer that keeps the archive when its card no longer named it. Now it stays and goes on, and names the line with which you end it yourself.
-- `git-guard` refused every git command when the command in `before` was not there yet, for example because another plugin was to bring it in the same `up`. Now `up` leaves that setting out, says what is missing, and takes it once the file is there. What needs `git-guard` no longer waits for that.
+- Two `up` that began on one computer in the same moment could both go on. Now only one does, also when they find what a cut `up` has left.
+- After a restart, or when the power went, `up` could say for ever that another one is still at work. Now it looks whether that is so, and when it stops it names the process and the file that says so.
+- `records-room` went from the computer that keeps the archive when its card no longer named it. Now it stays and goes on, and names the line with which you end it yourself. That holds from the first `up` with this version, also where an older one set it up.
+- `git-guard` refused every git command when the command in `before` was not there yet, for example because another plugin was to bring it in the same `up`. Now `up` leaves that setting out, says what is missing, and the next `up` takes it once the file is there. What needs `git-guard` no longer waits for that.
+- `git-guard` went on asking a command that an `up` had taken away, and then refused every git command. Now `up` lets go of a command in `before` that is gone. While git runs without your command, `up` and `check` say so.
 - `up` deleted a card of an area that another tool had laid into `~/.oma/areas`, when it had the field `here`. Now only the cards that Loading Dock wrote itself go.
-- A plugin that left the card and cannot go yet, such as `engine-room` while a job runs, no longer reads as broken: `up` says that it waits and why, `check` goes on saying so, the reason names `plan` before `up`, and what "still there" lists names each field, once.
+- A plugin that left the card and cannot go yet, such as `engine-room` while a job runs, no longer reads as broken once this version has set it up: `up` says that it waits and why, `check` goes on saying so, the reason names `plan` before `up`, and what "still there" lists names each field, once.
 - `lawcheck` and `whycheck`: a newer version that you install with npm is now the one that agents run, an `up` over ssh leaves your links alone, a cut renewal mends itself, and `global`, `before` and `min-release-age` in your npm settings no longer stop the install.
 
 ## 0.0.23 (2026-12-29)
