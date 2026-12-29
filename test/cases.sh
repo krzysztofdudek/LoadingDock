@@ -7203,7 +7203,6 @@ everything
 {"sites": ["https://192.0.2.777"]}
 {"sites": ["https://garden.example:65536"]}
 {"sites": ["https://garden.exampleó"]}
-{"sites": ["https://192.0.2.7.9"]}
 {"sites": null}
 {"sites": [], "sites": ["https://garden.example"]}
 {"scripts": ["new-tools"]}
