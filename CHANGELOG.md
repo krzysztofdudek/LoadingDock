@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Before you upgrade
+
+- Where `concierge` stands, `concierge serve` starts again once with this `up`. Browsers and their sign-ins stay. A command that another computer runs through it ends and has to be asked again.
+
+### Added
+
+- `concierge` has a setting `may`. It says for a computer in `hosts` which sites it may open in your browser, and which scripts it may run with which arguments. You are asked before each change of it. Without a `may` a computer may ask what it could before. A `may` that cannot be read keeps its computer out.
+
+### Changed
+
+- `concierge` sets up Concierge 0.5.0. `concierge check` works from your other computers now. Before, it always failed there.
+
 ## 0.0.22 (2026-12-29)
 
 ### Before you upgrade
