@@ -3263,11 +3263,13 @@ case $1 in
     [ "$2" != --json ] || [ ! -f "$older" ] || { echo 'front-desk status takes no --json.'; exit 2; }
     knows=true shut=no ends=0 page=null
     if [ -f "$HOME/.tools/stranger" ]; then knows=false ends=3
-    elif ! grep -q no_page_for "$json"; then shut=yes ends=5 page='{"opens_for_nobody":"no-list","not_listed":[]}'
+    elif [ -f "$json" ] && ! grep -q no_page_for "$json"; then shut=yes ends=5 page='{"opens_for_nobody":"no-list","not_listed":[]}'
     fi
     file=$HOME/.oma/front-desk/config/computer.json
     over=; [ ! -f "$HOME/.tools/before-talks" ] || ! grep -q '"talks"' "$file" || over='"talks"'
     [ ! -f "$HOME/.tools/no-copy" ] || ends=5
+    # As the real one, which says trouble on the other way out.
+    [ $ends = 0 ] || exec >&2
     if [ "$2" = --json ]; then
       printf '{"form":1,"computer":{"passed_over":[%s]},"key":{"public":"Bkey"},"desk":{"answers":true,"knows_this_computer":%s},"page":%s}\n' "$over" $knows "$page"
     else
@@ -3489,7 +3491,7 @@ an_older_front_desk_keeps_its_files_and_one_installed_by_hand_stays() { # case
   place=$BED/desk/.oma/front-desk
   echo theirs | put "$BED/desk/.config/front-desk/computer.json"
   dock up Desk
-  has "waits    front-desk: On Desk there is a Front Desk already"
+  has "waits    front-desk: On Desk there is a Front Desk that keeps its files in ~/.config/front-desk, as before 0.1.9"
   is "$(cat "$BED/desk/.config/front-desk/computer.json")" theirs "their settings"
   rm -r "$BED/desk/.config/front-desk"
   dock up Desk
@@ -3506,6 +3508,310 @@ an_older_front_desk_keeps_its_files_and_one_installed_by_hand_stays() { # case
   there "$place/data/desk/desk.json"
   gone "$BED/desk/.config/front-desk"
   gone "$place/config/key"
+}
+
+# A Front Desk that an older tool of Marta laid: its program in a folder of its own, 0.1.13 where nothing else is said, a command
+# and a service that start it, and on the computer of the desk the desk with a door. The program of the card is 0.1.14.
+front_desk_by_hand() { # the version that stands there, the further settings of the card
+  desk_of_questions ''
+  maker=$BED/nowhere/github.com/krzysztofdudek/FrontDesk
+  mkdir -p "$BED/nowhere/github.com/krzysztofdudek"
+  mv "$program" "$maker"
+  rm -r "$BED/desk/.oma/front-desk" "$maker/.git/loading-dock"
+  for one in 0.1.13 0.1.14 0.1.15; do
+    printf '{ "name": "front-desk", "version": "%s" }\n' $one > "$maker/package.json"
+    git -C "$maker" add -A
+    git -C "$maker" -c user.name=Maker -c user.email=maker@example.org commit -q -m $one
+    [ $one != 0.1.14 ] || questions_version=$(git -C "$maker" rev-parse HEAD)
+    [ $one != 0.1.15 ] || newer=$(git -C "$maker" rev-parse HEAD)
+  done
+  theirs=$BED/desk/.local/share/old\ tool/desk
+  mkdir -p "$theirs/src/programs"
+  printf '{ "version": "%s" }\n' "${1:-0.1.13}" > "$theirs/package.json"
+  : | tee "$theirs/src/programs/service.ts" > "$theirs/src/programs/front-desk.ts"
+  printf '#!/bin/sh\nexec node "%s/src/programs/front-desk.ts" "$@"\n' "$theirs" | put "$BED/desk/.local/bin/front-desk"
+  chmod +x "$BED/desk/.local/bin/front-desk"
+  printf '[Service]\nExecStart=/bin/sh "%s/run" __service\n' "$theirs" | put "$BED/desk/.config/systemd/user/front-desk.service"
+  mkdir -p "$BED/desk/.tools/running"
+  : > "$BED/desk/.tools/running/front-desk"
+  echo 71 > "$BED/desk/.tools/front-desk.number"
+  echo "71 node $theirs/src/programs/service.ts" > "$BED/processes"
+  echo moved | put "$BED/desk/.config/front-desk"
+  place=$BED/desk/.oma/front-desk
+  put "$place/config/computer.json" <<'END'
+{ "form": 1, "server": { "address": "https://desk.example.ts.net:4600", "key_file": "~/.oma/front-desk/data/computer/key" },
+  "name": "Desk", "desk": "ask", "area": "Own work", "lasting": " lead" }
+END
+  echo '{ "form": 1, "asks": "in the morning" }' > "$place/config/wording.json"
+  for one in key asked.jsonl letters.json talks.jsonl; do echo "$one of before" | put "$place/data/computer/$one"; done
+  asked "$2"
+}
+
+# The same on the computer of the desk, which listens behind its door on another port.
+desk_by_hand() {
+  front_desk_by_hand "$1" "${2:-, \"no_page_for\": [\"Phone\"], \"computers\": [\"Attic=Akey@Own work\"]}"
+  put "$place/data/desk/desk.json" <<'END'
+{
+  "form": 1, "desk": "ask", "address": "https://desk.example.ts.net:4600", "port": 4610,
+  "areas": [{ "name": "Own work", "first": 1 }],
+  "computers": [{ "name": "Desk", "key": "Bkey", "area": "Own work" }, { "name": "Attic", "key": "Akey", "area": "Own work" }],
+  "people": [{ "name": "Marta Quill", "runs_the_page": true }],
+  "answers": ["Attic"],
+  "no_page_for": ["2001:db8::7", "192.0.2.7"]
+}
+END
+  for one in questions.jsonl answers.jsonl people.jsonl secrets/call.json files/a; do echo "$one of before" | put "$place/data/desk/$one"; done
+  HOME=$BED/desk tailscale serve --bg --https=4600 http://localhost:4610
+  echo page | put "$BED/web/127.0.0.1:4610"
+}
+
+# What is Marta's: each file of the settings and of the data, byte for byte.
+of_marta() { (cd "$BED/desk/.oma/front-desk" && find ${1:-config data} -type f ! -path 'data/before/*' -exec cksum {} + | sort -k 3); }
+
+a_front_desk_by_hand_is_taken_over_where_it_stands() { # case
+  front_desk_by_hand "" ''
+  swap Sets/Everyday.json '"desk_on": "Desk"' '"desk_on": "Attic"'
+  still desk
+  before=$(whole_of desk)
+  typed takes Desk
+  same "$before" "$(whole_of desk)" "a look changed something"
+  typed plan Desk
+  has "same     ~/.oma/front-desk/config/computer.json"
+  has "other    command ~/.local/bin/front-desk  ["
+  has "other    service front-desk  ["
+  has "it is kept, and does not come back when front-desk goes"
+  has "a new start of Front Desk, 0.1.14 in place of 0.1.13. No answer comes into a conversation meanwhile"
+  hasnt "The page is away"
+  hasnt "which stays)"
+  given=$(signs)
+  is "$(printf '%s\n' "$given" | wc -l | tr -d ' ')" 2 "the signs"
+  mine=$(of_marta)
+  # Without a yes nothing happens, and with one of the two neither.
+  dock up Desk
+  has "waits    front-desk: On Desk"
+  typed plan Desk
+  typed up Desk "$(printf '%s\n' "$given" | sed -n 1p)"
+  has "waits    front-desk: On Desk"
+  there "$BED/desk/.tools/running/front-desk"
+  is "$(grep -c __service "$BED/desk/.config/systemd/user/front-desk.service")" 1 "their service"
+  there "$BED/desk/.local/bin/front-desk"
+  typed plan Desk
+  typed up Desk $given
+  has "works    basics, node, front-desk"
+  same "$mine" "$(of_marta)" "something of Marta was changed"
+  gone "$BED/desk/.local/bin/front-desk"
+  there "$BED/desk/.oma/bin/front-desk"
+  is "$(grep -c '.oma/front-desk/program/src/programs/service.ts' "$BED/desk/.config/systemd/user/front-desk.service")" 1 "our service"
+  there "$BED/desk/.tools/running/front-desk"
+  gone "$BED/desk/.oma/loading-dock/data/front-desk/moving"
+  is "$(cat "$BED/desk/.config/front-desk")" moved "the note of Front Desk"
+  typed takes Desk
+  has "did	command	~/.local/bin/front-desk	front-desk"
+  has "did	service	front-desk	front-desk"
+  has "did	file	~/.oma/front-desk/config/computer.json	front-desk"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  dock check Desk
+  has "works    basics, node, front-desk"
+  # A page that the card moves is no reason to write over what Marta has.
+  swap Sets/Everyday.json :4600 :4700
+  dock up Desk
+  has "server.address other than the card"
+  same "$mine" "$(of_marta)" "something of Marta was changed by another page"
+  swap Sets/Everyday.json :4700 :4600
+  dock up Desk
+  has "works    basics, node, front-desk"
+  data=$(of_marta data)
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  typed plan Desk
+  has "* goes     front-desk"
+  has "What stood there before does not come back: command ~/.local/bin/front-desk, service front-desk"
+  dock up Desk
+  has "front-desk: gone. Its data stays"
+  has "kept the settings of Front Desk in ~/.oma/front-desk/data/settings"
+  has "lies in ~/.oma/front-desk/data/before/"
+  gone "$BED/desk/.tools/running/front-desk"
+  gone "$BED/desk/.config/systemd/user/front-desk.service"
+  gone "$BED/desk/.local/bin/front-desk"
+  is "$(ls "$place")" data "what is left"
+  same "$data" "$(of_marta data | grep -v ' data/settings/')" "the data"
+  is "$(grep -c '"lasting": " lead"' "$place/data/settings/computer.json")" 1 "the settings"
+  is "$(find "$place/data/before" -name front-desk.service -exec grep -c __service {} +)" 1 "the kept service"
+}
+
+the_desk_by_hand_is_taken_over_with_all_its_questions() { # case
+  desk_by_hand
+  still desk
+  before=$(whole_of desk)
+  typed takes Desk
+  same "$before" "$(whole_of desk)" "a look changed something"
+  typed plan Desk
+  has "The page is away meanwhile, most often a few seconds"
+  has "port 4600"
+  mine=$(of_marta)
+  doors=$(cat "$BED/desk/.tools/doors")
+  typed up Desk $(signs)
+  has "works    basics, node, front-desk"
+  same "$mine" "$(of_marta)" "something of Marta was changed"
+  same "$doors" "$(cat "$BED/desk/.tools/doors")" "the door"
+  is "$(grep -c '.oma/front-desk/data/desk"' "$BED/desk/.config/systemd/user/front-desk.service")" 1 "the folder of the desk"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "front-desk: gone. Its data stays"
+  same "" "$(cat "$BED/desk/.tools/doors")" "the page is open"
+  same "$(printf '%s\n' "$mine" | grep ' data/')" "$(of_marta data | grep -v ' data/settings/')" "the data"
+}
+
+the_desk_by_hand_on_a_mac_is_taken_over_too() { # case
+  desk_by_hand
+  swap Computers/Desk.json '"linux"' '"macos"'
+  rm "$BED/desk/.config/systemd/user/front-desk.service" "$BED/desk/.tools/front-desk.number"
+  : > "$BED/processes"
+  printf '#!/bin/sh\n' > "$BED/tools/xcode-select"; chmod +x "$BED/tools/xcode-select"
+  plist=$BED/desk/Library/LaunchAgents/front-desk.plist
+  put "$plist" <<'END'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>front-desk</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/zsh</string><string>-lc</string><string>exec front-desk-service ~/.oma/front-desk/data/desk</string></array>
+</dict>
+</plist>
+END
+  mine=$(of_marta)
+  typed plan Desk
+  has "0.1.14 in place of 0.1.13"
+  typed up Desk $(signs)
+  has "works    basics, node, front-desk"
+  same "$mine" "$(of_marta)" "something of Marta was changed"
+  is "$(grep -c '.oma/front-desk/program/src/programs/service.ts' "$plist")" 1 "our service"
+  there "$BED/desk/.tools/running/front-desk"
+  gone "$BED/desk/.tools/running/front-desk.ending"
+}
+
+a_front_desk_by_hand_that_says_something_else_waits() { # case
+  desk_by_hand
+  mine=$(of_marta)
+  settings=$place/config/computer.json
+  json=$place/data/desk/desk.json
+  cp "$settings" "$BED/computer.json"
+  cp "$json" "$BED/desk.json"
+  while IFS='|' read -r file from into shows say; do
+    [ "$file" = desk ] && file=$json || file=$settings
+    swap "$file" "$from" "$into"
+    mine=$(of_marta)
+    typed plan Desk
+    has "             other    $shows"
+    typed up Desk $(signs)
+    has "waits    front-desk: On Desk"
+    has "$say"
+    same "$mine" "$(of_marta)" "$say: something was changed"
+    is "$(grep -c __service "$BED/desk/.config/systemd/user/front-desk.service")" 1 "their service"
+    cp "$BED/computer.json" "$settings"
+    cp "$BED/desk.json" "$json"
+  done <<'END'
+computer|"name": "Desk"|"name": "Den"|field name in ~/.oma/front-desk/config/computer.json|name other than the card
+computer|"area": "Own work"|"area": "Home"|field area in ~/.oma/front-desk/config/computer.json|area other than the card
+computer|desk.example.ts.net|old.example.ts.net|field server.address in ~/.oma/front-desk/config/computer.json|server.address other than the card
+computer|"form": 1,|"form": 1, "talks": true,|field talks in ~/.oma/front-desk/config/computer.json|because somebody wrote "talks": true
+computer|computer/key"|computer/lost"|~/.oma/front-desk/data/computer/lost|the key by which the desk knows it is not at
+desk|Marta Quill|Hanna Wilk|field people in ~/.oma/front-desk/data/desk/desk.json|people other than the card
+desk|https://desk.example.ts.net:4600|https://den.example.ts.net:4600|field address in ~/.oma/front-desk/data/desk/desk.json|address other than the card
+desk|"key": "Akey"|"key": "Dkey"|field computers in ~/.oma/front-desk/data/desk/desk.json|"computers": ["Attic=Dkey@Own work"]
+desk|"form": 1,|"form" 1,|~/.oma/front-desk/data/desk/desk.json|desk.json cannot be read
+END
+  # Fewer are kept out there than the card says: the field is shown, and a yes replaces that one.
+  swap "$json" '"2001:db8::7", "192.0.2.7"' '"192.0.2.7"'
+  typed plan Desk
+  has "field no_page_for in ~/.oma/front-desk/data/desk/desk.json  ["
+  dock up Desk
+  has "the field no_page_for in"
+  cp "$BED/desk.json" "$json"
+  asked ', "computers": ["Attic=Akey@Own work"]'
+  dock up Desk
+  has "no_page_for other than the card"
+  # The card has the desk elsewhere, or the desk lies in another folder.
+  asked ', "no_page_for": ["Phone"], "computers": ["Attic=Akey@Own work"]'
+  swap Sets/Everyday.json '"desk_on": "Desk"' '"desk_on": "Attic"'
+  dock up Desk
+  has "there is a desk of Front Desk, and the card names Attic as desk_on"
+  swap Sets/Everyday.json '"desk_on": "Attic"' '"desk_on": "Desk"'
+  mv "$place/data/desk" "$BED/desk/ask"
+  dock up Desk
+  has "a Front Desk stands without a desk"
+  printf '{ "form": 1, "desk": "%s", "added": null }\n' "$BED/desk/ask" > "$place/data/computer/beside.json"
+  dock up Desk
+  has "the desk lies in ~/ask"
+  # One more that somebody else starts.
+  rm "$place/data/computer/beside.json"
+  mv "$BED/desk/ask" "$place/data/desk"
+  echo "72 node /opt/desk/src/programs/service.ts" >> "$BED/processes"
+  dock up Desk
+  has "the process 72"
+  there "$BED/desk/.tools/running/front-desk"
+}
+
+a_newer_front_desk_by_hand_is_not_replaced_by_an_older_one() { # case
+  front_desk_by_hand 0.1.15 ''
+  swap Sets/Everyday.json '"desk_on": "Desk"' '"desk_on": "Attic"'
+  typed plan Desk
+  has "ours would be the older 0.1.14. 0.1.15 is $newer"
+  typed up Desk $(signs)
+  has "waits    front-desk: On Desk Front Desk 0.1.15 stands, which is newer than 0.1.14 of the card. Under front-desk write as version $newer"
+  there "$BED/desk/.tools/running/front-desk"
+  questions_version=$newer
+  asked ''
+  swap Sets/Everyday.json '"desk_on": "Desk"' '"desk_on": "Attic"'
+  typed plan Desk
+  typed up Desk $(signs)
+  has "works    basics, node, front-desk"
+}
+
+a_front_desk_by_hand_of_no_known_version_waits() { # case
+  front_desk_by_hand "" ''
+  swap Sets/Everyday.json '"desk_on": "Desk"' '"desk_on": "Attic"'
+  rm "$theirs/package.json"
+  dock up Desk
+  has "nobody can tell which version of Front Desk stands there"
+}
+
+a_cut_while_the_desk_is_taken_over_is_mended() { # case
+  moments before_the_desk cut_the_desk 12
+}
+
+before_the_desk() {
+  one_agent
+  # A fleet of its own is already made by the bed, and the desk is where the person sits.
+  desk_by_hand
+  mine=$(of_marta)
+  typed plan Desk
+}
+
+cut_the_desk() {
+  export CUT=$1
+  typed up Desk $(signs)
+  unset CUT
+  [ $ended != 0 ] || : > "$all/whole-$1"
+  # Without the yes again, once anything of theirs was touched.
+  touched=
+  [ -e "$BED/desk/.local/bin/front-desk" ] && [ -f "$BED/desk/.tools/running/front-desk" ] || touched=yes
+  typed plan Desk
+  if [ -n "$touched" ]; then
+    is "$(signs | wc -l | tr -d ' ')" "$(printf '%s\n' "$said" | grep -c 'other    port')" "after a cut at $1: signs for what had a yes"
+  fi
+  typed up Desk $(signs)
+  has "works    basics, node, front-desk"
+  same "$mine" "$(of_marta)" "after a cut at $1 something of Marta is other"
+  gone "$BED/desk/.local/bin/front-desk"
+  is "$(grep -c '.oma/front-desk/program' "$BED/desk/.config/systemd/user/front-desk.service")" 1 "our service"
+  is "$(grep -c ^http "$BED/desk/.tools/doors")" 1 "the open ports"
+  is "$(find "$BED/desk/.oma/loading-dock/data/front-desk/before/kept" -name what | wc -l | tr -d ' ')" 2 "after a cut at $1: what is kept"
 }
 
 # --- taking over what stands there ------------------------------------------------------------------------------------

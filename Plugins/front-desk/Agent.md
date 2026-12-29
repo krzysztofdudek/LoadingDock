@@ -14,4 +14,8 @@ With talks "true" on a computer the page talks with its agents: whoever reaches 
 answers. Set it only when the person asks, after telling them that, and name under no_page_for every computer on which
 only agents work. Desk and computers take a new version in any order; going back goes one version only.
 The page keeps its address for good.
+A Front Desk that stands there already is taken over with its key, its questions and its answers. Write the card as its
+computer.json and desk.json say it: plan names each field that is other. Its service and its command go after a yes and
+do not come back by themselves. Stop the tool that laid them, or it lays them again. Tell the person when the page will be
+away for a moment.
 Its data is every question and answer. Ask before you delete it.
