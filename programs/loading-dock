@@ -144,27 +144,94 @@ make_part() {
   sed -n 's/^ *"version": "\(.*\)".*/\1/p' "$here/plugin.json" > "$part/version"
   cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$here/programs/where.awk" "$here/programs/field.awk" \
     "$here/programs/codex.awk" "$here/programs/difference.awk" "$here/programs/see.sh" \
-    "$here/programs/path.sh" "$here/programs/system.sh" "$part/"
+    "$here/programs/path.sh" "$here/programs/lock.sh" "$here/programs/system.sh" "$part/"
+  # A computer takes a plugin off with the script that it has, which is as old as its last "up". That of records-room before
+  # 0.0.24 takes off the archive too.
+  mkdir -p "$part/leaving/records-room"
+  cp -R "$here/Plugins/records-room" "$part/leaving/records-room/plugin"
   # For one that stands on a computer and that no card and no set holds any more.
   cp "$work/systemic" "$part/systemic"
   rm -r "$part/given" "$part/sources"
 }
 
+head_now() { git rev-parse -q --verify HEAD 2>/dev/null; }
+
+# Prints what has to be committed so that a thing of the repository is: each link on the way to it, each other repository in
+# which it lies, such as a submodule, and the thing itself. Each behind the repository that has to have it. Prints "out" when a
+# link leads out of all of them.
+leads_to() (
+  in=$top
+  at=$(pwd -P)
+  rest=$1/
+  links=0
+  while [ -n "$rest" ]; do
+    one=${rest%%/*}
+    rest=${rest#*/}
+    case $one in
+      '' | .) continue ;;
+      ..) at=${at%/*}; continue ;;
+    esac
+    at=$at/$one
+    case $at in "$top"/*) inside=yes ;; *) inside= ;; esac
+    if [ -L "$at" ]; then
+      links=$((links + 1))
+      [ $links -lt 40 ] || break
+      [ -z "$inside" ] || printf '%s\t%s\n' "$in" "$at"
+      leads=$(readlink "$at")
+      rest=$leads/$rest
+      case $leads in /*) at= ;; *) at=${at%/*} ;; esac
+      in=$top
+    elif [ -n "$inside" ] && [ -e "$at/.git" ]; then
+      printf '%s\t%s\n' "$in" "$at"
+      in=$at
+    fi
+  done
+  case $at in "$top" | "$top"/*) printf '%s\t%s\n' "$in" "$at" ;; *) echo out ;; esac
+)
+
+# What of these no commit of their repository holds, a folder in one line. What git ignores counts too, because it is sent all
+# the same. A .DS_Store is not.
+not_in() { # repository, paths
+  repo=$1
+  shift
+  status_of -uall "$@" > "$work/each"
+  [ -s "$work/each" ] || return 0
+  status_of -unormal "$@" | awk -v each="$work/each" -v before="${repo#"$top"}" 'BEGIN { while ((getline line < each) > 0) has[++n] = line }
+    { for (i = 1; i <= n; i++) if (has[i] == $0 || ($0 ~ /\/$/ && index(has[i], $0) == 1)) { print substr(before "/" $0, 2); next } }'
+}
+
+status_of() {
+  how=$1
+  shift
+  git -C "$repo" --literal-pathspecs -c core.quotePath=false status --porcelain "$how" --ignored --ignore-submodules=dirty -- "$@" 2>/dev/null |
+    cut -c 4- | sed 's/^"\(.*\)"$/\1/' | grep -v -e '^\.DS_Store$' -e '/\.DS_Store$'
+}
+
 # What of the repository this part was made of and no commit holds yet, as "unsaved". And the ids of all commits that this copy
-# has, the newest first: only a computer knows from which one it was last set up. Without git, or where git knows nothing of this
-# card, there is neither.
+# has, the newest first: only a computer knows from which one it was last set up. Without git there is neither.
 make_history() {
   : > "$part/history"
   : > "$work/unsaved"
-  git rev-parse --git-dir >/dev/null 2>&1 || return 0
-  set -- "$card" "$person"
-  while IFS= read -r line; do
-    case $line in "read$tab"*) set -- "$@" "${line#*"$tab"}" ;; esac
-  done < "$part/card"
-  git --literal-pathspecs -c core.quotePath=false status --porcelain -unormal -- "$@" 2>/dev/null |
-    cut -c 4- | sed 's/^"\(.*\)"$/\1/' > "$work/unsaved"
-  [ -n "$(git --literal-pathspecs ls-files -- "$card" 2>/dev/null)" ] || return 0
-  git rev-list HEAD > "$part/history" 2>/dev/null || : > "$part/history"
+  top=$(git rev-parse --show-toplevel 2>/dev/null) && top=$(cd "$top" && pwd -P) || return 0
+  : > "$work/leads"
+  { printf '%s\n%s\n' "$card" "$person"; sed -n "s/^read$tab//p" "$part/card"; } > "$work/reads"
+  while IFS= read -r one; do
+    leads_to "$one" > "$work/lead"
+    if grep -qx out "$work/lead"; then echo "${one#./} (it leads out of the repository)" >> "$work/unsaved"; fi
+    grep "$tab" "$work/lead" >> "$work/leads"
+  done < "$work/reads"
+  cut -f 1 "$work/leads" | sort -u > "$work/repos"
+  while IFS= read -r repo; do
+    set --
+    while IFS="$tab" read -r one path; do [ "$one" != "$repo" ] || set -- "$@" "$path"; done < "$work/leads"
+    not_in "$repo" "$@" >> "$work/unsaved"
+  done < "$work/repos"
+  if [ ! -s "$work/unsaved" ]; then
+    leads_to "$card" | tail -1 > "$work/lead"
+    IFS="$tab" read -r repo path < "$work/lead"
+    [ -n "$(git -C "$repo" --literal-pathspecs ls-files -- "$path" 2>/dev/null)" ] || echo "$card (git does not know it)" > "$work/unsaved"
+  fi
+  [ -z "$head" ] || git rev-list "$head" > "$part/history" 2>/dev/null || : > "$part/history"
 }
 
 # The tar of a Mac also packs what that of Linux warns about, file by file. That of Linux does not know both words.
@@ -206,8 +273,8 @@ reach() {
     6) echo "what a sign was given for is not there, or has changed since. Nothing was done there. Type loading-dock plan for the signs of now" > "$why" ;;
     7)
       if [ -s "$part/history" ]; then
-        printf '%s' "it was last set up from a commit that this copy of the repository does not have, so this copy is older, or another branch. Nothing was done there. Type git pull here, or merge the main branch, then loading-dock plan. When that does not help, the skill look-after says what to do, under \"An older copy\""
-        [ ! -f "$(git rev-parse --git-path shallow)" ] || printf '%s' ". This copy has only a part of its history: git fetch --unshallow brings the rest"
+        printf '%s' "it was last set up from a commit that this copy of the repository does not have, so this copy is older, or another branch. Nothing was done there. Type git pull in $(pwd -P), or merge the main branch there, then loading-dock plan. When that does not help, the skill look-after says what to do, under \"An older copy\""
+        [ ! -f "$(git rev-parse --git-path shallow)" ] || printf '%s' ". This copy has only a part of its history: git fetch --unshallow, typed there, brings the rest"
       else printf '%s' "it was last set up from a commit of the repository, and this folder has no history, so nobody can tell whether it is older. Nothing was done there. Go into the git repository, or see \"An older copy\" in the skill look-after"
       fi > "$why" ;;
     255)
@@ -239,6 +306,8 @@ for card in Computers/*.json Clients/*/Computers/*.json; do
   part=$work/part-$computer
   why=$work/why
   mkdir "$part" 2>/dev/null || fail "Two cards have the name $computer."
+  # Read before the cards. A "git pull" in between would have them stand for a commit that has other ones.
+  head=$(head_now)
   if ! make_part > "$why" 2>&1; then
     [ "$verb" = takes ] || printf '%s\n  stopped  before any change: %s\n' "$computer" "$(cat "$why")"
     echo "$computer: its cards have to be mended first$([ "$verb" != takes ] || printf '. %s' "$(cat "$why")")" >> "$work/not"
@@ -246,7 +315,11 @@ for card in Computers/*.json Clients/*/Computers/*.json; do
   fi
   case $verb in plan | up) make_history ;; *) : > "$work/unsaved" ;; esac
   unsaved=$(paste -s -d , "$work/unsaved" | sed 's/,/, /g')
-  if [ "$verb" = plan ]; then
+  if [ "$verb" != check ] && [ "$verb" != takes ] && [ "$head" != "$(head_now)" ]; then
+    echo "$computer"
+    echo "the repository got another commit while it was read here, as by a git pull. Nothing was done there. Type it again" > "$why"
+    reached=1
+  elif [ "$verb" = plan ]; then
     reach > "$work/said"
     reached=$?
     cat "$work/said"
