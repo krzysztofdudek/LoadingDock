@@ -1,6 +1,10 @@
 On a Mac it is an app with a window. On a Linux it is a service, and the person opens it from the Mac or the phone.
 Where a T3 server runs already without a service, or the T3 app of another computer starts it over ssh, no service is
-added and that server stays. Never run `t3 service install` there: it would be a second server.
+added and that server stays. With `"service": "true"` one is added there too: it waits while the other server runs, and takes over
+when that one ends, at the latest with the next start of the computer. The T3 app of the other computer then uses it. Propose it
+where agents fail with "exited with code 1 before it started": a server that an app started over ssh may run in /init.scope.
+The service takes only PATH from `~/.profile`. Any other variable that agents need, such as BROWSER, belongs into a file
+`~/.config/environment.d/<name>.conf`, as NAME=value, and counts from the next start of the computer. Leave the unit of T3 as it is.
 To let a device in, the person types `t3 pair --tailscale` on the Linux, within five minutes scans the code with the phone, or
 opens the link on the Mac. This opens T3 to their private network, so say so before. The code is for them alone.
 `t3 status` shows whether other devices can reach it. "works" does not say that any has been let in.

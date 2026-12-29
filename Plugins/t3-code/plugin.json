@@ -7,6 +7,7 @@
     "worker": { "say": "a second Claude profile, claudeWorker, for child threads: how long its conversation may grow before it is shortened, in tokens, 100000 to 1000000. The lead keeps the usual profile", "is": "" },
     "route": { "say": "true: a child thread of Claude for which no profile is named goes to claudeWorker", "is": "" },
     "route_to": { "say": "the computers of links that have claudeWorker too, by the names that they have there: with route, a child thread for one of them goes to its claudeWorker", "is": [] },
+    "service": { "say": "true: T3 comes up as a service of this computer also where the T3 app of another one starts it today. While that server runs, the service waits", "is": "" },
     "links": { "say": "the computers whose threads agents here reach, each as Computer=address, with https://", "is": [] },
     "phone": { "say": "true: notifications of the agents here come to the phone", "is": "",
       "means": { "true": "what the agents on this computer are doing is sent through T3's servers to your phone" } },

@@ -2650,6 +2650,131 @@ a_t3_server_from_elsewhere_stays_alone_and_none_is_put_beside_it() { # case
   gone "$BED/desk/.oma/t3-code/config/started-elsewhere"
 }
 
+# A T3 that knows its service, and a server that something else started. The unit is there once it was installed.
+serviced_bed() {
+  t3_bed
+  rm "$BED/desk/.tools/running/t3code"
+  cat > "$BED/tools/t3" <<'END'
+#!/bin/sh
+echo "$*" >> "$BED/asked"
+unit=$HOME/.config/systemd/user/t3code.service
+case "$1 $2" in
+  "service status") [ -f "$unit" ] && echo installed || echo "not installed" ;;
+  "service install")
+    [ ! -f "$BED/no-linger" ] || { echo 'Lingering is disabled. Run `sudo loginctl enable-linger "$(id -un)"` on this machine'; exit 1; }
+    : > "$unit"; : > "$HOME/.tools/running/t3code" ;;
+  "service uninstall") rm -f "$unit" "$HOME/.tools/running/t3code" ;;
+esac
+END
+  : > "$BED/asked"
+  : > "$BED/desk/.t3/userdata/statev2.sqlite"
+  t3_serves
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "service": "true" } }'
+}
+
+t3_serves() { # what the note says beside the number
+  /bin/sleep 60 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
+  server=$!
+  echo "{\"pid\":$server${1:-}}" > "$BED/desk/.t3/userdata/server-runtime.json"
+}
+
+the_service_of_t3_waits_behind_a_server_from_elsewhere() { # case
+  [ -d /proc/self/fd ] || return 0
+  serviced_bed
+  : > "$BED/no-linger"
+  dock plan Desk
+  has "It waits behind the server that runs now"
+  is "$(grep -c install "$BED/asked")" 0 "installs in a plan"
+  dock up Desk
+  has "waits    t3-code: Type on Desk: sudo loginctl enable-linger $(id -un). Then loading-dock up Desk"
+  rm "$BED/no-linger"
+  dock up Desk
+  has "started T3 as a service"
+  has "started from elsewhere serves now. The service waits"
+  has "works    lamp, tape-names, basics, t3-code"
+  kill -0 $server || wrong "the server was ended"
+  dock up Desk
+  hasnt "started T3"
+  is "$(grep -c 'service install' "$BED/asked")" 2 "installs"
+  is "$(grep -c -e restart -e uninstall "$BED/asked")" 0 "restarts"
+
+  # It stands in the group of the first process.
+  cat > "$BED/tools/grep" <<'END'
+#!/bin/sh
+for last; do :; done
+case $last in /proc/*/cgroup) [ ! -f "$BED/init-scope" ]; exit $((! $?)) ;; esac
+exec /usr/bin/grep "$@"
+END
+  chmod +x "$BED/tools/grep"
+  dock check Desk
+  hasnt init.scope
+  : > "$BED/init-scope"
+  dock check Desk
+  has "that server runs in /init.scope, where the start of an agent may fail"
+  has "works    lamp, tape-names, basics, t3-code"
+  rm "$BED/tools/grep"
+
+  # The one from elsewhere has ended, and the service has not taken over.
+  kill $server
+  wait $server 2>/dev/null
+  dock check Desk
+  has "broken   t3-code: the service of T3 waits, and no server of T3 runs"
+  t3_serves ',"serviceManaged":true'
+  dock check Desk
+  has "the service of T3 serves now"
+  has "works    lamp, tape-names, basics, t3-code"
+
+  # While it serves it stays, also without the plugin.
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "left the service of T3, because it serves now"
+  there "$BED/desk/.config/systemd/user/t3code.service"
+  is "$(grep -c uninstall "$BED/asked")" 0 "uninstalls"
+  kill $server
+}
+
+a_service_of_t3_that_only_waits_goes_with_its_setting() { # case
+  [ -d /proc/self/fd ] || return 0
+  serviced_bed
+  dock up Desk
+  swap Sets/Everyday.json '"service": "true"' ''
+  dock plan Desk
+  has "the end of the service of T3, which waits"
+  dock up Desk
+  has "took the service of T3 off, which only waited"
+  gone "$BED/desk/.config/systemd/user/t3code.service"
+  has "a T3 server that was started from elsewhere runs here"
+  kill -0 $server || wrong "the server was ended"
+
+  # And with the plugin. One that somebody else installed stays.
+  swap Sets/Everyday.json '"t3-code": {  }' '"t3-code": { "service": "true" }'
+  dock up Desk
+  has "started T3 as a service"
+  cp Sets/Everyday.json "$BED/with"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "took the service of T3 off, which only waited"
+  : | put "$BED/desk/.config/systemd/user/t3code.service"
+  : | put "$BED/desk/.tools/running/t3code"
+  cp "$BED/with" Sets/Everyday.json
+  dock up Desk
+  hasnt "started T3 as a service"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  there "$BED/desk/.config/systemd/user/t3code.service"
+  kill $server
+}
+
+a_mac_has_no_service_of_t3() { # case
+  fleet macos
+  echo '{ "plugins": { "t3-code": { "service": "true" } } }' > Sets/Everyday.json
+  swap Computers/Attic.json ', "plugins": { "lamp": { "port": 4600 } }' ''
+  mkdir -p "$BED/desk/Applications/T3 Code.app"
+  printf '#!/bin/sh\n' > "$BED/tools/xcode-select"; chmod +x "$BED/tools/xcode-select"
+  dock up Desk
+  has "the setting service is for Linux"
+}
+
 # Agents have an rm of their own first in the PATH, which says no and writes down who asked. So do some for mv.
 a_guard_of_the_person_before_rm_is_passed_by() { # case
   tapes
