@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `lawcheck` sets up Lawcheck 0.2.0, the command and its agent plugin. One that you installed with npm is renewed, unless it is newer.
+- `whycheck` sets up Whycheck 0.2.0, the command and its agent plugin. One that you installed with npm is renewed, unless it is newer.
+
 ## 0.0.22 (2026-12-29)
 
 ### Before you upgrade

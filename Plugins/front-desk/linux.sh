@@ -551,37 +551,16 @@ put_away() {
       return 1
     fi
   fi
-  if [ "$1" = command ]; then link_to_ours || return 1
+  if [ "$1" = command ]; then link_to_ours "$their_command" front-desk || return 1
   else rm -f "$3" || return 1
   fi
   did "took away $(_short "$3"), which stood here before. It is kept, and does not come back by itself"
   [ "$1" != command ] || did "laid the link $(_short "$3") to ~/.oma/bin/front-desk, so that open conversations still find it"
 }
 
-# A link in the old place to our command, whoever laid it.
-leads_to_ours() {
-  [ -L "$their_command" ] && { [ "$(readlink "$their_command")" = "$OMA/bin/front-desk" ] || [ "$their_command" -ef "$OMA/bin/front-desk" ]; }
-}
-
-# One that Loading Dock laid stays as long as the plugin. One laid by hand is left to the person.
-keep_link() {
-  _is_our_link "$their_command" || return 0
-  _note "link$_tab$their_command"
-}
-
-# Over theirs in one step, so that the name is never missing.
-link_to_ours() {
-  _note "link$_tab$their_command" && _note_target "$their_command" "$OMA/bin/front-desk" && _note_way "$their_command" &&
-    rm -f "$their_command.loading-dock-new" && ln -s "$OMA/bin/front-desk" "$their_command.loading-dock-new" &&
-    mv -f "$their_command.loading-dock-new" "$their_command" || {
-    broken "the link $(_short "$their_command") could not be laid" "make room on the disk of $COMPUTER and see that its folder can be written, then loading-dock up $COMPUTER"
-    return 1
-  }
-}
-
 lay_command() {
   set -- front-desk node "$PROGRAM/src/programs/front-desk.ts"
-  if leads_to_ours; then launcher "$@" && keep_link; return; fi
+  if leads_to_ours "$their_command" front-desk; then launcher "$@" && keep_link "$their_command"; return; fi
   if ! their_file; then launcher "$@"; return; fi
   if [ -z "$LOOK" ]; then
     launcher "$@"
