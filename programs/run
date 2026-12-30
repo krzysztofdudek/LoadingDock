@@ -336,7 +336,8 @@ set_up() (
   rm -f "$WORK/named" "$WORK/yes"
   if looks "$1"; then
     TAKES=all
-    [ "$_state" != same ] || TAKES=files
+    # Of one that was the person's own nothing was ever set up under an older rule.
+    [ "$_state" != same ] || [ -f "$_on/theirs" ] || TAKES=files
     rm -f "$WORK/brings"
     look_through "$1"
     if ! agree || ! told_what_ends "$1"; then
@@ -573,13 +574,20 @@ show_goes() {
   leaving | while IFS= read -r _name; do
     _said=$(left_out "$_name")
     [ -n "$_said" ] || _said=$(awk -F "$_tab" -v name="$_name" '$1 == name { print $2; exit }' "$part/systemic")
-    _goes="$_name$(used_from_here "$_name")$(taken_before "$_name")"
+    _note_goes=yes
+    if [ -f "$OWN/data/$_name/never" ]; then _goes="$_name, of which only a note goes: it had only waited, and nothing of it was here"
+    elif [ -f "$OWN/data/$_name/theirs" ]; then _goes="$_name, of which only a note goes: what the person installed themselves stays as it is"
+    else
+      _note_goes=
+      _goes="$_name$(used_from_here "$_name")$(taken_before "$_name")"
+    fi
     if [ -z "$_said" ] || grep -qxF "$_name" "$part/off"; then echo "* goes     $_goes"
     else echo "* goes     $_goes. $(system_says "$_said" keep "$_name")"
     fi
-    if [ -f "$OWN/data/$_name/ends-work" ]; then sed "s/^/* means    $_name: /" "$OWN/data/$_name/ends-work"
+    if [ -n "$_note_goes" ]; then :
+    elif [ -f "$OWN/data/$_name/ends-work" ]; then sed "s/^/* means    $_name: /" "$OWN/data/$_name/ends-work"
     # An older Loading Dock did not note what ends with it.
-    elif [ "$_name" = t3-code ] && [ ! -f "$OWN/data/$_name/never" ] && [ ! -f "$OWN/data/$_name/theirs" ]; then
+    elif [ "$_name" = t3-code ]; then
       echo "* means    $_name: may end threads that run in T3 on this computer"
     fi
   done
@@ -653,6 +661,13 @@ on_other_node() (
   while IFS= read -r _file; do set -- "$@" "$_file"; done < "$_noted"
   names_other_node "$@"
 )
+
+# Whether a program that counted as the person's own when nothing else had changed is one that "up" would take over now.
+theirs_no_more() {
+  [ -f "$OWN/data/$1/theirs" ] && looks "$1" || return 1
+  look_through "$1"
+  [ ! -f "$WORK/theirs" ]
+}
 
 # Whether a service or a command that names its program by a whole path would name another one now.
 on_other_path() (
@@ -738,6 +753,7 @@ plan_one() {
   [ "$_state" != same ] || ! on_other_path "$1" || _state=path
   [ "$_state" != same ] || ! has_come "$1" || _state=came
   [ "$_state" != same ] || [ "$verb" != plan ] || ! has_lost "$1" || _state=lost
+  [ "$_state" != same ] || [ "$verb" != plan ] || ! theirs_no_more "$1" || _state=ours
   # For "unseen" only the lines with * count, and a look changes those only where something was taken over.
   _looked=
   if [ "$_state" != same ] && { [ "$verb" != up ] || [ -f "$OWN/data/$1/taken" ]; }; then
@@ -751,6 +767,7 @@ plan_one() {
       [ "$verb" != plan ] || [ ! -f "$OWN/data/$1/offers" ] || { offers_of "$1"; show_told "$1"; } ;;
     touched) echo "  again    $1: not all of it stands here as it was written$_crosses" ;;
     came) echo "  again    $1: $(_short "$_file") is there now, and its setting comes$_crosses" ;;
+    ours) echo "  again    $1: the one that stands here is not only the person's any more$_crosses" ;;
     lost) echo "  again    $1: $(_short "$_file") is not there any more or may not run, and its setting goes until it is$_crosses" ;;
     moves) echo "  again    $1$_crosses" ;;
     path) echo "  again    $1: it has to name a program by another path now$_crosses" ;;

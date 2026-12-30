@@ -8157,6 +8157,354 @@ END
   there "$BED/desk/.oma/concierge/config/config.json"
 }
 
+# Another tool has laid Concierge into our folder at the commit on the card: program, packages, a browser that runs, a profile
+# with a sign-in, settings with hosts, a link as its command and a service "quill-concierge". $1 is the system.
+concierge_of_another_tool() {
+  fleet "${1:-linux}"
+  concierge_maker
+  chmod +x "$BED/concierge/bin/concierge.mjs"
+  concierge_is 0.5.0 ""
+  printf '#!/bin/sh\n' > "$BED/tools/xcode-select"
+  chmod +x "$BED/tools/xcode-select"
+  place=$BED/desk/.oma/concierge
+  config=$place/config/config.json
+  tools=$BED/desk/.tools
+  attic='"Attic": {"ssh": "attic", "profiles": ["garden"]}'
+  booth='"Booth": {"ssh": "booth", "profiles": ["garden"]}'
+  both='"Attic=attic: garden", "Booth=booth: garden"'
+  limit='{"scripts": {"new-tools": ["days"]}}'
+  limited="${booth%\}}, \"may\": $limit}"
+  may_card "$both" "$(as_text "Booth=$limit")"
+  mkdir -p "$place" "$tools/running"
+  lay_program HEAD
+  mkdir -p "$place/program/node_modules/playwright-core" "$place/program/browsers/chromium-1/chrome-linux64" "$place/data/local/profiles/garden"
+  : > "$place/program/node_modules/playwright-core/cli.js"
+  echo '#!/bin/sh' > "$place/program/browsers/chromium-1/chrome-linux64/chrome"
+  chmod +x "$place/program/browsers/chromium-1/chrome-linux64/chrome"
+  echo signed-in > "$place/data/local/profiles/garden/Cookies"
+  echo theirs | put "$place/cache/of-the-tool"
+  echo "{ \"language\": \"pl\", \"computers\": {$attic, $limited} }" | put "$config"
+  mkdir -p "$BED/desk/.local/bin"
+  ln -s "$place/program/bin/concierge.mjs" "$BED/desk/.local/bin/concierge"
+  if [ "$SYSTEM" = macos ]; then
+    their_unit=$BED/desk/Library/LaunchAgents/quill-concierge.plist
+    our_unit=$BED/desk/Library/LaunchAgents/concierge.plist
+    put "$their_unit" <<END
+<plist version="1.0"><dict>
+  <key>Label</key> <string>quill-concierge</string>
+  <key>EnvironmentVariables</key> <dict> <key>PATH</key> <string>/usr/bin:/bin</string> <key>GARDEN_KEY</key> <string>rosemary</string> </dict>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$BED/desk/.local/bin/concierge</string>
+    <string>serve</string>
+  </array>
+</dict></plist>
+END
+    sed -e 's/quill-concierge/quill-fetch/' -e 's/>serve</>run</' "$their_unit" > "$BED/desk/Library/LaunchAgents/quill-fetch.plist"
+  else
+    their_unit=$BED/desk/.config/systemd/user/quill-concierge.service
+    our_unit=$BED/desk/.config/systemd/user/concierge.service
+    printf '[Service]\nEnvironment="PATH=/usr/bin:/bin" GARDEN_KEY=rosemary\nExecStart=%%h/.local/bin/concierge serve\n' | put "$their_unit"
+    printf '[Service]\nExecStart=%%h/.local/bin/concierge run garden new-tools\n' | put "$BED/desk/.config/systemd/user/quill-fetch.service"
+  fi
+  : > "$tools/running/quill-concierge"
+  echo 4712 > "$tools/quill-concierge.number"
+  put "$BED/processes" <<END
+4711 $place/program/browsers/chromium-1/chrome-linux64/chrome --user-data-dir=$place/data/local/profiles/garden
+4712 node $BED/desk/.local/bin/concierge serve
+END
+}
+
+# The signs of what is other. The node that these tests invent has one that nobody means.
+asked() { printf '%s\n' "$said" | sed -n 's/^ *other .*  \[\([0-9a-f]\{6\}\)\]$/\1/p'; }
+
+lay_program() { # commit
+  rm -rf "$place/program"
+  mkdir -p "$place/program"
+  git -C "$BED/concierge" archive "$1" | tar -xf - -C "$place/program"
+}
+
+# As an "up" from before left it that counted this Concierge as the person's own.
+counted_as_theirs() { # what its script had more
+  mv "$BED/desk/.local/bin/concierge" "$BED/link"
+  printf '#!/bin/sh\necho "concierge 0.5.0 works"\n' > "$BED/desk/.local/bin/concierge"
+  chmod +x "$BED/desk/.local/bin/concierge"
+  dock up Desk
+  rm "$BED/desk/.local/bin/concierge"
+  mv "$BED/link" "$BED/desk/.local/bin/concierge"
+  there "$BED/desk/.oma/loading-dock/data/concierge/theirs"
+  is "$(cat "$BED/desk/.oma/loading-dock/data/concierge/made")" "" "the list of before"
+  [ -z "${1:-}" ] || echo "$1" >> "$BED/desk/.oma/loading-dock/data/concierge/plugin/linux.sh"
+}
+
+# Which files lie there, and what is in them.
+as_it_lies() { (cd "$place" && find program data ! -name serves -exec ls -id {} + | sort -k 2; find program data -type f -exec cksum {} + | sort -k 3); }
+
+taken_over_on() { # system, what the script of before had more
+  concierge_of_another_tool "$1"
+  counted_as_theirs "$2"
+  lies=$(as_it_lies)
+  before=$(all_of desk)
+  typed plan Desk
+  same "$before" "$(all_of desk)" "a look changed something"
+  has "same     ~/.oma/concierge/program, ~/.oma/concierge/config/config.json"
+  has "field computers in ~/.oma/concierge/config/config.json"
+  has "other    command ~/.local/bin/concierge  ["
+  has "other    service quill-concierge  ["
+  has "when ours does not start, the old one is laid back and started"
+  has "it sets GARDEN_KEY for itself, and ours would not"
+  has "A browser that runs goes on with its sign-ins"
+  has "no change to what else calls concierge and goes on: the service quill-fetch"
+  has "Booth may ask nothing until"
+  hasnt rosemary
+  hasnt "which stays)"
+  given=$(asked)
+  is "$(printf '%s\n' "$given" | grep -c .)" 2 "the signs"
+  typed up Desk
+  has "waits    concierge: On Desk"
+  there "$tools/running/quill-concierge"
+  same "$lies" "$(as_it_lies)" "an up without the signs changed something"
+  typed plan Desk
+  typed up Desk $given
+  is "$ended" 0 "the end of up"
+  has "works    basics, node, concierge"
+  same "$lies" "$(as_it_lies)" "what lay there was written anew"
+  is "$(tr -d ' \n' < "$config")" "$(printf '%s' "{\"language\":\"pl\",\"computers\":{$attic,$limited}}" | tr -d ' ')" "the settings"
+  gone "$tools/running/quill-concierge"
+  gone "$their_unit"
+  there "$tools/running/concierge"
+  there "$our_unit"
+  is "$(readlink "$BED/desk/.local/bin/concierge")" "$BED/desk/.oma/bin/concierge" "the link in the place of the command"
+  for one in moving moving.away theirs; do gone "$BED/desk/.oma/loading-dock/data/concierge/$one"; done
+  : > "$BED/processes"
+  before=$(all_of desk)
+  dock up Desk
+  has "works    basics, node, concierge"
+  same "$before" "$(all_of desk)" "the second up changed something"
+  typed check Desk
+  has "works    basics, node, concierge"
+  hasnt "installed by hand"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  typed plan Desk
+  has "~/.oma/concierge/program"
+  has "What stood there before does not come back: command ~/.local/bin/concierge, service quill-concierge"
+  dock up Desk
+  has "closed the browser of garden"
+  has "concierge: gone. Its data stays"
+  gone "$their_unit"
+  gone "$our_unit"
+  gone "$place/program"
+  [ ! -L "$BED/desk/.local/bin/concierge" ] || wrong "the link is still there"
+  is "$(cat "$place/data/local/profiles/garden/Cookies")" signed-in "the sign-in"
+}
+
+a_concierge_of_another_tool_is_taken_over_as_it_lies() { # case
+  taken_over_on linux "# an older script"
+}
+
+a_concierge_of_another_tool_is_taken_over_on_a_mac() { # case
+  taken_over_on macos "# an older script"
+}
+
+# Nothing but the mark "theirs" says that it is worth a look: script and settings are those of the card.
+a_concierge_that_was_counted_as_theirs_is_looked_at_again() { # case
+  taken_over_on linux ""
+}
+
+a_concierge_of_another_tool_without_command_and_service_needs_no_sign() { # case
+  concierge_of_another_tool
+  rm "$BED/desk/.local/bin/concierge" "$their_unit" "$tools/running/quill-concierge" "$tools/quill-concierge.number"
+  # A serve that nobody knows would run beside ours.
+  typed plan Desk
+  has "other    the process 4712"
+  dock up Desk
+  has "waits    concierge: On Desk the process 4712 runs concierge serve"
+  gone "$place/program.commit"
+  swap "$BED/processes" '4712 .*' ''
+  lies=$(as_it_lies)
+  dock up Desk
+  has "works    basics, node, concierge"
+  same "$lies" "$(as_it_lies)" "what lay there was written anew"
+  there "$tools/running/concierge"
+  there "$place/cache/of-the-tool"
+}
+
+concierge_of_another_tool_waits_where_its_config_differs() { # case
+  concierge_of_another_tool
+  still_theirs() {
+    dock up Desk
+    has "waits    concierge: "
+    has "$1"
+    there "$tools/running/quill-concierge"
+    gone "$tools/running/concierge"
+    gone "$place/program.commit"
+    is "$(cat "$config")" "$2" "the settings"
+  }
+  # A limited computer that is in without its may, one with another may, and a card that has none.
+  text="{\"computers\": {$attic, $booth}}"
+  echo "$text" > "$config"
+  typed plan Desk
+  has "other    field computers in ~/.oma/concierge/config/config.json"
+  has "lets Booth in without the may that the card gives"
+  has "other    service quill-concierge  ["
+  still_theirs "lets Booth in without the may that the card gives" "$text"
+  text="{\"computers\": {$attic, ${booth%\}}, \"may\": {\"scripts\": {}}}}}"
+  echo "$text" > "$config"
+  still_theirs "says with may what Booth may ask" "$text"
+  text="{\"computers\": {$attic, $limited}}"
+  echo "$text" > "$config"
+  may_card "$both"
+  still_theirs "says with may what Booth may ask" "$text"
+  may_card ""
+  still_theirs "names who may use the browser" "$text"
+  text='{"browser": "elsewhere"}'
+  echo "$text" > "$config"
+  still_theirs "the field browser" "$text"
+  text='{"language": "pl",,}'
+  echo "$text" > "$config"
+  still_theirs "cannot be read" "$text"
+  # Off the card nothing of it goes, and plan says no more than that.
+  may_card "$both" "$(as_text "Booth=$limit")"
+  dock up Desk
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  typed plan Desk
+  has "* goes     concierge, of which only a note goes"
+  hasnt "which other computers use from here"
+  dock up Desk
+  there "$place/program/bin/concierge.mjs"
+  is "$(cat "$config")" "$text" "the settings after off"
+  there "$tools/running/quill-concierge"
+}
+
+the_concierge_of_another_tool_comes_back_when_ours_does_not_start() { # case
+  for system in linux macos; do
+    (
+      BED=$BED/$system
+      home
+      concierge_of_another_tool $system
+      unit=$(cat "$their_unit")
+      echo concierge > "$tools/dies"
+      typed plan Desk
+      typed up Desk $(asked)
+      has "the concierge serve of Loading Dock did not start, and the service quill-concierge of before stands there again as it was"
+      there "$tools/running/quill-concierge"
+      gone "$tools/running/concierge"
+      gone "$our_unit"
+      is "$(cat "$their_unit")" "$unit" "their service"
+      hasnt '"may"'
+      # While it stands there, nothing of it goes with the plugin.
+      cp Sets/Everyday.json "$BED/set"
+      echo '{ "plugins": {} }' > Sets/Everyday.json
+      dock up Desk
+      has "is not taken over whole"
+      there "$place/program/bin/concierge.mjs"
+      cp "$BED/set" Sets/Everyday.json
+      rm "$tools/dies"
+      typed plan Desk
+      has "other    service quill-concierge  ["
+      typed up Desk $(asked)
+      has "works    basics, node, concierge"
+      gone "$their_unit"
+      there "$tools/running/concierge"
+      is "$(tr -d ' \n' < "$config")" "$(printf '%s' "{\"language\":\"pl\",\"computers\":{$attic,$limited}}" | tr -d ' ')" "the settings"
+    )
+    [ ! -f "$BED/$system/wrong" ] || wrong "on $system"
+  done
+}
+
+a_cut_while_concierge_is_taken_over_leaves_one_serve() { # case
+  whole=$(BED=$BED/cut-0; before_taking; typed up Desk $(asked); like desk)
+  moments before_taking cut_taking 12
+}
+
+before_taking() {
+  one_agent
+  concierge_of_another_tool
+  # What an agent program gets says nothing of the serve, and would only add moments.
+  swap Sets/Everyday.json '"laptop": "Desk"' '"laptop": "Desk", "agents": ["codex"]'
+  typed plan Desk
+}
+
+cut_taking() {
+  given=$(asked)
+  export CUT=$1
+  typed up Desk $given
+  unset CUT
+  [ $ended != 0 ] || : > "$all/whole-$1"
+  if [ -f "$tools/running/quill-concierge" ] && [ -f "$tools/running/concierge" ]; then wrong "after a cut at $1 two serves run"; fi
+  # Its process ended with it.
+  [ -f "$tools/running/quill-concierge" ] || swap "$BED/processes" '4712 .*' ''
+  is "$(cat "$place/data/local/profiles/garden/Cookies")" signed-in "the sign-in"
+  # A cut before the yes was noted needs it again.
+  typed plan Desk
+  typed up Desk $(asked)
+  is "$ended" 0 "the end of up after a cut at $1"
+  same "$whole" "$(like desk)" "after a cut at $1 it is not whole"
+}
+
+a_concierge_from_elsewhere_stays_and_plan_says_what_does_not_hold() { # case
+  concierge_of_another_tool
+  rm "$BED/desk/.local/bin/concierge"
+  printf '#!/bin/sh\necho "concierge 0.5.0 works"\n' > "$BED/desk/.local/bin/concierge"
+  chmod +x "$BED/desk/.local/bin/concierge"
+  mv "$place/program" "$BED/desk/elsewhere"
+  said_so="with the command ~/.local/bin/concierge, and stays as it is. Nothing of the card holds for it, neither hosts nor may, and Loading Dock starts no concierge serve"
+  dock plan Desk
+  has "$said_so"
+  dock up Desk
+  gone "$tools/running/concierge"
+  there "$tools/running/quill-concierge"
+  dock check Desk
+  has "$said_so"
+  has "works    basics, node, concierge"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  typed plan Desk
+  has "* goes     concierge, of which only a note goes: what the person installed themselves stays as it is"
+  hasnt "which other computers use from here"
+}
+
+an_earlier_concierge_of_another_tool_is_renewed_under_its_browser() { # case
+  concierge_of_another_tool
+  old=$(git -C "$BED/concierge" rev-parse HEAD)
+  echo new > "$BED/concierge/note"
+  concierge_is 0.5.1 "$both" "$(as_text "Booth=$limit")"
+  new=$(git -C "$BED/concierge" rev-parse HEAD)
+  chrome=$(ls -i "$place/program/browsers/chromium-1/chrome-linux64/chrome")
+  typed plan Desk
+  has "Concierge $new in place of $old, as with every new version. That closes no browser"
+  typed up Desk $(asked)
+  has "works    basics, node, concierge"
+  hasnt "closed the browser"
+  there "$place/program/note"
+  is "$(ls -i "$place/program/browsers/chromium-1/chrome-linux64/chrome")" "$chrome" "the browser"
+  is "$(sed -n 1p "$place/program.commit")" "$new" "the commit"
+  is "$(cat "$place/data/local/profiles/garden/Cookies")" signed-in "the sign-in"
+}
+
+a_newer_or_changed_concierge_of_another_tool_waits() { # case
+  concierge_of_another_tool
+  cp Sets/Everyday.json "$BED/set"
+  echo new > "$BED/concierge/note"
+  concierge_is 0.5.1 "$both" "$(as_text "Booth=$limit")"
+  new=$(git -C "$BED/concierge" rev-parse HEAD)
+  cp "$BED/set" Sets/Everyday.json
+  cp -R "$place/program" "$BED/program"
+  lay_program HEAD
+  typed plan Desk
+  has "it is at $new, which is not part of"
+  dock up Desk
+  has "Write that version for concierge on the card"
+  rm -rf "$place/program"
+  cp -R "$BED/program" "$place/program"
+  echo changed >> "$place/program/package.json"
+  typed plan Desk
+  has "package.json is not as in"
+  dock up Desk
+  has "its files are those of no commit of Concierge"
+  there "$tools/running/quill-concierge"
+  gone "$place/program.commit"
+}
+
 concierge_asks_for_the_libraries_only_where_the_person_sits() { # case
   fleet
   concierge_maker
