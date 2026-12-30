@@ -10,8 +10,8 @@ orb create --isolated --isolate-network --memory 8G --cpus 4 --disk 64G --mount 
   the setting `folders` too.
 - The card has `"reach": { "ssh": "booth@orb" }` and the usual sets. `tailscale`, named on the card, gives the name in the private network.
   There the machine may reach the person's other computers, so ask before a client's machine joins.
-- Folders later: `orb config set machine.booth.mounts '~/a,~/b'`, then a restart. `orb` wakes an OrbStack that was
-  stopped, so never call it only to look.
+- Folders later: `orb config set machine.booth.mounts '~/a,~/b'`, then a restart. `orb`, `orbctl` and
+  `ssh booth@orb` wake an OrbStack that was stopped, so never call them only to look. `loading-dock check` looks without that.
 - A machine that exists already: `orb config set machine.booth.isolated true` and `machine.booth.isolate_network true`,
   then a restart, which stops all work there.
 - `orb delete booth` deletes everything on it. Only after a yes to exactly that.

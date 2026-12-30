@@ -9,6 +9,7 @@
 
 dir=$(cd "$(dirname "$0")" && pwd) || exit 1
 . "$dir/read-links.sh"
+. "$dir/../../programs/machines.sh"
 stop() { echo "$1" >&2; exit 1; }
 
 [ $# -ge 3 ] || stop 'Type: sh link.sh <from> <to> <address of to>. <from> and <to> are the words by which ssh gets there, or "here"'
@@ -36,8 +37,12 @@ for word; do others="$others --url $word"; done
 t3='cd ~ || exit 1; t=$HOME/.t3/bin/t3; [ "$(uname -s)" = Darwin ] && [ -x "$t" ] || t=$HOME/.local/bin/t3; [ -x "$t" ] || t=t3; '
 
 # ask <seconds> <computer> <what it runs behind $t3>. Ends with 143 when it had to be stopped. All of it is "exec", or what is
-# stopped would leave the program behind, and that keeps the pipe open.
+# stopped would leave the program behind, and that keeps the pipe open. Ends with 111 when ssh would start a virtual machine.
 ask() {
+  if [ "$2" != here ]; then
+    state=$(machine "$2")
+    case $state in off | unclear) _left_alone "$state" "$2"; return 111 ;; esac
+  fi
   {
     if [ "$2" = here ]; then exec sh -c "$t3$3"; else exec ssh -o BatchMode=yes -o ConnectTimeout=10 "$2" "sh -c '$t3$3'"; fi <&3 &
     asked=$!
@@ -62,6 +67,7 @@ code=
 why() {
   if [ "$2" = here ]; then set -- "$1" "this computer" "$3"; fi
   case $1 in
+    111) stop "Nothing was linked: $said. When it runs, type this again" ;;
     143) stop "$2 has not answered in time, when asked $3. Nothing was linked" ;;
     255) stop "ssh does not reach $2: $(printf '%s\n' "$said" | tail -n 1). Nothing was linked" ;;
     127) stop "There is no T3 on $2. Nothing was linked" ;;

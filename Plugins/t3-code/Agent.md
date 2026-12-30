@@ -17,7 +17,8 @@ Links, for `links` (one way; for both ways do it twice). A link that is used ren
 30 days. Full access lets the agents of one computer run anything on the other, so ask the person before each new one. From the computer where they sit, in the folder of Loading Dock:
 `sh Plugins/t3-code/link.sh <from> <to> <address>`. <from> and <to> are the words behind `ssh` on the cards, or `here` for the
 computer where you type. The address is that of <to> in `links`, and T3 must answer there. The script makes a link, or renews
-one that ends within 10 days with the access that it had, and leaves any other alone. It never shows the code. `check` prints
+one that ends within 10 days with the access that it had, and leaves any other alone. It never shows the code, and links
+nothing while <from> or <to> is a virtual machine that is off. `check` prints
 the line for each link that is missing or ends within 7 days.
 So a link that `check` names has not been used for about three weeks. While it is good, one look at the threads over there renews
 it too. For links that are seldom used the person may have a scheduled task of T3: every two weeks an agent on <from> lists the
