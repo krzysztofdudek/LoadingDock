@@ -4569,7 +4569,8 @@ caretaker_lays_a_damaged_guard_anew() { # case
 # Only the bash of a Mac, 3.2, tells of a child that was killed.
 # An invented Records Room stands where the real one is brought from. Its node "runs" the packer, which is a shell script here,
 # and its install does what the real one does, in small. ~/.tools/refuses is what the install says before it ends with 1, and
-# ~/.tools/records-says what "records check" says, behind its number in the first line.
+# ~/.tools/records-says what "records check" says, behind its number in the first line. It is as 0.1.0 was: its build names no
+# commit, and its install ends with 0 or 1. With the file "new" in the room (newer_room) it is as 0.1.1.
 records_maker() { # the further settings of the card, each with a comma before it
   room=$BED/room
   mkdir -p "$room/.claude-plugin" "$room/plugin" "$room/install"
@@ -4577,10 +4578,17 @@ records_maker() { # the further settings of the card, each with a comma before i
   echo first | tee "$room/plugin/note.sh" > "$room/version"
   put "$room/install/pack.mjs" <<'END'
 mkdir "$1" || exit 1
-cp "$(dirname "$0")/install" "$(dirname "$0")/../version" "$1/"
+room=$(cd "$(dirname "$0")/.." && pwd -P)
+cp "$room/install/install" "$room/version" "$1/"
+number=0.1.0 commit=
+if [ -f "$room/new" ]; then
+  : > "$1/new"
+  number=0.1.1 commit=',"noCommit":"packed from a folder without Git"'
+  [ ! -e "$room/.git" ] || [ -n "$(git -C "$room" status --porcelain)" ] || commit=",\"commit\":{\"id\":\"$(git -C "$room" rev-parse HEAD)\",\"time\":1}"
+fi
 [ ! -f "$HOME/.tools/no-net" ] || { echo "Nothing was packed"; exit 1; }
 sum=$(cat "$1"/* | git hash-object --stdin)
-echo "{\"version\":\"0.1.0\",\"sum\":\"$sum\",\"model\":{\"name\":\"m\",\"sum\":\"0\"}}" > "$1/release.json"
+echo "{\"version\":\"$number\",\"sum\":\"$sum\",\"model\":{\"name\":\"m\",\"sum\":\"0\"}$commit}" > "$1/release.json"
 END
   put "$room/install/install" <<'END'
 here=$(cd "$(dirname "$0")" && pwd -P)
@@ -4595,23 +4603,38 @@ if [ "$1" = --remove ]; then
   exit 0
 fi
 echo "install $*" >> "$HOME/.tools/installs"
+started=$oma/program/started.json
+if [ "$1" = --back ]; then
+  before=$(sed -n 's/.*"before":"\([^"]*\)".*/\1/p' "$started")
+  [ -n "$before" ] || { echo "Nothing was changed: no release before this one lies here." >&2; exit 1; }
+  rm -f "$oma/program/current" && ln -s "$before" "$oma/program/current"
+  echo "{\"release\":\"$before\"}" > "$started"
+  exit 0
+fi
 cat "$HOME/.tools/install-says" 2>/dev/null
 if [ -f "$HOME/.tools/refuses" ]; then cat "$HOME/.tools/refuses" >&2; exit 1; fi
 [ ! -d "$HOME/.local/share/records-room" ] || [ -e "$oma/data" ] || { mkdir -p "$oma"; mv "$HOME/.local/share/records-room" "$oma/data"; }
 sum=$(sed 's/.*"sum":"\([0-9a-f]\{12\}\).*"model".*/\1/' "$here/release.json")
-name=0.1.0-$sum
+name=$(sed 's/.*"version":"\([^"]*\)".*/\1/' "$here/release.json")-$sum
+before=$(sed -n 's/.*"release":"\([^"]*\)".*/\1/p' "$started" 2>/dev/null)
 mkdir -p "$oma/program" "$oma/data" "$oma/config" "$HOME/.local/bin" "$units" "$agents"
 [ -d "$oma/program/$name" ] || cp -R "$here" "$oma/program/$name"
 rm -f "$oma/program/current" && ln -s "$name" "$oma/program/current"
 [ -f "$oma/data/key.pem" ] || echo "key $$" > "$oma/data/key.pem"
+if [ -f "$HOME/.tools/dead" ]; then
+  printf '%s\n' "Records Room 0.1.1 did not start on velvet. What it said: velvet" "records check says:" "Broken. Records Room on velvet does not answer." >&2
+  exit 3
+fi
 if [ "$1" = --store ]; then mkdir -p "$oma/data/archive"; : > "$units/records-room.service"; shift; fi
 [ "$1" != --address ] || echo "$2" > "$oma/config/address.txt"
 [ ! -f "$units/records-room.service" ] || systemctl --user restart records-room
 : > "$units/records-room-taker.service"
 : > "$agents/records-room-taker.plist"
 if [ -f "$HOME/.mac" ]; then launchctl bootstrap gui/1 "$agents/records-room-taker.plist"; else systemctl --user restart records-room-taker; fi
-echo "{\"release\":\"$name\"}" > "$oma/program/started.json"
-[ -f "$HOME/.local/bin/records" ] && ! grep -q 'The command of Records Room' "$HOME/.local/bin/records" && exit 0
+echo "{\"release\":\"$name\",\"before\":\"$before\"}" > "$started"
+foreign=0
+[ ! -f "$here/new" ] || foreign=3
+[ -f "$HOME/.local/bin/records" ] && ! grep -q 'The command of Records Room' "$HOME/.local/bin/records" && exit $foreign
 cat > "$HOME/.local/bin/records" <<'RECORDS'
 #!/bin/sh
 # The command of Records Room, written by its installer.
@@ -4623,6 +4646,11 @@ sed 1d "$says"
 exit "$(sed -n 1p "$says")"
 RECORDS
 chmod +x "$HOME/.local/bin/records"
+[ -f "$here/new" ] || exit 0
+said=$("$HOME/.local/bin/records" check) && exit 0
+ended=$?
+printf '%s\n' "Records Room runs on velvet." "records check says:" "$said"
+case $ended in 4 | 5) exit 4 ;; *) exit 3 ;; esac
 END
   git -C "$room" init -q
   later_room first > /dev/null
@@ -4642,6 +4670,8 @@ later_room() { # what is in it now. Prints its commit
   git -C "$BED/room" -c user.name=Maker -c user.email=maker@example.org commit -q --allow-empty -m "$1"
   git -C "$BED/room" rev-parse HEAD
 }
+
+newer_room() { : > "$BED/room/new"; later_room "$1"; }
 
 records_card() { # the further settings, the commit
   put "$BED/desk/fleet/Sets/Everyday.json" <<END
@@ -4840,6 +4870,146 @@ an_older_records_room_never_comes_over_a_newer_one() { # case
   dock up Desk
   has "works    basics, node, records-room"
   is "$(tail -n 1 "$BED/desk/.oma/records-room/builds.txt" | cut -d ' ' -f 2)" "$third" "the commit that was written down last"
+}
+
+records_room_that_waits_for_the_person_is_installed() { # case
+  fleet
+  records_maker
+  dock up Desk
+  oma=$BED/desk/.oma/records-room
+  # The one of before runs, and the newer one comes over it.
+  second=$(newer_room second)
+  records_card
+  for one in "4 Waits for a person. Nobody has chosen a passphrase for this archive yet. velvet" "5 Not joined yet. velvet"; do
+    printf '%s\n' "${one%% *}" "${one#* }" "Records Room 0.1.1, build 0.1.1-0, commit 0000000, on velvet." > "$BED/desk/.tools/records-says"
+    dock up Desk
+    hasnt broken
+    hasnt velvet
+    there "$BED/desk/.oma/bin/records"
+    gone "$oma/cache/release"
+    is "$(installs_of_records)" 2 "installs of what waits"
+  done
+  has "waits    records-room: Desk belongs to no archive yet"
+  is "$(cat "$oma/program/current/version")" second "what runs now"
+  case $(cat "$oma/program/current/release.json") in *"\"commit\":{\"id\":\"$second\""*) ;; *) wrong "the build does not name its commit" ;; esac
+  rm "$BED/desk/.tools/records-says"
+  dock up Desk
+  has "works    basics, node, records-room"
+  is "$(installs_of_records)" 2 "installs of what works"
+}
+
+a_records_room_in_place_that_does_not_work_is_not_installed_again() { # case
+  fleet
+  records_maker
+  newer_room second > /dev/null
+  records_card
+  oma=$BED/desk/.oma/records-room
+  printf '1\n%s\n' "Broken. velvet is full." > "$BED/desk/.tools/records-says"
+  dock up Desk
+  has "records-room: Records Room is in place on Desk and does not work yet"
+  has "broken   records-room: Records Room says that something is broken. To mend it: records check on Desk says more"
+  hasnt velvet
+  there "$BED/desk/.oma/bin/records"
+  is "$(cat "$BED/desk/.tools/claude")" "records-room@records-room-marketplace" "the agent plugin"
+  dock up Desk
+  is "$(installs_of_records)" 1 "installs of what is in place"
+  rm "$BED/desk/.tools/records-says"
+  dock check Desk
+  has "works    basics, node, records-room"
+  # One whose service does not start is in place too, and starts from there.
+  newer_room third > /dev/null
+  records_card
+  : > "$BED/desk/.tools/dead"
+  dock up Desk
+  has "broken   records-room: Records Room is in place on Desk and does not start"
+  hasnt velvet
+  is "$(installs_of_records)" 2 "installs of what does not start"
+  is "$(cat "$oma/program/current/version")" third "what is in place"
+  gone "$oma/cache/release"
+  rm "$BED/desk/.tools/dead"
+  dock up Desk
+  has "started Records Room by its own install"
+  has "works    basics, node, records-room"
+  is "$(installs_of_records)" 3 "installs until it works"
+}
+
+a_build_that_names_its_commit_needs_no_word_for_it() { # case
+  fleet
+  records_maker
+  first=$(git -C "$BED/room" rev-parse HEAD)
+  second=$(newer_room second)
+  records_by_hand
+  oma=$BED/desk/.oma/records-room
+  build=$(readlink "$oma/program/current")
+  third=$(newer_room third)
+  # What the build says counts, and not what somebody wrote of it.
+  mkdir -p "$oma"
+  echo "$build $third" > "$oma/builds.txt"
+  records_card ", \"stood\": \"$build=$third\"" "$first"
+  dock up Desk
+  has "waits    records-room: On Desk stands Records Room of the commit $second"
+  is "$(installs_of_records)" 0 "installs of an older one"
+  records_card
+  dock up Desk
+  has "works    basics, node, records-room"
+  is "$(cat "$oma/program/current/version")" third "what runs now"
+}
+
+a_newer_records_room_that_refuses_is_said_in_plain_words() { # case
+  fleet
+  records_maker
+  dock up Desk
+  newer_room second > /dev/null
+  records_card
+  printf '%s\n' "Nothing was changed: the release here, 0.1.2 of commit 0000000, is newer than this one, 0.1.1 of commit 1111111." "velvet cannot read it" "To put this one in all the same, type it once more with --older." > "$BED/desk/.tools/refuses"
+  dock up Desk
+  has "waits    records-room: The Records Room on Desk is newer than the one that the card names, so the installer changed nothing"
+  has "Going back to an older one is for the person to decide"
+  hasnt velvet
+  hasnt --older
+  is "$(cat "$BED/desk/.oma/records-room/program/current/version")" first "what stands there"
+  is "$(sort -u "$BED/desk/.tools/installs")" "install " "what was typed"
+}
+
+a_records_room_that_somebody_took_back_is_renewed_only_after_a_plan() { # case
+  fleet
+  records_maker
+  first=$(git -C "$BED/room" rev-parse HEAD)
+  dock up Desk
+  second=$(newer_room second)
+  records_card
+  dock up Desk
+  has "works    basics, node, records-room"
+  current=$BED/desk/.oma/records-room/program/current
+  back() { HOME=$BED/desk sh "$current/install" --back; is "$(cat "$current/version")" first "what runs after the way back"; rm "$BED/desk/.tools/installs"; }
+  back
+  # The card still names the newer one. No plan has looked behind it, so it stays.
+  dock up Desk
+  has "waits    records-room: No plan has shown that this puts Records Room at $(printf %.7s "$second") in place again"
+  has "write \"version\": \"$first\" for records-room"
+  is "$(installs_of_records)" 0 "installs that no plan has shown"
+  typed plan Desk
+  has "* means    records-room: puts Records Room at $(printf %.7s "$second") in place again"
+  typed up Desk
+  has "works    basics, node, records-room"
+  is "$(cat "$current/version")" second "what the plan showed"
+  # With the version of the earlier one on the card that one stays.
+  back
+  records_card "" "$first"
+  for time in first second; do
+    dock up Desk
+    has "works    basics, node, records-room"
+    hasnt "in place again"
+  done
+  is "$(installs_of_records)" 0 "installs of what was taken back"
+  # Its data ask for no later one after it was taken off.
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  is "$(tail -n 1 "$BED/desk/.oma/records-room/builds.txt" | cut -d ' ' -f 2)" "$first" "the commit that was written down last"
+  records_card
+  dock up Desk
+  has "works    basics, node, records-room"
+  hasnt "in place again"
 }
 
 records_room_says_what_waits_and_nothing_that_is_private() { # case

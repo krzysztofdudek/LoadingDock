@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Before you upgrade
+
+- `records-room`: the first `up` on the computer that keeps a large archive takes some minutes longer, once, because Records Room reads the archive through. Let it come to its end.
+
+### Changed
+
+- `records-room` sets up Records Room 0.1.1. The last line of `records check` names its commit, and a Records Room that names its commit needs no `stood` on the card.
+- `records-room`: when Records Room is in place but does not work, `up` says so and what mends it, and does not install it again.
+- `records-room`: you can go back to the Records Room before the last update with its own `--back`. While the card still names the newer one, `up` puts that one in place again only after `plan` has shown it.
+
 ## 0.0.26 (2026-12-30)
 
 ### Before you upgrade
