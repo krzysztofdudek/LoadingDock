@@ -12,6 +12,7 @@ away() { chmod -R u+w "${1:?}" 2>/dev/null; rm -rf "${1:?}"; }
 tmp=${TMPDIR:-/tmp}
 tmp=${tmp%/}
 for left in "$tmp"/loading-dock-test.*; do
+  # shellcheck disable=SC3067
   [ -O "$left" ] && owner=$(cat "$left/number" 2>/dev/null) && ! kill -0 "$owner" 2>/dev/null || continue
   away "$left"
 done
@@ -276,6 +277,7 @@ failed=$(ls "$root"/*.red 2>/dev/null | wc -l | tr -d ' ')
 echo "$count tests, $failed red"
 
 # The programs of agent-desktops are Python for Linux, and their tests need nothing but python3.
+# shellcheck disable=SC2194
 case desktops in *"$1"*)
   if [ "$(uname -s)" = Linux ] && command -v python3 >/dev/null 2>&1; then
     PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -q -s "$here/test/desktops" || failed=$((failed + 1))

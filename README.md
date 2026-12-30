@@ -34,6 +34,53 @@ The agent looks at what is there and asks you what it cannot see. It keeps the a
 - **A client's computer stays the client's.** Nothing of yours goes there unless you name it.
 - **No passwords, no keys.** It refuses to run when it finds what looks like one in your repository.
 
+## A card, and its plan
+
+Your repository has one card for each computer. This is `Computers/Desk.json` of Marta Quill, who is invented:
+
+```json
+{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["agent-programs"],
+  "plugins": { "house-rules": {}, "git-guard": {} } }
+```
+
+The set `agent-programs` is Claude Code, Codex and Copilot. `Own work` has a short card of its own in `Areas/`. Before anything changes, the agent runs `loading-dock plan`. On a Desk with none of this yet it says, with the lines of Codex and Copilot cut:
+
+```
+Desk
+  comes    basics: git and curl, with which the others are fetched
+  comes    claude-code: Claude Code, the agent program of Anthropic
+             new      claude, by the installer from https://claude.ai/install.sh
+  …
+  comes    house-rules: Agents keep the work of different people apart, write down what was decided, and show you a text before others read it
+             new      agent plugin house-rules@house-rules-marketplace in claude, agent plugin house-rules@house-rules-marketplace in codex, agent plugin house-rules@house-rules-marketplace in copilot
+  comes    git-guard: Stops an agent that is about to push a key or something private to a public repository. It guards against mistakes, not against somebody who means to get round it
+             new      command ~/.oma/bin/git (before the one at /usr/bin/git, which stays)
+
+Reached: Desk
+Nothing has changed. A line with * needs the person's yes first. To do it: loading-dock up
+```
+
+## Taking it off
+
+Tell your agent: **Take everything off Desk.** It writes `"sets": []` on the card, takes away `plugins`, shows the plan, and after your yes each plugin takes itself off.
+
+What stays:
+
+- The data of each plugin, until you say to delete it.
+- The cards of your areas, as long as `works_for` of the computer names them.
+- What was set up with `sudo`, until you type the line that undoes it. Loading Dock prints that line.
+- The folder `~/.oma/loading-dock` with what Loading Dock notes about the computer.
+
+Loading Dock itself is a plugin of your agent program on the computer where you sit. Remove it there:
+
+```
+claude plugin uninstall loading-dock@loading-dock-marketplace
+codex plugin remove loading-dock@loading-dock-marketplace
+copilot plugin uninstall loading-dock@loading-dock-marketplace
+```
+
+## Where it stands
+
 This is a prototype. Its tests run on Linux and on GitHub's Macs. So far its maker alone uses it, on a Mac and three computers with Linux.
 
-How it works: [docs/design.md](docs/design.md).
+How it works: [docs/design.md](docs/design.md). To report a fault or send a change: [CONTRIBUTING.md](CONTRIBUTING.md). To report a security fault: [SECURITY.md](SECURITY.md).

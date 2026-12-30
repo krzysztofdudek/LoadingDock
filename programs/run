@@ -620,6 +620,7 @@ used_from_here() {
 
 # What stands here and no longer belongs here, the last one first, and none before one that needs it: what could not be taken
 # off keeps no order.
+# shellcheck disable=SC2046
 leaving() {
   [ -f "$OWN/config/order" ] || return 0
   awk '{ line[NR] = $0 } END { while (NR) print line[NR--] }' "$OWN/config/order" | while IFS= read -r _name; do

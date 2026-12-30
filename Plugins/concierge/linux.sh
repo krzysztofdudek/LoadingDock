@@ -302,6 +302,7 @@ serve_fits() {
     differs "the card has the browser on $laptop"
   fi
   for one in CONCIERGE_HOME CONCIERGE_BROWSERS; do
+    # shellcheck disable=SC1087
     is=$(words_of "$serve_file" | sed -n "s/.*$one[ =]*\([^ ]*\).*/\1/p")
     want=$PLACE
     [ $one = CONCIERGE_HOME ] || want=$PLACE/program/browsers

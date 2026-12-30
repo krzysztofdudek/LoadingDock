@@ -1,0 +1,37 @@
+name: A wish for a plugin
+description: Something Loading Dock should be able to set up.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Take out every name, address, path and key.
+  - type: textarea
+    id: what
+    attributes:
+      label: What should be set up, and what you would do with it
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where it comes from
+      description: The page of its maker.
+  - type: input
+    id: system
+    attributes:
+      label: On which system
+      description: Such as macOS 26 or Debian 13.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Loading Dock
+    validations:
+      required: true
+  - type: textarea
+    id: line
+    attributes:
+      label: A line that was printed, if there is one
+      description: Without names, addresses and keys.
+      render: text

@@ -15,6 +15,7 @@ good()  { echo "good  $1"; }
 says()  { case $said in *"$2"*) good "$1" ;; *) wrong "$1. It does not say: $2" ;; esac; }
 silent() { case $said in *"$2"*) wrong "$1. It says: $2" ;; *) good "$1" ;; esac; }
 desk()  { said=$(cd "$HOME" && sh -c "$1" </dev/null 2>&1); }
+# shellcheck disable=SC2032,SC2033
 attic() { said=$(printf '%s\n' "$1" | ssh -o BatchMode=yes attic sh -s 2>&1); }
 dock()  { said=$(cd "$HOME/fleet" && sh "$here/programs/loading-dock" "$@" </dev/null 2>&1); }
 

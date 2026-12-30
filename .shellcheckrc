@@ -1,0 +1,30 @@
+# What ShellCheck passes over in every script, and why.
+
+# The scripts are read into one another with ".": a name is set in one file and read in another.
+# ShellCheck cannot follow a path that is put together while the script runs.
+disable=SC1090,SC1091,SC2034,SC2153,SC2154,SC2329
+
+# A function or a subshell sets names for itself on purpose, so that they end with it.
+disable=SC2030,SC2031
+
+# "A= B= C=" empties several names on one line.
+disable=SC1007
+
+# "a && b || c" is meant as it reads: c runs when either of the two fails.
+disable=SC2015
+
+# Names that are split into words, or hold one word, stand unquoted on purpose.
+disable=SC2086
+
+# Text in single quotes is meant for another shell, or names "~" as a person writes it.
+disable=SC2016,SC2088
+
+# A word such as "set" or "file" is assigned as a word, not as the output of a command.
+disable=SC2209
+
+# The names that are listed, looped over and turned into small letters are our own: plain ASCII without blanks.
+disable=SC2010,SC2012,SC2013,SC2018,SC2019
+
+# "$?" is read where the command before it is too long for an "if"; "mkdir -m -p" is meant for the last folder;
+# a file that two commands of a pipe read is only read.
+disable=SC2094,SC2174,SC2181

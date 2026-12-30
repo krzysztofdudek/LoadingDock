@@ -338,7 +338,9 @@ LIST
 # Whether the field $_name with $_value is one for a secret, by its name, by one inside, or because T3 is told so. A name such
 # as sshKey counts too, and one such as monkey does not.
 holds_secret() {
+  # shellcheck disable=SC2020
   _names=$(printf '%s\n' "$_name" | sed 's/\([a-z0-9]\)\([A-Z]\)/\1_\2/g' | tr '."' '\n\n')
+  # shellcheck disable=SC1083
   case $_value in [\[{]*)
     _names="$_names
 $(printf '%s\n' "$_value" | sed 's/\([a-z0-9]\)\([A-Z]\)/\1_\2/g' | tr '"' '\n')"

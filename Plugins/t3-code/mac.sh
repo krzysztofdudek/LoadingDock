@@ -10,6 +10,7 @@ up() {
 
 # The app is the person's own, also the one with "(Beta)" in its name. It is never installed, renewed or taken off here.
 app_there() {
+  # shellcheck disable=SC2165,SC2167
   for app in /Applications "$HOME/Applications"; do
     for app in "$app/T3 Code"*.app; do [ ! -d "$app" ] || return 0; done
   done

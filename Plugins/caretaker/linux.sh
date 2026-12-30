@@ -111,6 +111,7 @@ lay_settings() {
     return
   fi
   knows "$settings"
+  # shellcheck disable=SC1010
   set -- then=null "$(card then)" machines={} "$(card machines)" host=null "$(card host)" \
     look_at={} "$(as_there look_at)" 'container_label="caretaker.conversation"' "$(card container_label)" door=null "$(door_there)"
   # Without a name it is the computer's own.
@@ -268,6 +269,7 @@ add_more() {
       waits "The setting more of caretaker has \"$one\", which is not <key>=<value in JSON>"
       return 1
     fi
+    # shellcheck disable=SC1010
     for ours in name then machines host look_at door container_label tell.agent tidy.copies_in; do
       case $key. in "$ours".*) taken=yes ;; *) taken= ;; esac
       case $ours. in "$key".*) taken=yes ;; esac
@@ -323,6 +325,7 @@ check() {
   # It says what does not work, one sentence a line.
   if said=$("$HOME/.oma/bin/caretaker" check 2>&1); then return 0; fi
   printf '%s\n' "${said:-caretaker check failed and said nothing}" | while IFS= read -r why; do
+    # shellcheck disable=SC1112
     case $why in
       'Nobody can be told'* | *'has not been reached'* | *'no computer asked for it'*) waits "On $COMPUTER: $why" ;;
       # What it says behind the troubles, and also when all works.

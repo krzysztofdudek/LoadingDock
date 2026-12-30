@@ -206,6 +206,7 @@ key_fits() {
 
 # What desk.json says, a line each: port, address, person, and a computer as the card writes it.
 desk_says() {
+  # shellcheck disable=SC1122
   cat > "$WORK/desk.awk" <<'END'
 { text = text $0 "\n" }
 END {
@@ -444,6 +445,7 @@ version_of() { # number, its command line
 
 their_program() {
   running
+  # shellcheck disable=SC1087
   sed -n "s/^own$_tab[0-9]*$_tab//p" "$WORK/running" > "$WORK/names"
   while IFS= read -r line; do program_in "$line" && return 0; done < "$WORK/names"
   for one in "$unit_file" "$their_command"; do

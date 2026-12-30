@@ -1,0 +1,35 @@
+name: A fault
+description: Loading Dock does something else than its texts say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Take out every name, address, path and key, and put invented ones in their place. A security fault goes to SECURITY.md, not here.
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did, what happened, and what should have happened
+    validations:
+      required: true
+  - type: textarea
+    id: line
+    attributes:
+      label: The line that was printed
+      description: From `loading-dock check`, `plan` or `up`, without names, addresses and keys.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Loading Dock
+      description: Your agent program lists it with its plugins.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Such as macOS 26 or Debian 13, and the agent program.
+    validations:
+      required: true
