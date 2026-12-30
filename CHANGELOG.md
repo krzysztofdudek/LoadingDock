@@ -9,6 +9,7 @@
 - A `front-desk` that Loading Dock before 0.0.7 set up, and that no later one has renewed, still has its files in `~/.config/front-desk`, and the plugin waits. Type `loading-dock up` with 0.0.33 for that computer first, which moves them, and then take this version.
 - `engine-room` asks for Engine Room 0.7.8 or newer. A card that names an older one waits, and `up` says what to write there. What stands goes on as it runs. Without a version on the card nothing has to be done.
 - Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
+- `engine-room`: the key of a renting service now lies in a file of its own that only your account can read. If you made copies of the state of the queue, delete them: the key is in them.
 
 ### Changed
 
