@@ -12,7 +12,8 @@ unit_word=UNIT
 withdraw() {
   made door > /dev/null || return 0
   who_may_ask
-  if [ -n "$shut" ]; then close_doors "the port closed, because nobody can ask for now"
+  if [ -z "$for" ]; then close_doors "the port closed, because no other computer may ask any more"
+  elif [ -n "$shut" ]; then close_doors "the port closed, because nobody can ask for now"
   elif ! made door "$door" || fewer; then close_doors "the port closed first, because not everybody may still ask all that they could"
   fi
 }
@@ -63,7 +64,7 @@ up() {
   EARLIER=yes
   agent_plugin caretaker
   # With settings.json as the person changed it somebody may still ask what they no longer may, and then the port stays closed.
-  if [ -n "$door" ] && [ -z "$shut" ] && { [ -n "$LOOK" ] || ! fewer; }; then
+  if [ -n "$door" ] && [ -n "$for" ] && [ -z "$shut" ] && { [ -n "$LOOK" ] || ! fewer; }; then
     # One that runs on holds the former list for up to a minute.
     { [ -z "$less" ] && answers; } || act "a new start of Caretaker, which opens its door" anew
     door "$door" "http://127.0.0.1:$door"
@@ -165,13 +166,14 @@ anew() {
   until answers || [ $tries = 15 ]; do sleep 1; tries=$((tries + 1)); done
 }
 
-# Sets allowed to the addresses that may ask, as a list of JSON, and shut when nobody is named or can be looked up: then no
+# Sets allowed to the addresses that may ask, as a list of JSON, and shut when nobody can look them up: then no
 # port is opened.
 who_may_ask() {
   shut=
   allowed="[]"
-  [ -n "$door" ] || return 0
-  if [ -n "$for" ] && ! in_network; then
+  # With nobody named only programs of this computer may ask, and no port is opened to the network.
+  if [ -z "$door" ] || [ -z "$for" ]; then return 0; fi
+  if ! in_network; then
     # Nobody can look the names up, so the addresses from before hold, but only for the same names.
     before=$(value_of "$settings" door.for) || before=
     if [ -n "$before" ] && [ "$(was for)" = "$for" ]; then allowed=$before
@@ -189,10 +191,6 @@ who_may_ask() {
 
 # The addresses of the devices in the setting for, one on each line. Fails with what the person has to hear.
 addresses() {
-  if [ -z "$for" ]; then
-    echo "Caretaker on $COMPUTER answers no other computer yet, and opens no port. Under caretaker write \"for\": the names that tailscale status gives the computers that may ask, such as [\"Desk\"], or take door out"
-    return 1
-  fi
   addresses_of caretaker for "$for"
 }
 
@@ -312,7 +310,7 @@ END
 }
 
 check() {
-  if [ -n "$door" ] && { [ -z "$for" ] || in_network; }; then
+  if [ -n "$door" ] && [ -n "$for" ] && in_network; then
     if ! said=$(addresses); then waits "$said"
     elif [ "$(printf '%s\n' "$said" | sed 's/.*/"&"/' | sort)" != "$(entries "$(value_of "$settings" door.for)")" ]; then
       broken "a computer of the setting for has another address in the private network now" "loading-dock up $COMPUTER"

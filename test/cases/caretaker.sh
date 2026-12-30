@@ -506,11 +506,11 @@ caretaker_opens_no_port_until_somebody_is_named() { # case
   caretaker_maker '"door": "4747"'
   network_of 192.0.2.7
   dock up Desk
-  has 'waits    caretaker: Caretaker on Desk answers no other computer yet, and opens no port. Under caretaker write "for"'
+  has "works    basics, node, caretaker"
   gone "$BED/desk/.tools/doors"
-  said=$(cat "$BED/desk/.oma/caretaker/config/settings.json") && has '"door": null'
+  said=$(cat "$BED/desk/.oma/caretaker/config/settings.json") && has '"door": { "port": 4747, "names": false, "for": [] }'
   dock check Desk
-  has 'Under caretaker write "for"'
+  has "works    basics, node, caretaker"
   caretaker_maker '"door": "4747", "for": ["Phone"]' >/dev/null 2>&1
   dock up Desk
   has "works    basics, node, caretaker"
@@ -560,6 +560,25 @@ caretaker_opens_no_port_until_somebody_is_named() { # case
   dock up Desk
   has "works    basics, node, caretaker"
   has "opened port 4747"
+}
+
+caretaker_answers_only_its_own_computer_once_nobody_is_named() { # case
+  fleet
+  caretaker_maker '"door": "4747", "for": ["Phone"]'
+  network_of 192.0.2.7
+  dock up Desk
+  has "opened port 4747"
+  swap Sets/Everyday.json ', "for": \["Phone"\]' ''
+  dock plan Desk
+  has "* opens    caretaker: for: before \"Phone\", after nothing"
+  dock up Desk
+  has "closed port 4747"
+  has "works    basics, node, caretaker"
+  same "" "$(cat "$BED/desk/.tools/doors")" "the port is open to the network"
+  said=$(cat "$BED/desk/.oma/caretaker/config/settings.json") && has '"door": { "port": 4747, "names": false, "for": [] }'
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
 }
 
 caretaker_out_of_the_network_keeps_only_who_was_named_before() { # case

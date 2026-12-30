@@ -10,7 +10,8 @@ So Desk tells what happens on Attic, when both have `tailscale`. On the card of 
 `"caretaker": { "look_at": ["Attic=https://attic.example.ts.net:4747"] }`.
 The person hears of a job that failed when it has gone 75 minutes without a good run. `loading-dock check` says it at once.
 It needs Python 3. A small Linux may lack it: `sudo apt-get install python3`.
-With `door`, `for` names the computers that may ask, as `tailscale status` names them. Without it no port is opened.
+With `door`, `for` names the computers that may ask, as `tailscale status` names them. Without it only programs on this
+computer may ask, such as one that asks for `/state`, and no port is opened to the network.
 One that somebody installed by hand with its install/up is taken over where it stands, when it is the same or an earlier
 version. What its settings say must be on the card, `for` too. Settings that the card does not have stay.
 Loading Dock lets Codex trust the hook. Where the plugin was added by hand, the person allows it under /hooks in Codex.

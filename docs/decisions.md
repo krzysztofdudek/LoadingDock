@@ -146,7 +146,7 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 **The yes to its guard and to tidying is the person's alone.** The person types `caretaker guard on`, and no script here writes `config/guard.json` or `config/tidy.json`. Taking `caretaker` off takes the yes to the guard back. Where a shell has run the guard, `~/.oma/caretaker/guard` stays and only passes commands on, because open shells still find it first.
 
-**It answers only the computers that are named.** With a `door` and nobody in `for`, no port is opened and the plugin waits. Out of the private network nobody can look the names up. Then the addresses of before hold as long as `for` is unchanged, and with another `for` the port is closed.
+**It answers only the computers that are named.** With a `door` and nobody in `for`, only programs on the same computer may ask, and no port is opened to the network. Out of the private network nobody can look the names up. Then the addresses of before hold as long as `for` is unchanged, and with another `for` the port is closed.
 
 **Its `install/off` runs before anything of ours is taken off.** While a job runs through Caretaker it refuses, and then the plugin stays whole. When only the script for the lines in the start files could not run, the plugin goes all the same.
 
