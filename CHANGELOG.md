@@ -14,9 +14,10 @@
 ### Changed
 
 - `caretaker` sets up Caretaker 0.5.9. On a day when it removes many things from the disk, its own program takes less of the processor.
-- `engine-room` sets up Engine Room 0.8.0:
+- `engine-room` sets up Engine Room 0.8.1:
   - A command with other words each time, such as the tests of one file, now gets the cores and the memory that the last runs under its entry in `lease.json` needed.
-  - `lease status` says when more programs want the processors of a computer than those can serve.
+  - `lease status` says when more programs want the processors of a computer than those can serve, and when little memory is free on one.
+  - Several commands of which nobody knows how much memory they take no longer start at once into the same free gigabytes.
   - With `lease guard` on, a test run that starts a browser or a server for itself ends after its minute of processor time too.
   - `check` says of more things what is wrong in the words of Engine Room, with what to do.
   - On a Mac jobs step back behind your own programs, so a long one can take longer there.
