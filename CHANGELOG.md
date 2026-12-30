@@ -15,6 +15,7 @@
 - `concierge`: for a Concierge that you installed elsewhere, `plan`, `up` and `check` now say that `hosts` and `may` on the card do not hold for it, and that Loading Dock starts no `concierge serve`.
 - `concierge`: when the plugin leaves the card while a browser runs, `plan` says that `up` closes it, and that a sign-in which lasts only as long as the browser is lost.
 - `concierge`: a new version no longer deletes the Chromium of a browser that still runs.
+- `records-room` sets up Records Room 0.2.1. `records check` no longer calls a computer broken because of long results that came in whole.
 
 ### Fixed
 
