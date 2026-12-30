@@ -35,6 +35,11 @@ A program that a skill or a hook names keeps its path in later versions: convers
 
 A skill is read only when it fits the work. A rule that every agent must keep is laid where each program reads at every start, as in `lay "$PLUGIN/rules.md" .claude/rules/tape.md`. Codex reads `.codex/AGENTS.md`, Copilot `.copilot/copilot-instructions.md`. Lay Claude Code's first: at a file of theirs `lay` stops. Put `! reaches claude ||`, `! reaches codex ||` or `! reaches copilot ||` in front of each, so that the card's `agents` holds.
 
+**Two pages beside this one hold whole examples.** Read the one that fits before you write:
+
+- [A service of one's own](A%20service%20of%20one's%20own.md): a program on one computer that another one calls, with a port, a key that the person types there, and who may get in.
+- [Rules, hooks and MCP servers](Rules,%20hooks%20and%20MCP%20servers.md): rules with a part for some computers, what of a plugin a client's computer gets to see, and a hook and an MCP server for Claude Code, Codex and Copilot.
+
 ## Everything a plugin.json can say
 
 ```json

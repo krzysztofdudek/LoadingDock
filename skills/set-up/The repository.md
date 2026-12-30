@@ -107,7 +107,7 @@ It lies beside this skill, in `../../Plugins` and `../../Sets`. The settings of 
 | `tailscale` | the private network, and `address <name>`, which finds a service in it. Changes the system |
 | `docker` | says whether Docker works, and gives the line that brings it. Changes the system |
 | `watched-files` | on Linux, browsers and dev servers can watch enough files. Changes the system |
-| `git-guard` | stops an agent that is about to push a key, or a word of the person's list, to a public repository |
+| `git-guard` | stops an agent that is about to push a key, or a word of the person's list, to a public repository. With `before` it asks a command of the person's own before every git command, not only commit and push: its `Agent.md` shows one |
 | `awake` | a computer on its charger does not sleep, so agents go on working. On battery as before. Changes the system |
 | `orbstack-machine` | only on a separate Linux machine in OrbStack: makes it ready, and tells agents what it is. Changes the system |
 | `agent-desktops` | only in such a machine: a desktop for each agent, which the person watches in their browser. Changes the system |
