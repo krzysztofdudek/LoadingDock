@@ -1,5 +1,6 @@
 #!/bin/sh
-# look <claude|codex|copilot>   what a conversation is told when it starts: what is broken, or nothing
+# look <claude|codex|copilot>   what a conversation is told when it starts: what is broken, which computer missed
+# an "up" while it was off, or nothing
 #
 # The first conversation of a day also starts a look at all computers. It runs behind this conversation, and the next one hears of it.
 
@@ -16,11 +17,28 @@ fi
 
 # A computer stands at the beginning of its line, and what it says is indented.
 broken=$(awk '/^[^ ]/ { computer = $0 } /^  broken / { sub(/^  broken +/, ""); print "- " computer ": " $0 }' "$cache/look" 2>/dev/null)
-[ -n "$broken" ] || exit 0
+
+# A virtual machine of this computer that was off during an "up". Only one that runs again is told of, and none is woken.
+missed=
+for note in "$HOME/.oma/loading-dock/missed"/*; do
+  [ -f "$note" ] || continue
+  . "$programs/machines.sh"
+  { IFS= read -r address; IFS= read -r day; } < "$note"
+  [ "$(machine "$address")" = on ] || continue
+  missed="$missed- ${note##*/} lacks the up of $day
+"
+done
+[ -n "$broken$missed" ] || exit 0
 
 say() {
-  echo "Loading Dock looked at this person's computers, and this was broken:"
-  echo "$broken"
+  if [ -n "$broken" ]; then
+    echo "Loading Dock looked at this person's computers, and this was broken:"
+    echo "$broken"
+  fi
+  if [ -n "$missed" ]; then
+    echo "Loading Dock passed over a computer that was off, and it runs again:"
+    printf '%s' "$missed"
+  fi
   echo "Say so in one sentence when it fits, and offer to mend it with the skill look-after. Change nothing before they want it."
 }
 

@@ -35,6 +35,7 @@ for _one in says list kept files links commands installs bring services agent-pl
   . "$PART/helpers/$_one.sh"
 done
 . "$PART/system.sh"
+. "$PART/machines.sh"
 . "$PART/see.sh"
 . "$PART/path.sh"
 . "$PART/lock.sh"

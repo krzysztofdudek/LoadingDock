@@ -10,6 +10,7 @@ export COPYFILE_DISABLE=1
 # Our git only reads the repository. git-guard asks nobody about it, and a look writes no index.
 export GG_ASKING=yes GIT_OPTIONAL_LOCKS=0
 . "$here/programs/system.sh"
+. "$here/programs/machines.sh"
 
 usage() {
   cat <<'END'
@@ -154,7 +155,7 @@ make_part() {
   sed -n 's/^ *"version": "\(.*\)".*/\1/p' "$here/plugin.json" > "$part/version"
   cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$here/programs/where.awk" "$here/programs/field.awk" \
     "$here/programs/codex.awk" "$here/programs/difference.awk" "$here/programs/see.sh" \
-    "$here/programs/path.sh" "$here/programs/lock.sh" "$here/programs/system.sh" "$part/"
+    "$here/programs/path.sh" "$here/programs/lock.sh" "$here/programs/system.sh" "$here/programs/machines.sh" "$part/"
   # For one that stands on a computer and goes: no card and no set holds it any more, or the computer leaves it out.
   while IFS= read -r from; do
     from=${from%/plugin.json}
@@ -298,6 +299,22 @@ reach() {
   return 1
 }
 
+# Whether this one is a virtual machine of this computer that is off. ssh would start it, so it is passed over. An "up" that did so
+# is noted, and "look" tells of it once the machine runs again.
+passed_over() {
+  [ "$computer" != "$this" ] || return 1
+  address=$(value ssh)
+  [ -n "$address" ] || return 1
+  state=$(machine "$address")
+  case $state in off | unclear) ;; *) return 1 ;; esac
+  _left_alone "$state" "$computer" >> "$work/off"
+  if [ "$verb" = up ]; then
+    mkdir -p "$OWN/missed" && printf '%s\n%s\n' "$address" "$(date +%Y-%m-%d)" > "$OWN/missed/$computer" &&
+      printf '. It lacks this up, and a conversation that begins here once it runs is told so' >> "$work/off"
+  fi
+  echo >> "$work/off"
+}
+
 # The same for every computer, so it is read once, in one go.
 awk 'match($0, /.*"changes_system": *"[^"]*"/) {
   said = substr($0, 1, RLENGTH - 1)
@@ -324,6 +341,10 @@ for card in Computers/*.json Clients/*/Computers/*.json; do
   if ! make_part > "$why" 2>&1; then
     [ "$verb" = takes ] || printf '%s\n  stopped  before any change: %s\n' "$computer" "$(cat "$why")"
     echo "$computer: its cards have to be mended first$([ "$verb" != takes ] || printf '. %s' "$(cat "$why")")" >> "$work/not"
+    continue
+  fi
+  if passed_over; then
+    rm -rf "${part:?}"
     continue
   fi
   case $verb in plan | up) make_history ;; *) : > "$work/unsaved" ;; esac
@@ -358,13 +379,22 @@ for card in Computers/*.json Clients/*/Computers/*.json; do
     case $verb in
       plan) mkdir -p "$OWN/cache/shown"; { pwd -P; grep '^\* ' "$work/said"; } > "$shown" ;;
       up)
-        rm -f "$shown"
-        rmdir "$OWN/cache/shown" "$OWN/cache" 2>/dev/null ;;
+        rm -f "$shown" "$OWN/missed/$computer"
+        rmdir "$OWN/cache/shown" "$OWN/cache" "$OWN/missed" 2>/dev/null ;;
     esac
   fi
   rm -rf "${part:?}"
 done
-[ -f "$work/reached" ] || [ -f "$work/not" ] || fail "There is no card Computers/${wanted:-<computer>}.json."
+# A card that is gone gets no "up" any more.
+if [ "$verb" = up ]; then
+  for note in "$OWN/missed"/*; do
+    set -- Computers/"${note##*/}".json Clients/*/Computers/"${note##*/}".json
+    [ -f "$1" ] || [ -f "$2" ] || rm -f "$note"
+  done
+  rmdir "$OWN/missed" 2>/dev/null
+fi
+[ -z "$wanted" ] || [ ! -f "$work/off" ] || fail "Not done: $(cat "$work/off"). When it runs, type this again"
+[ -f "$work/reached" ] || [ -f "$work/not" ] || [ -f "$work/off" ] || fail "There is no card Computers/${wanted:-<computer>}.json."
 
 if [ "$verb" = takes ]; then
   [ ! -f "$work/not" ] || fail "$(sed 's/^/Not reached: /' "$work/not")"
@@ -373,6 +403,7 @@ fi
 echo
 [ ! -f "$work/reached" ] || echo "Reached: $(paste -s -d , "$work/reached" | sed 's/,/, /g')"
 [ ! -f "$work/not" ] || sed 's/^/Not reached: /' "$work/not"
+[ ! -f "$work/off" ] || sed 's/^/Passed over: /' "$work/off"
 if [ "$verb" = plan ]; then
   echo "Nothing has changed. A line with * needs the person's yes first. To do it: loading-dock up${wanted:+ $wanted}"
 elif [ "$verb" = up ] && [ -d "$OWN/config" ]; then
