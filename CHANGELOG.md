@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Before you upgrade
+
+- A setting of a public plugin with a value of the wrong kind, such as `"door": "x"` or `"effort": "hihg"`, now stops `plan` and `up` for that computer with one sentence, before anything runs. Before, only that plugin said so, during `up`, and the others went on. Mend the card where `plan` says so.
+
+### Added
+
+- `more` of `caretaker`, `engine-room` and `t3-code`, and `may` of `concierge`, can be written as an object: `"more": { "tell": { "jobs": false } }` in place of `["tell.jobs=false"]`. The list still works and means the same.
+- A plugin can say with `"takes"` in its `plugin.json` what a setting takes: true or false, a number, a port, one of several words, or an object. It is optional.
+
 ## 0.0.31 (2026-12-30)
 
 ### Before you upgrade
@@ -12,13 +23,9 @@
 - A plugin can start a program again and again with `job <name> <when> <words…>`, at a time of the day such as `06:00` or every `10m` or `2h`, on Linux and on a Mac. `check` says when it is not set to run or its last run failed. Where Caretaker stands, the job reports to it.
 - The skill `write-a-plugin` shows two whole examples: a service of your own with a key and a port for named computers, and rules, hooks and MCP servers for Claude Code, Codex and Copilot. It also says what a client's computer gets to see of a plugin that crosses.
 - `git-guard` says what the command in `before` is given and what its answer does, with an example.
-- `more` of `caretaker`, `engine-room` and `t3-code`, and `may` of `concierge`, can be written as an object: `"more": { "tell": { "jobs": false } }` in place of `["tell.jobs=false"]`. The list still works and means the same.
-- A plugin can say with `"takes"` in its `plugin.json` what a setting takes: true or false, a number, a port, one of several words, or an object. It is optional.
 
 ### Changed
 
-- A setting of a public plugin with a value of the wrong kind, such as `"door": "x"` or `"effort": "hihg"`, now stops `plan` and `up` for that computer with one sentence, before anything runs. Before, only that plugin said so, during `up`, and the others went on.
-- The next `plan` names `antigravity`, `caretaker`, `claude-code`, `codex`, `copilot`, `engine-room`, `front-desk`, `grok`, `records-room` and `t3-code` as changed, because they no longer check these values themselves. What they write stays the same.
 - `caretaker` sets up Caretaker 0.5.8. On a Mac a virtual machine that an agent's program starts counts to that agent's conversation. The guard no longer stops an agent's script from removing or moving the temporary folder that it made itself. `caretaker --disk` shows the last size it read when the computer is busy, instead of "not known".
 - `engine-room` sets up Engine Room 0.7.7. A folder of many small files that a job on another computer brought back no longer takes minutes, once all computers of the queue have it, and a job on a rented computer no longer loses its files when that computer has just started. The files that jobs brought home now keep to 3 GB together, and the oldest go first.
 
