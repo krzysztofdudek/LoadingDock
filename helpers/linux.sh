@@ -87,7 +87,7 @@ _keep_unit() {
   _look_again "$_unit"
 }
 
-# The files of the job $_unit, out of $_when and $_every ("job" in both.sh).
+# The files of the job $_unit, out of $_when and $_every ("job" in services.sh).
 _write_job() {
   _beside_it=${_whole:+:${_whole%/*}}
   {

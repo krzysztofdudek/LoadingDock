@@ -27,8 +27,9 @@ exec 2>&1
 
 { IFS= read -r COMPUTER; IFS= read -r AREA; IFS= read -r SYSTEM; IFS= read -r TERMINAL; } < "$PART/computer"
 . "$PART/helpers/agents.sh"
-. "$PART/helpers/both.sh"
-. "$PART/helpers/$SYSTEM.sh"
+for _one in says list kept files links commands installs bring services agent-plugins fields blocks codex network "$SYSTEM"; do
+  . "$PART/helpers/$_one.sh"
+done
 . "$PART/system.sh"
 . "$PART/see.sh"
 . "$PART/path.sh"
@@ -244,7 +245,7 @@ lacks() {
   done
 }
 
-# Whether a plugin works, and only one setting of it waits for a file ("awaits" in helpers/both.sh).
+# Whether a plugin works, and only one setting of it waits for a file ("awaits" in helpers/says.sh).
 only_awaits() {
   [ -f "$OWN/data/$1/awaits" ] && [ ! -f "$OWN/data/$1/now" ] && ! grep -qsv "^waits$_tab" "$WORK/answers/$1"
 }
@@ -254,7 +255,7 @@ has_come() {
   [ "$VERB" = plan ] && IFS= read -r _file 2>/dev/null < "$OWN/data/$1/awaits" && [ -f "$_file" ] && [ -x "$_file" ]
 }
 
-# Whether the file is gone, or may not run any more, with which a setting of a plugin works ("leans_on" in helpers/both.sh).
+# Whether the file is gone, or may not run any more, with which a setting of a plugin works ("leans_on" in helpers/says.sh).
 # Sets _file to it.
 has_lost() {
   IFS= read -r _file 2>/dev/null < "$OWN/data/$1/leans" && { [ ! -f "$_file" ] || [ ! -x "$_file" ]; }

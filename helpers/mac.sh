@@ -66,7 +66,7 @@ _named_whole() {
 # launchd keeps nothing of what a job prints. So the job writes it into this file, that of its last run alone.
 _job_log() { printf '%s' "$PLACE/cache/$1.log"; }
 
-# The file of the job $_unit, out of $_when and $_every ("job" in both.sh).
+# The file of the job $_unit, out of $_when and $_every ("job" in services.sh).
 _write_job() {
   _short_path=$(_plain_path)
   [ -z "$_whole" ] || _short_path=$_short_path:${_whole%/*}

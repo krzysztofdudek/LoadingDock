@@ -1,0 +1,126 @@
+# Antigravity stands beside the three only here.
+with_antigravity() {
+  fleet
+  cp "$BED/tools/more/agy" "$BED/tools/"
+}
+
+antigravity_takes_skills_and_a_plugin_and_off_takes_them_back() { # case
+  with_antigravity
+  dock up Desk
+  there "$BED/desk/.gemini/config/skills/tape-names/SKILL.md"
+  is "$(cat "$BED/desk/.tools/agy")" lamp "the plugin of Antigravity"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$BED/desk/.gemini/config/skills/tape-names"
+  is "$(cat "$BED/desk/.tools/agy")" "" "the plugin of Antigravity after it went"
+}
+
+antigravity_gets_its_fields_and_waits_for_a_sign_in() { # case
+  with_antigravity
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "antigravity": { "ask": false } }'
+  dock up Desk
+  has "waits    antigravity: Type on Desk: agy login --no-browser"
+  said=$(cat "$BED/desk/.gemini/antigravity-cli/settings.json")
+  has '"toolPermission": "always-proceed"'
+  : > "$BED/desk/.tools/signed-in"
+  dock up Desk
+  has "works    basics, antigravity, lamp, tape-names"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$BED/desk/.gemini/antigravity-cli/settings.json"
+}
+
+# Grok Build stands beside the three only here.
+with_grok() {
+  fleet
+  cp "$BED/tools/more/grok" "$BED/tools/"
+}
+
+grok_takes_skills_and_a_plugin_and_off_takes_them_back() { # case
+  with_grok
+  dock up Desk
+  there "$BED/desk/.grok/skills/tape-names/SKILL.md"
+  is "$(cat "$BED/desk/.tools/grok")" lamp "the plugin of Grok Build"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$BED/desk/.grok/skills/tape-names"
+  is "$(cat "$BED/desk/.tools/grok")" "" "the plugin of Grok Build after it went"
+}
+
+grok_gets_its_settings_and_waits_for_a_sign_in() { # case
+  with_grok
+  swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "grok": { "ask": false, "effort": "high" } }'
+  dock up Desk
+  has "waits    grok: Type on Desk: grok login --device-auth"
+  said=$(cat "$BED/desk/.grok/managed_config.toml")
+  has 'permission_mode = "always-approve"'
+  has 'default_reasoning_effort = "high"'
+  hasnt '[memory]'
+  : > "$BED/desk/.tools/signed-in"
+  dock up Desk
+  has "works    basics, grok, lamp, tape-names"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$BED/desk/.grok/managed_config.toml"
+}
+
+a_plugin_reaches_only_the_agent_programs_that_its_card_names() { # case
+  fleet
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "agents": ["claude-code", "codex"] }'
+  swap Sets/Everyday.json '"colour"' '"agents": [], "colour"'
+  # One of the same name, and other, in a program that is shut out: nobody looks at it.
+  echo theirs | put "$BED/desk/.copilot/skills/tape-names/SKILL.md"
+  dock up Desk
+  has "works    lamp, tape-names"
+  there "$BED/desk/.claude/skills/tape-names/SKILL.md"
+  there "$BED/desk/.codex/skills/tape-names/SKILL.md"
+  is "$(cat "$BED/desk/.copilot/skills/tape-names/SKILL.md")" theirs "the skill of the program that is shut out"
+  is "$(cat "$BED/desk/.tools/claude" "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot" 2>/dev/null)" "" "the agent plugins when nobody is named"
+  there "$BED/desk/.tools/running/lamp"
+  dock check Desk
+  has "works    lamp, tape-names"
+  swap Sets/Everyday.json '"codex"' '"cursor"'
+  dock plan Desk
+  has 'tape-names knows no agent program "cursor" in agents. There are claude-code, codex, copilot, antigravity and grok'
+}
+
+what_a_program_is_shut_out_of_later_goes_and_what_others_put_there_stays() { # case
+  fleet
+  for one in lamp tape-names; do swap Plugins/$one/plugin.json '"plugin": 1,' '"plugin": 1, "looks": true,'; done
+  dock up Desk
+  echo mine | put "$BED/desk/.copilot/skills/mine/SKILL.md"
+  HOME=$BED/desk copilot plugin install mine@elsewhere
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "agents": ["claude-code", "codex"] }'
+  swap Sets/Everyday.json '"colour"' '"agents": ["claude-code", "codex"], "colour"'
+  before=$(all_of desk)
+  dock plan Desk
+  has "goes     agent plugin lamp@lamp-market in copilot"
+  has "goes     ~/.copilot/skills/tape-names/SKILL.md"
+  hasnt ".claude/skills"
+  same "$before" "$(all_of desk)" "plan changed something"
+  dock up Desk
+  has "works    lamp, tape-names"
+  gone "$BED/desk/.copilot/skills/tape-names"
+  there "$BED/desk/.claude/skills/tape-names/SKILL.md"
+  there "$BED/desk/.copilot/skills/mine/SKILL.md"
+  is "$(cat "$BED/desk/.tools/copilot")" mine@elsewhere "the agent plugins of the program that is shut out"
+  is "$(cat "$BED/desk/.tools/codex")" lamp@lamp-market "the agent plugins of one that is named"
+}
+
+a_plugin_whose_agent_programs_are_not_here_leaves_the_others_and_works() { # case
+  fleet
+  for one in lamp tape-names; do swap Plugins/$one/plugin.json '"plugin": 1,' '"plugin": 1, "looks": true,'; done
+  dock up Desk
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "agents": ["grok"] }'
+  swap Sets/Everyday.json '"colour"' '"agents": ["grok"], "colour"'
+  dock plan Desk
+  has "goes     ~/.claude/skills/tape-names/SKILL.md"
+  dock up Desk
+  has "tape-names: no agent program got tape-names, because Desk has none of those that agents names: grok"
+  has "works    lamp, tape-names"
+  gone "$BED/desk/.claude/skills/tape-names"
+  is "$(cat "$BED/desk/.tools/claude" "$BED/desk/.tools/codex" "$BED/desk/.tools/copilot")" "" "the agent plugins of the programs that are shut out"
+  there "$BED/desk/.tools/running/lamp"
+  dock check Desk
+  has "works    lamp, tape-names"
+}
