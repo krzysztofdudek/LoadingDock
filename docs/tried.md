@@ -59,8 +59,11 @@ git 2.13 was tried on GitHub: a commit came alone, and a history came with its f
 - Its reference calls the field `tools` of a server required. Its changelog says that all tools count without it (0.0.404).
 - A call has 30 seconds. What a helper gets is not written there.
 
+**`programs/machines.sh`, from what others saw on a Mac:** the process `vmgr` is gone once the person has switched OrbStack off, and `orbctl list` says which machine runs. The tests have an invented `ssh`, `pgrep` and `orbctl`.
+
 ## Never tried
 
+- The look at a machine of OrbStack on a real Mac: the whole command line of `vmgr`, what `ssh -G booth@orb` shows, the columns of `orbctl list`, and what `orbctl default` prints.
 - Antigravity after a sign-in: whether a conversation finds the skills and keeps the settings.
 - Grok Build after a sign-in: whether a conversation finds the skills, keeps the settings and runs a hook.
 - `agent-desktops` with a real Copilot.

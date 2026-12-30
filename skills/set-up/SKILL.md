@@ -23,7 +23,7 @@ The person in front of you may never have programmed. They say what they want, a
 
 - `~/.oma/loading-dock/config/repository` names the person's repository, when there is one already. Then go on with it, and skip what is settled.
 - This computer: its system, its agent programs, whether they are signed in, rules that somebody wrote (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`), cards in `~/.config/areas`.
-- Others: `~/.ssh/config`, `~/.ssh/known_hosts`, `tailscale status`. Try each with `ssh -o BatchMode=yes <name> uname -a`.
+- Others: `~/.ssh/config`, `~/.ssh/known_hosts`, `tailscale status`. Try each with `ssh -o BatchMode=yes <name> uname -a`. That starts a virtual machine that is off, as one of OrbStack (`ssh -G <name>` names it), so ask before you try such a one.
 
 ## 2. Ask what no computer shows
 

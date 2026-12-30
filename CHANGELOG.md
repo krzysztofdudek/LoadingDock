@@ -6,8 +6,17 @@
 
 - Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
 
+### Added
+
+- A job of your own plugin can run only while a virtual machine runs: `job tape-copy 1h while booth@orb sh copy.sh`. While the machine is off each run ends well and does nothing.
+- Two helpers for your own plugins, `machine` and `docker_machine`, say whether a virtual machine of this computer runs. They do not start it.
+
 ### Changed
 
+- Loading Dock no longer starts a machine of OrbStack that is off. `plan`, `up` and `check` over all computers name it as `Passed over` and go on. For one that you name yourself they say `Not done`.
+- When an `up` passed over a machine, each new conversation tells you so once the machine runs again, until you type `up` for it. Nothing is set up there until you ask.
+- `docker` on a Mac no longer asks the Docker of OrbStack while OrbStack is off. The plugin waits and says so.
+- The script that links two T3 no longer starts a machine of OrbStack that is off. It says so and links nothing.
 - `engine-room` sets up Engine Room 0.8.2. `lease` no longer waits for ever without a word in a folder below another Git repository or for a program that Git had started, and it says after a minute why a job is not handed in yet. `--now` gives up after five minutes.
 
 ## 0.0.35 (2026-12-30)

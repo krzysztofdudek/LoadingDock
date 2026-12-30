@@ -42,7 +42,7 @@ programs/loading-dock
 3. It takes off what is no longer on the card, but keeps what another plugin that cannot go yet needs.
 4. For each plugin, in the order in which they need each other, it calls `withdraw`, which takes away access that the card no longer gives, then `up`, then `check`.
 
-Each plugin ends as one of three. It works. It is **broken**, with what mends it, for the agent. Or it **waits**, with what to do, for the person. A computer that was not reached is named, and never counts as working. Neither does a script that did not come to its end.
+Each plugin ends as one of three. It works. It is **broken**, with what mends it, for the agent. Or it **waits**, with what to do, for the person. A computer that was not reached is named, and never counts as working. Nor does a virtual machine that is off and was passed over. Neither does a script that did not come to its end.
 
 | File | What it does |
 |---|---|
@@ -54,6 +54,7 @@ Each plugin ends as one of three. It works. It is **broken**, with what mends it
 | `programs/lock.sh` | one `up` at a time on one computer |
 | `programs/path.sh` | has agents, ssh and the person's terminal find `~/.oma/bin` |
 | `programs/system.sh` | has our scripts call the `rm` and `mv` of the system |
+| `programs/machines.sh` | the one place that knows whether a virtual machine of this computer runs, without waking it |
 | `programs/json.awk`, `programs/field.awk` | read a JSON file, and change single fields of one |
 | `programs/where.awk`, `programs/marketplace.awk`, `programs/codex.awk` | which agent plugins an agent program has, out of its files and out of what Codex answers |
 | `programs/difference.awk` | the short difference between two files, without a secret |
@@ -80,6 +81,7 @@ Loading Dock keeps its own notes in `~/.oma/loading-dock`:
 | `config/commit` | the commit of the repository that the last `up` worked from |
 | `cache/git`, `cache/past` | what came from git, by its commit, and earlier versions to compare with |
 | `cache/shown` | what the last plan has shown, and in which folder it was typed |
+| `missed/` | on the computer where the person sits: a file for each virtual machine that an `up` passed over, with its word for ssh and the day |
 | `half` | names a file that `up` was writing beside one of the person, so that the next one clears it |
 | `told/` | copies of folders that a running conversation still reads |
 | `data/<plugin>/` | the script that stands there, and the lists below |
@@ -93,7 +95,26 @@ Loading Dock keeps its own notes in `~/.oma/loading-dock`:
 | `worked` | the settings of the last `up` that came to its end |
 | `applied` | the settings that `withdraw` was given last |
 | `waiting` | why its `off` cannot run yet |
+| `machines.sh` | a copy, for a job with `while` |
 | `reached/` | the whole path of a program that the short PATH of a service does not find |
+
+## A virtual machine that is off
+
+On a Mac `ssh booth@orb` starts OrbStack and the machine, whatever it is asked to do there. So nothing connects before `programs/machines.sh` has looked. `machine <word after ssh>` prints one word:
+
+| | How it is known |
+|---|---|
+| `elsewhere` | `ssh -G` shows no way into a virtual machine of this computer. It connects to nothing, and a jump over another computer is followed |
+| `off` | the process `vmgr` of OrbStack is not there, or `orbctl list` says `stopped` |
+| `on` | the process is there, and `orbctl list` says `running` |
+| `unclear` | the process is there, and `orbctl` is not found, does not answer within 20 seconds or says anything else. It counts as off |
+
+Without the process nothing calls `orb` or `orbctl`, because these start OrbStack too. The pattern for `pgrep -f` begins with the path of OrbStack's own program, so an editor or a shell that has the word in its line does not fit.
+
+- **A round over all computers** passes over one that is off, says so in a line `Passed over:`, and does not fail by it. `always_on` makes it no fault.
+- **Named by hand,** the command ends with 1 and a line `Not done:`.
+- **An `up` that passed over one** leaves a note in `missed/`. Each conversation that begins where the person sits looks at the noted ones, and tells of one that runs again. The next `up` that reaches it takes the note away, and so does an `up` after its card has gone. Nothing is laid by itself.
+- **A computer elsewhere that does not answer** stays `Not reached:`, because nobody can tell a switch from a fault there.
 
 ## A look
 
@@ -231,6 +252,8 @@ A number is 1 to 9999. A name has small letters, numbers and hyphens, 60 at most
 - **Caretaker** hears of each run where it stands. The job looks for `~/.oma/bin/caretaker` each time it starts, and runs without it too.
 - **`check`** says `<name> is not set to run` when its timer is gone, and `the last run of <name> failed`, with where to read why and how to start it at once.
 - **When the job goes,** a run that goes on ends with it.
+
+**`while <word after ssh>`** before the words has the job run only while that machine does: `job tape-copy 1h while booth@orb sh copy.sh`. The look comes behind `caretaker run`, so while the machine is off Caretaker hears of runs that end well. Nothing is made up for later: the next run goes at its time. A job without the word has the same files as before.
 
 ## The PATH of a service
 

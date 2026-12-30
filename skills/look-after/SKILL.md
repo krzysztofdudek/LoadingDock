@@ -16,6 +16,8 @@ Nothing changes unless the person asks. `loading-dock plan` shows what would com
 - **Cut off before its end:** `up` again. It goes on where it was.
 - **A service does not run after `up`:** read why, on that computer. Linux: `journalctl --user -u <name> -n 50`. Mac: `launchctl print gui/$(id -u)/<name>`.
 - **Somebody has changed a file:** compare it with its copy in `~/.oma/loading-dock/data/<plugin>/files/`. Ask whose change it is. Take it into the repository, or let ours stand again: `plan` shows the sign for that, as the skill `set-up` says.
+- **`Passed over`, or `Not done`, because it is off:** a virtual machine of this computer that the person switched off. That is no fault. Never start it, also not by `ssh`, `orb` or `docker` only to look. Its `up` comes when it runs again: a conversation is told then which one it lacks. `plan` that computer, a yes where a line has `*`, then `up`.
+- **Nobody can tell whether it runs:** OrbStack is there, and `orbctl list` has no line with that machine and `running` or `stopped`. Ask the person whether it runs, then read that list. Its name there has to be the one before `@orb` on the card.
 - **Set up under another name:** the card was renamed, or ssh leads to the wrong computer. Find out which. After a new name write it into `~/.oma/loading-dock/config/name` there.
 
 ## An older copy

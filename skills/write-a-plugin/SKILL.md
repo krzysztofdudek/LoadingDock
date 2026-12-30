@@ -129,8 +129,10 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `launcher <name> <words…>` | makes the command `<name>` in `~/.oma/bin`, which comes first in what agents run, also over ssh with bash or zsh. The person's own terminal searches it last, unless their card says `"terminal": false`. A program named bare is treated as in `service` |
 | `service <name> <words…>` | keeps a program running, also after a restart. With `SERVICE_IN_DESKTOP=yes` before it, a Linux service runs with the person's desktop and sees its screen, and what it opened stays when it ends. The service has a short `PATH` of its own. A program named bare that this does not find, such as the `node` of nvm, is written into the service with its whole path, and `up` renews that when it moves. `plan` can tell only for a plugin that `looks` |
 | `unit <name> <file>` | on Linux alone: does with a systemd user unit file of your own what `service` does with the one it writes, as `<name>.service`. The file needs `WantedBy=` under `[Install]`, to start again with the computer. One for the desktop has `graphical-session.target` there and `SERVICE_IN_DESKTOP=yes` before `unit`, which then does not ask to stay on after a sign-out |
-| `job <name> <when> <words…>` | starts a program again and again, as in `job tape-count 06:00 sh "$PLUGIN/count.sh"`. `<when>` is a time of the day or how long to wait, as `10m` or `2h`. `up` never starts it: the first run comes at its time. To try it now, type `systemctl --user start <name>` there, or on a Mac `launchctl kickstart gui/$(id -u)/<name>`. Where Caretaker stands it reports there by itself, so do not write `caretaker run` before the words. It runs without Caretaker too, but then nobody hears of a failure before the next `check`: name `caretaker` under `needs` when the person wants to hear. It has the short `PATH` of a service. `check` says when it is not set or its last run failed |
+| `job <name> <when> <words…>` | starts a program again and again, as in `job tape-count 06:00 sh "$PLUGIN/count.sh"`. `<when>` is a time of the day or how long to wait, as `10m` or `2h`. `up` never starts it: the first run comes at its time. To try it now, type `systemctl --user start <name>` there, or on a Mac `launchctl kickstart gui/$(id -u)/<name>`. Where Caretaker stands it reports there by itself, so do not write `caretaker run` before the words. It runs without Caretaker too, but then nobody hears of a failure before the next `check`: name `caretaker` under `needs` when the person wants to hear. It has the short `PATH` of a service. `check` says when it is not set or its last run failed. With `while booth@orb` before the words it runs only while that virtual machine does, as "A virtual machine that may be off" below says |
 | `runs <service> [address]` | whether it runs, and answers there within 15 seconds. In a look: yes. With `now` in place of the address: whether it runs at this moment, in a look too |
+| `machine <word after ssh>` | prints `on`, `off` or `unclear` for a virtual machine of this computer, and `elsewhere` for any other. It wakes none |
+| `docker_machine` | prints the same for the machine in which the Docker of a Mac works |
 | `stop <service>` | stops it without a word. The next `service` starts it again |
 | `stays_on "<what it is>"` | whether services go on here when nobody is signed in, and on a Mac, whether one can be started now. Else it says what the person has to do. On a Mac it fails then. On Linux it does not, and the script goes on: the services run as long as the person is signed in |
 | `door <port> <local address>` | opens a port with https to the private network. A service that trusts only its own computer may refuse what comes through it, so try a real call |
@@ -193,6 +195,26 @@ where `up` never made a thing, and only its `waits` count.
 **A program that the person installed themselves counts as there.** Set in it only what the card says. Do not bring a second one, renew theirs or take it off; `brought` tells the two apart.
 
 `up` stops at the first line that fails, and then the plugin is broken. So it must not end with a question whose answer may be no: write `if have x; then …`, and not `have x && …`.
+
+## A virtual machine that may be off
+
+The person decides when a virtual machine is off. On a Mac `ssh booth@orb true`, `orb`, `orbctl` and OrbStack's `docker` all start OrbStack or the machine, also with a time limit. So look before you connect, and leave alone what is off:
+
+```sh
+case $(machine booth@orb) in
+  on | elsewhere) ssh -o BatchMode=yes booth@orb tape-desk status ;;
+esac
+```
+
+`unclear` counts as off. What the machine missed comes at the next run, so write the script such that it catches up. In a job one word does the look:
+
+```sh
+job tape-copy 1h while booth@orb sh "$PLUGIN/copy.sh"
+```
+
+While Booth is off each run ends well and does nothing, and Caretaker hears no fault. Behind `while` stands what you type after ssh, not the bare name of the machine: `booth` alone counts as a computer elsewhere, and the job would wake it. For a machine that is often off say how long to wait, and not a time of the day: a run at 06:00 that finds it off comes again only the next day.
+
+A script that runs without the helpers, such as the program of a service, cannot call `machine`. Give it to a job with `while`.
 
 ## Hints for the agent
 

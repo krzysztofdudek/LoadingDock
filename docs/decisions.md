@@ -10,6 +10,8 @@ How it works stands in [design.md](design.md), and what was tried with real prog
 
 **Nothing changes unless the person asks.** There is no timer and no service of Loading Dock. The first conversation of a day where the person sits looks at all computers in the background, and the next one begins with what is broken.
 
+**No program of ours starts a virtual machine that is off.** The person decided so. When it is there, all works, and when it is not, it is left in peace. So each look comes before the connection, and what is unclear counts as off, because a machine that was passed over once too often is mended by one more `up`. `orb status` is not asked: nobody has seen what it does while OrbStack is off. What a machine missed is told, and not laid by itself, as with every other change.
+
 **A plan before each change.** It names first what goes, so that nobody reads past it. A yes is needed only at a line with `*`, and each such line names its plugin, so a yes for one never passes for another.
 
 **A setting that decides who gets in says `"opens": true`.** Each change of it needs a yes, because the program cannot tell a wider list from a narrower one. A new plugin shows each such setting that has a value, but not one that is `false` by default and stays so. In place of a secret value stands a sum of the name and the value. Somebody could try out a short secret until the sum fits, so such a setting is for a long key.
@@ -103,6 +105,8 @@ A shell that signs in reads the person's files anew, and on a Mac path_helper pu
 **A setting never changes the program.** The settings of a plugin are variables in the shell in which the helpers run, and their names begin with a small letter. So the core and the helpers give their own names capitals or a `_` in front, and a test names each one that does not. A list of names that are refused would miss the next one. The core and the helpers read four settings by name: `agents`, `data`, `packages` and `version`. `own_at` tells a script something, so it is refused as a setting.
 
 **A job reports through Caretaker without naming it in the unit.** With the words `caretaker run` there, Caretaker's own `install/off` would refuse to go.
+
+**A job looks for its machine behind Caretaker, not before it.** Before it, Caretaker would hear nothing and call the job stopped. The machine is named by what one types after ssh, because the job connects with that word too, and the same word may lead to a computer elsewhere on another card.
 
 **`up` starts no job,** because it may cost something or write to somebody, and `up` runs often. systemd would make up at once for a time that has passed, so `up` sets the stamp of the timer to now.
 
