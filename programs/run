@@ -3,7 +3,11 @@
 #
 # The part: version (of Loading Dock), computer (its name, area and system, and what its card says of "terminal"), order, areas/, helpers/, and for each plugin
 # plugins/<name>/ with plugin/ (its folder), settings and about. One from an address has "address" instead, and is brought here.
-# "leaving" has public plugins in their present form, for one that leaves this computer and stands here with an older script.
+# One of the public list has the file "public" there.
+# "leaving" has public plugins in their present form, for one that is not on the card any more and may stand here with an older
+# script. What they say for that one stands behind "older" in their plugin.json: "has", a text that only a script of theirs has,
+# so that one of the person with the same name is left alone, "off", when the present "off" takes the place of the older one,
+# and "ends", what the older one did not note that it ends.
 # "named" holds the plugins that the card itself names, "off" those set to false, "systemic" the public ones that change the system.
 # What stands on this computer lies in ~/.oma/loading-dock/data/<name>/ in the same form, with the list of what was made.
 #
@@ -474,6 +478,21 @@ forget_old() {
   rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/to-set" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/ends-work" "$1/awaits" "$1/leans" "$1/applied" && : > "$1/made"
 }
 
+# of_older <name> <off or ends>   what the present public plugin says there for the one that stands here, or nothing.
+of_older() {
+  _says=$PART/leaving/$1/plugin/plugin.json
+  _text=$(_value_in "$_says" older.has | sed 's/^"//; s/"$//')
+  [ -n "$_text" ] && grep -qsF -e "$_text" "$OWN/data/$1/plugin"/*.sh || return 0
+  _value_in "$_says" "older.$2" | sed 's/^"//; s/"$//'
+}
+
+# Sets _from to the folder with the script that takes a plugin off.
+find_off() {
+  _from=$OWN/data/$1
+  [ "$(of_older "$1" off)" = true ] && cp "$_from/settings" "$PART/leaving/$1/settings" || return 0
+  _from=$PART/leaving/$1
+}
+
 # When something of the plugin stays, so does the file "whole" stay away. An "off" that says with "waits" why it cannot
 # go now, and returns 1, has taken nothing: that is noted in "waiting", for this "up" and every "check" after it.
 take_off() (
@@ -481,7 +500,8 @@ take_off() (
   if [ -f "$OWN/data/$1/never" ]; then echo "  $1: gone. It had only waited, and nothing of it was here"
   elif [ -f "$OWN/data/$1/theirs" ]; then echo "  $1: gone from here. What the person installed themselves stays as it is"
   elif [ -f "$OWN/data/$1/settings" ] && [ -d "$OWN/data/$1/plugin" ]; then
-    enter "$1"
+    find_off "$1"
+    enter "$1" "$_from"
     mkdir -p "$CACHE"
     # Once all of it is off, "gone" says so. A cut behind that must not take off what has come back.
     if [ ! -f "$ON/gone" ]; then
@@ -588,11 +608,22 @@ show_goes() {
   done
 }
 
-# What the script of a plugin that goes says of now: "off_ends" there prints it, a line each.
+# What the script of a plugin that goes says of now: "off_ends" there prints it, a line each. One from before both "off_ends" and
+# "ends-work" says nothing, and the present one speaks for it.
 off_would_end() (
-  can_read "$OWN/data/$1/plugin" 2>/dev/null && [ -f "$OWN/data/$1/settings" ] || exit 0
-  enter "$1"
-  ! command -v off_ends >/dev/null || off_ends | sed "s/^/* means    $1: /"
+  NAME=$1 OLDER_ENDS=
+  [ -f "$OWN/data/$1/ends-work" ] || OLDER_ENDS=$(of_older "$1" ends)
+  if [ -f "$OWN/data/$1/settings" ]; then
+    find_off "$1"
+    if can_read "$_from/plugin" 2>/dev/null; then
+      enter "$1" "$_from"
+      if command -v off_ends >/dev/null; then
+        off_ends | sed "s/^/* means    $1: /"
+        exit
+      fi
+    fi
+  fi
+  [ -z "$OLDER_ENDS" ] || echo "* means    $NAME: $OLDER_ENDS"
 )
 
 # Behind a plugin that goes: the other computers that use what it runs here, out of the settings that name both.
@@ -789,8 +820,9 @@ plan_one() {
         : > "$WORK/seen"
       else echo "  comes    $1: $(about "$_at" what)$_crosses"
       fi
-      # A computer that is in the private network already has nothing to join.
-      if [ -z "$(about "$_at" joins)" ] || ! in_network; then
+      # A computer that is in the private network already has nothing to join. That a plugin does no more than join is believed only
+      # of the public list.
+      if [ ! -f "$_at/public" ] || [ -z "$(about "$_at" joins)" ] || ! in_network; then
         show_yes "$1" opens system
       fi
       show_access "$1" ""

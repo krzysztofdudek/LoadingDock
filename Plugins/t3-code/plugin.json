@@ -1,6 +1,7 @@
 {
   "plugin": 1,
   "looks": true,
+  "older": { "has": "installer sh https://t3.codes/install.sh", "ends": "may end threads that run in T3 on this computer" },
   "what": "T3 Code, one window for the agents on all computers",
   "needs": ["basics"],
   "settings": {
@@ -11,6 +12,6 @@
     "links": { "say": "the computers whose threads agents here reach, each as Computer=address, with https://", "is": [] },
     "phone": { "say": "true: notifications of the agents here come to the phone", "takes": ["true"], "is": "",
       "means": { "true": "what the agents on this computer are doing is sent through T3's servers to your phone" } },
-    "more": { "opens": true, "secret": true, "say": "further fields of T3's settings.json, in { } as they stand there, or as a list, each as <field>=<value in JSON>, such as workflowsEnabled=false, environmentName=\"Attic\" or, together, providerInstances.codex.driver=\"codex\" and providerInstances.codex.config.binaryPath=\"~/.local/bin/codex\". A text that begins with ~/ gets the home of the computer. Not what worker writes, and no secret", "takes": "fields", "is": [] }
+    "more": { "opens": true, "secret": true, "say": "further fields of T3's settings.json, in { } as they stand there, or as a list, each as <field>=<value in JSON>, such as workflowsEnabled=false, environmentName=\"Loft\" or, together, providerInstances.codex.driver=\"codex\" and providerInstances.codex.config.binaryPath=\"~/.local/bin/codex\". A text that begins with ~/ gets the home of the computer. Not what worker writes, and no secret", "takes": "fields", "is": [] }
   }
 }

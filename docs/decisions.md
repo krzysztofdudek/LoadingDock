@@ -44,13 +44,13 @@ How it works stands in [design.md](design.md), and what was tried with real prog
 
 **The installers of the programs stay as they are.** One common form of `install/up` and `install/off` for all of them was designed and counted: the code would only have moved from the plugins into the programs, and not become less.
 
-**The core knows no plugin by its name.** What one of the list needs from it, each plugin can say: `beside_card` and `joins_network` in `plugin.json`, `off_ends` and `ends-work` for what a plugin ends when it goes. Only the helper `job` names Caretaker, because it reports there.
+**The core knows no plugin by its name.** What one of the list needs from it, each plugin can say: `beside_card` in `plugin.json`, `off_ends` and `ends-work` for what a plugin ends when it goes. Two words count only for the public list: `joins_network`, which spares a yes, and `older`, by which a present plugin speaks for an older one of it. Which plugin is a public one is decided where the part is put together, because a folder could say anything of itself. Only the helper `job` names Caretaker, because it reports there.
 
 **One contract for every plugin.** A plugin calls only functions without a `_`, the public ones too, and the skill write-a-plugin names them, with the page beside it for programs with an install of their own. So what is good enough for the public list is there for everybody. A test names each script that calls more. A computer keeps the script of a plugin from its last `up`, and `off` and `withdraw` run that one with the helpers of the new version. So a function that such a script calls keeps its name and its meaning, with a `_` or without, and a test compares them with the scripts since 0.0.27. The helpers themselves never call one of the names that came later, because an old script may have a function of that name for itself.
 
 **Each plugin takes itself off.** The helpers write down what they make before they make it. After `off` Loading Dock looks whether anything stayed, and deletes `config`, `cache` and `program`. The person's `data` stays until they say otherwise.
 
-**What takes a plugin off is the script that stands there,** as old as the last `up` with it, because only that one surely fits what it made. A newer `off` may count on what only its own `up` makes. The one exception is `records-room` (below).
+**What takes a plugin off is the script that stands there,** as old as the last `up` with it, because only that one surely fits what it made. A newer `off` may count on what only its own `up` makes. The one exception is a public plugin with `"off": true` behind `older`, as `records-room` has it (below).
 
 **What a plugin needs stays as long as the plugin.** A plugin that cannot go yet waits: its `off` takes nothing, says why, and returns 1.
 
@@ -214,6 +214,8 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 **A plugin behind it may take that file away.** So a script notes with `leans_on` which file a setting works with, and at the end of `up` each plugin whose file went is asked once more. When the file vanishes between two `up`, the guard refuses every git until the file is back or somebody types `up`.
 
+**A place of the person's own counts by where ssh leads, not by its name.** An alias may lead to a public host, and no list of public hosts is ever whole, so `own` counts only where `ssh -G` ends at a name or an address of a private network, and what nobody can tell stays public.
+
 ## mail-room
 
 **One plugin with two sides.** `laptop` names the computer where the person sits. There it is a service, which belongs to the desktop because it opens a browser. Every other computer gets `xdg-open`, `BROWSER` for the agents and the agent plugin. A Mac can only be the first side. It reads its settings only at its start, so `withdraw` stops it.
@@ -251,6 +253,8 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 **It has no command that takes an address back,** so `withdraw` cannot shut it. The plugin is broken then, with the line that does.
 
 **What the install and `records check` print is not passed on,** because it may name folders, computers and keys. Loading Dock says the few cases that it knows in its own words, and for all others names the command that says more.
+
+**Its present `off` is sent along,** in `leaving/`, to each computer that has it not on its card. The `off` of an older script takes the archive off by the card alone. It is used only where the script that stands there brings Records Room from the same address, so a plugin of the person with that name keeps its own.
 
 ## stenographer
 

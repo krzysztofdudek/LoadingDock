@@ -5,6 +5,9 @@ It reads text only: nothing packed, no picture, no UTF-16. A private JWK it sees
 are added together.
 At a push it looks for an AI's signature only in what was committed under the address that git has here now.
 An exception is for the person to decide. Ask, and write it into `allow` only on their word.
+`own` names the person's own computers for a push over ssh: there only keys are refused. The guard asks `ssh -G` where the name leads, and only a name
+without a dot, `*.local`, `*.ts.net` or a private address counts. Through a `ProxyJump`, a `ProxyCommand`, `localhost` or an ssh command of git's own it is
+judged as public. It opens something, so add a host only on the person's word.
 Whether an agent gets it, its own shell says: `command -v git` has to print `~/.oma/bin/git` with the whole path.
 With `before`, a command of the person is asked first and may refuse any git command you type. While its file is not there, `up` leaves the
 setting out, `up` and `check` say so, and the next `up` takes it. What it prints says why:

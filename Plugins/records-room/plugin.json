@@ -1,6 +1,7 @@
 {
   "plugin": 1,
   "looks": true,
+  "older": { "has": "from=https://github.com/krzysztofdudek/RecordsRoom", "off": true },
   "what": "Records Room, an archive of what you and your agents said at work. One of your own computers keeps it, and agents look there before they ask you",
   "opens": "What an agent reads in the archive goes to the company whose model it uses. With address set, the archive answers your other computers too: only those whose key was added there, and each reads only the areas that your cards and your yes give it",
   "costs": "On the computer that keeps the archive: disk space for all that is said, with a copy each night on the same disk, 1.2 GB that are fetched once for the search by meaning, and up to 2 GB of memory while it prepares that search",
