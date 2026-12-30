@@ -48,7 +48,7 @@ push=
 for word; do
   case $push$word in
     push) push="push " ;;
-    'push -f' | 'push --force') echo "Nobody pushes by force here. Ask Marta, or push to a new branch."; exit 1 ;;
+    'push -f' | 'push --force'* | 'push +'*) echo "Nobody pushes by force here. Ask Marta, or push to a new branch."; exit 1 ;;
   esac
 done
 exit 0

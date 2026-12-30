@@ -5,6 +5,11 @@ thread:<title> is the newest open T3 thread of exactly that title.
 A virtual machine and its host name each other: the machine's `host` is the host's door, and the host's `machines` has
 <name>=<the machine's door>=<the program the machine runs in, as `caretaker` shows it on the host>. Both need `door`.
 For words of another computer to arrive here: there `then` is elsewhere and `door` is set, and here `look_at` names it.
+So Desk tells what happens on Attic, when both have `tailscale`. On the card of Attic:
+`"caretaker": { "then": "elsewhere", "door": "4747", "for": ["Desk"] }`, and on that of Desk:
+`"caretaker": { "look_at": ["Attic=https://attic.example.ts.net:4747"] }`.
+The person hears of a job that failed when it has gone 75 minutes without a good run. `loading-dock check` says it at once.
+It needs Python 3. A small Linux may lack it: `sudo apt-get install python3`.
 With `door`, `for` names the computers that may ask, as `tailscale status` names them. Without it no port is opened.
 One that somebody installed by hand with its install/up is taken over where it stands, when it is the same or an earlier
 version. What its settings say must be on the card, `for` too. Settings that the card does not have stay.

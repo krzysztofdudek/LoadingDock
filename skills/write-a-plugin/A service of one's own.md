@@ -177,4 +177,4 @@ A copy of the list each night at three would be one more line in `up`, behind `d
   job tape-desk-copy 03:00 sh "$PROGRAM/copy.sh" "http://127.0.0.1:$port" "$DATA/copies"
 ```
 
-`up` does not start it. The first copy comes at three.
+`up` does not start it. The first copy comes at three. To try it before, type on Attic `systemctl --user start tape-desk-copy`, or on a Mac `launchctl kickstart gui/$(id -u)/tape-desk-copy`.
