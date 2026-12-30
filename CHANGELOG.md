@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `records-room` sets up Records Room 0.2.1. `records check` no longer calls a computer broken because of long results that came in whole.
+
 ## 0.0.28 (2026-12-30)
 
 ### Before you upgrade
