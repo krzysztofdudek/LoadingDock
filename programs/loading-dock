@@ -291,12 +291,33 @@ reach() {
       fi > "$why" ;;
     255)
       if [ "$(value always_on)" = true ] && [ "$verb" = check ]; then
+        # Else it would stand under the computer before it.
+        echo "$computer"
         echo "  broken   it is always on, and it does not answer. To mend it: see whether it runs and is in the network"
       fi
       echo "it does not answer over ssh. $(grep . "$work/ssh" | tail -1)" > "$why" ;;
     *) echo "it stopped with the number $ended" > "$why" ;;
   esac
   return 1
+}
+
+# The card in the main copy, so that a worktree which goes is not taken for a card that is gone.
+place_of_card() (
+  at=$(main_copy)
+  [ -f "$at/$card" ] || at=$repository
+  printf '%s\n' "$at/$card"
+)
+
+# Takes away the note of an "up" that this computer missed. One of another repository, with a card of the same name, stays.
+forget_missed() {
+  [ ! -f "$OWN/missed/$computer" ] || [ "$(sed -n 3p "$OWN/missed/$computer")" != "$(place_of_card)" ] || rm -f "$OWN/missed/$computer"
+  rmdir "$OWN/missed" 2>/dev/null
+}
+
+# Whether that computer was last set up from the commit of now, by this Loading Dock: somebody may have typed "up" over there.
+is_present() {
+  [ -n "$head" ] && [ "$(ssh -o BatchMode=yes -o ConnectTimeout=10 "$address" 'cat ~/.oma/loading-dock/config/commit ~/.oma/loading-dock/config/version' 2>/dev/null </dev/null)" = "$head
+$(cat "$part/version")" ]
 }
 
 # Whether this one is a virtual machine of this computer that is off. ssh would start it, so it is passed over. An "up" that did so
@@ -309,7 +330,7 @@ passed_over() {
   case $state in off | unclear) ;; *) return 1 ;; esac
   _left_alone "$state" "$computer" >> "$work/off"
   if [ "$verb" = up ]; then
-    mkdir -p "$OWN/missed" && printf '%s\n%s\n' "$address" "$(date +%Y-%m-%d)" > "$OWN/missed/$computer" &&
+    mkdir -p "$OWN/missed" && printf '%s\n%s\n%s\n' "$address" "$(date +%Y-%m-%d)" "$(place_of_card)" > "$OWN/missed/$computer" &&
       printf '. It lacks this up, and a conversation that begins here once it runs is told so' >> "$work/off"
   fi
   echo >> "$work/off"
@@ -379,17 +400,20 @@ for card in Computers/*.json Clients/*/Computers/*.json; do
     case $verb in
       plan) mkdir -p "$OWN/cache/shown"; { pwd -P; grep '^\* ' "$work/said"; } > "$shown" ;;
       up)
-        rm -f "$shown" "$OWN/missed/$computer"
-        rmdir "$OWN/cache/shown" "$OWN/cache" "$OWN/missed" 2>/dev/null ;;
+        rm -f "$shown"
+        rmdir "$OWN/cache/shown" "$OWN/cache" 2>/dev/null
+        forget_missed ;;
     esac
+    case $verb in plan | check) if [ -f "$OWN/missed/$computer" ] && is_present; then forget_missed; fi ;; esac
   fi
   rm -rf "${part:?}"
 done
-# A card that is gone gets no "up" any more.
-if [ "$verb" = up ]; then
+# A card of this repository that is gone gets no "up" any more.
+if [ "$verb" = up ] && [ -d "$OWN/missed" ]; then
+  main=$(main_copy)
   for note in "$OWN/missed"/*; do
-    set -- Computers/"${note##*/}".json Clients/*/Computers/"${note##*/}".json
-    [ -f "$1" ] || [ -f "$2" ] || rm -f "$note"
+    noted=$(sed -n 3p "$note")
+    case $noted in "$main"/* | "$repository"/*) [ -f "$noted" ] || rm -f "$note" ;; esac
   done
   rmdir "$OWN/missed" 2>/dev/null
 fi

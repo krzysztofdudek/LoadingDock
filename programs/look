@@ -23,7 +23,9 @@ missed=
 for note in "$HOME/.oma/loading-dock/missed"/*; do
   [ -f "$note" ] || continue
   . "$programs/machines.sh"
-  { IFS= read -r address; IFS= read -r day; } < "$note"
+  { IFS= read -r address; IFS= read -r day; IFS= read -r card; } < "$note"
+  # A computer that was renamed or taken out of the repository gets no "up" under this name.
+  [ -f "$card" ] || continue
   [ "$(machine "$address")" = on ] || continue
   missed="$missed- ${note##*/} lacks the up of $day
 "
@@ -34,12 +36,13 @@ say() {
   if [ -n "$broken" ]; then
     echo "Loading Dock looked at this person's computers, and this was broken:"
     echo "$broken"
+    echo "Say so in one sentence when it fits, and offer to mend it with the skill look-after. Change nothing before they want it."
   fi
   if [ -n "$missed" ]; then
     echo "Loading Dock passed over a computer that was off, and it runs again:"
     printf '%s' "$missed"
+    echo "The person asked for this already. Catch up with the skill look-after: plan that computer, then up. Only a line with * needs their yes first. Where another agent looks after the computers, tell that one instead."
   fi
-  echo "Say so in one sentence when it fits, and offer to mend it with the skill look-after. Change nothing before they want it."
 }
 
 if [ "$1" = copilot ]; then
