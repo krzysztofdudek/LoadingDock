@@ -2,7 +2,10 @@
 # Invented: the other computer is a folder of the same name, and the last two words are the address and the command.
 while [ $# -gt 2 ]; do shift; done
 [ -d "$BED/$1" ] || { echo "ssh: connect to host $1 port 22: Connection refused" >&2; exit 255; }
-cat > "$BED/sent-$1.tar"
+# Each one reads its own, or two at once would mix. The last one stays for a test to look into.
+cat > "$BED/sent-$1.tar.$$"
+exec 3< "$BED/sent-$1.tar.$$"
+/bin/mv -f "$BED/sent-$1.tar.$$" "$BED/sent-$1.tar"
 # No file there grows longer than that, as on a disk that is full. What writes gets an error, and is not ended.
 # $ROOM is in bytes. A shell counts in blocks of 512 or of 1024, which the first file tells.
 [ -z "$ROOM" ] || {
@@ -10,4 +13,4 @@ cat > "$BED/sent-$1.tar"
   (ulimit -f 1; head -c 4096 /dev/zero > "$BED/block") 2>/dev/null
   ulimit -f $((ROOM / $(wc -c < "$BED/block")))
 }
-HOME=$BED/$1 sh -c "$2" < "$BED/sent-$1.tar"
+HOME=$BED/$1 sh -c "$2" <&3 3<&-

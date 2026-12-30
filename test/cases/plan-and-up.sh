@@ -232,7 +232,8 @@ another_computer_and_a_silent_one_are_named() { # case
   has "Not reached: Attic: it does not answer over ssh. ssh: connect to host attic port 22: Connection refused"
   has "Reached: Desk"
   dock check Attic
-  has "broken   it is always on, and it does not answer"
+  has "Attic
+  broken   it is always on, and it does not answer"
 }
 
 check_sees_what_is_missing() { # case

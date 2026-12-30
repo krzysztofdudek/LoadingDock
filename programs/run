@@ -36,6 +36,12 @@ for _one in says list kept files links commands installs bring services agent-pl
 done
 . "$PART/system.sh"
 . "$PART/machines.sh"
+
+# A script that an older version has laid here still asks docker by itself, and that may start a virtual machine that is off. Where
+# there is no docker there is no function either, so "have docker" says what is true.
+if command -v docker >/dev/null 2>&1; then
+  docker() { [ "$(docker_machine)" != off ] && command docker "$@"; }
+fi
 . "$PART/see.sh"
 . "$PART/path.sh"
 . "$PART/lock.sh"

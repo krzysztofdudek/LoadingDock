@@ -11,46 +11,99 @@
 #   off         it does not run
 #   unclear     nobody can tell without waking it, so it counts as off
 machine() {
-  _program= _name= _ways=$1 _hops=0
-  # Through another computer first, as with ProxyJump, it may lead there too.
-  while [ -n "$_ways" ] && [ -z "$_program" ] && [ $_hops -lt 9 ]; do
-    _hops=$((_hops + 1))
-    _way=${_ways%%,*}
-    case $_ways in *,*) _ways=${_ways#*,} ;; *) _ways= ;; esac
-    _way=${_way#ssh://}
-    _way=${_way%:[0-9]*}
-    # -G only says what ssh would do. It connects to nothing.
-    _seen=$(ssh -G -- "$_way" 2>/dev/null </dev/null | _seen_in)
-    case $_seen in
-      in\ *) _seen=${_seen#in }; _program=${_seen%% *} _name=${_seen#* } ;;
-      ?*) _ways=$_seen${_ways:+,$_ways} ;;
-    esac
-  done
-  if [ -n "$_program" ]; then "_${_program}_is" "$_name"; else echo elsewhere; fi
+  _into=$(_leads_to 1 -- "$1")
+  case $_into in
+    in\ *) _into=${_into#in }; "_${_into%% *}_is" "${_into#* }" ;;
+    *) echo elsewhere ;;
+  esac
 }
 
-# Out of "ssh -G": "in <program> <machine>", or the words that ssh goes through, with commas.
+# _leads_to <hop> <words for ssh>   prints "in <program> <machine>", the machine empty when nobody can tell which, or nothing.
+# -G only says what ssh would do. It connects to nothing.
+_leads_to() (
+  _hop=$1
+  shift
+  [ "$_hop" -lt 9 ] || exit 0
+  _seen=$(ssh -G "$@" 2>/dev/null </dev/null | _seen_in)
+  case $_seen in
+    in\ *) printf '%s\n' "$_seen" ;;
+    jump\ *) _by_jump "$_hop" "${_seen#jump }" ;;
+    by\ *) _by_command "$_hop" "${_seen#by }" ;;
+  esac
+)
+
+# Out of "ssh -G": "in <program> <machine>", "jump <the first computer it goes through>", "by <command it goes through>", or nothing.
 _seen_in() {
   awk '
+    function put(sign, value,   at, out) {
+      while (at = index(by, sign)) { out = out substr(by, 1, at - 1) value; by = substr(by, at + length(sign)) }
+      by = out by
+    }
     { key = $1; sub(/^[^ ]+ /, ""); has[key] = $0 }
     END {
-      # OrbStack takes the machine as the user, also as <user>@<machine>. Its own settings of ssh name its helper, and its port.
-      name = has["user"]
-      sub(/^.*@/, "", name)
-      if (tolower(has["proxycommand"]) ~ /orbstack/ || (has["port"] == 32222 && has["hostname"] ~ /^(127\.0\.0\.1|localhost|::1)$/)) {
-        print "in orbstack " name
-        exit
+      jump = has["proxyjump"] == "none" ? "" : has["proxyjump"]
+      by = has["proxycommand"] == "none" ? "" : has["proxycommand"]
+      # Only the first of several is reached from here, and what the settings say of the others does not count.
+      sub(/,.*/, "", jump)
+      # OrbStack takes the machine as the user, also as <user>@<machine>. Its own settings of ssh name its helper, and its port. The
+      # same port behind another computer is one over there.
+      if (tolower(by) ~ /orbstack helper/ || (jump by == "" && has["port"] == 32222 && has["hostname"] ~ /^(127\.0\.0\.1|localhost|::1)$/)) {
+        sub(/^.*@/, "", has["user"])
+        print "in orbstack " has["user"]
       }
-      jumps = has["proxyjump"] == "none" ? "" : has["proxyjump"]
-      # As in "ssh -W %h:%p booth@orb".
-      n = split(has["proxycommand"], word, " ")
-      for (i = 1; i <= n; i++) if (word[i] ~ /(^|[@\/])orb$/) {
-        sub(/^.*\//, "", word[i])
-        jumps = jumps (jumps == "" ? "" : ",") word[i]
+      else if (jump != "") print "jump " jump
+      else if (by != "") {
+        put("%h", has["hostname"]); put("%n", has["hostname"]); put("%p", has["port"]); put("%r", has["user"])
+        # Where the command writes says nothing of where it leads.
+        gsub(/[0-9]*>+&?[ ]*[^ ]+/, "", by)
+        print "by " by
       }
-      print jumps
     }'
 }
+
+# With the user and the port apart, as ssh itself does it: it takes no address with two @ and a port in one word.
+_by_jump() (
+  _way=${2#ssh://} _port=
+  _at=${_way##*@}
+  case $_at in *]) ;; *:*) _port=${_at##*:} _at=${_at%:*} ;; esac
+  _at=${_at#[}
+  _at=${_at%]}
+  set -- $(($1 + 1))
+  case $_way in *@*) set -- "$@" -l "${_way%@*}" ;; esac
+  [ -z "$_port" ] || set -- "$@" -p "$_port"
+  _leads_to "$@" -- "$_at"
+)
+
+_by_command() (
+  _hop=$1 _command=$2
+  set -f
+  set --
+  # Words alone are taken apart here. What a shell would run while it reads them stays unread.
+  case $_command in
+    *[\$\`\;\|\&\(\)\<\>]*) ;;
+    *) ! (eval "set -- $_command") >/dev/null 2>&1 || eval "set -- $_command" ;;
+  esac
+  [ "${1:-}" != exec ] || shift
+  _called=${1:-}
+  case ${_called##*/} in
+    ssh)
+      shift
+      _leads_to $((_hop + 1)) "$@" ;;
+    orb | orbctl)
+      _name=
+      _before=
+      for _word; do
+        case $_before in -m | --machine) _name=$_word; break ;; esac
+        case $_word in
+          --machine=*) _name=${_word#*=}; break ;;
+          -m?*) _name=${_word#-m}; break ;;
+        esac
+        _before=$_word
+      done
+      echo "in orbstack $_name" ;;
+    *) ! printf '%s\n' "$_command" | grep -qiE '(^|[^a-z0-9_.-])orb(ctl)?([^a-z0-9_.-]|$)|orbstack' || echo "in orbstack " ;;
+  esac
+)
 
 # The process in which all machines of OrbStack run is its helper with the word vmgr. The pattern begins with the path of the
 # program, and that path has no blank before OrbStack.app, so an editor or a shell with the same words behind it does not fit.
@@ -68,46 +121,64 @@ _orbstack_is() { # machine
     END { print (state == "running" ? "on" : state == "stopped" ? "off" : "unclear") }'
 }
 
-# Only once OrbStack runs, because any call of orbctl starts it. One that hangs is ended after 20 seconds. The PATH of a hook or
-# of a service may lack its folder.
+# Only once OrbStack runs, because any call of orbctl starts it. The PATH of a hook or of a service may lack its folder. One that
+# hangs is ended after 20 seconds, whatever it does with a signal. It answers into a file: a child of it could hold a pipe open.
 _ask_orbctl() {
   _orbctl=
   for _one in "$(command -v orbctl)" "$HOME/.orbstack/bin/orbctl" "${LOADING_DOCK_ROOT:-}/usr/local/bin/orbctl" "${LOADING_DOCK_ROOT:-}/opt/homebrew/bin/orbctl"; do
     if [ -f "$_one" ] && [ -x "$_one" ]; then _orbctl=$_one; break; fi
   done
-  [ -n "$_orbctl" ] || return 1
+  [ -n "$_orbctl" ] && _heard=$(mktemp -d) || return 1
   {
-    "$_orbctl" "$@" </dev/null &
-    _asked=$!
+    # Whoever answers ends the sleep, so none stays behind.
+    sleep 20 &
+    _naps=$!
     (
-      trap 'kill $_naps; exit 0' TERM
-      sleep 20 &
-      _naps=$!
-      wait $_naps
-      kill $_asked
-    ) >/dev/null &
-    _watch=$!
-    _asked_ended=0
-    wait $_asked || _asked_ended=$?
-    kill $_watch || :
-    wait $_watch || :
-  } 2>/dev/null
-  return $_asked_ended
+      "$_orbctl" "$@" </dev/null > "$_heard/said" &
+      echo $! > "$_heard/number"
+      _asked_ended=0
+      wait $! || _asked_ended=$?
+      echo $_asked_ended > "$_heard/ended"
+      kill $_naps || :
+    ) &
+    _asked=$!
+    wait $_naps || :
+    [ -s "$_heard/ended" ] || kill -9 "$(cat "$_heard/number")" || :
+    wait $_asked || :
+  } >/dev/null 2>&1
+  cat "$_heard/said"
+  _asked_ended=$(cat "$_heard/ended")
+  # The plain rm may be one that refuses in a look.
+  command -p rm -rf "${_heard:?}"
+  return "${_asked_ended:-1}"
 }
 
-# docker_machine   the same four words for the virtual machine in which the docker of this computer works. The docker that OrbStack
-# brings may start it at any call, so docker itself is not asked.
+# docker_machine   the same four words for the virtual machine in which the docker of this computer works, by the context that is
+# chosen, and without one by whose docker it is. OrbStack may start with any call that leads to it, so docker itself is not asked.
 docker_machine() {
-  _at=$(command -v docker) || { echo elsewhere; return; }
-  _hops=0
-  while [ -L "$_at" ] && [ $_hops -lt 9 ]; do
-    _hops=$((_hops + 1))
-    _to=$(readlink "$_at")
-    case $_to in /*) _at=$_to ;; *) _at=${_at%/*}/$_to ;; esac
-  done
-  case "$_at ${DOCKER_HOST:-} ${DOCKER_CONTEXT:-}" in
-    */OrbStack.app/* | */.orbstack/* | *\ orbstack) ;;
-    *) grep -qs '"currentContext": *"orbstack"' "${DOCKER_CONFIG:-$HOME/.docker}/config.json" || { echo elsewhere; return; } ;;
+  # "run" has a function of that name.
+  _at=$(unset -f docker 2>/dev/null; command -v docker) || { echo elsewhere; return; }
+  _context=${DOCKER_CONTEXT:-}
+  [ "$_context" != default ] || _context=
+  if [ -z "$_context" ]; then
+    case ${DOCKER_HOST:-} in
+      '') _context=$(sed -n 's/.*"currentContext" *: *"\([^"]*\)".*/\1/p' "${DOCKER_CONFIG:-$HOME/.docker}/config.json" 2>/dev/null | sed -n 1p) ;;
+      */.orbstack/*) _context=orbstack ;;
+      unix:///var/run/docker.sock) ;;
+      *) _context=other ;;
+    esac
+  fi
+  case $_context in
+    orbstack) ;;
+    '' | default)
+      _hops=0
+      while [ -L "$_at" ] && [ $_hops -lt 9 ]; do
+        _hops=$((_hops + 1))
+        _to=$(readlink "$_at")
+        case $_to in /*) _at=$_to ;; *) _at=${_at%/*}/$_to ;; esac
+      done
+      case $_at in */OrbStack.app/* | */.orbstack/*) ;; *) echo elsewhere; return ;; esac ;;
+    *) echo elsewhere; return ;;
   esac
   if _orbstack_runs; then echo on; else echo off; fi
 }

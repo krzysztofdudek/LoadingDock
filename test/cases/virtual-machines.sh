@@ -7,19 +7,57 @@ orbstack() {
   helper='/Applications/OrbStack.app/Contents/Frameworks/OrbStack Helper.app/Contents/MacOS/OrbStack Helper'
   export helper
   mv "$BED/tools/ssh" "$BED/tools/ssh-there"
+  sed "s|HELPER|$helper|" > "$BED/ssh-config" <<'END'
+Host orb
+  HostName 127.0.0.1
+  Port 32222
+  User default
+  ProxyCommand 'HELPER' ssh-proxy-fdpass 501
+  ProxyUseFdpass yes
+Host boothalias
+  HostName orb
+  User booth
+  ProxyCommand 'HELPER' ssh-proxy-fdpass 501
+Host by-port
+  HostName 127.0.0.1
+  Port 32222
+  User booth
+Host jumps
+  ProxyJump booth@orb,attic
+Host jumps-by-port
+  ProxyJump booth@127.0.0.1:32222
+Host jumps-as-somebody
+  ProxyJump marta@booth@orb:22
+Host by-ssh
+  ProxyCommand ssh -W %h:%p booth@orb
+Host by-alias
+  ProxyCommand exec /usr/bin/ssh -qW [%h]:%p "boothalias" 2>/dev/null
+Host by-login
+  ProxyCommand ssh -l booth orb nc %h %p
+Host by-orb
+  ProxyCommand orb -m booth nc %h %p
+Host by-orbctl
+  ProxyCommand /usr/local/bin/orbctl run nc %h %p
+Host by-shell
+  ProxyCommand sh -c 'ssh booth@orb nc %h %p; true'
+Host othermac-booth
+  HostName 127.0.0.1
+  Port 32222
+  User booth
+  ProxyJump othermac
+Host othermac-by-ssh
+  HostName 127.0.0.1
+  Port 32222
+  ProxyCommand ssh -W %h:%p othermac
+Host attic-first
+  ProxyJump attic,booth@orb
+Host by-nc
+  ProxyCommand nc -x orbit.example.com:1080 %h %p 2>/dev/null
+END
   cat > "$BED/tools/ssh" <<'END'
 #!/bin/sh
-# Invented: "ssh -G" says where a word leads, and connects to nothing.
-if [ "$1" = -G ]; then
-  for word; do :; done
-  case $word in
-    *@orb) printf 'user %s\nhostname 127.0.0.1\nport 32222\nproxycommand '\''%s'\'' ssh-proxy-fdpass 501\n' "${word%@orb}" "$helper" ;;
-    shed) printf 'user marta\nhostname shed\nport 22\nproxyjump attic,booth@orb\n' ;;
-    loft) printf 'user marta\nhostname loft\nport 22\nproxycommand ssh -W %%h:%%p booth@orb\n' ;;
-    *) printf 'user marta\nhostname %s\nport 22\n' "$word" ;;
-  esac
-  exit
-fi
+# "ssh -G" is the real one, with the settings of the bed. It connects to nothing. All else is invented.
+[ "$1" != -G ] || exec /usr/bin/ssh -F "$BED/ssh-config" "$@"
 for word; do before=$address address=$word; done
 echo "ssh $before" >> "$BED/calls"
 case $before in *@orb)
@@ -125,7 +163,8 @@ a_computer_elsewhere_that_is_silent_is_still_not_reached() { # case
   rm -r "$BED/attic"
   typed check
   is "$ended" 1 "the end of check"
-  has "broken   it is always on, and it does not answer"
+  has "Attic
+  broken   it is always on, and it does not answer"
   has "Not reached: Attic: it does not answer over ssh"
   has "Passed over: Booth is off"
   never_woken check
@@ -135,13 +174,59 @@ look_at_machines() { said=$(. "$here/programs/machines.sh"; HOME=$BED/desk; for 
 
 a_word_of_ssh_leads_into_a_machine_also_through_others() { # case
   orbstack
-  look_at_machines booth@orb marta@booth@orb default@orb shed loft attic
-  is "$said" "off off off off off elsewhere " "with OrbStack off"
+  leads="booth@orb marta@booth@orb orb boothalias by-port ssh://booth@127.0.0.1:32222 jumps jumps-by-port jumps-as-somebody by-ssh by-alias by-login by-orb"
+  unnamed="by-orbctl by-shell"
+  others="attic othermac-booth othermac-by-ssh attic-first by-nc"
+  for word in $leads $unnamed; do look_at_machines $word; is "$said" "off " "$word with OrbStack off"; done
+  for word in $others; do look_at_machines $word; is "$said" "elsewhere " "$word with OrbStack off"; done
   never_woken look
   orbstack_on running
-  look_at_machines booth@orb marta@booth@orb default@orb shed loft attic cellar@orb
-  is "$said" "on on on on on elsewhere unclear " "with OrbStack on"
+  # The usual machine is another one, and it does not run: nothing but "orb" alone goes by it.
+  echo 'shed stopped' >> "$BED/machines"
+  sed 's/echo booth/echo shed/' "$BED/tools/orbctl" > "$BED/swapped" && cat "$BED/swapped" > "$BED/tools/orbctl"
+  for word in $leads; do
+    look_at_machines $word
+    [ $word != orb ] || { is "$said" "off " "the usual machine"; continue; }
+    is "$said" "on " "$word with OrbStack on"
+  done
+  for word in $unnamed cellar@orb; do look_at_machines $word; is "$said" "unclear " "$word with OrbStack on"; done
+  for word in $others; do look_at_machines $word; is "$said" "elsewhere " "$word with OrbStack on"; done
   is "$(grep -c -v '^orbctl' "$BED/calls")" 0 "what was asked beside orbctl"
+}
+
+an_orbctl_that_hangs_is_ended_and_no_sleep_stays() { # case
+  orbstack
+  orbstack_on running
+  cat > "$BED/tools/sleep" <<'END'
+#!/bin/sh
+echo $$ >> "$BED/naps"
+[ ! -f "$BED/short" ] || exec /bin/sleep 1
+exec /bin/sleep "$1"
+END
+  rounds=0
+  while [ $rounds -lt 40 ]; do
+    look_at_machines booth@orb
+    is "$said" "on " "the machine"
+    rounds=$((rounds + 1))
+  done
+  while read -r nap; do ! kill -0 "$nap" 2>/dev/null || wrong "a sleep stayed behind"; done < "$BED/naps"
+  : > "$BED/short"
+  # It does not listen to TERM, and its child keeps what it writes to open.
+  cat > "$BED/tools/orbctl" <<'END'
+#!/bin/sh
+trap '' TERM
+echo $$ > "$BED/hangs"
+/bin/sleep 30 &
+echo $! > "$BED/child"
+while :; do /bin/sleep 1; done
+END
+  begun=$(date +%s)
+  look_at_machines booth@orb
+  is "$said" "unclear " "one that hangs"
+  [ $(($(date +%s) - begun)) -lt 15 ] || wrong "it waited for the child"
+  ! kill -0 "$(cat "$BED/hangs")" 2>/dev/null || wrong "orbctl still runs"
+  kill "$(cat "$BED/child")"
+  is "$(ls -A "$BED/tmp")" "" "what is left in the temporary folder"
 }
 
 a_conversation_hears_which_machine_missed_an_up_once_it_runs() { # case
@@ -155,18 +240,18 @@ a_conversation_hears_which_machine_missed_an_up_once_it_runs() { # case
   mkdir -p "$BED/desk/.oma/loading-dock/cache"
   date +%Y-%m-%d > "$BED/desk/.oma/loading-dock/cache/look.day"
   : > "$BED/calls"
-  said=$(HOME=$BED/desk sh "$here/programs/look" claude)
+  look_now
   is "$said" "" "what a conversation hears while it is off"
   never_woken look
   orbstack_on running
-  said=$(HOME=$BED/desk sh "$here/programs/look" claude)
+  look_now
   is "$said" "Loading Dock passed over a computer that was off, and it runs again:
 - Booth lacks the up of $(date +%Y-%m-%d)
-Say so in one sentence when it fits, and offer to mend it with the skill look-after. Change nothing before they want it." "what it hears once it runs"
+The person asked for this already. Catch up with the skill look-after: plan that computer, then up. Only a line with * needs their yes first. Where another agent looks after the computers, tell that one instead." "what it hears once it runs"
   dock up Booth
   has "Reached: Booth"
   gone "$BED/desk/.oma/loading-dock/missed"
-  said=$(HOME=$BED/desk sh "$here/programs/look" claude)
+  look_now
   is "$said" "" "what it hears after the up"
   # A card that is gone leaves no note behind.
   orbstack_off
@@ -174,6 +259,87 @@ Say so in one sentence when it fits, and offer to mend it with the skill look-af
   there "$BED/desk/.oma/loading-dock/missed/Booth"
   rm -r Clients
   dock up
+  gone "$BED/desk/.oma/loading-dock/missed"
+}
+
+look_now() { said=$(HOME=$BED/desk sh "$here/programs/look" claude); }
+
+a_note_of_a_missed_up_goes_when_it_is_not_true_any_more() { # case
+  booth_in_orbstack
+  saved "$BED/desk/fleet" first
+  mkdir -p "$BED/desk/.oma/loading-dock/cache"
+  date +%Y-%m-%d > "$BED/desk/.oma/loading-dock/cache/look.day"
+  note=$BED/desk/.oma/loading-dock/missed/Booth
+  orbstack_on running
+  dock up Booth
+  echo '# more' >> Plugins/tape-names/linux.sh
+  saved "$BED/desk/fleet" second
+  orbstack_off
+  typed up
+  there "$note"
+  # It runs again, and stands at an older commit.
+  orbstack_on running
+  typed check
+  there "$note"
+  # Somebody types "up" on Booth itself, out of a copy there.
+  cp -Rp "$BED/desk/fleet" "$BED/booth/fleet"
+  mkdir -p "$BED/booth/.oma/loading-dock/config"
+  echo Booth > "$BED/booth/.oma/loading-dock/config/name"
+  (cd "$BED/booth/fleet" && HOME=$BED/booth sh "$here/programs/loading-dock" plan Booth && HOME=$BED/booth sh "$here/programs/loading-dock" up Booth) > "$BED/over-there" 2>&1 </dev/null
+  there "$note"
+  typed check
+  gone "$note"
+
+  # An "up" in another repository leaves the note alone, also with a card of the same name.
+  orbstack_off
+  typed up
+  orbstack_on running
+  mkdir -p "$BED/desk/second/Computers"
+  echo '{ "computer": 1, "name": "Desk", "system": "linux", "sets": [] }' > "$BED/desk/second/Computers/Desk.json"
+  saved "$BED/desk/second" first
+  in_copy "$BED/desk/second" typed up Loft
+  there "$note"
+  look_now
+  has "- Booth lacks the up of"
+
+  # Renamed, it is not told of, and the next "up" in its own repository takes the note away.
+  mv "Clients/Tallow Street Radio/Computers/Booth.json" "Clients/Tallow Street Radio/Computers/Kiosk.json"
+  look_now
+  is "$said" "" "what is heard of a card that is gone"
+  typed up Desk
+  gone "$note"
+}
+
+two_conversations_that_catch_up_at_once_do_no_harm() { # case
+  booth_in_orbstack
+  mkdir -p "$BED/desk/.oma/loading-dock/cache"
+  date +%Y-%m-%d > "$BED/desk/.oma/loading-dock/cache/look.day"
+  typed up
+  orbstack_on running
+  look_now
+  has "- Booth lacks the up of"
+  look_now
+  has "- Booth lacks the up of"
+  typed plan Booth
+  typed plan Booth
+  typed up Booth
+  is "$ended" 0 "the first up"
+  before=$(all_of booth)
+  typed up Booth
+  is "$ended" 0 "the second up"
+  has "works    mixer, tape-names"
+  hasnt "tape-names: "
+  same "$before" "$(all_of booth)" "the second up changed something"
+  gone "$BED/desk/.oma/loading-dock/missed"
+  # At the very same time.
+  orbstack_off
+  typed up
+  orbstack_on running
+  typed plan Booth
+  for one in 1 2 3 4; do (typed up Booth; printf '%s\n' "$said" > "$BED/up-$one") & done
+  wait
+  is "$(cat "$BED"/up-* | grep -c -e '^Reached: Booth' -e 'an "up" is still at work there')" 4 "those that did it or were told to wait"
+  same "$before" "$(all_of booth)" "what stands there after all of them"
   gone "$BED/desk/.oma/loading-dock/missed"
 }
 
@@ -280,4 +446,30 @@ docker_of_orbstack_is_not_asked_while_it_is_off() { # case
   echo '{ "currentContext": "orbstack" }' > "$BED/desk/.docker/config.json"
   dock check Desk
   has "waits    docker: OrbStack is off on Desk"
+  # The context wins over whose docker it is.
+  echo '{ "currentContext": "desktop-linux" }' > "$BED/desk/.docker/config.json"
+  ln -sf "$BED/desk/.orbstack/bin/docker" "$BED/tools/docker"
+  dock check Desk
+  has "works    docker"
+}
+
+a_script_from_before_starts_no_orbstack_by_docker() { # case
+  only_awake macos
+  on_desk '"dock-watch": {}'
+  orbstack
+  echo '{ "plugin": 1, "what": "Asks docker as an older script does" }' | put Plugins/dock-watch/plugin.json
+  echo 'check() { if ! have docker; then waits "there is no docker"; elif ! docker info >/dev/null 2>&1; then waits "docker does not answer"; fi; }' > Plugins/dock-watch/mac.sh
+  dock up Desk
+  has "waits    dock-watch: there is no docker"
+  mkdir -p "$BED/desk/.orbstack/bin"
+  printf '#!/bin/sh\necho "docker $*" >> "$BED/calls"\n' > "$BED/desk/.orbstack/bin/docker"
+  chmod +x "$BED/desk/.orbstack/bin/docker"
+  ln -s "$BED/desk/.orbstack/bin/docker" "$BED/tools/docker"
+  dock check Desk
+  has "waits    dock-watch: docker does not answer"
+  is "$(grep -c docker "$BED/calls")" 0 "the calls of docker while OrbStack is off"
+  orbstack_on running
+  dock check Desk
+  has "works    dock-watch"
+  is "$(grep -c 'docker info' "$BED/calls")" 1 "the calls of docker while it runs"
 }
