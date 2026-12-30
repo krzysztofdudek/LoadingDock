@@ -105,6 +105,7 @@ _job_failed() {
     END { exit runs || !failed }'
 }
 _job_says() { _short "$(_job_log "$1")"; }
+_job_now() { printf 'launchctl kickstart gui/%s/%s' "$(id -u)" "$1"; }
 _job_off() {
   _service_off "$1"
   rm -f "$(_job_log "$1")"

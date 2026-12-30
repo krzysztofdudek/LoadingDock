@@ -170,7 +170,7 @@ A number is 1 to 9999. A name has small letters, numbers and hyphens, 60 at most
 
 **`up` starts no job.** It may cost something or write to somebody, and `up` runs often. The first one comes at its time. A timer is set anew only when its own files change or it is gone. systemd would then make up at once for a time that has passed since the last run, so `up` sets the stamp of the timer to now and has systemd forget the run before. With that the failure of the run before is forgotten too. A run that goes on is not ended on Linux. On a Mac it is, because launchd reads a changed agent only once the old one is gone. The name of a job whose timer has yet to be set stands in `to-set` beside the list, so a cut between the files and the timer is mended by the next `up`.
 
-**`check` says two things of it:** `<name> is not set to run` when its timer is gone, and `the last run of <name> failed`, with where to read why. A job that runs right now is neither, and one that has not run yet is neither. When the job goes, a run that goes on ends with it. It goes, comes back and is taken over as a service does.
+**`check` says two things of it:** `<name> is not set to run` when its timer is gone, and `the last run of <name> failed`, with where to read why and how to start it at once. A job that runs right now is neither, and one that has not run yet is neither. When the job goes, a run that goes on ends with it. It goes, comes back and is taken over as a service does.
 
 ## Taking over
 
