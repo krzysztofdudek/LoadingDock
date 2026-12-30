@@ -223,7 +223,7 @@ A number is 1 to 9999. A name has small letters, numbers and hyphens, 60 at most
 - **`up` starts no job.** The first run comes at its time. A timer is set anew only when its files change or it is gone. On Linux a run that goes on is not ended by that. On a Mac it is, because launchd reads a changed agent only once the old one is gone.
 - **`to-set`** beside the list names a job whose timer has yet to be set, so the next `up` mends a cut in between.
 - **Caretaker** hears of each run where it stands. The job looks for `~/.oma/bin/caretaker` each time it starts, and runs without it too.
-- **`check`** says `<name> is not set to run` when its timer is gone, and `the last run of <name> failed`, with where to read why.
+- **`check`** says `<name> is not set to run` when its timer is gone, and `the last run of <name> failed`, with where to read why and how to start it at once.
 - **When the job goes,** a run that goes on ends with it.
 
 ## The PATH of a service

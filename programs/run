@@ -402,7 +402,7 @@ wait_before_it() {
 look_at_list() {
   while IFS= read -r _line; do
     if _there "$_line"; then
-      [ "$_kind" != job ] || ! _job_failed "$_thing" || broken "the last run of $_thing failed" "read why on $COMPUTER: $(_job_says "$_thing")"
+      [ "$_kind" != job ] || ! _job_failed "$_thing" || broken "the last run of $_thing failed" "read why on $COMPUTER: $(_job_says "$_thing"). Once that is mended, $(_job_now "$_thing") runs it at once"
       [ "$_kind" != file ] || [ ! -f "$ON/files$_thing" ] || _is_ours "$_thing" ||
         waits "On $COMPUTER somebody has changed $(_short "$_thing") since Loading Dock wrote it. When another tool still lays it, stop that first. Then loading-dock plan $COMPUTER"
       continue

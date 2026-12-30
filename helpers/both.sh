@@ -156,6 +156,8 @@ _take() {
       [ -e "$_thing" ] || return 0
       if _is_ours "$_thing"; then
         rm -f "$_thing"
+        # Else the copy of a skill would hold a file that the skill has no more.
+        case $_thing in "$HOME"/*/skills/*) rm -f "$ON/files$_thing" ;; esac
         _up=${_thing%/*}
         # Of a skill the folders above go too, once they are empty.
         while rmdir "$_up" 2>/dev/null; do
@@ -1888,6 +1890,12 @@ _lay_unit() {
     if _agreed $_sort "$_unit" && cmp -s "$1" "$HOME/$2"; then
       _keep_service "$HOME/$2" $_sort && _keep "$HOME/$2" && _replaced $_sort "$_unit" || return 1
     elif [ ! -e "$HOME/$2" ] && [ ! -L "$HOME/$2" ]; then
+      # A job would end a service of its name, wherever the file of that one lies.
+      if [ $_sort = job ] && ! _is_going && ! _listed "service$_tab$_unit" && _service_runs "$_unit"; then
+        in_the_way "On $COMPUTER a service $_unit runs already, and Loading Dock did not start it. Take it off, or give this job another name" service "$_unit" || return 1
+        differs "it runs, and not out of $(_short "$HOME/$2")"
+        return 0
+      fi
       if _is_going; then
         in_the_way "On $COMPUTER a $_sort $_unit $_runs_now. Take it off, or give this one another name" $_sort "$_unit" || return 1
         differs "it $_goes_by, and not out of $(_short "$HOME/$2")"

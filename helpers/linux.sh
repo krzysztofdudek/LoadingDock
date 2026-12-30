@@ -157,6 +157,7 @@ _set_job() {
 _job_is_set() { systemctl --user is-active -q "$1.timer"; }
 _job_failed() { systemctl --user is-failed -q "$1.service"; }
 _job_says()   { printf 'journalctl --user -u %s' "$1"; }
+_job_now()    { printf 'systemctl --user start %s' "$1"; }
 _job_off() {
   systemctl --user disable -q --now "$1.timer" 2>/dev/null || :
   systemctl --user stop "$1.service" 2>/dev/null || :

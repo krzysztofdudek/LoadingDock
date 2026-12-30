@@ -7229,6 +7229,20 @@ what_two_plugins_lay_otherwise_is_named_and_the_later_one_waits() { # case
   is "$(cat "$BED/desk/.config/wood")" latch "what stands there without hinge"
 }
 
+a_skill_that_dropped_a_file_is_still_held_by_its_plugin() { # case
+  two_that_lay : "skill knocking"
+  for one in SKILL.md more.md; do echo "By the latch." | put Plugins/latch/knocking/$one; done
+  dock up
+  rm Plugins/latch/knocking/more.md
+  dock up
+  has "deleted ~/.claude/skills/knocking/more.md"
+  now_lays hinge "skill knocking"
+  echo "By the hinge." | put Plugins/hinge/knocking/SKILL.md
+  dock up
+  has "works    latch"
+  has "waits    hinge: hinge and latch both lay skill ~/.claude/skills/knocking, with different content"
+}
+
 what_two_plugins_lay_alike_is_only_named_until_one_of_them_changes() { # case
   each='echo oak > "$CACHE/wood"; lay "$CACHE/wood" .config/wood
     fields .config/door.json colour "\"red\""
@@ -13457,6 +13471,20 @@ a_job_that_stands_the_same_is_taken_over() { # case
     swap Computers/Attic.json '"tape-count": {}' ''
     dock up Attic
   done
+}
+
+# Started by hand, or out of another folder of systemd: no file stands where the job would lie.
+a_job_waits_for_a_service_of_its_name_that_runs() { # case
+  counted_tapes linux
+  mkdir -p "$BED/attic/.tools/running"
+  : > "$BED/attic/.tools/running/tape-count"
+  dock plan Attic
+  has "other    service tape-count"
+  has "it runs, and not out of ~/.config/systemd/user/tape-count.service"
+  dock up Attic
+  has "waits    tape-count: On Attic a service tape-count runs already, and Loading Dock did not start it. Take it off, or give this job another name"
+  there "$BED/attic/.tools/running/tape-count"
+  gone "$BED/attic/.config/systemd/user/tape-count.timer"
 }
 
 a_job_that_is_other_makes_way_and_comes_back() { # case
