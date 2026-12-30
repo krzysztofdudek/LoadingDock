@@ -122,7 +122,7 @@ function write_given(name,   i, j, key, where, file) {
 
 function write_value(name, key, value, file) {
   # One that moves the cursor could write over what "plan" shows for a yes. A bell does not, and its plugin judges it.
-  if (value ~ /[\001-\006\010-\037\177]/) stop(name ": " key " has to stand on one line, without a tab or another sign that moves the cursor")
+  if (value ~ /[\001-\006\010-\037\177]/) stop(name ": " key " has to stand on one line, without a tab or another control character")
   print "value\t" value > file
 }
 

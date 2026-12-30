@@ -4,7 +4,7 @@
 
 ### Before you upgrade
 
-- A text on a card or in a set may no longer hold a sign that moves the cursor, such as `\r` or `\u001b`. `plan` names the setting and stops for that computer. Take it out.
+- A text on a card or in a set may no longer hold a control character, such as `\r` or `\u001b`. `plan` names the setting and stops for that computer. Take it out.
 - A plugin of your own can no longer have a setting named `own_at`, because the helpers use that name. `plan` says so. Give it another name.
 
 ### Fixed
