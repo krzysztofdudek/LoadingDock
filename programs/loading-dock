@@ -308,16 +308,31 @@ place_of_card() (
   printf '%s\n' "$at/$card"
 )
 
-# Takes away the note of an "up" that this computer missed. One of another repository, with a card of the same name, stays.
-forget_missed() {
-  [ ! -f "$OWN/missed/$computer" ] || [ "$(sed -n 3p "$OWN/missed/$computer")" != "$(place_of_card)" ] || rm -f "$OWN/missed/$computer"
-  rmdir "$OWN/missed" 2>/dev/null
+# Whether there is a note of an "up" that this computer missed. One of another repository, with a card of the same name, is none.
+is_noted() { [ -f "$OWN/missed/$computer" ] && [ "$(sed -n 3p "$OWN/missed/$computer")" = "$(place_of_card)" ]; }
+
+# has_noted <commit>   whether the commit of that "up" is in this one, so that nothing of it is missing there.
+has_noted() {
+  noted=$(sed -n 4p "$OWN/missed/$computer")
+  [ -n "$noted" ] && [ -n "$1" ] && git merge-base --is-ancestor "$noted" "$1" 2>/dev/null
 }
 
-# Whether that computer was last set up from the commit of now, by this Loading Dock: somebody may have typed "up" over there.
-is_present() {
-  [ -n "$head" ] && [ "$(ssh -o BatchMode=yes -o ConnectTimeout=10 "$address" 'cat ~/.oma/loading-dock/config/commit ~/.oma/loading-dock/config/version' 2>/dev/null </dev/null)" = "$head
-$(cat "$part/version")" ]
+# After an "up" that reached the computer. A commit that no branch has any more, as after a history written anew, comes never.
+forget_missed() {
+  is_noted || return 0
+  has_noted "$head" || [ -z "$(git for-each-ref --contains "$(sed -n 4p "$OWN/missed/$computer")" 2>/dev/null)" ] || return 0
+  drop_note
+}
+
+drop_note() { rm -f "$OWN/missed/$computer"; rmdir "$OWN/missed" 2>/dev/null; }
+
+# Whether somebody has typed that "up" over there, with this Loading Dock.
+came_by_itself() {
+  is_noted || return 1
+  stands=$(ssh -o BatchMode=yes -o ConnectTimeout=10 "$address" 'cat ~/.oma/loading-dock/config/commit ~/.oma/loading-dock/config/version' 2>/dev/null </dev/null)
+  [ "${stands#*
+}" = "$(cat "$part/version")" ] && has_noted "${stands%%
+*}"
 }
 
 # Whether this one is a virtual machine of this computer that is off. ssh would start it, so it is passed over. An "up" that did so
@@ -330,7 +345,9 @@ passed_over() {
   case $state in off | unclear) ;; *) return 1 ;; esac
   _left_alone "$state" "$computer" >> "$work/off"
   if [ "$verb" = up ]; then
-    mkdir -p "$OWN/missed" && printf '%s\n%s\n%s\n' "$address" "$(date +%Y-%m-%d)" "$(place_of_card)" > "$OWN/missed/$computer" &&
+    # The note of a newer "up" stays when an older copy misses one too.
+    { is_noted && ! has_noted "$head"; } ||
+      { mkdir -p "$OWN/missed" && printf '%s\n%s\n%s\n%s\n' "$address" "$(date +%Y-%m-%d)" "$(place_of_card)" "$head" > "$OWN/missed/$computer"; } &&
       printf '. It lacks this up, and a conversation that begins here once it runs is told so' >> "$work/off"
   fi
   echo >> "$work/off"
@@ -404,7 +421,7 @@ for card in Computers/*.json Clients/*/Computers/*.json; do
         rmdir "$OWN/cache/shown" "$OWN/cache" 2>/dev/null
         forget_missed ;;
     esac
-    case $verb in plan | check) if [ -f "$OWN/missed/$computer" ] && is_present; then forget_missed; fi ;; esac
+    case $verb in plan | check) ! came_by_itself || drop_note ;; esac
   fi
   rm -rf "${part:?}"
 done
