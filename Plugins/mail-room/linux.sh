@@ -18,7 +18,7 @@ stop_it() {
   runs_as=mail-room
   ! by_hand || runs_as=$unit
   runs "$runs_as" || return 0
-  _service_off "$runs_as"
+  stop "$runs_as"
   did "stopped Mail Room, because not every computer that could open pages here still may"
 }
 
@@ -36,7 +36,7 @@ up() {
 
 by_hand() { [ -f "$program/.mail-room" ]; }
 
-is_ours() { grep -qsF "file$_tab$(_short "$program")$_tab" "$ON/taken"; }
+is_ours() { made file "$program"; }
 
 take_in() {
   PROGRAM=$CACHE/source
@@ -57,7 +57,7 @@ take_in() {
     for one in mailroom mailroom-open; do own_command "$bin/$one" "made by Mail Room" || return 1; done
     [ $side = host ] || own_service "$unit" "$unit_file" "$unit_word" || return 1
     [ -n "$LOOK" ] || { settings_now > "$read_as"; echo "$now_at" > "$stamp"; }
-    [ -z "$own_at" ] || stands file "$(_short "$program")"
+    [ -z "$own_at" ] || stands file "$(short "$program")"
   # Without a note its own install was cut off, and runs again.
   elif [ -n "$now_at" ]; then
     own_since "$now_at" "Mail Room" bin src package.json || return 1
@@ -85,10 +85,10 @@ take_in() {
 
 # Whether laptop.json says something else than the card. A field that is not on the list is told of by itself.
 would_change() {
-  if _listed "file$_tab$CONFIG/laptop.json"; then ! cmp -s "$CACHE/laptop.json" "$CONFIG/laptop.json"; return; fi
+  if made file "$CONFIG/laptop.json"; then ! cmp -s "$CACHE/laptop.json" "$CONFIG/laptop.json"; return; fi
   for one in hosts box; do
-    _listed "field$_tab$CONFIG/laptop.json$_tab$one" || continue
-    [ "$(_plain "$(_get field "$CONFIG/laptop.json" $one)")" = "$(_plain "$(_get field "$CACHE/laptop.json" $one)")" ] || return 0
+    made field "$CONFIG/laptop.json" "$one" || continue
+    [ "$(plain "$(value_of "$CONFIG/laptop.json" $one)")" = "$(plain "$(value_of "$CACHE/laptop.json" $one)")" ] || return 0
   done
   return 1
 }
@@ -100,7 +100,7 @@ install_it() {
   # What it says of the hosts at its end "check" says too.
   MAILROOM_WAIT=0 sh "$PROGRAM/install/up" $side "$bin" </dev/null > "$CACHE/install.txt" 2>&1 || :
   if ! diff -r "$PROGRAM/src" "$program/src" >/dev/null 2>&1 || { [ $side = laptop ] && ! runs "$unit"; }; then
-    broken "Mail Room did not install: $(grep . "$CACHE/install.txt" | tail -n 1)" "read $(_short "$CACHE/install.txt") on $COMPUTER, then loading-dock up $COMPUTER"
+    broken "Mail Room did not install: $(grep . "$CACHE/install.txt" | tail -n 1)" "read $(short "$CACHE/install.txt") on $COMPUTER, then loading-dock up $COMPUTER"
     return 1
   fi
   settings_now > "$read_as"
@@ -112,16 +112,16 @@ install_it() {
 side_of_host() {
   [ -e "$CONFIG/laptop.json" ] || return 0
   in_the_way "On $COMPUTER Mail Room was installed by hand for the computer where you sit, and the card says that you sit at $laptop. Name $COMPUTER as laptop, or take it off with its install/off and delete ~/.oma/mail-room/config/laptop.json" \
-    file "$(_short "$CONFIG/laptop.json")" || return 1
+    file "$(short "$CONFIG/laptop.json")" || return 1
   knows "$CONFIG/laptop.json"
   differs "Mail Room takes a computer that has it for the one where you sit"
 }
 
 # The settings of one installed by hand stay as they are written.
 lay_settings() {
-  if [ ! -e "$CONFIG/laptop.json" ] || _listed "file$_tab$CONFIG/laptop.json"; then lay "$CACHE/laptop.json" "$CONFIG/laptop.json"; return; fi
+  if [ ! -e "$CONFIG/laptop.json" ] || made file "$CONFIG/laptop.json"; then lay "$CACHE/laptop.json" "$CONFIG/laptop.json"; return; fi
   knows "$CONFIG/laptop.json"
-  fields "$CONFIG/laptop.json" hosts "$(_get field "$CACHE/laptop.json" hosts)" 'box="~/Box"' "$(quoted "$box")"
+  fields "$CONFIG/laptop.json" hosts "$(value_of "$CACHE/laptop.json" hosts)" 'box="~/Box"' "$(quoted "$box")"
 }
 
 laptop_settings() {
@@ -155,21 +155,21 @@ on_laptop() {
 }
 
 on_host() {
-  if by_hand && [ ! -L "$bin/xdg-open" ] && grep -qs "made by Mail Room" "$bin/xdg-open"; then stands command "$(_short "$bin/xdg-open")"
+  if by_hand && [ ! -L "$bin/xdg-open" ] && grep -qs "made by Mail Room" "$bin/xdg-open"; then stands command "$(short "$bin/xdg-open")"
   elif ! taken xdg-open; then launcher xdg-open "$program/bin/mailroom-open"
   fi
   EARLIER=
   ! by_hand || EARLIER=yes
   agent_plugin mail-room
-  ! reaches claude || ! have claude || fields .claude/settings.json env.BROWSER "$(opener field .claude/settings.json env.BROWSER)" || :
-  ! reaches copilot || ! have copilot || fields .copilot/settings.json env.BROWSER "$(opener field .copilot/settings.json env.BROWSER)" || :
-  ! reaches codex || ! have codex || codex_fields shell_environment_policy.set.BROWSER "$(opener codex .codex/config.toml shell_environment_policy.set.BROWSER)" || :
+  ! reaches claude || ! have claude || fields .claude/settings.json env.BROWSER "$(opener .claude/settings.json env.BROWSER)" || :
+  ! reaches copilot || ! have copilot || fields .copilot/settings.json env.BROWSER "$(opener .copilot/settings.json env.BROWSER)" || :
+  ! reaches codex || ! have codex || codex_fields shell_environment_policy.set.BROWSER "$(opener .codex/config.toml shell_environment_policy.set.BROWSER)" || :
 }
 
 # What BROWSER has to be: where Mail Room was installed by hand, the command of that install does as well.
 opener() {
   if by_hand; then
-    said=$(_get "$1" "$HOME/$2" "$3" 2>/dev/null) || said=
+    said=$(value_of "$1" "$2" 2>/dev/null) || said=
     case $said in "\"mailroom-open\"" | "\"$bin/mailroom-open\"") printf '%s' "$said"; return ;; esac
   fi
   quoted "$HOME/.oma/bin/mailroom-open"
@@ -236,7 +236,7 @@ off() {
   if [ -f "$CONFIG/laptop.json" ] && [ "$(tr -d ' \t\r\n' < "$CONFIG/laptop.json")" != "{}" ]; then
     mkdir -p "$DATA"
     mv "$CONFIG/laptop.json" "$DATA/laptop.json"
-    did "kept in $(_short "$DATA/laptop.json") what else stood in laptop.json"
+    did "kept in $(short "$DATA/laptop.json") what else stood in laptop.json"
   fi
   PROGRAM=$CACHE/source
   fetch "$from" "$version"

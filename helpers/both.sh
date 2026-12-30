@@ -2,8 +2,13 @@
 #
 # A plugin's settings are variables here too, with small letters. So every name in this folder that is not a function
 # begins with _ or has capitals, or it would overwrite one of them.
+#
+# A plugin calls a function without a _ alone. Nothing in this folder and in "programs" calls one of short, value_of, plain, made,
+# as_made, says, stop, is_older, stays_on, yes_to and in_time: a script that stands on a computer from before may
+# have a function of that name for itself. And each function with a _ that such a script calls keeps its name and its meaning.
 
 _tab=$(printf '\t')
+_trial=
 
 # --- what a script says -----------------------------------------------------------------------------------------------
 
@@ -11,6 +16,7 @@ _tab=$(printf '\t')
 # "yes" when this run has changed something. What a running service cannot have read yet is only told.
 did()    { CHANGED=yes; _owe; _told "$1"; }
 _told()  { [ -n "$LOOK" ] || printf '  %s: %s\n' "$NAME" "$1"; }
+says()   { _told "$1"; }
 broken() { printf 'broken\t%s. To mend it: %s\n' "$1" "$2" >> "$ANSWER"; }
 waits()  { printf 'waits\t%s\n' "$1" >> "$ANSWER"; }
 
@@ -39,6 +45,17 @@ _stops_after_20() {
 _call_off() {
   kill "$1" 2>/dev/null || :
   wait "$1" 2>/dev/null || :
+}
+
+# in_time <program> <words…>   runs a program in the home, and ends it after 20 seconds. Then it returns more than 128.
+in_time() {
+  (cd "$HOME" && exec "$@") </dev/null &
+  _number=$!
+  (_stops_after_20 $_number -9) >/dev/null 2>&1 &
+  _ended=0
+  wait $_number 2>/dev/null || _ended=$?
+  _call_off $!
+  return $_ended
 }
 
 # A service that was taken over goes on as it runs, so a change before it has to be remembered when "up" is cut in between.
@@ -100,6 +117,8 @@ _short() {
   esac
 }
 
+short() { _short "$1"; }
+
 # Whether a line of the list is there from before, or from this run.
 _listed() { grep -qsxF "$1" "$ON/made" "$ON/now"; }
 
@@ -127,6 +146,40 @@ _split() {
     *"$_tab"*) _more=${_thing#*"$_tab"}; _thing=${_thing%%"$_tab"*} ;;
     *) _more= ;;
   esac
+}
+
+# _line_for <kind> <place> [key]   sets _line_is to the line of the list for a thing as a plugin names it.
+_line_for() {
+  _in_home=$2
+  case $1 in
+    service | job | door | installer) ;;
+    command) _in_home=$OMA/bin/$2 ;;
+    *) case $2 in /*) ;; *) _in_home=$HOME/$2 ;; esac ;;
+  esac
+  case $1 in
+    command) _line_is=file$_tab$_in_home ;;
+    *) _line_is=$1$_tab$_in_home${3:+$_tab$3} ;;
+  esac
+}
+
+# made <kind> [place] [key]   whether this plugin made it, now or before, or took over the program that an install of its own
+# put there. With the kind alone it prints the places.
+made() {
+  if [ $# = 1 ]; then
+    _made | awk -v kind="$1$_tab" 'index($0, kind) == 1 { print substr($0, length(kind) + 1); found = 1 } END { exit !found }'
+    return
+  fi
+  _line_for "$@"
+  ! _listed "$_line_is" || return 0
+  # What a helper laid has its copy here, and is on the list as long as it is ours.
+  [ "$1" = file ] && [ ! -e "$ON/files$_in_home" ] &&
+    _ROW="file$_tab$(_short "$_in_home")$_tab" awk 'index($0, ENVIRON["_ROW"]) == 1 { found = 1 } END { exit !found }' "$ON/taken" 2>/dev/null
+}
+
+# as_made <kind> <place> [key]   whether it stands there as this plugin made it.
+as_made() {
+  _line_for "$@"
+  case $1 in file | command) _is_ours "$_in_home" ;; *) _there "$_line_is" ;; esac
 }
 
 # Whether a thing of the list is there.
@@ -254,7 +307,14 @@ _is_leaving() {
   if [ -n "$LOOK" ]; then _listed "$1"; else grep -qsxF "$1" "$ON/made" && ! grep -qsxF "$1" "$ON/now"; fi
 }
 
+# undo [kind place [key]]   takes off all, or one thing alone. "undo left", for the function of "one_write", takes off by now
+# what this version no longer makes.
 undo() {
+  case $#.${1:-} in
+    0.) ;;
+    1.left) take_left; return ;;
+    *) _line_for "$@"; _take "$_line_is"; return ;;
+  esac
   _made > "$CACHE/undo"
   while IFS= read -r _line; do _take "$_line"; done < "$CACHE/undo"
 }
@@ -1272,6 +1332,10 @@ _is_older() {
   }'
 }
 
+# is_older <version> <version>   the same, also for a text with a version in it.
+is_older() { _is_older "$(_as_version "$1")" "$(_as_version "$2")"; }
+_as_version() { case $1 in [0-9]*) printf '%s' "$1" ;; *) printf '%s\n' "$1" | _version_in ;; esac; }
+
 # The first version in a text.
 _version_in() { LC_ALL=C awk 'match($0, /[0-9]+\.[0-9]+(\.[0-9]+)*/) { print substr($0, RSTART, RLENGTH); exit }'; }
 
@@ -1331,7 +1395,9 @@ _is_named() {
 }
 
 # knows <path>: what lies there in the plugin's own folder is answered for, so it does not keep the plugin away.
+# knows <kind> <place> [key]: it stays on the list, though no helper lays it in this run.
 knows() {
+  if [ $# -gt 1 ]; then _line_for "$@"; _note "$_line_is"; return; fi
   # A whole folder counts by its name: what runs out of it may make files in it at any moment. One that is a link does not.
   case $1 in "$PLACE/program" | "$PLACE/config" | "$PLACE/cache")
     if [ ! -L "$1" ]; then [ -z "$LOOK" ] || _note "folder$_tab$1"; return 0; fi ;;
@@ -1519,7 +1585,14 @@ _stands_at() { # folder, version
 _is_whole() { case $1 in *[!0-9a-f]*) return 1 ;; esac; [ ${#1} = 40 ] || [ ${#1} = 64 ]; }
 _is_short() { case $1 in *[!0-9a-f]*) return 1 ;; esac; [ ${#1} -ge 7 ]; }
 
+# fetch <address> <version> [aside]   with "aside" it only brings it, and prints the folder in which it can be read before it
+# takes its place.
 fetch() {
+  if [ "${3:-}" = aside ]; then
+    if _stands_at "$PROGRAM" "$2"; then printf '%s\n' "$PROGRAM"; return 0; fi
+    _bring_commit "$1" "$2" && printf '%s\n' "$_kept/tree"
+    return
+  fi
   _address=$1
   if [ -n "$LOOK" ]; then _fetch_aside "$1" "$2"; return 0; fi
   _after_a_cut || return 1
@@ -1941,8 +2014,10 @@ _state_of() { # file, kind
   printf '%s' "$_state_now"
 }
 
-# runs <service> [address]   whether it runs, and answers at that address within 15 seconds. A look says yes.
+# runs <service> [address]   whether it runs, and answers at that address within 15 seconds. A look says yes. With "now" in
+# place of the address it says how it is at this moment, a look too.
 runs() {
+  if [ "${2:-}" = now ]; then _service_runs "$1"; return; fi
   [ -z "$LOOK" ] || return 0
   _service_runs "$1" || return 1
   [ -n "${2:-}" ] || return 0
@@ -1953,6 +2028,9 @@ runs() {
     _tries=$((_tries + 1))
   done
 }
+
+# stop <service>   without a word, and it stays on the list. A look stops nothing.
+stop() { [ -n "$LOOK" ] || _service_off "$1"; }
 
 # One that dies at once runs for a moment too, and its system starts it again and again.
 _look_again() {
@@ -2416,10 +2494,24 @@ _set() {
   _file=$2
   case $_file in /*) ;; *) _file=$HOME/$_file ;; esac
   shift 2
+  case $_file in "$CACHE"/* | "$WORK"/*) _set_throwaway "$@"; return ;; esac
   _make_way "$_file" || return 1
   _judge "$@" || return 1
   [ -z "$LOOK" ] || return 0
   _write "$@"
+}
+
+# A file of the plugin's own that only goes on to another place is on no list, and a look writes it too. Here a key has no "=",
+# and an empty value takes the field out.
+_set_throwaway() {
+  _real=$_file
+  while [ $# -ge 2 ]; do
+    _op=set
+    [ -n "$2" ] || _op=del
+    _changed "$_file" $_op "$1" "$2" "$WORK/no.parents" && cat "$WORK/field" > "$_file" || return 1
+    rm -f "$WORK/no.parents"
+    shift 2
+  done
 }
 
 # Before anything is written: when one field has to wait, none is set.
@@ -2495,7 +2587,7 @@ _write() {
       rm -f "$_record.next"
     else
       _real=$(_behind "$_file")
-      mkdir -p "${_real%/*}" && { [ "$_how" = codex ] || _note_new "$_file" "$ON/fields$_file/.new" "$_record.ours"; } &&
+      { [ -n "$_trial" ] || mkdir -p "${_real%/*}"; } && { [ "$_how" = codex ] || _note_new "$_file" "$ON/fields$_file/.new" "$_record.ours"; } &&
         _note_way "$_file" "" in || { _not_written "$_file"; return 1; }
       printf '%s' "$_new" > "$_record.next"
       _put "$_how" "$_file" "$_key" "$2" || return 1
@@ -2545,6 +2637,17 @@ _was_set() {
 _plain() {
   [ -n "$1" ] || return 0
   _VALUE=$1 LC_ALL=C awk -v op=plain -f "$TOOLS/json.awk" -f "$TOOLS/field.awk"
+}
+
+plain() { _plain "$1"; }
+
+# value_of <file> <key>   the value of a field as it stands there, or nothing. Fails when the file cannot be read.
+value_of() {
+  case $1 in
+    "$HOME/.codex/config.toml" | .codex/config.toml) _get codex "$HOME/.codex/config.toml" "$2" ;;
+    /*) _get field "$1" "$2" ;;
+    *) _get field "$HOME/$1" "$2" ;;
+  esac
 }
 
 # The value of a field, or nothing. Fails when the file cannot be read.
@@ -2630,15 +2733,18 @@ _always_other() {
 }
 
 # one_write <file> <function> <last>: the fields that the function sets and takes in that JSON file come into it at once, so
-# its program never reads half of them. <last> gets the file as it would be, may change more in it, and fails when it must not stand.
-# What a cut leaves is as before or as after: the records of a field follow behind the file.
+# its program never reads half of them. <last> gets the file as it would be and as it is, may change more in the first, and fails
+# when it must not stand. What a cut leaves is as before or as after: the records of a field follow behind the file.
+# In a look the function looks, and then <last> gets the file as it would be with a yes to all that is other.
 one_write() {
-  _one_file=$(_behind "$1") _last=$3 _edits=0
-  rm -rf "$WORK/one.edits" && mkdir "$WORK/one.edits" && : > "$WORK/one.records" && _as_read "$_one_file" "$WORK/one.old" && _as_read "$WORK/one.old" "$WORK/one.new" && _as_read "$WORK/one.old" "$WORK/one.first" || {
-    _not_written "$_one_file"
+  if [ -n "$LOOK" ]; then
+    "$2" || return 1
+    _begin_one "$1" "$3" && _tries "$2" > /dev/null || :
     _one_file=
-    return 1
-  }
+    "$_one_last" "$WORK/one.new" "$WORK/one.old"
+    return
+  fi
+  _begin_one "$1" "$3" || return 1
   if "$2" > "$WORK/one.said" && _write_whole; then _ended=0; else _ended=1; fi
   _one_file=
   # Of a file that was not written nothing may be told.
@@ -2646,11 +2752,35 @@ one_write() {
   return $_ended
 }
 
+_begin_one() { # file, last
+  case $1 in /*) _one_named=$1 ;; *) _one_named=$HOME/$1 ;; esac
+  _one_file=$(_behind "$_one_named") _one_last=$2 _edits=0
+  rm -rf "$WORK/one.edits" && mkdir "$WORK/one.edits" && : > "$WORK/one.records" && _as_read "$_one_file" "$WORK/one.old" && _as_read "$WORK/one.old" "$WORK/one.new" && _as_read "$WORK/one.old" "$WORK/one.first" || {
+    _not_written "$_one_file"
+    _one_file=
+    return 1
+  }
+}
+
+# What "up" would make of the file, in $WORK/one.new. All that it writes down beside that goes into a throwaway folder, and of
+# what this plugin made it knows only the fields of this file, so nothing else is taken off.
+_tries() ( # function
+  rm -rf "$WORK/try"
+  mkdir -p "$WORK/try/on/fields${_one_named%/*}" "$WORK/try/own"
+  [ ! -d "$ON/fields$_one_named" ] || cp -R "$ON/fields$_one_named" "$WORK/try/on/fields$_one_named"
+  [ ! -f "$ON/folders" ] || cat "$ON/folders" > "$WORK/try/on/folders"
+  _START="field$_tab$_one_named$_tab" awk 'index($0, ENVIRON["_START"]) == 1' "$ON/made" 2>/dev/null > "$WORK/try/made" || :
+  LOOK= _trial=yes ANSWER=$WORK/try/answer OWN=$WORK/try/own ON=$WORK/try/on KEPT=$WORK/try/kept _aside=$WORK/try/aside
+  cat "$WORK/try/made" > "$ON/made"
+  : > "$ON/now"
+  "$1"
+)
+
 # "take_left" calls it, before what it took is on no list any more.
 _write_whole() {
-  [ -n "${_one_file:-}" ] || return 0
+  [ -n "${_one_file:-}" ] && [ -z "$_trial" ] || return 0
   for _time in 1 2 3 4 5; do
-    "$_last" "$WORK/one.new" || return 1
+    "$_one_last" "$WORK/one.new" "$WORK/one.old" || return 1
     _ended=0
     if ! _is_as_read "$WORK/one.new" "$WORK/one.old"; then
       mkdir -p "${_one_file%/*}"

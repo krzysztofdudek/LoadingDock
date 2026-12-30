@@ -11,4 +11,4 @@ Learned scripts go into the folder that `scripts` in `~/.oma/concierge/config/co
 `~/.oma/concierge/data/local` holds the sign-ins: keep it out of every backup, sync and tidying.
 Taken off, `~/.oma/concierge/data` stays, with the sign-ins. `concierge forget <profile> --yes` deletes one before that.
 A browser that cannot start for lack of a sandbox says so at the first command, not in `check`, with what mends it.
-A Concierge that another tool laid into `~/.oma/concierge/program` is taken over there, after the signs for its command and its service, and its browser goes on. Stop that tool from laying it before, or it puts its service back.
+A Concierge that another tool laid into `~/.oma/concierge/program` stays as it is, and the plugin waits. `plan` says what to stop and to move away. Ask the person when they can do without its browser: a sign-in that lasts only as long as the browser is lost then.

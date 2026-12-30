@@ -108,7 +108,25 @@ _agree() {
 }
 
 # Whether the person has said yes to this one. Only "up" asks, after its look.
-_agreed() { [ -z "$LOOK" ] && grep -qsxF "$1$_tab$2${3:+ $3}" "$WORK/yes"; }
+_agreed() {
+  [ -z "$_trial" ] || return 0
+  [ -z "$LOOK" ] && grep -qsxF "$1$_tab$2${3:+ $3}" "$WORK/yes"
+}
+
+# yes_to <kind> <place>   whether the person has said yes to letting go what "in_the_way" named so.
+# yes_to <kind> <place> "<sentence>" <file before> <file after>   for a change that nothing waits for: a look says the sentence
+# with a sign over the two files, and "up" makes the change only when this one says yes.
+yes_to() {
+  if [ $# = 5 ]; then
+    [ -z "$_trial" ] || return 1
+    if [ -n "$LOOK" ]; then
+      printf 'follow\t%s\t%s\t%s\n' "$1" "$2" "$3" >> "$WORK/seen"
+      _other="$1$_tab$2"
+      _sign "$4" "$5" "$2"
+    fi
+  fi
+  _agreed "$1" "$2"
+}
 
 # Of the signs that were given those that fit nothing, a line each. Looks at every plugin before anything changes.
 unfitting() {

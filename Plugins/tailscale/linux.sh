@@ -27,9 +27,11 @@ check() {
   fi
 }
 
+ask_tailscale() { tailscale "$@"; }
+
 # What works today and will not for long. $1 is the other way to a new key.
 ahead() {
-  status=$(_tailscale status --json 2>/dev/null) || :
+  status=$(ask_tailscale status --json 2>/dev/null) || :
 
   ends=$(printf '%s\n' "$status" | awk -F '"' -v today="$(date -u +%Y-%m-%d)" '
     function day(date,   p) {
@@ -44,7 +46,7 @@ ahead() {
 
   # After the network got another name, serve keeps the old one, and nothing answers there.
   now=$(printf '%s\n' "$status" | awk -F '"' '$2 == "DNSName" { sub(/\.$/, "", $4); print $4; exit }')
-  old=$(_tailscale serve status --json 2>/dev/null | awk -F '"' -v now="$now" '
+  old=$(ask_tailscale serve status --json 2>/dev/null | awk -F '"' -v now="$now" '
     now != "" && $2 ~ /^[a-z0-9.-]+\.[a-z]+:[0-9]+$/ { host = $2; sub(/:.*/, "", host); if (host != now) { print host; exit } }')
   [ -z "$old" ] || broken "ports on $COMPUTER are still shared under its old name $old" "ask the person, because this also ends what they shared by hand, then type tailscale serve reset on $COMPUTER and loading-dock up $COMPUTER"
 }

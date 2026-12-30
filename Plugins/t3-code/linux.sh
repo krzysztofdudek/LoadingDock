@@ -5,7 +5,7 @@ _unit_file=$HOME/.config/systemd/user/t3code.service
 # T3 notes its process there while it serves, and holds its files open. That tells it from a number that the system has given
 # out again. Another user's server and that of a git copy note theirs elsewhere.
 t3_runs() {
-  _pid=$(_get field "$HOME/.t3/userdata/server-runtime.json" pid 2>/dev/null) && [ -n "$_pid" ] &&
+  _pid=$(value_of "$HOME/.t3/userdata/server-runtime.json" pid 2>/dev/null) && [ -n "$_pid" ] &&
     _files=$(cd "$HOME/.t3/userdata" && pwd -P) && ls -l "/proc/$_pid/fd" 2>/dev/null | grep -qF " $_files/"
 }
 
@@ -23,7 +23,7 @@ t3_elsewhere() { t3_runs || t3_app_starts || [ -f "$_seen" ]; }
 _added=$CONFIG/service-added
 
 # T3 says in the note of its process whether the service started it.
-service_serves() { t3_runs && [ "$(_get field "$HOME/.t3/userdata/server-runtime.json" serviceManaged 2>/dev/null)" = true ]; }
+service_serves() { t3_runs && [ "$(value_of "$HOME/.t3/userdata/server-runtime.json" serviceManaged 2>/dev/null)" = true ]; }
 waits_behind() { t3_runs && ! service_serves; }
 
 up() {
@@ -34,7 +34,7 @@ up() {
   if [ -z "$service" ] && [ -f "$_added" ] && waits_behind; then
     act "the end of the service of T3, which waits" service_goes
   elif [ -z "$service" ] && [ -f "$_added" ] && [ -e "$_unit_file" ]; then
-    _told "left the service of T3, because no other server of T3 runs now. An up while one runs takes it off"
+    says "left the service of T3, because no other server of T3 runs now. An up while one runs takes it off"
   elif [ ! -e "$_unit_file" ]; then
     if [ -n "$service" ] && t3_elsewhere; then
       if t3_runs; then act "T3 as a service, by t3 service install. It waits behind the server that runs now, and serves when that one ends" service_beside
@@ -98,11 +98,11 @@ look_at_service() {
     # Right after its start T3 has not written its note yet.
     _waited=0
     until t3_runs || [ $_waited = 15 ]; do sleep 1; _waited=$((_waited + 1)); done
-    if service_serves; then _told "the service of T3 serves now"
+    if service_serves; then says "the service of T3 serves now"
     elif t3_runs; then
-      _told "a T3 server that was started from elsewhere serves now. The service waits, and takes over within a minute or two after that one ends"
+      says "a T3 server that was started from elsewhere serves now. The service waits, and takes over within a minute or two after that one ends"
       ! grep -q '/init\.scope$' "/proc/$_pid/cgroup" 2>/dev/null ||
-        _told "that server runs in /init.scope, where the start of an agent may fail (\"exited with code 1 before it started\"). This ends when the service takes over, at the next start of T3"
+        says "that server runs in /init.scope, where the start of an agent may fail (\"exited with code 1 before it started\"). This ends when the service takes over, at the next start of T3"
       t3_lacks
     else broken "the service of T3 waits, and no server of T3 runs" "wait two minutes, then loading-dock check $COMPUTER. When it says the same: t3 service restart there, and then t3 doctor"
     fi
@@ -118,10 +118,10 @@ check() {
     ! waits_behind || t3_lacks
     t3_look
   elif t3_runs; then
-    _told "a T3 server that was started from elsewhere runs here. It stays, and no service of T3 is added"
+    says "a T3 server that was started from elsewhere runs here. It stays, and no service of T3 is added"
     t3_look
   elif [ ! -e "$_unit_file" ] && t3_app_starts; then
-    _told "T3 is started here from elsewhere, by the T3 app of another computer, and stays so. No service of T3 is added"
+    says "T3 is started here from elsewhere, by the T3 app of another computer, and stays so. No service of T3 is added"
     t3_look
   elif [ ! -e "$_unit_file" ] && [ -f "$_seen" ]; then
     waits "T3 does not run on $COMPUTER. It was started there from elsewhere, so it has no service. Start it as you did before. For a service that starts it always, type there: t3 service install"

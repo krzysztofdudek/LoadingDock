@@ -58,7 +58,7 @@ Each plugin ends as one of three. It works. It is **broken**, with what mends it
 | `programs/where.awk`, `programs/marketplace.awk`, `programs/codex.awk` | which agent plugins an agent program has, out of its files and out of what Codex answers |
 | `programs/difference.awk` | the short difference between two files, without a secret |
 | `programs/look` | what a conversation hears when it starts |
-| `helpers/both.sh` | what the scripts of the plugins may call |
+| `helpers/both.sh` | what the scripts of the plugins may call. A name with a `_` in front is not for them |
 | `helpers/linux.sh`, `helpers/mac.sh` | what differs: services, jobs, sums, Tailscale |
 | `helpers/agents.sh` | the one table of agent programs |
 

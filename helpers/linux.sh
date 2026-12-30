@@ -171,6 +171,8 @@ _stays_on() {
     act "services that go on when nobody is signed in (loginctl enable-linger)" _linger
 }
 
+stays_on() { _stays_on; }
+
 _linger() { loginctl enable-linger 2>/dev/null || waits "Type on $COMPUTER: sudo loginctl enable-linger $(id -un)"; }
 
 # What a unit file is called is the name of its service.

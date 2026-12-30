@@ -50,7 +50,7 @@ up() {
     now=$(asked_now)
     if [ -n "$now" ] && may_run "$now"; then
       leans_on "$ask"
-      _note "file$_tab$CONFIG/before"
+      knows file "$CONFIG/before"
     fi
   fi
   lay "$PLUGIN/git.sh" "$PROGRAM/git.sh"

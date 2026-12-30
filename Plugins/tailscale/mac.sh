@@ -1,8 +1,10 @@
 . "$PLUGIN/linux.sh"
+app=/Applications/Tailscale.app/Contents/MacOS/Tailscale
+
+ask_tailscale() { if have tailscale; then tailscale "$@"; else "$app" "$@"; fi; }
 
 up() {
   # The app brings its command along, and does not put it on the PATH.
-  app=/Applications/Tailscale.app/Contents/MacOS/Tailscale
   if [ -x "$app" ] && ! taken tailscale; then launcher tailscale "$app"; fi
   address_command
 }

@@ -138,6 +138,8 @@ _service_waits() {
   waits "Sign in at the screen of $COMPUTER. A Mac starts $1 only for somebody who is signed in there"
 }
 
+stays_on() { ! _service_waits "$1"; }
+
 _service_runs() { launchctl print "gui/$(id -u)/$1" 2>/dev/null | grep -q 'state = running'; }
 _service_off() {
   launchctl bootout "gui/$(id -u)/$1" 2>/dev/null || :

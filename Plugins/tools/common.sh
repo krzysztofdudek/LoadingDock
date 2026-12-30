@@ -1,19 +1,19 @@
 # The two lists are settings, so that one line of plugin.json adds a command.
 
-_wanted() { ! printf '%s\n' "$without" | grep -qxF "$1"; }
+wanted() { ! printf '%s\n' "$without" | grep -qxF "$1"; }
 
-_manager() {
+find_manager() {
   for _one in $managers; do
     if have "$_one"; then echo "$_one"; return; fi
   done
 }
 
-_here() {
+kind_of_computer() {
   case $(uname -m) in arm64 | aarch64) _cpu=arm64 ;; x86_64 | amd64) _cpu=x64 ;; *) _cpu=other ;; esac
   echo "$(uname -s | tr 'A-Z' 'a-z')-$_cpu"
 }
 
-_present() {
+is_present() {
   case $own in
     *:*) "${own%:*}" -c "import ${own#*:}" >/dev/null 2>&1 </dev/null ;;
     '') have "$cmd" ;;
@@ -21,7 +21,7 @@ _present() {
   esac
 }
 
-_installed() {
+is_installed() {
   case $manager in
     apt-get) [ "$(dpkg-query -W -f '${db:Status-Status}' "$1" 2>/dev/null)" = installed ] ;;
     dnf) rpm -q "$1" >/dev/null 2>&1 ;;
@@ -31,9 +31,9 @@ _installed() {
   esac
 }
 
-_missing() {
+missing() {
   while read -r cmd for_apt for_dnf for_pacman for_brew own; do
-    [ -n "$cmd" ] && _wanted "$cmd" || continue
+    [ -n "$cmd" ] && wanted "$cmd" || continue
     case $manager in
       apt-get) package=$for_apt ;;
       dnf) package=$for_dnf ;;
@@ -42,35 +42,35 @@ _missing() {
       *) package=$cmd ;;
     esac
     [ "$package" != - ] || continue
-    _present || echo "$package"
+    is_present || echo "$package"
   done <<LIST
 $packages
 LIST
   for package in $with; do
-    _installed "$package" || echo "$package"
+    is_installed "$package" || echo "$package"
   done
 }
 
 # The commands behind $cmd in the list that come out of the same archive.
-_beside_it() {
+beside_it() {
   printf '%s\n' "$releases" | awk -v cmd="$cmd" -v here="$here" -v sum="$sum" '
     $2 == here && $3 == sum { if (found) print $1; if ($1 == cmd) found = 1 }' |
-    while read -r _other; do ! _wanted "$_other" || echo "$_other"; done | paste -s -d ' ' -
+    while read -r _other; do ! wanted "$_other" || echo "$_other"; done | paste -s -d ' ' -
 }
 
 up() {
-  here=$(_here)
+  here=$(kind_of_computer)
   : > "$CACHE/kept"
   stays=
   while read -r cmd system sum address inside words; do
-    [ "$system" = "$here" ] && _wanted "$cmd" || continue
-    ours=$(echo "${address#*://*/}" | _version_in)
+    [ "$system" = "$here" ] && wanted "$cmd" || continue
+    ours=$(echo "${address#*://*/}" | LC_ALL=C grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)*' | sed -n 1p)
     [ -n "$ours" ] || ours="the one on the card"
     # Without it the next "up" brings these, once the person has typed the line that names it.
     case $address in *.zip) have unzip || ours= ;; esac
     # The sign of uv is that of uvx too.
     case " $stays " in *" $sum "*) ours= ;; esac
-    if taken "$cmd" "$ours" "$(_beside_it)"; then
+    if taken "$cmd" "$ours" "$(beside_it)"; then
       stays="$stays $sum"
       continue
     fi
@@ -89,7 +89,7 @@ LIST
   # Ubuntu calls fd and bat otherwise, and python is often there only as python3.
   while read -r cmd for_apt for_dnf for_pacman for_brew own; do
     case $own in '' | *:*) continue ;; esac
-    _wanted "$cmd" || continue
+    wanted "$cmd" || continue
     if ! taken "$cmd" && found=$(command -v "$own"); then launcher "$cmd" "$found"; fi
   done <<LIST
 $packages
@@ -101,9 +101,9 @@ drop_archive() {
   did "deleted an archive that nothing uses"
 }
 
-_tools() {
-  manager=$(_manager)
-  line=$(_missing | awk '!seen[$0]++' | paste -s -d ' ' -)
+look_at_tools() {
+  manager=$(find_manager)
+  line=$(missing | awk '!seen[$0]++' | paste -s -d ' ' -)
   if [ -n "$line" ]; then
     case $manager in
       apt-get) waits "Type on $COMPUTER: sudo apt-get update && sudo apt-get install -y $line" ;;
@@ -114,9 +114,9 @@ _tools() {
     esac
   fi
 
-  here=$(_here)
+  here=$(kind_of_computer)
   while read -r cmd system sum address inside words; do
-    [ "$system" = "$here" ] && _wanted "$cmd" || continue
+    [ "$system" = "$here" ] && wanted "$cmd" || continue
     ! taken "$cmd" || continue
     case $address in
       *.zip)
@@ -134,13 +134,13 @@ $releases
 LIST
   printf '%s\n' "$releases" | awk -v here="$here" '{ all[$1] = 1 } $2 == here { fits[$1] = 1 } END { for (name in all) if (!(name in fits)) print name }' > "$CACHE/unfit"
   while read -r cmd; do
-    [ -n "$cmd" ] && _wanted "$cmd" && ! have "$cmd" || continue
+    [ -n "$cmd" ] && wanted "$cmd" && ! have "$cmd" || continue
     waits "No release of $cmd in the list is for $COMPUTER, which is $here"
   done < "$CACHE/unfit"
 
   while read -r cmd for_apt for_dnf for_pacman for_brew own; do
     case $own in '' | *:*) continue ;; esac
-    _wanted "$cmd" && ! have "$cmd" && have "$own" || continue
+    wanted "$cmd" && ! have "$cmd" && have "$own" || continue
     broken "$own is there, and not yet under the name $cmd" "loading-dock up $COMPUTER"
   done <<LIST
 $packages
