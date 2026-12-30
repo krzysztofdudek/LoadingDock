@@ -7,7 +7,7 @@
   "needs": ["basics", "node"],
   "settings": {
     "version": { "say": "a commit of Records Room", "is": "b2f05ef3a9d48032b88a50d1a4a63f10319fe458" },
-    "store":   { "say": "for one computer with Linux alone: whether it keeps the archive, true or false. All others bring to it and ask it", "is": "false",
+    "store":   { "say": "for one computer with Linux alone: whether it keeps the archive, true or false. All others bring to it and ask it", "takes": "true or false", "is": "false",
       "means": { "true": "this computer keeps the archive, and every program that runs under your name there, agents too, can open its files, with all areas" } },
     "address": { "opens": true, "say": "for the computer that keeps the archive alone: an address of its own, in numbers, at which your other computers reach it, or nothing", "is": "" },
     "stood":   { "say": "only when plan asks for it: the build that stands there and the commit it was packed from, as <build>=<commit>", "is": "" }

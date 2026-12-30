@@ -27,7 +27,6 @@ service_serves() { t3_runs && [ "$(_get field "$HOME/.t3/userdata/server-runtime
 waits_behind() { t3_runs && ! service_serves; }
 
 up() {
-  only service "$service" true
   installer sh https://t3.codes/install.sh t3
   # The service that has served is from then on as if the person had installed it.
   if [ -f "$_added" ] && { [ ! -e "$_unit_file" ] || service_serves; }; then act "" rm -f "$_added"; fi

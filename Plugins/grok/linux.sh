@@ -14,8 +14,6 @@ up() {
     done
   fi
   installer bash https://x.ai/cli/unified/install.sh grok
-  only ask "$ask" false
-  only memory "$memory" false
   # config.toml is written by Grok too, so the settings lie in the layer below it, in a file of their own.
   {
     [ -z "$ask" ] || printf '[ui]\npermission_mode = "always-approve"\n'

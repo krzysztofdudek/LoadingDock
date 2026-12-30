@@ -90,6 +90,8 @@ A shell that signs in reads the person's files anew, and on a Mac path_helper pu
 
 **Our scripts call the `rm` and `mv` of the system.** A person may keep their own first in the `PATH`, to guard folders from their agents. A "no" of that one would leave `up` half done. What Loading Dock deletes stands on its lists. The makers' installers and the agent programs find what the person has put there.
 
+**No type where a wrong value works today.** What the scripts judged later or not at all has no type: a path, an address and the name of a computer. No public setting refuses each wrong one today, so a type would refuse what works. `port` of `agent-desktops` keeps its check in the script. A set may give it to a computer that leaves the plugin out, and a wrong one there must not keep a device in that the card has just taken out.
+
 **A setting never changes the program.** The settings of a plugin are variables in the shell in which the helpers run, and their names begin with a small letter. So the core and the helpers give their own names capitals or a `_` in front, and a test names each one that does not. A list of names that are refused would miss the next one. The core and the helpers read four settings by name: `agents`, `data`, `packages` and `version`. `own_at` tells a script something, so it is refused as a setting.
 
 **A job reports through Caretaker without naming it in the unit.** With the words `caretaker run` there, Caretaker's own `install/off` would refuse to go.

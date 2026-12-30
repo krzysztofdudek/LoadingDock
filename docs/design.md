@@ -255,6 +255,22 @@ A service that stops right after its start loses its note, and the next `up` sea
 
 **A cut** leaves a plugin marked as unfinished. `up` does it again, and every script has to bear that. To go back to an older version of a plugin, the agent writes that version into the repository and types `up`.
 
+## What a setting takes
+
+**A wrong value stops the computer in `plan`.** `"takes"` in a `plugin.json` says what a setting takes, and `programs/plugin.awk` holds the card against it when it puts the part together. A value that does not fit stops `plan` and `up` for that computer with one sentence, as a setting that nobody knows does, before anything goes there. So nothing is withdrawn there either until the card is mended. The word is optional, and a plugin without it works as before.
+
+| `takes` | |
+|---|---|
+| `"true or false"`, `"number"`, `"port"` | one of the two words, digits alone, 1 to 65535. On a card with or without quotes: the script gets the same text |
+| `["low", "high"]` | one of these words |
+| `"entries"`, `"fields"` | a list of `<name>=<value in JSON>`, or `{ }` in place of it |
+
+- Nothing, `""` or `[]`, fits where the default is nothing too, or where `takes` ends with ` or nothing`. Of a list each entry is judged. The default itself is not.
+- `{ }` becomes the list that a person would have written, always with one space behind each `,` and `:`, so scripts, `plan` and the sum of a secret know one form alone. An entry of a list stays as it is written. So who moves one with other spaces, such as `x={"a":1}`, to `{ }` sees it as changed in `plan`, and what the program gets says the same. `"entries"` makes one entry for each name, as `may` of `concierge` and `more` of `engine-room` read them. `"fields"` makes one for each field, however deep it lies: `{ "tell": { "jobs": false } }` is `tell.jobs=false`, for `more` of `caretaker` and `t3-code`. A list, and an object with nothing in it, is one value. What is written as `tidy={…}` in a list replaces the whole object, and has no form in `{ }`.
+- The card still takes the place of the whole setting of a set, in either form. To join the two would let in by a set whom the card does not name.
+- A name in `{ }` may hold a dot, and no `=`, `"`, `\` or control character. What looks like a password there is refused again after it was taken apart, because the look through the files goes line by line.
+- That a setting `takes` something is left out when `plan` compares two versions of a plugin, as `looks` is.
+
 ## A new agent program
 
 It takes five lines in `helpers/agents.sh`: where its skills lie, how it takes, shows and gives back an agent plugin, and where its files say that it has one. One whose files can be read takes four more words, for what a yes replaces: `drop`, `leave`, `market` and `install`. A plugin in the public list installs the program.

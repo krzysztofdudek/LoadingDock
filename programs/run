@@ -197,16 +197,16 @@ _is_awaited() { # commit, the version that was asked for
   return 1
 }
 
-# Whether two folders hold the same plugin. That it "looks" says nothing of what it does, and is left out.
+# Whether two folders hold the same plugin. That it "looks", and what a setting takes, says nothing of what it does, and is left out.
 same_plugin() {
   ! diff -r "$1" "$2" >/dev/null 2>&1 || return 0
-  [ "$(ls -A "$1")" = "$(ls -A "$2")" ] && [ "$(without_looks "$1")" = "$(without_looks "$2")" ] &&
+  [ "$(ls -A "$1")" = "$(ls -A "$2")" ] && [ "$(bare_plugin "$1")" = "$(bare_plugin "$2")" ] &&
     ls -A "$1" | while IFS= read -r _one; do
       [ "$_one" = plugin.json ] || diff -r "$1/$_one" "$2/$_one" >/dev/null 2>&1 || exit 1
     done
 }
 
-without_looks() { tr -d ' \t\r\n' < "$1/plugin.json" | sed 's/"looks":true,//; s/,"looks":true//'; }
+bare_plugin() { tr -d ' \t\r\n' < "$1/plugin.json" | sed 's/"looks":true,//; s/,"looks":true//; s/,"takes":"[^"]*"//g; s/,"takes":\[[^]]*]//g'; }
 
 # How a plugin of the part stands here: new, unfinished, same or other. One that only waited is new.
 state() {

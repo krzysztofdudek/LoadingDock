@@ -139,7 +139,6 @@ leave() { # sentence, what "plan" says behind it
 
 settings_fit() {
   wrong=
-  case $store in true | false) ;; *) wrong="The setting store of records-room is true or false" ;; esac
   if [ "$store" = true ] && [ "$SYSTEM" = mac ]; then wrong="Only a computer with Linux keeps the archive of Records Room. Take store off the card of $COMPUTER"; fi
   if [ "$store" != true ] && [ -n "$address" ]; then wrong="Only the computer that keeps the archive has an address. Take address off the card of $COMPUTER, or write \"store\": \"true\" beside it"; fi
   case $address in *[!0-9a-fA-F.:]*) wrong="The setting address of records-room is an address in numbers, never a name" ;; esac

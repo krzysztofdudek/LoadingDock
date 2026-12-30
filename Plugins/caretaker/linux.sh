@@ -212,10 +212,8 @@ settings_text() {
   esac
   case $door in
     '') opened=null ;;
-    *[!0-9]*) waits "The setting door of caretaker is a port, and \"$door\" is none"; return 1 ;;
     *) opened="{ \"port\": $door, \"names\": $door_names, \"for\": $allowed }" ;;
   esac
-  case $door_names in true | false) ;; *) waits "The setting door_names of caretaker is true or false"; return 1 ;; esac
   [ -z "$shut" ] || opened=null
   inside=$(pairs machines "$machines" three) || { waits "$inside"; return 1; }
   asked=$(pairs look_at "$look_at" two) || { waits "$asked"; return 1; }
