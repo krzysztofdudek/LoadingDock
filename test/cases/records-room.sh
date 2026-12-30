@@ -732,20 +732,11 @@ the_archive_of_records_room_does_not_go_by_the_card_alone() { # case
   there "$oma/data/archive"
 }
 
-# Of a script as it was before 0.0.24: what is new in "off" is taken out of the present one.
-records_room_of_before() {
-  sed '/= keeps \]; then$/,/^  fi$/d' "$1" > "$BED/of-before"
-  ! cmp -s "$BED/of-before" "$1" || wrong "the script of before is the present one"
-  cp "$BED/of-before" "$1"
-}
-
-the_archive_stays_also_where_an_older_script_set_it_up() { # case
+the_archive_stays_when_its_plugin_leaves_the_card() { # case
   fleet
   records_maker ', "store": "true"'
   dock up Desk
   has "works    basics, node, records-room"
-  records_room_of_before "$BED/desk/.oma/loading-dock/data/records-room/plugin/linux.sh"
-  echo 0.0.23 > "$BED/desk/.oma/loading-dock/config/version"
   before=$(like desk | grep -v /waiting | grep -e '\.oma/records-room' -e tools/running)
   echo '{ "plugins": {} }' > Sets/Everyday.json
   for one in first second; do
@@ -764,7 +755,6 @@ a_records_room_that_only_brings_goes_and_a_plugin_of_that_name_keeps_its_own_off
   records_maker
   dock up Desk
   has "works    basics, node, records-room"
-  records_room_of_before "$BED/desk/.oma/loading-dock/data/records-room/plugin/linux.sh"
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   has "records-room: gone. Its data stays"

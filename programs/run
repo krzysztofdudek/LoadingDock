@@ -474,15 +474,6 @@ forget_old() {
   rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/to-set" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/ends-work" "$1/awaits" "$1/leans" "$1/applied" && : > "$1/made"
 }
 
-# Whether the part has the present script of a plugin that leaves. An older one may take off what must not go, and it is what
-# stands here until an "up" with the plugin on the card. One that brings its program from elsewhere is the person's own of the
-# same name, and keeps its own "off".
-has_present_script() {
-  _newer=$PART/leaving/$1
-  _brings=$(grep -s '^from=' "$_newer/plugin/linux.sh") && grep -qsxF "$_brings" "$OWN/data/$1/plugin/linux.sh" &&
-    cp "$OWN/data/$1/settings" "$_newer/settings"
-}
-
 # When something of the plugin stays, so does the file "whole" stay away. An "off" that says with "waits" why it cannot
 # go now, and returns 1, has taken nothing: that is noted in "waiting", for this "up" and every "check" after it.
 take_off() (
@@ -490,7 +481,7 @@ take_off() (
   if [ -f "$OWN/data/$1/never" ]; then echo "  $1: gone. It had only waited, and nothing of it was here"
   elif [ -f "$OWN/data/$1/theirs" ]; then echo "  $1: gone from here. What the person installed themselves stays as it is"
   elif [ -f "$OWN/data/$1/settings" ] && [ -d "$OWN/data/$1/plugin" ]; then
-    if has_present_script "$1"; then enter "$1" "$PART/leaving/$1"; else enter "$1"; fi
+    enter "$1"
     mkdir -p "$CACHE"
     # Once all of it is off, "gone" says so. A cut behind that must not take off what has come back.
     if [ ! -f "$ON/gone" ]; then
@@ -593,19 +584,14 @@ show_goes() {
     [ -n "$_note_goes" ] || off_would_end "$_name"
     if [ -n "$_note_goes" ]; then :
     elif [ -f "$OWN/data/$_name/ends-work" ]; then sed "s/^/* means    $_name: /" "$OWN/data/$_name/ends-work"
-    # An older Loading Dock did not note what ends with it.
-    elif [ "$_name" = t3-code ]; then
-      echo "* means    $_name: may end threads that run in T3 on this computer"
     fi
   done
 }
 
 # What the script of a plugin that goes says of now: "off_ends" there prints it, a line each.
 off_would_end() (
-  _from=$OWN/data/$1
-  ! has_present_script "$1" || _from=$PART/leaving/$1
-  can_read "$_from/plugin" 2>/dev/null && [ -f "$_from/settings" ] || exit 0
-  enter "$1" "$_from"
+  can_read "$OWN/data/$1/plugin" 2>/dev/null && [ -f "$OWN/data/$1/settings" ] || exit 0
+  enter "$1"
   ! command -v off_ends >/dev/null || off_ends | sed "s/^/* means    $1: /"
 )
 
@@ -804,7 +790,7 @@ plan_one() {
       else echo "  comes    $1: $(about "$_at" what)$_crosses"
       fi
       # A computer that is in the private network already has nothing to join.
-      if [ "$1" != tailscale ] || ! in_network; then
+      if [ -z "$(about "$_at" joins)" ] || ! in_network; then
         show_yes "$1" opens system
       fi
       show_access "$1" ""

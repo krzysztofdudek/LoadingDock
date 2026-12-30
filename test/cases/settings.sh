@@ -531,3 +531,31 @@ a_card_takes_the_place_of_the_whole_more_of_a_set() { # case
   is "$(cat "$BED/attic/.config/lamp/shade")" "tape.speed=19
 tape.side=1" "the object of the set alone"
 }
+
+what_the_core_knew_of_a_public_plugin_each_plugin_can_say() { # case
+  fleet
+  echo '{ "plugin": 1, "what": "A lamp", "beside_card": true, "joins_network": true, "settings": {},
+    "opens": "The lamp joins the network." }' | put Plugins/lamp/plugin.json
+  put Plugins/lamp/linux.sh <<'END'
+up() { cp "$PLUGIN/person.md" "$CACHE/word"; lay "$CACHE/word" .config/lamp/word; echo "ends the light in the attic" > "$ON/ends-work"; }
+END
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  swap Computers/Attic.json '"lamp": {.*} } }' '"lamp": {} } }'
+  echo 'Dim after ten.' > Computers/Attic.md
+  dock plan Attic
+  hasnt "The lamp joins the network"
+  dock up Attic
+  is "$(cat "$BED/attic/.config/lamp/word")" "Dim after ten." "what stands beside the card"
+  rm Computers/Attic.md
+  swap Computers/Attic.json '"lamp": {} }' '}'
+  dock plan Attic
+  has "* means    lamp: ends the light in the attic"
+}
+
+no_public_plugin_is_known_by_its_name_in_the_core() { # case
+  for one in "$here"/Plugins/*/; do basename "$one"; done > "$BED/names"
+  # Words of the core too, programs of others that a helper runs, and the agent programs that it brings things to.
+  grep -vxE 'claude-code|antigravity|grok|node|docker|codex|copilot|tools|basics|documents|awake|tailscale' "$BED/names" > "$BED/asked"
+  sed '/^[[:space:]]*#/d' "$here"/programs/* "$here"/helpers/* | grep -F -f "$BED/asked" | grep -vF 'bin/caretaker' > "$BED/known" || :
+  is "$(cat "$BED/known")" "" "what the core says of a public plugin"
+}

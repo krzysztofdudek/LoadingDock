@@ -87,9 +87,13 @@ Where `is` is a list, each entry has to fit. An empty value fits where `is` is e
 
 A plugin that installs an agent program says `"agent_program": true`, and then comes before all that is given to agent programs.
 
+`"beside_card": true`: what the person writes into `<computer>.md` beside its card comes to the script as `$PLUGIN/person.md`. `"joins_network": true`: the plugin only brings the computer into the private network, so where it is in there already nobody is asked for `opens` and `changes_system`.
+
 ## The script
 
 It has up to four functions. `up` sets the thing up. `check` looks, and may be left out when the list below is enough. `off` takes it away, and without one the program does it with `undo`. `withdraw` takes away what the card no longer allows, and belongs to each plugin with a setting that says `"opens": true`.
+
+What ends together with the plugin, such as conversations that run in it, the plan names when the plugin goes: a line each, printed by a function `off_ends`, or written by `up` into `$ON/ends-work`.
 
 `loading-dock up` calls `withdraw` before all else of a plugin that stands there, also when what it needs does not work. So it uses the helpers alone, and no program that the plugin brings or needs. It only takes away: `up` runs after it and gives. It runs each time, so it changes nothing when nobody has to go. What it says with `waits` or `broken` counts only when it fails, and then `up` does not run.
 

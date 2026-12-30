@@ -103,12 +103,9 @@ make_part() {
     return 1
   }
   system=$(value system)
-  # What the person adds to the note of a closed machine, beside its card.
+  # What the person writes about this one computer beside its card, for a plugin whose plugin.json says "beside_card".
   person=${card%.json}.md
-  if [ -f "$person" ] && ! grep -q "^orbstack-machine$tab" "$part/sources"; then
-    echo "$person is there, and $computer has no orbstack-machine that would read it"
-    return 1
-  fi
+  is_read=
   [ "$system" != macos ] || system=mac
 
   while IFS="$tab" read -r name kind from more; do
@@ -124,9 +121,17 @@ make_part() {
     said=$(LC_ALL=C awk -v file="$from/plugin.json" -v given="$at/given" -v out="$at" -f "$here/programs/json.awk" -f "$here/programs/plugin.awk")
     [ -z "$said" ] || { echo "${said#stop"$tab"}"; return 1; }
     cp -R "$from" "$at/plugin"
-    [ "$name" != orbstack-machine ] || [ ! -f "$person" ] || cp "$person" "$at/plugin/person.md"
+    if [ -f "$person" ] && grep -q "^beside$tab" "$at/about"; then
+      cp "$person" "$at/plugin/person.md"
+      is_read=yes
+    fi
     find "$at/plugin" -name .DS_Store -exec rm {} +
   done < "$part/sources"
+  if [ -f "$person" ] && [ -z "$is_read" ]; then
+    readers=$(grep -ls '"beside_card": *true' "$root"/Plugins/*/plugin.json "$here"/Plugins/*/plugin.json | sed 's|/plugin.json$||; s|.*/||' | sort -u | paste -s -d , - | sed 's/,/ or /g')
+    echo "$person is there, and $computer has no ${readers:-plugin} that would read it"
+    return 1
+  fi
 
   : > "$work/areas"
   : > "$part/named"
@@ -148,10 +153,6 @@ make_part() {
   cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$here/programs/where.awk" "$here/programs/field.awk" \
     "$here/programs/codex.awk" "$here/programs/difference.awk" "$here/programs/see.sh" \
     "$here/programs/path.sh" "$here/programs/lock.sh" "$here/programs/system.sh" "$part/"
-  # A computer takes a plugin off with the script that it has, which is as old as its last "up". That of records-room before
-  # 0.0.24 takes off the archive too.
-  mkdir -p "$part/leaving/records-room"
-  cp -R "$here/Plugins/records-room" "$part/leaving/records-room/plugin"
   # For one that stands on a computer and that no card and no set holds any more.
   cp "$work/systemic" "$part/systemic"
   rm -r "$part/given" "$part/sources"

@@ -315,11 +315,6 @@ a_profile_of_t3_goes_in_one_write_and_never_without_its_driver() { # case
   dock plan Desk
   has "* goes     t3-code"
   has "* means    t3-code: ends the child threads that run in claudeWorker"
-  hasnt "may end threads"
-  # 0.0.23 noted nothing of it.
-  rm "$BED/desk/.oma/loading-dock/data/t3-code/ends-work"
-  dock plan Desk
-  has "* means    t3-code: may end threads that run in T3 on this computer"
 }
 
 what_t3_saves_while_its_fields_are_written_stays() { # case
