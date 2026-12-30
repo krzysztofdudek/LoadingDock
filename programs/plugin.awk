@@ -26,11 +26,99 @@ function write_setting(key, value) {
   print key "=" quoted(value) > (out "/settings")
 }
 
+# --- what a setting takes ---------------------------------------------------------------------------------------------
+
+function takes_of(path,   i, words) {
+  if (KIND[1, path] != "list") return VALUE[1, path]
+  for (i = 1; i <= COUNT[1, path]; i++) words = words (i == 1 ? "" : i == COUNT[1, path] ? " or " : ", ") VALUE[1, path "." i]
+  return words
+}
+
+function fits(path, kind, value,   i) {
+  if (KIND[1, path] == "list") {
+    for (i = 1; i <= COUNT[1, path]; i++) if (VALUE[1, path "." i] "" == value "") return 1
+    return 0
+  }
+  if (kind == "true or false") return value == "true" || value == "false"
+  if (value !~ /^[0-9]+$/) return 0
+  return kind == "number" || (value + 0 > 0 && value + 0 < 65536)
+}
+
+# Holds what the card gives against the word behind "takes". Its own default is not judged.
+function judge(key, path,   kind, said, nothing, list, n, i, entry) {
+  said = kind = takes_of(path ".takes")
+  if (kind == "") return
+  list = KIND[1, path ".is"] == "list"
+  nothing = list || (KIND[1, path ".is"] != "" && VALUE[1, path ".is"] == "")
+  if (KIND[1, path ".takes"] != "list") {
+    nothing = sub(/ or nothing$/, "", kind) || nothing
+    if (kind !~ /^(true or false|number|port|fields|entries)$/)
+      stop("says that " key " takes \"" kind "\". There are true or false, number, port, fields, entries, and a list of words")
+    if (kind == "fields" || kind == "entries") return
+    said = kind == "number" ? "a whole number" : kind == "port" ? "a port from 1 to 65535" : kind
+  }
+  if (nothing && !list) said = said ", or nothing,"
+  if (!(key in VALUES)) return
+  if (GIVEN[key] == "" && nothing) return
+  n = split(GIVEN[key], entry, "\n")
+  if (n > 1 && !list) stop("takes one value as " key ", and a list stands there")
+  if (n == 0) entry[n = 1] = ""
+  for (i = 1; i <= n; i++) if (!fits(path ".takes", kind, entry[i])) {
+    if (VALUE[1, path ".secret"] == "true") stop("takes " said " as " key ", and something else stands there")
+    stop("takes " said " as " key ", and \"" entry[i] "\" stands there")
+  }
+}
+
+# --- a setting written with { } ---------------------------------------------------------------------------------------
+
+# Makes of it the entries <name>=<value in JSON> that a list would have: with "entries" one for each name, with "fields" one for
+# each field however deep it lies, a.b=<value in JSON>. The scripts know no other form.
+function take_apart(key, kind,   file, i, j, n, at, p, name, whole, done) {
+  if (kind != "fields" && kind != "entries") stop("takes a text, a number or a list as " key)
+  file = ++files
+  SEP = "\035"
+  if (!read_json(OBJECT[key], file)) stop("has { } as " key " that is no JSON")
+  if (file in DOTTED) bad_name(key)
+  for (i = 2; i <= PATHS[file]; i++) {
+    at = PATH_AT[file, i]
+    if (whole != "" && index(at, whole SEP) == 1) continue
+    n = split(at, p, SEP)
+    name = ""
+    if (!n) bad_name(key)
+    for (j = 1; j <= n; j++) {
+      if (p[j] == "" || p[j] ~ /[="\\\001-\037\177]/) bad_name(key)
+      name = name (j > 1 ? "." : "") (kind == "fields" && index(p[j], ".") ? "\"" p[j] "\"" : p[j])
+    }
+    # An object with nothing in it is a value of its own.
+    if (kind == "fields" && KIND[file, at] == "object" && i < PATHS[file] && index(PATH_AT[file, i + 1], at SEP) == 1) continue
+    whole = at
+    done = name "=" substr(OBJECT[key], FROM[file, at], UPTO[file, at] - FROM[file, at])
+    if (is_secret(done)) stop("has " name " in " key ", which looks like a password or a key, and none belongs into this repository. Take it out. Whoever could read the repository has it, so the person should also make a new one")
+    GIVEN[key] = GIVEN[key] (VALUES[key]++ ? "\n" : "") done
+  }
+}
+
+function bad_name(key) {
+  stop("has a name in " key " that is empty, or holds a =, a \", a \\ or a control character")
+}
+
+# What loading-dock looks for in the files before anything else, for a name and a value that stand on two lines there, or
+# deeper than its look goes.
+function is_secret(entry,   word) {
+  entry = tolower(entry)
+  word = "(password|passwd|passphrase|secret|token|([_.\"-]|api|access|private)key|credentials?|authorization)"
+  return entry ~ ("^[a-z0-9_.\"-]*" word "\"?([.][a-z0-9_.\"-]*)?=(\"[^\"]|[[{])") ||
+    entry ~ /"[a-z0-9_-]*(password|passwd|passphrase|secret|token|api[_-]?key)": ("[^"]|[0-9])/ ||
+    entry ~ /"name": "([^"]*[_-])?(password|passwd|passphrase|secret|token|key|credentials?|authorization)"/ ||
+    entry ~ /"sensitive": true/
+}
+
 BEGIN {
   n = split(file, parts, "/")
   name = parts[n - 1]
   text = ""
   while ((getline line < file) > 0) text = text line "\n"
+  files = 1
   if (!read_json(text, 1)) stop("has a plugin.json that is no JSON")
   if (VALUE[1, "plugin"] != "1") stop("has a plugin.json of another form than 1")
 
@@ -41,9 +129,12 @@ BEGIN {
       KEY[++keys] = key
       VALUES[key] = 0
     }
+    else if (substr(line, 1, at - 1) == "object") OBJECT[key] = substr(line, at + 1)
     else GIVEN[key] = GIVEN[key] (VALUES[key]++ ? "\n" : "") substr(line, at + 1)
   }
 
+  # Those that no plugin.json names are texts or lists.
+  for (i = split("data agents " free, parts, " "); i > 0; i--) if (parts[i] in OBJECT) take_apart(parts[i], "")
   printf "" > (out "/settings")
   printf "" > (out "/about")
   if (GIVEN["data"] !~ /^(\/.*|~\/.*)?$/) stop("wants as data a path that begins with / or ~/")
@@ -70,6 +161,8 @@ BEGIN {
     if (key == "own_at") stop("has a setting own_at, which the helpers use themselves. Give it another name")
     if (key !~ /^[a-z][a-z_]*$/) stop("has a setting \"" key "\". A name has small letters and _")
     KNOWN[key] = 1
+    if (key in OBJECT) take_apart(key, VALUE[1, path ".takes"])
+    judge(key, path)
     if (key in VALUES && VALUES[key] && KIND[1, path ".is"] == "list" && GIVEN[key] ~ /^[ ]*$/) stop("takes a list as " key ", and an empty text stands there. An empty list is []")
     if (key in VALUES) value = GIVEN[key]
     else if (KIND[1, path ".is"] == "list") {

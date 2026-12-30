@@ -66,6 +66,20 @@ Plugins with their settings, under one name. `Sets/Everyday.json`:
 
 **What wins:** the card over the set, a later set over an earlier one, a set over the plugin's own default. A setting that is missing, or a field or setting that nobody knows, stops that computer before its first change. The program names it.
 
+**What a setting takes** stands behind `takes` in the `plugin.json`: `true or false`, a `number`, a `port`, or one of the words in a list. A number, `true` and `false` may stand with or without quotes. Another value stops that computer too.
+
+**Further settings of a program** (`more` of `caretaker`, `engine-room` and `t3-code`) and `may` of `concierge` take `{ }`, as the program itself has them:
+
+```json
+{ "plugins": {
+    "caretaker": { "more": { "tell": { "jobs": false }, "limits": { "disk_free_gb": 60 } } },
+    "concierge": { "laptop": "Desk", "hosts": ["Attic=attic: garden"],
+      "may": { "Attic": { "sites": ["https://garden.example"], "scripts": { "new-tools": ["days"] } } } }
+} }
+```
+
+The older form, a list of texts such as `["tell.jobs=false", "limits.disk_free_gb=60"]`, means the same and stays valid. One setting has one form, and the card's takes the place of the whole one of a set.
+
 **Where a plugin comes from:** `Plugins/` of the repository, else the public list. With `"from"` it comes from a git repository of somebody else, which has it in `Plugins/<name>/` too, and then `"version"` names a commit, as in
 
 ```json

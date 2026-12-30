@@ -43,7 +43,7 @@ ask_whole() { "$program/lease" check --json; }
 # nobody in without a key, and a computer loses its key by leaving the queue.
 withdraw() {
   comes_back
-  [ -f "$settings" ] && whole_number "$cores" && whole_number "$of_others" || return 0
+  [ -f "$settings" ] || return 0
   less cores "$cores"
   less of_others "$of_others"
 }
@@ -123,7 +123,6 @@ LIST
 whole_number() { case $1 in *[!0-9]*) return 1 ;; esac; }
 
 settings_fit() {
-  number cores "$cores" && number of_others "$of_others" && number port "$port" && only last "$last" true false || return 1
   case $address in
     '') ;;
     *[!A-Za-z0-9.:-]* | -*)

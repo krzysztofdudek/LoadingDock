@@ -5,7 +5,7 @@
   "agent_program": true,
   "needs": ["basics"],
   "settings": {
-    "ask": { "say": "false: it works without asking for permission first", "is": "",
+    "ask": { "say": "false: it works without asking for permission first", "takes": ["false"], "is": "",
       "means": { "false": "Antigravity on this computer will run commands and change files, outside the project too, without asking first" } },
     "model": { "say": "the model that it starts with, as /model saves it", "is": "" }
   }

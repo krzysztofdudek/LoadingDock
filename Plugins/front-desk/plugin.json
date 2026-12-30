@@ -8,7 +8,7 @@
     "version":   { "say": "a commit of Front Desk, 0.1.11 or newer", "is": "019dfbb18795cca122f69265bec291ff344713ca" },
     "stood":     { "say": "only when plan asks for it: the version of the Front Desk that ran here last, such as 0.1.17", "is": "" },
     "page":      { "opens": true, "say": "the https address of the page, with its port. It has to stay for good" },
-    "talks":     { "opens": true, "say": "whether the page talks with the agents of this computer: true or false", "is": "false",
+    "talks":     { "opens": true, "say": "whether the page talks with the agents of this computer: true or false", "takes": "true or false", "is": "false",
       "means": { "true": "whoever reaches the page of Front Desk can give orders to the agents on this computer and read what they answer" } },
     "desk_on":   { "opens": true, "say": "the computer that carries the desk" },
     "person":    { "say": "who answers" },

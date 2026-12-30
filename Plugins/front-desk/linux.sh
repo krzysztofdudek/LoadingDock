@@ -36,10 +36,6 @@ stop_talks() {
 
 up() {
   held=
-  case $talks in
-    true | false) ;;
-    *) broken "the setting talks cannot be \"$talks\"" "write \"true\" or \"false\" under front-desk"; return 1 ;;
-  esac
   shut_for || return 1
   if in_old_place; then
     waits "On $COMPUTER there is a Front Desk that keeps its files in $(_short "$old"), as before 0.1.9. Renew it in its own way to 0.1.9 or newer and let its service start once, which moves them. Then loading-dock plan $COMPUTER"

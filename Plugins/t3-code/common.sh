@@ -12,9 +12,6 @@ t3_command() { if [ "$SYSTEM" = mac ] && [ -x "$HOME/.t3/bin/t3" ]; then echo "$
 _settings=$HOME/.t3/userdata/settings.json
 
 t3_settings() {
-  only route "$route" true
-  only phone "$phone" true
-  number worker "$worker"
   if [ -n "$worker" ] && { [ "$worker" -lt 100000 ] || [ "$worker" -gt 1000000 ]; }; then
     broken "the setting worker cannot be \"$worker\"" "write a number from 100000 to 1000000, or leave it empty"
     return 1

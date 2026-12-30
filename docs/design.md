@@ -393,3 +393,21 @@ So that the commit holds all that was set up, `up` does nothing on a computer wh
 | | Taking over a Caretaker, Mail Room, Stenographer, Front Desk or Concierge that somebody installed by hand on a Mac |
 | | Engine Room from a release, because there is none yet, on a real Mac, and between two real computers |
 | | A conversation that starts with what the daily look found |
+
+## What a setting takes
+
+**A wrong value stops the computer in `plan`.** `"takes"` in a `plugin.json` says what a setting takes, and `programs/plugin.awk` holds the card against it when it puts the part together. A value that does not fit stops `plan` and `up` for that computer with one sentence, as a setting that nobody knows does, before anything goes there. So nothing is withdrawn there either until the card is mended. The word is optional, and a plugin without it works as before.
+
+| `takes` | |
+|---|---|
+| `"true or false"`, `"number"`, `"port"` | one of the two words, digits alone, 1 to 65535. On a card with or without quotes: the script gets the same text |
+| `["low", "high"]` | one of these words |
+| `"entries"`, `"fields"` | a list of `<name>=<value in JSON>`, or `{ }` in place of it |
+
+- Nothing, `""` or `[]`, fits where the default is nothing too, or where `takes` ends with ` or nothing`. Of a list each entry is judged. The default itself is not.
+- `{ }` becomes the list that a person would have written, always with one space behind each `,` and `:`, so scripts, `plan` and the sum of a secret know one form alone. An entry of a list stays as it is written. So who moves one with other spaces, such as `x={"a":1}`, to `{ }` sees it as changed in `plan`, and what the program gets says the same. `"entries"` makes one entry for each name, as `may` of `concierge` and `more` of `engine-room` read them. `"fields"` makes one for each field, however deep it lies: `{ "tell": { "jobs": false } }` is `tell.jobs=false`, for `more` of `caretaker` and `t3-code`. A list, and an object with nothing in it, is one value. What is written as `tidy={…}` in a list replaces the whole object, and has no form in `{ }`.
+- The card still takes the place of the whole setting of a set, in either form. To join the two would let in by a set whom the card does not name.
+- A name in `{ }` may hold a dot, and no `=`, `"`, `\` or control character. What looks like a password there is refused again after it was taken apart, because the look through the files goes line by line.
+- That a setting `takes` something is left out when `plan` compares two versions of a plugin, as `looks` is.
+
+What the scripts judged later or not at all has no type: a path, an address and the name of a computer. No public setting refuses each wrong one today, so a type would refuse what works. `port` of `agent-desktops` keeps its check in the script. A set may give it to a computer that leaves the plugin out, and a wrong one there must not keep a device in that the card has just taken out.

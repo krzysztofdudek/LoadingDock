@@ -10,11 +10,11 @@
     "machines":        { "say": "the virtual machines of this computer, each as <name>=<address of its door>=<the program it runs in>", "is": [] },
     "host":            { "say": "for a virtual machine: the address of the door of the computer it runs on", "is": "" },
     "look_at":         { "say": "the computers whose words are passed on from here, each as <name>=<address of its door>", "is": [] },
-    "door":            { "opens": true, "say": "the port on which other computers may ask this one, or nothing", "is": "" },
+    "door":            { "opens": true, "say": "the port on which other computers may ask this one, or nothing", "takes": "port", "is": "" },
     "for":             { "opens": true, "say": "the computers that may ask at that port, by the names that tailscale status gives them. Without any no port is opened", "is": [] },
-    "door_names":      { "opens": true, "say": "whether the door gives titles, projects, folders and names of programs: true or false", "is": "false" },
+    "door_names":      { "opens": true, "say": "whether the door gives titles, projects, folders and names of programs: true or false", "takes": "true or false", "is": "false" },
     "container_label": { "say": "the label of a container that names its conversation", "is": "caretaker.conversation" },
     "tidy_copies_in":  { "say": "the folders in which working copies lie, such as ~/Worktrees, so that Caretaker may list finished ones", "is": [] },
-    "more":            { "say": "further settings of Caretaker, each as <key>=<value in JSON> for one key alone, such as tell.jobs=false. Not name, then, machines, host, look_at, door, container_label, tell.agent (that is agents) and tidy.copies_in (that is tidy_copies_in), nor tell or tidy as a whole: these are written from the card", "is": [] }
+    "more":            { "say": "further settings of Caretaker, as in its settings.json: { \"tell\": { \"jobs\": false } }, or as a list, each as <key>=<value in JSON> for one key alone, such as tell.jobs=false. Not name, then, machines, host, look_at, door, container_label, tell.agent (that is agents) and tidy.copies_in (that is tidy_copies_in), nor tell or tidy as a whole: these are written from the card", "takes": "fields", "is": [] }
   }
 }

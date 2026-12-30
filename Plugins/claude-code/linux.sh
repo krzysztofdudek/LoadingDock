@@ -1,9 +1,5 @@
 up() {
   installer bash https://claude.ai/install.sh claude
-  only ask "$ask" false
-  only memory "$memory" false
-  only effort "$effort" low medium high xhigh
-  number context "$context"
   set --
   [ -z "$ask" ] || set -- permissions.defaultMode '"bypassPermissions"' skipDangerousModePermissionPrompt true
   [ -z "$model" ] || set -- "$@" model "$(quoted "$model")"

@@ -1,10 +1,5 @@
 up() {
   installer bash https://gh.io/copilot-install copilot
-  only ask "$ask" false
-  only memory "$memory" false
-  only effort "$effort" none minimal low medium high xhigh max
-  only context "$context" default long_context
-  number skill_room "$skill_room"
   set --
   [ -z "$ask" ] || set -- defaultPermissionMode '"allow-all"'
   [ -z "$model" ] || set -- "$@" model "$(quoted "$model")"

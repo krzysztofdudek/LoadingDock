@@ -1,8 +1,5 @@
 up() {
   installer sh https://chatgpt.com/codex/install.sh codex
-  only ask "$ask" false
-  only memory "$memory" false
-  number context "$context"
   set --
   [ -z "$ask" ] || set -- approval_policy '"never"' sandbox_mode '"danger-full-access"'
   [ -z "$model" ] || set -- "$@" model "$(quoted "$model")"

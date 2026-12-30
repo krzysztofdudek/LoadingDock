@@ -30,7 +30,8 @@ function is_there(path,   line, answer) {
 function load(path) {
   if (!(path in FILE)) {
     FILE[path] = ++files
-    if (!read_json(text_of(path), files)) stop(path " is no JSON. Look for a comma or a quote that is missing")
+    TEXT[files] = text_of(path)
+    if (!read_json(TEXT[files], files)) stop(path " is no JSON. Look for a comma or a quote that is missing")
   }
   return FILE[path]
 }
@@ -38,13 +39,54 @@ function load(path) {
 # A misspelt field would count as one that is not there, and "set" for "sets" would take everything off.
 function fields(path, known,   file, i, parts, n, field) {
   file = load(path)
+  no_dots(file, path)
   for (i = 1; i <= PATHS[file]; i++) {
-    n = split(PATH_AT[file, i], parts, ".")
+    n = split(PATH_AT[file, i], parts, SEP)
     field = parts[1]
     if (field == "reach" && n > 1) field = "reach." parts[2]
     if (field != "" && index(" " known " ", " " field " ") == 0) stop(path ": nobody knows the field \"" field "\". There are " known)
   }
   return file
+}
+
+# A key that is passed over may be the one that keeps somebody out. Only inside of a setting written with { } a name may hold a dot.
+function no_dots(file, path,   i, j, n, parts) {
+  if (file in DOTTED) stop(path ": a key there holds a control character")
+  for (i = 1; i <= PATHS[file]; i++) {
+    n = split(PATH_AT[file, i], parts, SEP)
+    if (n > 3 && in_object(file, parts)) n = 3
+    for (j = 1; j <= n; j++)
+      if (index(parts[j], ".")) stop(path ": a key there holds a dot: " in_words(PATH_AT[file, i]) ". Write each name by itself, one in the other")
+  }
+}
+
+function in_object(file, parts) {
+  return parts[1] == "plugins" && KIND[file, at_setting(parts[2], parts[3])] == "object"
+}
+
+function at_setting(name, key) {
+  return "plugins" SEP name SEP key
+}
+
+function in_words(at) {
+  gsub(SEP, ".", at)
+  return at
+}
+
+# The { } of a setting on one line, always with the same spaces, however the card is laid out.
+function one_line(text,   i, sign, inside, line) {
+  for (i = 1; i <= length(text); i++) {
+    sign = substr(text, i, 1)
+    if (inside) {
+      if (sign == "\\") sign = sign substr(text, ++i, 1)
+      else if (sign == "\"") inside = 0
+    }
+    else if (sign ~ /[ \t\r\n]/) continue
+    else if (sign == "\"") inside = 1
+    else if (sign == "," || sign == ":") sign = sign " "
+    line = line sign
+  }
+  return line
 }
 
 function set_file(name) {
@@ -69,13 +111,11 @@ function folder_of(name, from,   folder) {
 
 # Takes the plugins that a set or a card names. What comes later wins, setting by setting.
 function take(file, path,   i, at, parts, n, name, key) {
-  # A key that is passed over may be the one that keeps somebody out.
-  if (file in DOTTED) stop(path ": a key there holds a dot: " DOTTED[file] ". Write each name by itself, one in the other")
   if (KIND[file, "plugins"] !~ /^(object)?$/) stop(path ": behind plugins belongs { } with the names of plugins")
   for (i = 1; i <= PATHS[file]; i++) {
     at = PATH_AT[file, i]
-    n = split(at, parts, ".")
-    if ((file, at) in TWICE) stop(path ": " at " stands there twice. Take one of them out")
+    n = split(at, parts, SEP)
+    if ((file, at) in TWICE) stop(path ": " in_words(at) " stands there twice. Take one of them out")
     if (parts[1] != "plugins" || n < 2) continue
     name = parts[2]
     key = parts[3]
@@ -91,11 +131,11 @@ function take(file, path,   i, at, parts, n, name, key) {
     }
     else if (n == 3) {
       if (key !~ /^[a-z][a-z_]*$/) stop(path ": " name " knows no setting \"" key "\"")
-      if (key == "from" && KIND[file, at] == "list") stop(path ": " name " takes one text as from")
-      if (KIND[file, at] == "object") stop(path ": " name " takes a text, a number or a list as " key)
+      if (key == "from" && KIND[file, at] ~ /^(object|list)$/) stop(path ": " name " takes one text as from")
       if (!((name, key) in GIVEN)) KEYS[name, ++KEYS_OF[name]] = key
       GIVEN[name, key] = file SUBSEP at
     }
+    else if (in_object(file, parts)) continue
     # What lies deeper stands in an entry of a list, and that one was refused before it.
     else if (KIND[file, at] ~ /^(object|list)$/)
       stop(name ": entry " parts[4] " of " key " stands in { } or [ ]. Each entry of that list has to be one text or number, in quotes when it holds { } itself")
@@ -112,18 +152,20 @@ function write_given(name,   i, j, key, where, file) {
     split(GIVEN[name, key], where, SUBSEP)
     if (key == "from") continue
     print "key\t" key > file
-    if (KIND[where[1], where[2]] == "list") {
-      for (j = 1; j <= COUNT[where[1], where[2]]; j++) write_value(name, key, VALUE[where[1], where[2] "." j], file)
+    if (KIND[where[1], where[2]] == "object")
+      write_value(name, key, one_line(substr(TEXT[where[1]], FROM[where[1], where[2]], UPTO[where[1], where[2]] - FROM[where[1], where[2]])), file, "object")
+    else if (KIND[where[1], where[2]] == "list") {
+      for (j = 1; j <= COUNT[where[1], where[2]]; j++) write_value(name, key, VALUE[where[1], where[2] SEP j], file)
     }
     else write_value(name, key, VALUE[where[1], where[2]], file)
   }
   close(file)
 }
 
-function write_value(name, key, value, file) {
+function write_value(name, key, value, file, word) {
   # One that moves the cursor could write over what "plan" shows for a yes. A bell does not, and its plugin judges it.
   if (value ~ /[\001-\006\010-\037\177]/) stop(name ": " key " has to stand on one line, without a tab or another control character")
-  print "value\t" value > file
+  print (word == "" ? "value" : word) "\t" value > file
 }
 
 function given(name, key,   where) {
@@ -153,7 +195,7 @@ function put(name, asked_by,   from, version, file, i) {
     from = folder_of(name, from) (from == "own" && own != root ? "\tcrosses" : "")
     split(from, parts_of_from, "\t")
     file = load(parts_of_from[1] "/plugin.json")
-    for (i = 1; i <= COUNT[file, "needs"]; i++) put(VALUE[file, "needs." i], name)
+    for (i = 1; i <= COUNT[file, "needs"]; i++) put(VALUE[file, "needs" SEP i], name)
     print name "\tfolder\t" from > (out "/sources")
   }
   write_given(name)
@@ -162,10 +204,11 @@ function put(name, asked_by,   from, version, file, i) {
 }
 
 BEGIN {
+  SEP = "\035"
   file = fields(card, "computer name system always_on reach reach.ssh works_for sets plugins terminal")
   if (KIND[file, "sets"] != "list" && KIND[file, "sets"] != "") stop(card ": sets has to be a list")
   for (i = 1; i <= COUNT[file, "sets"]; i++) {
-    path = set_file(VALUE[file, "sets." i])
+    path = set_file(VALUE[file, "sets" SEP i])
     take(fields(path, "plugins"), path)
   }
   take(file, card)
@@ -176,7 +219,7 @@ BEGIN {
   for (i = 1; i <= wanted; i++) if (!(ORDER[i] in OFF)) put(ORDER[i], card)
 
   for (i = 1; i <= PATHS[file]; i++) {
-    if (split(PATH_AT[file, i], parts, ".") == 2 && parts[1] == "plugins" && KIND[file, PATH_AT[file, i]] == "object") print "named\t" parts[2]
+    if (split(PATH_AT[file, i], parts, SEP) == 2 && parts[1] == "plugins" && KIND[file, PATH_AT[file, i]] == "object") print "named\t" parts[2]
   }
   for (name in OFF) print "off\t" name
 
@@ -185,10 +228,10 @@ BEGIN {
   if (VALUE[file, "terminal"] !~ /^(true|false)?$/) stop(card ": terminal has to be true or false")
   print "system\t" system_name
   print "terminal\t" VALUE[file, "terminal"]
-  print "ssh\t" VALUE[file, "reach.ssh"]
+  print "ssh\t" VALUE[file, "reach" SEP "ssh"]
   print "always_on\t" VALUE[file, "always_on"]
   for (i = 1; i <= COUNT[file, "works_for"]; i++) {
-    print "area\t" VALUE[file, "works_for." i]
-    print "read\t" root "/Areas/" VALUE[file, "works_for." i] ".json"
+    print "area\t" VALUE[file, "works_for" SEP i]
+    print "read\t" root "/Areas/" VALUE[file, "works_for" SEP i] ".json"
   }
 }

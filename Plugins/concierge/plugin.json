@@ -8,6 +8,6 @@
     "version": { "say": "a commit of Concierge", "is": "ec4021c9d892c2fe7aa299df6a2fcdc05cbcbf1d" },
     "laptop":  { "opens": true, "say": "the computer where you sit and sign in" },
     "hosts":   { "opens": true, "say": "for that computer: the others that may use its browser, each as name=the word you type after ssh: profiles, such as Attic=attic: garden, studio", "is": [] },
-    "may":     { "opens": true, "say": "for that computer: what one of hosts may ask and no more, each as name=the may of Concierge, such as Attic={\"sites\": [\"https://garden.example\"], \"scripts\": {\"new-tools\": [\"days\"]}}. One without it may ask all that its profiles show", "is": [] }
+    "may":     { "opens": true, "say": "for that computer: what one of hosts may ask and no more, each as name=the may of Concierge, such as Attic={\"sites\": [\"https://garden.example\"], \"scripts\": {\"new-tools\": [\"days\"]}}. One without it may ask all that its profiles show", "takes": "entries", "is": [] }
   }
 }
