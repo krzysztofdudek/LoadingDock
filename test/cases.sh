@@ -10198,7 +10198,7 @@ engine_room_alone_is_its_installer_and_nothing_else() { # case
 END
   # The list names a release that the invented web does not have.
   dock up Attic
-  has "EngineRoom/releases/download/v0.7.1/release is not the file it should be"
+  has "EngineRoom/releases/download/v0.7.2/release is not the file it should be"
   gone "$room/program"
   put Computers/Attic.json <<'END'
 { "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "works_for": ["Own work"], "plugins": { "engine-room": { "sum": "" } } }
