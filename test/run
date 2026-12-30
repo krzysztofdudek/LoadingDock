@@ -58,6 +58,17 @@ typed() {
   case $(printf '%s\n' "$said" | grep -v 'syntax error') in *"/run: line "* | *".sh: line "*) wrong "a shell speaks: $said" ;; esac
 }
 
+# From "older" to "today" Loading Dock 0.0.31 types, for a computer that it has set up. By its commit, because a copy may have the
+# history and no tags. Without the history a case that needs it is left out, and the end of the run says so.
+older() {
+  then=0ca8762c6db69f52d85f9d427a4a575046f51059
+  "$git" -C "$here" cat-file -e "$then^{commit}" 2>/dev/null || { : > "$root/no-history"; return 1; }
+  mkdir "$BED/older"
+  "$git" -C "$here" archive "$then" | tar -xf - -C "$BED/older"
+  now=$here here=$BED/older
+}
+today() { here=$now; }
+
 # Everything that lies in a home, with what is in it. Without what is only cache, and without the name of the bed.
 like() {
   (cd "$BED/$1" && find . \( -name cache -o -name fleet -o -name .git \) -prune -o -print | sort
@@ -282,6 +293,7 @@ done
 count=$(ls "$root"/*.out | wc -l | tr -d ' ')
 failed=$(ls "$root"/*.red 2>/dev/null | wc -l | tr -d ' ')
 echo "$count tests, $failed red"
+[ ! -f "$root/no-history" ] || echo "left out: what needs Loading Dock 0.0.31, because this copy of the repository has no history"
 
 # The programs of agent-desktops are Python for Linux, and their tests need nothing but python3.
 # shellcheck disable=SC2194
