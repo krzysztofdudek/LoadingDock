@@ -41,7 +41,7 @@ up() {
   held=
   shut_for || return 1
   if in_old_place; then
-    waits "On $COMPUTER there is a Front Desk that keeps its files where one before 0.1.9 did, as $(short "$old") shows. One that Loading Dock set up is renewed by an up of Loading Dock 0.0.33. Any other one moves them when it is renewed in its own way to 0.1.9 or newer and its service starts once. Then loading-dock plan $COMPUTER"
+    waits "On $COMPUTER there is a Front Desk that keeps its files where one before 0.1.9 did, as $(short "$old") shows. One that Loading Dock set up is renewed by an up of Loading Dock 0.0.33, and until then its page stays closed. Any other one moves them when it is renewed in its own way to 0.1.9 or newer and its service starts once. Then loading-dock plan $COMPUTER"
     return 1
   fi
   case $stood in
@@ -337,7 +337,7 @@ off() {
   taking=
   ! is_ours || taking=yes
   # It reads the settings that would go. An earlier Loading Dock that was cut may have left it.
-  if [ -n "$taking" ] && foreign_unit; then
+  if { [ -n "$taking" ] && foreign_unit; } || { [ -f "$unit_file" ] && made file "$unit_file" && ! as_made file "$unit_file"; }; then
     waits "Left Front Desk on $COMPUTER, because the service of another tool still runs it. Stop that tool, end that service, and move $(short "$unit_file") away. Then loading-dock up $COMPUTER"
     return 1
   fi

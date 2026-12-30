@@ -686,6 +686,14 @@ ExecStart=/opt/keep' > "$unit"
   dock up Desk
   has "waits    front-desk: On Desk stands a service front-desk that is not the one of Loading Dock"
   is "$(cat "$unit")" "$other" "the unit of the other tool"
+  # Nor does taking the plugin off stop it.
+  cp Sets/Everyday.json "$BED/set"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "because the service of another tool still runs it"
+  is "$(cat "$unit")" "$other" "the unit of the other tool after that"
+  there "$BED/desk/.tools/running/front-desk"
+  cp "$BED/set" Sets/Everyday.json
   rm "$unit"
   dock up Desk
   has "works    basics, node, front-desk"

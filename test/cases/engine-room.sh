@@ -418,6 +418,11 @@ engine_room_asks_for_a_release_that_makes_its_key() { # case
   rm "$room/config/key"
   dock up Attic
   has "the key of Attic is there on one side only"
+  # Nor does a half that fits the other side no more have the queue start again each time.
+  echo "of another day" > "$room/config/keys/.new-key"
+  dock up Attic
+  hasnt "Engine Room 0.7.8"
+  rm "$room/config/keys/.new-key"
   gone "$room/config/key"
 }
 
@@ -948,6 +953,15 @@ engine_room_that_took_the_place_of_another_goes_on() { # case
   gone "$room/program"
   is "$(readlink "$BED/attic/.local/bin/lease")" ../../lease.sh "the command of the other tool, back"
   grep -rqs 'Description=Turns$' "$room/before" || wrong "the service of the other tool is lost: $said"
+}
+
+a_backup_of_the_jobs_is_no_queue_of_another_tool() { # case
+  engine_queue
+  printf '[Service]\nExecStart=/usr/bin/rsync -a %s /mnt/copies\n' "$room/data/queue" | put "$BED/attic/.config/systemd/user/copies.service"
+  before=$(engine_as_it_runs attic)
+  dock up Attic
+  hasnt "starts Engine Room"
+  same "$before" "$(engine_as_it_runs attic)" "the queue beside a backup"
 }
 
 engine_room_waits_where_an_older_one_was_cut_in_the_middle() { # case

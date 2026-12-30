@@ -267,8 +267,10 @@ nobody_else() {
   nothing_aside || return 1
   strange_units > "$WORK/units"
   while IFS= read -r unit; do
-    in_the_way "On $COMPUTER the service $unit starts Engine Room, and Engine Room did not write it. It goes on as it is. $(stop_it "$unit")" service "$unit" || return 1
-    differs "Engine Room did not write it, and it goes on as it is. $(stop_it "$unit")"
+    now="It goes on as it is"
+    runs "$unit" now || now="It does not run now"
+    in_the_way "On $COMPUTER the service $unit starts Engine Room, and Engine Room did not write it. $now. $(stop_it "$unit")" service "$unit" || return 1
+    differs "Engine Room did not write it. $now. $(stop_it "$unit")"
   done < "$WORK/units"
   [ ! -s "$WORK/units" ] || return 0
   door=$(queue_by_itself)
@@ -293,7 +295,8 @@ is_strange() {
   case $1 in
     "$receiver") ! grep -qF "/.oma/engine-room/program/start' receiver" "$units/$1.$kind" ;;
     "$queue") ! grep -qF "/.oma/engine-room/program/start' queue " "$units/$1.$kind" ;;
-    *) grep -qE '\.oma/engine-room/(program/|data/queue)' "$units/$1.$kind" ;;
+    # A backup names the folder of the jobs too, and starts nothing.
+    *) grep -qF '.oma/engine-room/program/' "$units/$1.$kind" || { grep -qF '.oma/engine-room/data/queue' "$units/$1.$kind" && grep -qF queue.ts "$units/$1.$kind"; } ;;
   esac
 }
 
@@ -315,7 +318,7 @@ nothing_aside() {
   for at in "$set_aside"/*/unit; do
     [ -f "$at" ] || continue
     unit=${at%/unit}
-    waits "An earlier Loading Dock began to put Engine Room in the place of the service ${unit##*/} of another tool on $COMPUTER and did not come to the end. Move its file $(short "$at") to where you keep it, and do not start it again. Then loading-dock up $COMPUTER"
+    waits "An earlier Loading Dock began to put Engine Room in the place of the service ${unit##*/} of another tool on $COMPUTER and did not come to the end, so its queue may stand still. Move its file $(short "$at") to where you keep it, and do not start it again. Then loading-dock up $COMPUTER"
     return 1
   done
 }
@@ -399,7 +402,13 @@ is_key() { [ -f "$1" ] && [ ! -L "$1" ] && [ "$(wc -c < "$1" | tr -d ' ')" = 32 
 
 # Its installer makes the key of the computer that keeps the queue, on both sides, and goes on with one that was cut. Where only
 # one side is there, it changes nothing, and "check" says what to do.
-lacks_own_key() { [ -e "$CONFIG/keys/.new-key" ] || { [ ! -e "$(key_file)" ] && [ ! -e "$CONFIG/keys/$called" ]; }; }
+lacks_own_key() {
+  mine=$(key_file)
+  its=$CONFIG/keys/$called
+  if [ ! -e "$mine" ] && [ ! -e "$its" ]; then return 0; fi
+  # One that fits neither side was cut long ago, and nothing takes it up.
+  [ -e "$CONFIG/keys/.new-key" ] && { cmp -s "$CONFIG/keys/.new-key" "$mine" || cmp -s "$CONFIG/keys/.new-key" "$its"; }
+}
 
 # --- its own installer -------------------------------------------------------------------------------------------------
 
