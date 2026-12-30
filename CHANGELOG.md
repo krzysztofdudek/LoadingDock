@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Before you upgrade
+
+- Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
+
+### Changed
+
+- `engine-room` sets up Engine Room 0.8.2. `lease` no longer waits for ever without a word in a folder below another Git repository or for a program that Git had started, and it says after a minute why a job is not handed in yet. `--now` gives up after five minutes.
+
 ## 0.0.35 (2026-12-30)
 
 ### Changed
