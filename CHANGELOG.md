@@ -2,10 +2,19 @@
 
 ## Unreleased
 
+### Before you upgrade
+
+- `engine-room`: going back from Engine Room 0.7.6 to an older version is safe only when `lease status` shows no job that runs or waits. The older version cannot read files that are still on their way back, and their job would never end.
+- Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
+
 ### Added
 
 - The skill `write-a-plugin` shows two whole examples: a service of your own with a key and a port for named computers, and rules, hooks and MCP servers for Claude Code, Codex and Copilot. It also says what a client's computer gets to see of a plugin that crosses.
 - `git-guard` says what the command in `before` is given and what its answer does, with an example.
+
+### Changed
+
+- `engine-room` sets up Engine Room 0.7.6. A folder of many small files that a job on another computer brought back no longer takes minutes, once all computers of the queue have it, and a job on a rented computer no longer loses its files when that computer has just started.
 
 ## 0.0.30 (2026-12-30)
 
