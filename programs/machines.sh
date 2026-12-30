@@ -2,7 +2,7 @@
 # would start it: ssh to a machine of OrbStack starts OrbStack and the machine, and so do "orb" and "orbctl".
 #
 # This is the one place that knows how to look. It is read by loading-dock, look, run and link.sh, and a job with "while" has a
-# copy beside its plugin, so it needs nothing but the system. For another program of virtual machines: a line in _seen_in, which
+# copy beside its plugin, and so has a program that "asks_machine" gives a line to. So it needs nothing but the system. For another program of virtual machines: a line in _seen_in, which
 # tells by what ssh says that a word leads there, and a function _<program>_is, which prints on, off or unclear.
 
 # machine <word after ssh>   prints
@@ -122,7 +122,7 @@ _orbstack_is() { # machine
 }
 
 # Only once OrbStack runs, because any call of orbctl starts it. The PATH of a hook or of a service may lack its folder. One that
-# hangs is ended after 20 seconds, whatever it does with a signal. It answers into a file: a child of it could hold a pipe open.
+# hangs is ended after 20 seconds, or those in _patience, whatever it does with a signal. It answers into a file: a child of it could hold a pipe open.
 _ask_orbctl() {
   _orbctl=
   for _one in "$(command -v orbctl)" "$HOME/.orbstack/bin/orbctl" "${LOADING_DOCK_ROOT:-}/usr/local/bin/orbctl" "${LOADING_DOCK_ROOT:-}/opt/homebrew/bin/orbctl"; do
@@ -131,7 +131,7 @@ _ask_orbctl() {
   [ -n "$_orbctl" ] && _heard=$(mktemp -d) || return 1
   {
     # Whoever answers ends the sleep, so none stays behind.
-    sleep 20 &
+    sleep "${_patience:-20}" &
     _naps=$!
     (
       "$_orbctl" "$@" </dev/null > "$_heard/said" &
@@ -189,6 +189,13 @@ _left_alone() {
     off) printf '%s is off, and nothing here starts it' "$2" ;;
     *) printf 'nobody can tell whether %s runs, so it counts as off, and nothing here starts it' "$2" ;;
   esac
+}
+
+# _is_there <word after ssh>   for the line that "asks_machine" gives to another program: fails while nobody may connect. Concierge and
+# Mail Room wait 10 seconds for it, and end it hard then, so two calls of an orbctl that hangs have to fit in.
+_is_there() {
+  _patience=4
+  case $(machine "$1") in on | elsewhere) ;; *) return 1 ;; esac
 }
 
 # _while_on <word after ssh> <words…>   what a job with "while" runs.

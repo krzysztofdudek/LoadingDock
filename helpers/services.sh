@@ -203,8 +203,7 @@ job() {
   [ -z "$_lacks" ] || _say_lacks "the job $_unit"
   _lacks=
   if [ -n "$_machine" ]; then
-    # Beside the plugin, because Loading Dock itself does not stand on every computer.
-    [ -n "$LOOK" ] || { cp "$PART/machines.sh" "$ON/machines.sh.new" && mv -f "$ON/machines.sh.new" "$ON/machines.sh"; } || return 1
+    _machines_beside || return 1
     _at_word=$((_at_word + 5))
     set -- sh -c '. "$0" && _while_on "$@"' "$OWN/data/$NAME/machines.sh" "$_machine" "$@"
   fi
@@ -230,6 +229,22 @@ job() {
   case $_when in *:*) did "set $_unit to run at $_when" ;; *) did "set $_unit to run every $_when" ;; esac
   _LINE=$_unit awk '$0 != ENVIRON["_LINE"]' "$ON/to-set" > "$ON/to-set.new" && mv -f "$ON/to-set.new" "$ON/to-set"
 }
+
+# A copy of machines.sh beside the plugin, because Loading Dock itself does not stand on every computer. It goes with the plugin.
+_machines_beside() {
+  [ -z "$LOOK" ] && ! cmp -s "$PART/machines.sh" "$ON/machines.sh" || return 0
+  cp "$PART/machines.sh" "$ON/machines.sh.new" && mv -f "$ON/machines.sh.new" "$ON/machines.sh"
+}
+
+# asks_machine <word after ssh>   for a program that connects by itself and can ask a command before: prints a line for "sh -c" that
+# ends with 0 while that virtual machine of this computer runs, and wakes none. Prints nothing for a computer elsewhere.
+asks_machine() {
+  case $(_leads_to 1 -- "$1") in in\ *) ;; *) return 0 ;; esac
+  _machines_beside || return 1
+  printf '. %s && _is_there %s' "$(_in_quotes "$OWN/data/$NAME/machines.sh")" "$(_in_quotes "$1")"
+}
+
+_in_quotes() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 
 # Where a service becomes a job, or a job a service, the old one goes first: both have the same file, and on a Mac the same
 # name, so what goes later would take the new one along.
