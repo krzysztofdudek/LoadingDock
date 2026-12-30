@@ -81,7 +81,7 @@ Loading Dock keeps its own notes in `~/.oma/loading-dock`:
 | `config/commit` | the commit of the repository that the last `up` worked from |
 | `cache/git`, `cache/past` | what came from git, by its commit, and earlier versions to compare with |
 | `cache/shown` | what the last plan has shown, and in which folder it was typed |
-| `missed/` | on the computer where the person sits: a file for each virtual machine that an `up` passed over, with its word for ssh, the day and the place of its card |
+| `missed/` | on the computer where the person sits: a file for each virtual machine that an `up` passed over, with its word for ssh, the day, the place of its card and the commit |
 | `half` | names a file that `up` was writing beside one of the person, so that the next one clears it |
 | `told/` | copies of folders that a running conversation still reads |
 | `data/<plugin>/` | the script that stands there, and the lists below |
@@ -107,15 +107,15 @@ On a Mac `ssh booth@orb` starts OrbStack and the machine, whatever it is asked t
 | `elsewhere` | `ssh -G` shows no way into a virtual machine of this computer. It connects to nothing, but it runs a `Match exec` of the person's ssh config, as each ssh does. A `ProxyJump` or a `ProxyCommand` with ssh is followed, up to the first computer that is reached from here |
 | `off` | the process `vmgr` of OrbStack is not there, or `orbctl list` says `stopped` |
 | `on` | the process is there, and `orbctl list` says `running` |
-| `unclear` | the process is there, and `orbctl` is not found, does not answer within 20 seconds or says anything else, or a `ProxyCommand` leads to OrbStack and nobody can tell to which machine. It counts as off |
+| `unclear` | the process is there, and `orbctl` is not found, does not answer within 20 seconds or says anything else, or a `ProxyCommand` leads to OrbStack and nobody can tell to which machine. One that is no plain call of ssh is only read: a word behind an `ssh` in it that leads to OrbStack is enough. It counts as off |
 
 Without the process nothing calls `orb` or `orbctl`, because these start OrbStack too. The pattern for `pgrep -f` begins with the path of OrbStack's own program, so an editor or a shell that has the word in its line does not fit.
 
 - **A round over all computers** passes over one that is off, says so in a line `Passed over:`, and does not fail by it. `always_on` makes it no fault.
 - **Named by hand,** the command ends with 1 and a line `Not done:`.
 - **An `up` that passed over one** leaves a note in `missed/`. Each conversation that begins where the person sits looks at the noted ones, and tells of one that runs again. The agent of that conversation types `plan` and `up`, because the person asked for that `up` already, and asks only about a line with `*`. The program itself lays nothing. Of two conversations that do so at once, the lock lets one through, and the other is told to wait or finds nothing left to do.
-- **A note goes** with the next `up` that reaches the machine, or when `plan` or `check` finds it at the present commit and version, as after an `up` typed over there. One whose card is gone is not told, and the next `up` in its repository deletes it.
-- **A script from before** that asks `docker` itself gets no answer while OrbStack is off, because `programs/run` stands before `docker`.
+- **A note goes** with the next `up` that reaches the machine, or when `plan` or `check` finds it at the present version of Loading Dock, as after an `up` typed over there. Both only when the commit of the missed `up` is in the one that stands there, so an older worktree takes no note away. A commit that no branch has any more keeps none after an `up`. One whose card is gone is not told, and the next `up` in its repository deletes it.
+- **A script from before** that asks `docker` itself gets no answer while OrbStack is off, because `programs/run` stands before `docker`. That catches only a script that calls `docker` directly, and not a program that does.
 - **A computer elsewhere that does not answer** stays `Not reached:`, because nobody can tell a switch from a fault there.
 
 ## A look

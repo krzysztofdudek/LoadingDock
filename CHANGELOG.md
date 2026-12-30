@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Loading Dock now sees more ways in the settings of ssh that lead to a machine of OrbStack, such as a `ProxyCommand` with `sh -c` or `env`, and does not start that machine when it is off.
+- `plan` or `up` from an older copy of your repository no longer makes Loading Dock forget that a machine missed a newer `up`.
+- `docker` on a Mac: with both `DOCKER_HOST` and `DOCKER_CONTEXT` set, Loading Dock now goes by `DOCKER_HOST`, as Docker does.
+
 ## 0.0.36 (2026-12-30)
 
 ### Before you upgrade
