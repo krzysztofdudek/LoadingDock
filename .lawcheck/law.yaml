@@ -42,6 +42,14 @@ types:
     about: The tests, with the tools that they invent. They run on Linux, and test/mac on a Mac of GitHub Actions.
     paths: ["test/**"]
     rules: [fit-to-publish]
+  repository-door:
+    about: What somebody meets who reports a fault or sends a change on GitHub.
+    paths: [".github/ISSUE_TEMPLATE/*", ".github/pull_request_template.md"]
+    rules: [fit-to-publish]
+  shell-reader:
+    about: What ShellCheck passes over in every script, and why.
+    paths: [".shellcheckrc"]
+    rules: [fit-to-publish]
   queue:
     about: How long the tests may take, and where, in a queue of computers.
     paths: ["lease.json"]
