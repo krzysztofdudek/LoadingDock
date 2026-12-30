@@ -10,7 +10,7 @@ How it works stands in [design.md](design.md), and what was tried with real prog
 
 **Nothing changes unless the person asks.** There is no timer and no service of Loading Dock. The first conversation of a day where the person sits looks at all computers in the background, and the next one begins with what is broken.
 
-**No program of ours starts a virtual machine that is off.** The person decided so. When it is there, all works, and when it is not, it is left in peace. So each look comes before the connection, and what is unclear counts as off, because a machine that was passed over once too often is mended by one more `up`. `orb status` is not asked: nobody has seen what it does while OrbStack is off. What a machine missed is told, and not laid by itself, as with every other change.
+**No program of ours starts a virtual machine that is off.** The person decided so. When it is there, all works, and when it is not, it is left in peace. So each look comes before the connection, and what is unclear counts as off, because a machine that was passed over once too often is mended by one more `up`. `orb status` is not asked: nobody has seen what it does while OrbStack is off. The program lays nothing by itself, also not what a machine missed. It tells the next conversation, and the agent there types `plan` and `up` without asking again: the person asked for that `up` when it was typed. Only a line with `*` waits for their yes.
 
 **A plan before each change.** It names first what goes, so that nobody reads past it. A yes is needed only at a line with `*`, and each such line names its plugin, so a yes for one never passes for another.
 
@@ -175,6 +175,10 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 - On Linux systemd ends with a service all that it started, unless the unit says `KillMode=process`. Where a browser hangs on theirs, `up` waits until that line is there.
 - `up` also waits for a `serve` that no known service started, and for a service that hands the command to `node`, which cannot read the shell script that takes its place.
 - The installer of Chromium would delete a version that nothing names any more, so while a browser runs it is told not to.
+
+## docker
+
+**The context that is chosen wins over whose `docker` it is.** With `desktop-linux` the `docker` that OrbStack brings speaks to the socket of Docker Desktop, so it is asked as before. This rests on what Docker says of contexts, and on `docker` being the usual command also where OrbStack brings it. Nobody has tried it with OrbStack off. Only where no context is chosen the place of the command decides.
 
 ## engine-room
 

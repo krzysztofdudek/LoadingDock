@@ -14,10 +14,14 @@
 ### Changed
 
 - Loading Dock no longer starts a machine of OrbStack that is off. `plan`, `up` and `check` over all computers name it as `Passed over` and go on. For one that you name yourself they say `Not done`.
-- When an `up` passed over a machine, each new conversation tells you so once the machine runs again, until you type `up` for it. Nothing is set up there until you ask.
+- When an `up` passed over a machine, each new conversation is told so once the machine runs again, and its agent catches up. What needs your yes still waits for it.
 - `docker` on a Mac no longer asks the Docker of OrbStack while OrbStack is off. The plugin waits and says so.
 - The script that links two T3 no longer starts a machine of OrbStack that is off. It says so and links nothing.
 - `engine-room` sets up Engine Room 0.8.2. `lease` no longer waits for ever without a word in a folder below another Git repository or for a program that Git had started, and it says after a minute why a job is not handed in yet. `--now` gives up after five minutes.
+
+### Fixed
+
+- `check` now names a computer that is always on and does not answer. Before, a conversation could begin with that fault under the name of another computer.
 
 ## 0.0.35 (2026-12-30)
 
