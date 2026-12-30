@@ -584,6 +584,7 @@ show_goes() {
     if [ -z "$_said" ] || grep -qxF "$_name" "$part/off"; then echo "* goes     $_goes"
     else echo "* goes     $_goes. $(system_says "$_said" keep "$_name")"
     fi
+    [ -n "$_note_goes" ] || off_would_end "$_name"
     if [ -n "$_note_goes" ]; then :
     elif [ -f "$OWN/data/$_name/ends-work" ]; then sed "s/^/* means    $_name: /" "$OWN/data/$_name/ends-work"
     # An older Loading Dock did not note what ends with it.
@@ -592,6 +593,15 @@ show_goes() {
     fi
   done
 }
+
+# What the script of a plugin that goes says of now: "off_ends" there prints it, a line each.
+off_would_end() (
+  _from=$OWN/data/$1
+  ! has_present_script "$1" || _from=$part/leaving/$1
+  can_read "$_from/plugin" 2>/dev/null && [ -f "$_from/settings" ] || exit 0
+  enter "$1" "$_from"
+  ! command -v off_ends >/dev/null || off_ends | sed "s/^/* means    $1: /"
+)
 
 # Behind a plugin that goes: the other computers that use what it runs here, out of the settings that name both.
 used_from_here() {

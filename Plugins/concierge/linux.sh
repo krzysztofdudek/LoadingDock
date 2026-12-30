@@ -199,31 +199,48 @@ words_of() {
     gsub(/<[^>]*>/, " "); gsub(/["\047]/, " ")
     n = split("%h ${HOME} $HOME", form, " ")
     for (i = 1; i <= n; i++) while ((at = index($0, form[i])) > 0) $0 = substr($0, 1, at - 1) ENVIRON["_HOME"] substr($0, at + length(form[i]))
+    while ((at = index($0, " ~/")) > 0) $0 = substr($0, 1, at) ENVIRON["_HOME"] substr($0, at + 2)
     gsub(/  +/, " ")
     print
   }'
 }
 
 # Every service of somebody else that runs "concierge serve" out of our folder: its name and its file, a line each. The names
-# of those that call another word of it come into "callers".
+# of those that call another word of it come into "callers", and of both those that a link to our command would break into "by-node".
 their_serves() {
   : > "$WORK/callers"
+  : > "$WORK/by-node"
   service_files > "$WORK/units"
   while IFS= read -r file; do
     ! _listed "file$_tab$file" || continue
     called=$(words_of "$file" | called_by ' serve')
     if [ -z "$called" ]; then
       called=$(words_of "$file" | called_by '')
-      [ -z "$called" ] || ! is_this_one "$called" || service_name "$file" >> "$WORK/callers"
+      [ -n "$called" ] && is_this_one "$called" || continue
+      service_name "$file" >> "$WORK/callers"
+      ! breaks_by_link "$file" || service_name "$file" >> "$WORK/by-node"
       continue
     fi
     is_this_one "$called" || continue
+    ! breaks_by_link "$file" || service_name "$file" >> "$WORK/by-node"
     printf '%s\t%s\n' "$(service_name "$file")" "$file"
   done < "$WORK/units" > "$WORK/serves"
 }
 
 called_by() { LC_ALL=C sed -nE "s#(^|.*[ =])([^ =]*concierge(\.mjs)?)$1( .*)?\$#\2#p"; }
 is_this_one() { case $1 in concierge) ;; /*) leads_in "$1" ;; *) false ;; esac; }
+
+# Whether a service hands the command to node. Ours is a script of the shell, which node cannot read. The program itself goes on.
+breaks_by_link() {
+  case $called in "$PLACE/program"/*) return 1 ;; /*) [ -w "${called%/*}" ] || return 1 ;; *) return 1 ;; esac
+  words_of "$1" | _CALLED=$called LC_ALL=C awk '{
+    for (i = 2; i <= NF; i++) if ($i == ENVIRON["_CALLED"]) {
+      at = i - 1
+      while (at > 1 && $at ~ /^-/) at--
+      if ($at ~ /(^|\/)node[^\/]*$/) found = 1
+    }
+  } END { exit !found }'
+}
 
 # The browsers that run out of our folder, a number each. Their helpers carry --type=, or no profile.
 browsers_run() {
@@ -262,6 +279,10 @@ serves_beside() {
 serve_fits() {
   serve_name= serve_file=
   their_serves
+  while IFS= read -r one; do
+    in_the_way "On $COMPUTER the service $one starts Concierge with node in front of its command. That place gets a link to ours, a script of the shell, which node cannot read. Have that service call the command without node, or name $(_short "$PLACE/program/bin/concierge.mjs") behind node. Let the browser run meanwhile" program "node in the service $one" || return 1
+    differs "it would break, because the command becomes a script of the shell. It has to call the command itself, or $(_short "$PLACE/program/bin/concierge.mjs") behind node"
+  done < "$WORK/by-node"
   if [ "$(grep -c . "$WORK/serves")" -gt 1 ]; then
     names=$(cut -f 1 "$WORK/serves" | paste -s -d , - | sed 's/,/, /g')
     in_the_way "On $COMPUTER more than one service runs concierge serve: $names. Leave the one that runs, and take the others off" program "concierge serve" || return 1
@@ -311,8 +332,10 @@ sets_itself() {
 }
 
 say_what_comes() {
+  waits "Before this up, stop the other tool on $COMPUTER from laying Concierge, its command and its service, or it puts them back. Leave its service and the browser running"
   if [ -n "$(browsers_run)" ]; then goes_on="A browser that runs goes on with its sign-ins"; else goes_on="No browser runs now"; fi
   act "no change to node_modules, browsers and data, which stay as they lie. $goes_on" :
+  [ ! -d "$PROGRAM/.git" ] || act "the history in $(_short "$PROGRAM/.git") goes. The note of the commit beside the program takes its place" :
   [ "$own_at" = "$card_at" ] || act "Concierge $version in place of $own_at, as with every new version. That closes no browser: one that runs goes on, and has the new version when it is opened again" :
   callers=$(paste -s -d , "$WORK/callers" | sed 's/,/, /g')
   [ -z "$callers" ] || act "no change to what else calls concierge and goes on: the service $callers" :
@@ -828,6 +851,12 @@ check() {
       waits "On $COMPUTER Concierge ${said#concierge * }" ;;
     *) broken "$(printf '%s\n' "$said" | head -n 1)" "concierge status on $COMPUTER says it again, with what mends it" ;;
   esac
+}
+
+# What "plan" says when the plugin is to go.
+off_ends() {
+  ! in_place && [ -n "$(browsers_run)" ] || return 0
+  echo "closes the browser that runs. A sign-in that lasts only as long as the browser is lost"
 }
 
 off() {

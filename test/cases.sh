@@ -8163,6 +8163,8 @@ concierge_of_another_tool() {
   fleet "${1:-linux}"
   concierge_maker
   chmod +x "$BED/concierge/bin/concierge.mjs"
+  echo node_modules/ > "$BED/concierge/.gitignore"
+  echo "Ask concierge" > "$BED/concierge/plugin/skill.md"
   concierge_is 0.5.0 ""
   printf '#!/bin/sh\n' > "$BED/tools/xcode-select"
   chmod +x "$BED/tools/xcode-select"
@@ -8189,23 +8191,15 @@ concierge_of_another_tool() {
   if [ "$SYSTEM" = macos ]; then
     their_unit=$BED/desk/Library/LaunchAgents/quill-concierge.plist
     our_unit=$BED/desk/Library/LaunchAgents/concierge.plist
-    put "$their_unit" <<END
-<plist version="1.0"><dict>
-  <key>Label</key> <string>quill-concierge</string>
-  <key>EnvironmentVariables</key> <dict> <key>PATH</key> <string>/usr/bin:/bin</string> <key>GARDEN_KEY</key> <string>rosemary</string> </dict>
-  <key>ProgramArguments</key>
-  <array>
-    <string>$BED/desk/.local/bin/concierge</string>
-    <string>serve</string>
-  </array>
-</dict></plist>
-END
-    sed -e 's/quill-concierge/quill-fetch/' -e 's/>serve</>run</' "$their_unit" > "$BED/desk/Library/LaunchAgents/quill-fetch.plist"
+    # Its service starts a program of its own, which starts node on the file itself. Another one looks now and then, by itself.
+    their_way="$BED/desk/.local/bin/quill $BED/desk/.nvm/versions/node/v24.1.0/bin/node $place/program/bin/concierge.mjs"
+    unit_of quill-concierge "$their_way" serve | put "$their_unit"
+    unit_of quill-watch "$BED/desk/.local/bin/caretaker run quill-watch 5m -- node $BED/desk/garden/watch.mjs" | put "$BED/desk/Library/LaunchAgents/quill-watch.plist"
   else
     their_unit=$BED/desk/.config/systemd/user/quill-concierge.service
     our_unit=$BED/desk/.config/systemd/user/concierge.service
-    printf '[Service]\nEnvironment="PATH=/usr/bin:/bin" GARDEN_KEY=rosemary\nExecStart=%%h/.local/bin/concierge serve\n' | put "$their_unit"
-    printf '[Service]\nExecStart=%%h/.local/bin/concierge run garden new-tools\n' | put "$BED/desk/.config/systemd/user/quill-fetch.service"
+    unit_of quill-concierge %h/.local/bin/concierge serve | put "$their_unit"
+    unit_of quill-fetch %h/.local/bin/concierge run garden new-tools | put "$BED/desk/.config/systemd/user/quill-fetch.service"
   fi
   : > "$tools/running/quill-concierge"
   echo 4712 > "$tools/quill-concierge.number"
@@ -8213,6 +8207,51 @@ END
 4711 $place/program/browsers/chromium-1/chrome-linux64/chrome --user-data-dir=$place/data/local/profiles/garden
 4712 node $BED/desk/.local/bin/concierge serve
 END
+  [ "$SYSTEM" = macos ] || return 0
+  # The first number is that of its own program, and the browser has a group for itself.
+  echo 4700 > "$tools/quill-concierge.number"
+  sed '/^4712/d' "$BED/processes" > "$BED/processes.new"
+  printf '4700 %s serve\n4712 %s serve\n' "$their_way" "${their_way#* }" >> "$BED/processes.new"
+  mv "$BED/processes.new" "$BED/processes"
+  echo "4712 4700" > "$BED/parents"
+  printf '4700 4700\n4711 4711\n4712 4700\n' > "$BED/groups"
+}
+
+# The file of a service that types these words.
+unit_of() { # its name, the words
+  name=$1
+  shift
+  if [ "$SYSTEM" != macos ]; then
+    printf '[Service]\nEnvironment="PATH=/usr/bin:/bin" GARDEN_KEY=rosemary\nExecStart=%s\n' "$*"
+    return
+  fi
+  cat <<END
+<plist version="1.0"><dict>
+  <key>Label</key> <string>$name</string>
+  <key>EnvironmentVariables</key> <dict> <key>PATH</key> <string>/usr/bin:/bin</string> <key>GARDEN_KEY</key> <string>rosemary</string> </dict>
+  <key>ProgramArguments</key>
+  <array>
+$(printf '%s\n' $* | sed 's|.*|    <string>&</string>|')
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>AbandonProcessGroup</key>
+  <true/>
+</dict></plist>
+END
+}
+
+# The other tool gave Claude Code and Codex the agent plugin too, out of the public repository and not out of a folder.
+agents_have_it() {
+  for one in claude codex; do
+    HOME=$BED/desk $one plugin marketplace add "$BED/concierge"
+    HOME=$BED/desk $one plugin install concierge@concierge-marketplace
+  done > /dev/null
+  swap "$BED/desk/.claude/plugins/known_marketplaces.json" '{ "source": "directory", "path": "[^"]*" }' '{ "source": "github", "repo": "krzysztofdudek/Concierge" }'
+  swap "$BED/desk/.codex/config.toml" '^source = .*' 'source = "https://github.com/krzysztofdudek/Concierge.git"'
+  swap "$BED/desk/.codex/config.toml" '^source_type = .*' 'source_type = "git"'
 }
 
 # The signs of what is other. The node that these tests invent has one that nobody means.
@@ -8220,8 +8259,8 @@ asked() { printf '%s\n' "$said" | sed -n 's/^ *other .*  \[\([0-9a-f]\{6\}\)\]$/
 
 lay_program() { # commit
   rm -rf "$place/program"
-  mkdir -p "$place/program"
-  git -C "$BED/concierge" archive "$1" | tar -xf - -C "$place/program"
+  git clone -q "$BED/concierge" "$place/program" 2> /dev/null
+  git -C "$place/program" checkout -q "$(git -C "$BED/concierge" rev-parse "$1")" 2> /dev/null
 }
 
 # As an "up" from before left it that counted this Concierge as the person's own.
@@ -8238,10 +8277,11 @@ counted_as_theirs() { # what its script had more
 }
 
 # Which files lie there, and what is in them.
-as_it_lies() { (cd "$place" && find program data ! -name serves -exec ls -id {} + | sort -k 2; find program data -type f -exec cksum {} + | sort -k 3); }
+as_it_lies() { (cd "$place" && find program data -name .git -prune -o ! -name serves -exec ls -id {} + | sort -k 2; find program data -name .git -prune -o -type f -exec cksum {} + | sort -k 3); }
 
 taken_over_on() { # system, what the script of before had more
   concierge_of_another_tool "$1"
+  agents_have_it
   counted_as_theirs "$2"
   lies=$(as_it_lies)
   before=$(all_of desk)
@@ -8254,12 +8294,59 @@ taken_over_on() { # system, what the script of before had more
   has "when ours does not start, the old one is laid back and started"
   has "it sets GARDEN_KEY for itself, and ours would not"
   has "A browser that runs goes on with its sign-ins"
-  has "no change to what else calls concierge and goes on: the service quill-fetch"
+  [ "$1" = macos ] || has "no change to what else calls concierge and goes on: the service quill-fetch"
   has "Booth may ask nothing until"
   hasnt rosemary
   hasnt "which stays)"
+  has "waits    Before this up, stop the other tool on Desk from laying Concierge"
+  has "agent plugin concierge@concierge-marketplace in claude, agent plugin concierge@concierge-marketplace in codex"
+  has "the history in ~/.oma/concierge/program/.git goes"
   given=$(asked)
   is "$(printf '%s\n' "$given" | grep -c .)" 2 "the signs"
+  if [ "$1" = macos ]; then
+    # A browser in the group of the serve ends with it, unless the file says otherwise with true, not with false.
+    hasnt quill-watch
+    watch=$(ls -l "$BED/desk/Library/LaunchAgents/quill-watch.plist")
+    cp "$their_unit" "$BED/unit"
+    cp "$BED/groups" "$BED/groups.before"
+    swap "$BED/groups" '4711 .*' '4711 4700'
+    typed plan Desk
+    hasnt "the browser 4711"
+    swap "$their_unit" 'AbandonProcessGroup' 'AbandonAll'
+    typed plan Desk
+    has "other    the browser 4711"
+    awk '/AbandonAll/ { sub(/All/, "ProcessGroup"); print; getline; sub(/true/, "false") } { print }' "$their_unit" > "$BED/mended"
+    cp "$BED/mended" "$their_unit"
+    typed plan Desk
+    has "other    the browser 4711"
+    cp "$BED/unit" "$their_unit"
+    mv "$BED/groups.before" "$BED/groups"
+  fi
+  # A link to our command, a script of the shell, breaks whoever hands it to node: the serve, and the one that goes on.
+  command=$BED/desk/.local/bin/concierge
+  for called in quill-concierge quill-fetch; do
+    one=$(dirname "$their_unit")/$called.${their_unit##*.}
+    words=serve
+    [ $called = quill-concierge ] || words="run garden new-tools"
+    [ ! -f "$one" ] || cp "$one" "$BED/unit"
+    for lead in "$BED/tools/node" "$BED/tools/node --no-warnings"; do
+      unit_of $called "$lead" "$command" "$words" > "$one"
+      typed plan Desk
+      has "other    node in the service $called"
+      has "It has to call the command itself, or ~/.oma/concierge/program/bin/concierge.mjs behind node"
+    done
+    typed up Desk $(asked)
+    has "waits    concierge: On Desk the service $called starts Concierge with node"
+    there "$tools/running/quill-concierge"
+    same "$lies" "$(as_it_lies)" "it began before that service was mended"
+    for lead in "" "$BED/tools/node"; do
+      unit_of $called $lead "$([ -z "$lead" ] && echo "$command" || echo "$place/program/bin/concierge.mjs")" "$words" > "$one"
+      typed plan Desk
+      hasnt "node in the service"
+      [ $called = quill-concierge ] || has "no change to what else calls concierge and goes on: the service quill-fetch"
+    done
+    if [ -f "$BED/unit" ]; then mv "$BED/unit" "$one"; else rm "$one"; fi
+  done
   typed up Desk
   has "waits    concierge: On Desk"
   there "$tools/running/quill-concierge"
@@ -8275,7 +8362,13 @@ taken_over_on() { # system, what the script of before had more
   there "$tools/running/concierge"
   there "$our_unit"
   is "$(readlink "$BED/desk/.local/bin/concierge")" "$BED/desk/.oma/bin/concierge" "the link in the place of the command"
+  [ "$1" != macos ] || same "$watch" "$(ls -l "$BED/desk/Library/LaunchAgents/quill-watch.plist")" "the service that only looks"
+  for one in claude codex; do
+    is "$(cat "$tools/$one.markets")" "concierge-marketplace	$place/cache/plugin" "the marketplace of $one"
+    there "$tools/$one"
+  done
   for one in moving moving.away theirs; do gone "$BED/desk/.oma/loading-dock/data/concierge/$one"; done
+  cp "$BED/processes" "$BED/processes.before"
   : > "$BED/processes"
   before=$(all_of desk)
   dock up Desk
@@ -8288,6 +8381,10 @@ taken_over_on() { # system, what the script of before had more
   typed plan Desk
   has "~/.oma/concierge/program"
   has "What stood there before does not come back: command ~/.local/bin/concierge, service quill-concierge"
+  hasnt "closes the browser"
+  sed '/ serve$/d' "$BED/processes.before" > "$BED/processes"
+  typed plan Desk
+  has "* means    concierge: closes the browser that runs. A sign-in that lasts only as long as the browser is lost"
   dock up Desk
   has "closed the browser of garden"
   has "concierge: gone. Its data stays"
@@ -8304,6 +8401,26 @@ a_concierge_of_another_tool_is_taken_over_as_it_lies() { # case
 
 a_concierge_of_another_tool_is_taken_over_on_a_mac() { # case
   taken_over_on macos "# an older script"
+}
+
+# One of another commit, or one that somebody changed, is no reason to stop: a sign lets ours take its place.
+other_agent_plugins_of_a_concierge_of_another_tool_make_way_for_a_sign() { # case
+  concierge_of_another_tool macos
+  agents_have_it
+  for one in claude codex; do echo "Ask nobody" > "$BED/desk/.$one/plugins/cache/concierge-marketplace/concierge/1.0/skill.md"; done
+  typed plan Desk
+  for one in claude codex; do has "other    agent plugin concierge@concierge-marketplace in $one  ["; done
+  has "it does not come back when concierge goes: its marketplace is no folder of this computer"
+  printf '%s\n' "$said" > /tmp/plan.other
+  is "$(asked | grep -c .)" 4 "the signs"
+  typed up Desk $(asked)
+  has "works    basics, node, concierge"
+  there "$tools/running/concierge"
+  gone "$tools/running/quill-concierge"
+  for one in claude codex; do
+    is "$(cat "$tools/$one.markets")" "concierge-marketplace	$place/cache/plugin" "the marketplace of $one"
+    is "$(cat "$BED/desk/.$one/plugins/cache/concierge-marketplace/concierge/1.0/skill.md")" "Ask concierge" "what $one reads"
+  done
 }
 
 # Nothing but the mark "theirs" says that it is worth a look: script and settings are those of the card.

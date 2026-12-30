@@ -6,7 +6,7 @@ system_has_it() { :; }
 
 service_files() { find "$HOME/Library/LaunchAgents" -maxdepth 1 -name '*.plist' 2>/dev/null; }
 # A Mac calls a service by its label, whatever its file is called.
-service_name() { tr -d '\n' < "$1" | sed -n 's/.*<key>Label<\/key>[^<]*<string>\([^<]*\)<\/string>.*/\1/p'; }
+service_name() { printf '%s\n' "$(tr -d '\n' < "$1" | sed -n 's/.*<key>Label<\/key>[^<]*<string>\([^<]*\)<\/string>.*/\1/p')"; }
 main_process() { launchctl print "gui/$(id -u)/$1" 2>/dev/null | sed -n 's/^[[:space:]]*pid = //p' | sed -n 1p; }
 
 start_theirs() { # service, its file, how it stood
@@ -22,7 +22,7 @@ start_theirs() { # service, its file, how it stood
 # A Mac ends with a service what is still in its group of processes, unless its file says otherwise.
 goes_with() {
   main=$(main_process "$1")
-  [ -n "$main" ] && [ "$(ps -o pgid= -p "$2" 2>/dev/null | tr -d ' ')" = "$main" ] && ! grep -qsF AbandonProcessGroup "$serve_file"
+  [ -n "$main" ] && [ "$(ps -o pgid= -p "$2" 2>/dev/null | tr -d ' ')" = "$main" ] && ! tr -d ' \t\r\n' < "$serve_file" | grep -qF '<key>AbandonProcessGroup</key><true/>'
 }
 keep_browser() { printf '%s' "Ask the person when they can sign in again, and close it then with concierge close and the name of its profile"; }
 
