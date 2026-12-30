@@ -50,7 +50,7 @@ leave() {
 }
 trap leave EXIT
 trap 'exit 1' HUP INT TERM
-mkdir "$WORK/answers"
+mkdir "$WORK/answers" "$WORK/lays"
 # The cards say on which computers agents may work, and House Rules looks here for the name of this one.
 ! ls "$PART/areas"/*.json >/dev/null 2>&1 || echo "$COMPUTER" > "$PART/areas/This computer.txt"
 
@@ -816,7 +816,7 @@ plan_one() {
       same_plugin "$OWN/data/$1/plugin" "$_at/plugin" || echo "           its scripts are other ones"
       show_other_yes "$1" ;;
   esac
-  [ -z "$_looked" ] || { show_seen "$1"; show_told "$1"; show_taken_goes "$1"; }
+  [ -z "$_looked" ] || { show_seen "$1"; show_told "$1"; show_shared; show_taken_goes "$1"; }
 }
 
 show_plan() {

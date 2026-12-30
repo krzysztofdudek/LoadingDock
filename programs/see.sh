@@ -79,9 +79,10 @@ _sign_folder() { # old, new, ours
   } | _signed
 }
 
-# Reads what a look has seen: the things whose sign was given come into $WORK/yes. Fails when one that is other has none.
+# Reads what a look has seen: the things whose sign was given come into $WORK/yes. Fails when one that is other has none,
+# and when another plugin lays one of them otherwise: no sign helps there, or the two would take turns.
 agree() {
-  _agree -v waits=/dev/null > "$WORK/yes"
+  _agree -v waits=/dev/null > "$WORK/yes" && [ ! -s "$WORK/clash" ]
 }
 
 _agree() {
@@ -314,7 +315,7 @@ _secrets() {
 # Lets a plugin of the part look. What it prints is not shown: nobody has read it for secrets.
 # Call it on a line of its own, as "whole".
 look_through() {
-  rm -rf "$WORK/seen" "$WORK/named" "$WORK/stale" "$WORK/own-copy" "$WORK/look" "$WORK/look.waits" "$WORK/look.answer" "$WORK/seen.whole" "$WORK/theirs"
+  rm -rf "$WORK/seen" "$WORK/named" "$WORK/stale" "$WORK/own-copy" "$WORK/look" "$WORK/look.waits" "$WORK/look.answer" "$WORK/seen.whole" "$WORK/theirs" "$WORK/asked" "$WORK/clash" "$WORK/shared" "$WORK/lays/$1"
   : > "$WORK/seen"
   if ! looks "$1"; then
     printf 'unknown\t\t\tits plugin.json does not say "looks": true, so nobody can tell what it would meet here\n' > "$WORK/seen"
@@ -329,6 +330,7 @@ look_through() {
   if [ ! -f "$WORK/seen.whole" ] && [ ! -s "$WORK/look.answer" ]; then
     printf 'unknown\t\t\tits script did not come to its end while it only looked, so more may stand here\n' >> "$WORK/seen"
   fi
+  clashes "$1"
   # What Codex said in a look came from a copy of its config.
   rm -rf "$WORK/codex.json" "$WORK/codex.home" "$WORK/value.old" "$WORK/value.new"
 }
@@ -378,6 +380,140 @@ look_alone() (
   fi
   whole up
 )
+
+# --- two plugins that lay the same thing -------------------------------------------------------------------------------
+# Each look leaves what its plugin would lay in $WORK/lays/<plugin>. Of a plugin that nobody looked at counts what it laid.
+# The one whose content stands there keeps it. Where that is so for both, or for none, the first in the order has it.
+
+_sum_file() { cksum < "$1"; }
+
+_sum_folder() { (cd "$1" 2>/dev/null && find . -type f ! -name .DS_Store | sort | while IFS= read -r _file; do echo "$_file"; cksum < "$_file"; done) | cksum; }
+
+# The sum of what a plugin laid there.
+_laid_sum() ( # plugin, thing
+  ON=$OWN/data/$1
+  _split "$2"
+  case $_kind in
+    skill) [ -d "$ON/files$_thing" ] && _sum_folder "$ON/files$_thing" ;;
+    field) [ -f "$ON/fields$_thing/$_more.ours" ] && printf 'value %s' "$(cksum < "$ON/fields$_thing/$_more.ours")" ;;
+    *)
+      if _listed "link$_tab$_thing"; then _FILE=$_thing awk -F "$_tab" '$1 == ENVIRON["_FILE"] { to = $2 } END { if (to == "") exit 1; print "link " to }' "$ON/targets"
+      else _sum_file "$ON/files$_thing"
+      fi ;;
+  esac
+) 2>/dev/null
+
+# Whether what stands there is what a plugin laid.
+_holds_it() ( # plugin, thing
+  stands_here "$1" || exit 1
+  ON=$OWN/data/$1
+  _split "$2"
+  case $_kind in
+    skill) [ -d "$ON/files$_thing" ] && _same_skill "$ON/files$_thing" "$_thing" >/dev/null ;;
+    field)
+      if _listed "field$_tab$_thing$_tab$_more"; then _field_is_ours field "$_thing" "$_more"
+      else _listed "codex$_tab$_thing$_tab$_more" && _field_is_ours codex "$_thing" "$_more"
+      fi ;;
+    *)
+      if _listed "link$_tab$_thing"; then _is_our_link "$_thing"
+      else _listed "file$_tab$_thing" && _is_ours "$_thing"
+      fi ;;
+  esac
+)
+
+# The things of a plugin that others lay too, a line each: before or behind it in the order, the other one, both sums (that of
+# one that nobody looked at is empty), the words and the thing.
+_met() {
+  awk -F "$_tab" -v name="$1" -v lays="$WORK/lays" -v data="$OWN/data" '
+    function thing_of(line,   i) { for (i = 1; i <= 2; i++) line = substr(line, index(line, "\t") + 1); return line }
+    function meet(thing, sum) {
+      if (thing in mine && !((other, thing) in said)) print where "\t" other "\t" mine[thing] "\t" sum "\t" words[thing] "\t" thing
+      said[other, thing] = 1
+    }
+    BEGIN {
+      while ((getline line < (lays "/" name)) > 0) {
+        split(line, part, "\t")
+        mine[thing_of(line)] = part[1]
+        words[thing_of(line)] = part[2]
+        if (part[3] == "skill") skill[part[4]] = 1
+        any = 1
+      }
+      if (!any) exit
+      where = "before"
+    }
+    any {
+      other = $0
+      if (other == name) { where = "behind"; next }
+      file = lays "/" other
+      if (where == "before") {
+        looked = 0
+        while ((getline line < file) > 0) { split(line, part, "\t"); looked = 1; meet(thing_of(line), part[1]) }
+        close(file)
+        if (looked) next
+      }
+      for (i = 1; i <= 2; i++) {
+        file = data "/" other "/" (i == 1 ? "made" : "now")
+        while ((getline line < file) > 0) {
+          split(line, part, "\t")
+          if (part[1] == "file") for (one in skill) if (index(part[2], one "/") == 1) meet("skill\t" one, "")
+          if (part[1] == "file" || part[1] == "link") meet("at\t" part[2], "")
+          if (part[1] == "field" || part[1] == "codex") meet("field\t" part[2] "\t" part[3], "")
+        }
+        close(file)
+      }
+    }' "$PART/order"
+}
+
+# Writes into $WORK/clash the words for each thing for which this plugin has to wait, and the sentence into the answer of the
+# look. $WORK/shared gets the lines for "plan" that stop nothing here.
+clashes() (
+  LOOK=yes
+  [ -s "$WORK/lays/$1" ] || exit 0
+  _met "$1" > "$WORK/met"
+  while IFS= read -r _line; do
+    _where=${_line%%"$_tab"*} _line=${_line#*"$_tab"}
+    _with=${_line%%"$_tab"*} _line=${_line#*"$_tab"}
+    _mine=${_line%%"$_tab"*} _line=${_line#*"$_tab"}
+    _other_sum=${_line%%"$_tab"*} _line=${_line#*"$_tab"}
+    _called=${_line%%"$_tab"*} _met_thing=${_line#*"$_tab"}
+    if [ -z "$_other_sum" ]; then
+      stands_here "$_with" && _other_sum=$(_laid_sum "$_with" "$_met_thing") || continue
+    fi
+    if [ "$_where" = before ]; then _both="$_with and $1"; else _both="$1 and $_with"; fi
+    if [ "$_mine" = "$_other_sum" ]; then
+      case $_met_thing in field*) ;; *) echo "  both     $_both lay $_called, and it is the same" >> "$WORK/shared" ;; esac
+      continue
+    fi
+    _loser=
+    if _holds_it "$1" "$_met_thing"; then
+      [ "$_where" != before ] || ! _holds_it "$_with" "$_met_thing" || _loser=$1
+    elif [ "$_where" = before ] || _holds_it "$_with" "$_met_thing"; then _loser=$1
+    fi
+    # One behind this one that has not changed is not looked at by itself.
+    [ -n "$_loser" ] || [ "$_where" = before ] || [ "$(state "$_with")" != same ] || _loser=$_with
+    [ -n "$_loser" ] || continue
+    _said="$_both both lay $_called, with different content, so $_loser waits. Take one of the two off the card of $COMPUTER, or lay it from one of them alone"
+    if [ "$_loser" = "$1" ]; then
+      printf 'waits\t%s\n' "$_said" >> "$WORK/look.answer"
+      printf '%s\n' "$_called" >> "$WORK/clash"
+    else echo "* waits    $_said" >> "$WORK/shared"
+    fi
+  done < "$WORK/met"
+  [ -s "$WORK/clash" ] || exit 0
+  # Whose it is stands in the sentence, so it is not somebody's, and has no sign.
+  awk -F "$_tab" -v clash="$WORK/clash" -v waits="$WORK/look.waits" -v kept="$WORK/clash.waits" '
+    BEGIN { printf "" > kept; while ((getline line < clash) > 0) met[line] = 1 }
+    $1 != "differs" && $1 != "sign" { out = $1 == "other" && ($4 in met) }
+    $1 == "other" { if ((getline line < waits) > 0 && !out) print line > kept }
+    !out' "$WORK/seen" > "$WORK/clash.seen" && cat "$WORK/clash.seen" > "$WORK/seen" && cat "$WORK/clash.waits" > "$WORK/look.waits"
+)
+
+show_shared() {
+  [ -f "$WORK/shared" ] || return 0
+  while IFS= read -r _line; do
+    grep -qsxF "$_line" "$WORK/shared.said" || { printf '%s\n' "$_line"; printf '%s\n' "$_line" >> "$WORK/shared.said"; }
+  done < "$WORK/shared"
+}
 
 # --- what "plan" and "takes" print of it ------------------------------------------------------------------------------
 

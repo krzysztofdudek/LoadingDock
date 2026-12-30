@@ -7162,6 +7162,114 @@ an_agent_plugin_whose_files_cannot_be_told_is_no_riddle() { # case
   has "agent plugin lamp@lamp-market in copilot, whose files do not tell whether it has one already (if it has, up waits until it is taken out: copilot plugin uninstall lamp@lamp-market)"
 }
 
+# Two plugins of Desk, hinge and latch, that lay what "lays" says. hinge comes first.
+two_that_lay() { # what hinge lays, what latch lays
+  cd "$BED/desk/fleet" || exit 1
+  put Computers/Desk.json <<END
+{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "plugins": { "hinge": {}, "latch": {} } }
+END
+  echo '{ "area": 1, "name": "Own work", "kind": "own" }' | put "Areas/Own work.json"
+  for one in hinge latch; do
+    echo '{ "plugin": 1, "what": "A part of a door", "looks": true }' | put Plugins/$one/plugin.json
+  done
+  now_lays hinge "$1"
+  now_lays latch "$2"
+}
+
+now_lays() { printf 'up() {\n%s\n}\n' "$2" | put "Plugins/$1/linux.sh"; }
+
+what_two_plugins_lay_otherwise_is_named_and_the_later_one_waits() { # case
+  each='echo $NAME > "$CACHE/wood"; lay "$CACHE/wood" .config/wood
+    link "~/.config/$NAME" .config/way
+    launcher knock sh "/opt/$NAME"
+    service bell sleep "$NAME"
+    fields .config/door.json colour "\"$NAME\""
+    skill knocking'
+  two_that_lay "$each" "$each"
+  for one in hinge latch; do echo "By the $one." | put Plugins/$one/knocking/SKILL.md; done
+  typed plan
+  for one in '~/.config/wood' 'link ~/.config/way' 'command ~/.oma/bin/knock' 'service bell' 'field colour in ~/.config/door.json' 'skill ~/.claude/skills/knocking'; do
+    has "waits    hinge and latch both lay $one, with different content, so latch waits. Take one of the two off the card of Desk, or lay it from one of them alone"
+  done
+  typed up
+  has "works    hinge"
+  has "waits    latch: hinge and latch both lay ~/.config/wood, with different content"
+  gone "$BED/desk/.oma/latch"
+  before=$(all_of desk)
+  dock up
+  same "$before" "$(all_of desk)" "the second up changed something"
+  typed check
+  has "The last up waited: hinge and latch both lay"
+  # A yes to the content of the one would only have the other one wait.
+  typed plan
+  hasnt "["
+  hasnt "did not write it"
+  swap Computers/Desk.json '"hinge": {}, ' ''
+  dock up
+  has "works    latch"
+  is "$(cat "$BED/desk/.config/wood")" latch "what stands there without hinge"
+}
+
+what_two_plugins_lay_alike_is_only_named_until_one_of_them_changes() { # case
+  each='echo oak > "$CACHE/wood"; lay "$CACHE/wood" .config/wood
+    fields .config/door.json colour "\"red\""
+    item .config/door.json bells "\"small\""
+    skill knocking'
+  two_that_lay "$each" "$each
+    item .config/door.json bells '\"large\"'"
+  for one in hinge latch; do echo "Three times." | put Plugins/$one/knocking/SKILL.md; done
+  typed plan
+  has "both     hinge and latch lay ~/.config/wood, and it is the same"
+  has "both     hinge and latch lay skill ~/.claude/skills/knocking, and it is the same"
+  hasnt "lay field"
+  hasnt "lay entry"
+  hasnt "waits"
+  dock up
+  has "works    hinge, latch"
+  # Whichever of the two changes, the later one waits, and they do not take turns.
+  now_lays latch "$(echo "$each" | sed 's/red/blue/')"
+  dock up
+  has "works    hinge"
+  has "waits    latch: hinge and latch both lay field colour in ~/.config/door.json, with different content, so latch waits"
+  now_lays latch "$each"
+  dock up
+  has "works    hinge, latch"
+  now_lays hinge "$(echo "$each" | sed 's/oak/pine/')"
+  typed plan
+  has "* waits    hinge and latch both lay ~/.config/wood, with different content, so latch waits"
+  typed up
+  has "works    hinge"
+  has "waits    latch: hinge and latch both lay ~/.config/wood"
+  before=$(all_of desk)
+  dock up
+  same "$before" "$(all_of desk)" "they take turns"
+  is "$(cat "$BED/desk/.config/wood")" pine "what stands there"
+}
+
+what_works_goes_on_when_another_plugin_would_lay_the_same_thing() { # case
+  two_that_lay ':' 'echo latch > "$CACHE/wood"; lay "$CACHE/wood" .config/wood; launcher knock sh /opt/latch'
+  dock up
+  has "works    hinge, latch"
+  now_lays hinge 'echo hinge > "$CACHE/wood"; lay "$CACHE/wood" .config/wood'
+  dock up
+  has "works    latch"
+  has "waits    hinge: hinge and latch both lay ~/.config/wood, with different content, so hinge waits"
+  is "$(cat "$BED/desk/.config/wood")" latch "what stands there"
+  # One that asks first gives way by itself.
+  now_lays hinge 'launcher ring sh /opt/hinge'
+  now_lays latch 'taken ring || launcher ring sh /opt/latch'
+  dock up
+  has "works    hinge, latch"
+  rm -r "$BED/desk/.oma"
+  put "$BED/desk/.oma/loading-dock/config/name" <<END
+Desk
+END
+  typed plan
+  hasnt "both lay"
+  typed up
+  has "works    hinge, latch"
+}
+
 another_plugin_of_the_same_marketplace_keeps_the_plugin_away() { # case
   press
   swap Plugins/tape-press/linux.sh 'service.*' ''
