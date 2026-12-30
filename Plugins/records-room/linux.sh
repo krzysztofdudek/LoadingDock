@@ -301,7 +301,11 @@ did_not_install() {
   its_log="journalctl --user --unit $keeper --unit $taker on $COMPUTER, or on a Mac the log in $(_short "$program")"
   case $ended.$(cat "$WORK/its-own") in
     *'is newer than this one'*) waits "The Records Room on $COMPUTER is newer than the one that the card names, so the installer changed nothing. Write that newer version for records-room, or a later one, $again. Going back to an older one is for the person to decide" ;;
-    *'goes on with the one before'*) broken "the new Records Room did not start, and the one before runs again" "read why it did not start: $its_log" ;;
+    *'goes on with the one before'*)
+      # Each further "up" would stop the archive and try the new one again.
+      runs="the commit that runs now"
+      [ "$(build_here)" != "$build" ] || [ -z "$stands_at" ] || runs="$stands_at, $runs"
+      broken "the new Records Room did not start, and the one before runs again" "read why it did not start: $its_log. Until the reason is known, write as version for records-room on the card of $COMPUTER $runs, $again" ;;
     *'has none that starts'*) broken "neither the new Records Room nor the one before starts on $COMPUTER" "read why: $its_log. Mend that, $again" ;;
     *'has two names'*) waits "$COMPUTER has two names, one in ~/.oma/areas/This computer.txt and another in ~/.config/areas/This computer.txt. Write the right one into both, $again" ;;
     *'is no address of this computer'*) waits "The address for records-room on the card of $COMPUTER is none of that computer. Write one that it has, $again" ;;
@@ -309,7 +313,11 @@ did_not_install() {
     # On a Mac, and where services need an administrator's word, "stays_on" has said what to type.
     *'Nothing was started, because'*) waits "On $COMPUTER no service can start while nobody is signed in there. Sign in there, $again" ;;
     3.*) broken "Records Room is in place on $COMPUTER and does not start" "read why: $its_log. Mend that, $again, which starts it and installs nothing anew" ;;
-    *) broken "the install of Records Room ended with $ended" "type on $COMPUTER: sh $(_short "$1")/install$([ "$store" != true ] || echo ' --store'), which says why. Mend that, $again" ;;
+    *)
+      from_there=$1
+      # What was packed goes away when its build is the one in place.
+      [ "$(build_here)" != "${made-}" ] || from_there=$(current)
+      broken "the install of Records Room ended with $ended" "type on $COMPUTER: sh $(_short "$from_there")/install$([ "$store" != true ] || echo ' --store'), which says why. Mend that, $again" ;;
   esac
 }
 

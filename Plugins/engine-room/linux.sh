@@ -10,7 +10,7 @@ units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 kind=service
 archives=linux
 their_command=$HOME/.local/bin/lease
-# What was brought, to be installed from. "installing" beside it says that an installer was cut off.
+# What was brought, to be installed from. "installing" beside it says that an installer was cut off, and at which version.
 got=$CACHE/release
 installing=$place/cache/installing
 # From the moment its installer begins to take it away until Loading Dock has forgotten it: the installer itself, the agent
@@ -241,7 +241,9 @@ name_there() {
 # Somebody may have renewed it by hand since the last "up". The way back to an older one goes through the card.
 not_newer() {
   [ -n "$stood" ] && _is_older "$version" "$stood" || return 0
-  [ -n "$took" ] || [ "$stood" != "$(was version)" ] || return 0
+  # What our own "up" laid goes back by the card, also before an "up" has come to its end.
+  [ -n "$took" ] || { [ "$stood" != "$(was version)" ] && [ "$stood" != "$(cat "$ON/laid" 2>/dev/null)" ] &&
+    [ "$stood" != "$(cat "$installing" 2>/dev/null)" ]; } || return 0
   in_the_way "On $COMPUTER stands Engine Room $stood, which is newer than $version of the card, and it stays. Write under engine-room the version \"$stood\", and as sum the sha256 of $(version=$stood; release_at)/release" file "$(_short "$program")" || return 1
   differs "it is at $stood, which is newer than $version"
   wanted=$stood
@@ -626,9 +628,11 @@ run_installer() {
   fi
   cut_off=
   [ ! -f "$installing" ] || cut_off=yes
-  : > "$installing"
+  echo "$version" > "$installing"
   ended=0
   if [ -n "$door" ]; then install_from --queue "$address" "$port"; else install_from; fi </dev/null > "$CACHE/installer.txt" 2>&1 || ended=$?
+  # Also from an installer that failed after it had brought the version.
+  [ "$(version_here)" != "$version" ] || echo "$version" > "$ON/laid"
   if [ $ended != 0 ]; then
     rm -f "$installing"
     why=$(sed -n 's/^Engine Room: //p' "$CACHE/installer.txt" | tail -n 1)
@@ -843,6 +847,7 @@ off() {
     keeps_for_others || return 1
     if [ -d "$removing" ]; then rests_if_asked; else leaves_and_rests; fi || return 1
     remove_it || return 1
+    rm -f "$ON/laid"
   fi
   record_back
   if holds_files "$place/data/record" || holds_files "$place/data/queue/record"; then did "kept the record of ended jobs in $(_short "$place/data")"; fi

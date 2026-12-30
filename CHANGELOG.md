@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `records-room`: after an install that stopped with the new build already in place, `up` and `check` named an installer in a folder that was gone.
+- `records-room`: when a new Records Room did not start, nothing said that each further `up` stops the archive and tries it again unless the card names the commit that runs.
+- `engine-room`: an Engine Room that Loading Dock had installed could not go back to an older version of the card while the plugin was not finished.
+
 ## 0.0.27 (2026-12-30)
 
 ### Before you upgrade

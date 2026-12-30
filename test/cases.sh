@@ -4625,6 +4625,7 @@ if [ -f "$HOME/.tools/dead" ]; then
   printf '%s\n' "Records Room 0.1.1 did not start on velvet. What it said: velvet" "records check says:" "Broken. Records Room on velvet does not answer." >&2
   exit 3
 fi
+[ ! -f "$HOME/.tools/halts" ] || { echo "This did not work: systemctl" >&2; exit 1; }
 if [ "$1" = --store ]; then mkdir -p "$oma/data/archive"; : > "$units/records-room.service"; shift; fi
 [ "$1" != --address ] || echo "$2" > "$oma/config/address.txt"
 [ ! -f "$units/records-room.service" ] || systemctl --user restart records-room
@@ -5076,6 +5077,7 @@ a_records_room_that_is_not_packed_or_not_installed_leaves_nothing_half() { # cas
   echo "0.1.0 did not start. Desk goes on with the one before. velvet" > "$BED/desk/.tools/refuses"
   dock up Desk
   has "broken   records-room: the new Records Room did not start"
+  has "write as version for records-room on the card of Desk the commit that runs now, then loading-dock up Desk"
   hasnt velvet
   echo "Records Room 0.1.0 lies in velvet. Nothing was started, because systemd does not answer" > "$BED/desk/.tools/refuses"
   dock up Desk
@@ -5086,6 +5088,19 @@ a_records_room_that_is_not_packed_or_not_installed_leaves_nothing_half() { # cas
   has "works    basics, node, records-room"
   is "$(cat "$BED/desk/.oma/records-room/program/current/version")" first "what was packed"
   gone "$BED/desk/.oma/records-room/cache/release"
+  first=$(git -C "$BED/room" rev-parse HEAD)
+  newer_room second > /dev/null
+  records_card
+  echo "0.1.1 did not start. Desk goes on with the one before. velvet" > "$BED/desk/.tools/refuses"
+  dock up Desk
+  has "on the card of Desk $first, the commit that runs now, then loading-dock up Desk"
+  # One that ends otherwise with the new build in place already: what was packed goes, so it is named where it lies.
+  rm "$BED/desk/.tools/refuses"
+  : > "$BED/desk/.tools/halts"
+  dock up Desk
+  has "broken   records-room: the install of Records Room ended with 1. To mend it: type on Desk: sh ~/.oma/records-room/program/current/install, which says why"
+  gone "$BED/desk/.oma/records-room/cache/release"
+  there "$BED/desk/.oma/records-room/program/current/install"
 }
 
 a_records_room_that_was_never_taken_over_does_not_go() { # case
@@ -10489,6 +10504,28 @@ engine_room_older_by_hand_is_renewed_and_a_newer_one_waits() { # case
   dock up Attic
   is "$(readlink "$room/program/current")" 0.7.0 "the program after the way back"
   is "$(cat "$room/data/queue/line")" "job 7 is open" "the queue after the way back"
+}
+
+engine_room_of_an_unfinished_up_goes_back_by_the_card() { # case
+  engines
+  mkdir "$BED/away"
+  mv "$BED/tools/claude" "$BED/away/claude"
+  rm "$BED/tools/codex" "$BED/tools/copilot"
+  engine_out 0.7.0
+  engine_card Attic 0.7.0
+  dock up Attic
+  has "installed Engine Room 0.7.0"
+  has "waits    engine-room: There is no agent program on Attic"
+  engine_out 0.6.0
+  engine_card Attic 0.6.0
+  dock up Attic
+  has "installed Engine Room 0.6.0 in place of 0.7.0"
+  is "$(readlink "$room/program/current")" 0.6.0 "the program after the way back"
+  # One that somebody renewed by hand since waits all the same.
+  engine_by_hand attic 0.7.0
+  dock up Attic
+  has "waits    engine-room: On Attic stands Engine Room 0.7.0, which is newer than 0.6.0 of the card"
+  is "$(readlink "$room/program/current")" 0.7.0 "a newer one by hand"
 }
 
 engine_room_names_what_another_tool_laid_beside_it() { # case
