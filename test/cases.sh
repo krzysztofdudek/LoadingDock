@@ -8366,6 +8366,8 @@ concierge_of_another_tool() {
   both='"Attic=attic: garden", "Booth=booth: garden"'
   limit='{"scripts": {"new-tools": ["days"]}}'
   limited="${booth%\}}, \"may\": $limit}"
+  # The sh of a Mac opens braces in a text with quotes inside "$(...)", so this one is put together here.
+  settled="{\"language\":\"pl\",\"computers\":{$attic,$limited}}"
   may_card "$both" "$(as_text "Booth=$limit")"
   mkdir -p "$place" "$tools/running"
   lay_program HEAD
@@ -8379,6 +8381,8 @@ concierge_of_another_tool() {
   mkdir -p "$BED/desk/.local/bin"
   ln -s "$place/program/bin/concierge.mjs" "$BED/desk/.local/bin/concierge"
   if [ "$SYSTEM" = macos ]; then
+    # On a real Mac the node of Homebrew comes before the invented tools.
+    cp "$BED/tools/node" "$BED/desk/.local/bin/node"
     their_unit=$BED/desk/Library/LaunchAgents/quill-concierge.plist
     our_unit=$BED/desk/Library/LaunchAgents/concierge.plist
     # Its service starts a program of its own, which starts node on the file itself. Another one looks now and then, by itself.
@@ -8546,7 +8550,7 @@ taken_over_on() { # system, what the script of before had more
   is "$ended" 0 "the end of up"
   has "works    basics, node, concierge"
   same "$lies" "$(as_it_lies)" "what lay there was written anew"
-  is "$(tr -d ' \n' < "$config")" "$(printf '%s' "{\"language\":\"pl\",\"computers\":{$attic,$limited}}" | tr -d ' ')" "the settings"
+  is "$(tr -d ' \n' < "$config")" "$(printf '%s' "$settled" | tr -d ' ')" "the settings"
   gone "$tools/running/quill-concierge"
   gone "$their_unit"
   there "$tools/running/concierge"
@@ -8601,7 +8605,6 @@ other_agent_plugins_of_a_concierge_of_another_tool_make_way_for_a_sign() { # cas
   typed plan Desk
   for one in claude codex; do has "other    agent plugin concierge@concierge-marketplace in $one  ["; done
   has "it does not come back when concierge goes: its marketplace is no folder of this computer"
-  printf '%s\n' "$said" > /tmp/plan.other
   is "$(their_signs | grep -c .)" 4 "the signs"
   typed up Desk $(their_signs)
   has "works    basics, node, concierge"
@@ -8713,7 +8716,7 @@ the_concierge_of_another_tool_comes_back_when_ours_does_not_start() { # case
       has "works    basics, node, concierge"
       gone "$their_unit"
       there "$tools/running/concierge"
-      is "$(tr -d ' \n' < "$config")" "$(printf '%s' "{\"language\":\"pl\",\"computers\":{$attic,$limited}}" | tr -d ' ')" "the settings"
+      is "$(tr -d ' \n' < "$config")" "$(printf '%s' "$settled" | tr -d ' ')" "the settings"
     )
     [ ! -f "$BED/$system/wrong" ] || wrong "on $system"
   done
