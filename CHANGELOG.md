@@ -15,6 +15,7 @@
 
 ### Changed
 
+- `caretaker` sets up Caretaker 0.5.7. On a Mac its guard no longer stops an agent's script from removing or moving the temporary folder that it made itself, and `caretaker --disk` shows the last size it read when the computer is busy, instead of "not known".
 - `engine-room` sets up Engine Room 0.7.7. A folder of many small files that a job on another computer brought back no longer takes minutes, once all computers of the queue have it, and a job on a rented computer no longer loses its files when that computer has just started. The files that jobs brought home now keep to 3 GB together, and the oldest go first.
 
 ## 0.0.30 (2026-12-30)
