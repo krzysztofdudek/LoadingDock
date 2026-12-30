@@ -256,7 +256,7 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 **What the install and `records check` print is not passed on,** because it may name folders, computers and keys. Loading Dock says the few cases that it knows in its own words, and for all others names the command that says more.
 
-**Its present `off` is sent along,** in `leaving/`, to each computer that has it not on its card. The `off` of an older script takes the archive off by the card alone. It is used only where the script that stands there brings Records Room from the same address, so a plugin of the person with that name keeps its own.
+**Its present `off` is sent along,** in `leaving/`, to each computer that has it not on its card. The `off` of an older script takes the archive off by the card alone. It is used only where the script that stands there brings Records Room from the same address. So a plugin of the person with that name keeps its own, unless it is a copy of the public one.
 
 ## stenographer
 

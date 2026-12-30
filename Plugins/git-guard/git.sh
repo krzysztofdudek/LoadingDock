@@ -33,11 +33,12 @@ is_own() {
   why= port=
   case $2 in
     ssh://*/*)
-      at=${2#ssh://}; at=${at%%/*}
+      at=${2#ssh://}; path=/${at#*/}; at=${at%%/*}
+      case $path in "/~"*) path=${path#/} ;; esac
       case ${at##*@} in *:*) port=${at##*:}; at=${at%:*} ;; esac ;;
     # Behind two colons git calls a program of its own, as for ext::
     *://* | *::*) return 1 ;;
-    *:*) at=${2%%:*} ;;
+    *:*) at=${2%%:*} path=${2#*:} ;;
     *) return 1 ;;
   esac
   name=${at#*@}
@@ -54,10 +55,12 @@ is_own() {
     [ $? = 1 ] || return 1
   done
   why="ssh -G does not say where it leads"
-  leads=$(ssh -G ${port:+-p "$port"} -- "$at" 2>/dev/null < /dev/null) || return 1
+  case $path in *\'* | *!*) return 1 ;; esac
+  # With the command that git gives it: a "Match" in the settings of ssh may go by that, and lead elsewhere.
+  leads=$(ssh -G ${port:+-p "$port"} -- "$at" "git-receive-pack '$path'" 2>/dev/null < /dev/null) || return 1
   why=$(printf '%s\n' "$leads" | LC_ALL=C awk '
     function private(name,   p, i) {
-      if (name ~ /^[a-z0-9_-]+$/) return name ~ /[a-z]/ && name !~ /^0x/ && name != "localhost"
+      if (name ~ /^[a-z0-9_-]+$/) return name ~ /[a-z]/ && name !~ /^0x/ && name !~ /^(ip6-)?(localhost|loopback)[0-9]*$/
       if (name ~ /^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$/) {
         split(name, p, ".")
         for (i = 1; i <= 4; i++) if (p[i] > 255 || p[i] ~ /^0./) return 0

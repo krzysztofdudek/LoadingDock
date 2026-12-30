@@ -391,7 +391,7 @@ git_guard_lets_a_word_and_no_key_go_to_an_own_place() { # case
   git remote set-url origin ssh://marta@Attic.example:2222/srv/tapes.git
   guard push -q origin try-word:whole
   is "$ended" 0 "a push to a whole address: $said"
-  is "$(tail -n 1 "$BED/asked")" "-G -p 2222 -- marta@Attic.example" "what ssh was asked"
+  is "$(tail -n 1 "$BED/asked")" "-G -p 2222 -- marta@Attic.example git-receive-pack '/srv/tapes.git'" "what ssh was asked"
   (own_is '[]'; dock plan Desk; has "* opens    git-guard: own: before"; dock up Desk; has "works    basics, git-guard")
   gone "$BED/desk/.oma/git-guard/config/own"
   not_own attic:tapes.git ""
@@ -402,7 +402,7 @@ git_guard_asks_ssh_where_an_own_place_really_is() { # case
   pushed word "for Tallow Street" ""
   # Half of an address that is no private one, and gets its other half here.
   half="172.15 172.32 192.169 100.63 100.128 010.0"
-  for real in github.com git.example.org 203.0.113.7 $(printf '%s.0.1 ' $half) 10.1 167772161 0x0a000001 localhost 127.0.0.1 ::1 attic.local.example.org; do
+  for real in github.com git.example.org 203.0.113.7 $(printf '%s.0.1 ' $half) 10.1 167772161 0x0a000001 localhost ip6-localhost localhost4 127.0.0.1 ::1 attic.local.example.org; do
     echo "hostname $real" > "$BED/leads"
     not_own attic:tapes.git "ssh leads to $real,"
   done
@@ -414,6 +414,10 @@ git_guard_asks_ssh_where_an_own_place_really_is() { # case
   not_own attic:tapes.git "ssh -G does not say"
   rm "$BED/leads"
   not_own attic:tapes.git "ssh -G does not say"
+  # The real one goes by the command too, when its settings have a "Match" for that.
+  echo "hostname attic" > "$BED/leads"
+  not_own "attic:it's.git" "ssh -G does not say"
+  git remote set-url origin attic:tapes.git
   half="10.0 172.16 172.31 192.168 100.64 100.127"
   for real in $(printf '%s.0.4 ' $half) fd00::4 attic.local; do
     echo "hostname $real" > "$BED/leads"
