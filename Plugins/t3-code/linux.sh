@@ -53,6 +53,8 @@ up() {
 t3_service() {
   case $(t3_do service status 2>&1) in
     *"not installed"*)
+      # The launcher takes its environment at its start, so environment.d is read anew first. This restarts nothing.
+      systemctl --user daemon-reload 2>/dev/null || :
       if ! t3_do service install > "$CACHE/service.txt" 2>&1; then
         if grep -q enable-linger "$CACHE/service.txt"; then waits "Type on $COMPUTER: sudo loginctl enable-linger $(id -un). Then loading-dock up $COMPUTER"
         else cat "$CACHE/service.txt"
@@ -76,6 +78,19 @@ service_goes() {
   did "took the service of T3 off, which only waited"
 }
 
+# The launcher keeps the environment of its start, and hands it to the server when it takes over. It is not restarted from here:
+# the server from elsewhere may end at any moment, and then it serves.
+t3_lacks() {
+  _started=$(systemctl --user show -p ExecMainStartTimestamp --value --timestamp=unix t3code 2>/dev/null)
+  _started=${_started#@}
+  case $_started in '' | *[!0-9]*) return 0 ;; esac
+  for _file in "$HOME"/.config/environment.d/*.conf; do
+    [ -f "$_file" ] && [ "$(date -r "$_file" +%s)" -gt "$_started" ] || continue
+    waits "A file in ~/.config/environment.d on $COMPUTER is newer than the start of the service of T3, which still waits, so its server will lack what is new there. Type there: systemctl --user daemon-reload && systemctl --user restart t3code. The server that runs now goes on"
+    return 0
+  done
+}
+
 # With the setting: which of the two serves now.
 look_at_service() {
   if [ ! -e "$_unit_file" ]; then broken "the service of T3 is gone" "loading-dock up $COMPUTER"
@@ -89,6 +104,7 @@ look_at_service() {
       _told "a T3 server that was started from elsewhere serves now. The service waits, and takes over within a minute or two after that one ends"
       ! grep -q '/init\.scope$' "/proc/$_pid/cgroup" 2>/dev/null ||
         _told "that server runs in /init.scope, where the start of an agent may fail (\"exited with code 1 before it started\"). This ends when the service takes over, at the next start of T3"
+      t3_lacks
     else broken "the service of T3 waits, and no server of T3 runs" "wait two minutes, then loading-dock check $COMPUTER. When it says the same: t3 service restart there, and then t3 doctor"
     fi
   fi
@@ -99,7 +115,9 @@ check() {
   elif [ -n "$service" ]; then
     look_at_service
     t3_look
-  elif systemctl --user is-active -q t3code; then t3_look
+  elif systemctl --user is-active -q t3code; then
+    ! waits_behind || t3_lacks
+    t3_look
   elif t3_runs; then
     _told "a T3 server that was started from elsewhere runs here. It stays, and no service of T3 is added"
     t3_look

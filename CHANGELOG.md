@@ -10,6 +10,12 @@
 
 - `caretaker` sets up Caretaker 0.5.6. `caretaker jobs --json` gives a program every job, or one by name, and Caretaker no longer stops with an error when `systemctl`, `launchctl` or Docker gives an empty or half answer.
 
+### Fixed
+
+- `t3-code`: a service of T3 that waits could lack variables of `~/.config/environment.d` that were laid before it took over, and nobody said so.
+- `t3-code`: a value that T3 itself keeps with `~/`, written the same way under `more`, showed as a change and could not be written.
+- `t3-code`: with `route`, a child thread that named this computer itself did not go to `claudeWorker`.
+
 ## 0.0.25 (2026-12-30)
 
 ### Before you upgrade
