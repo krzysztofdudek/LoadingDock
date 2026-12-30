@@ -1,6 +1,6 @@
 #!/bin/sh
 # Time passes in an instant, and after it a service that is named in ~/.tools/dies is dead. Real are only the twenty
-# seconds in which Tailscale may answer, because they end with its answer.
-[ "$1" != 20 ] || exec /bin/sleep 20
+# seconds in which Tailscale or orbctl may answer, and the four of orbctl for another program, because they end with the answer.
+case $1 in 4 | 20) exec /bin/sleep "$1" ;; esac
 rm -f "$HOME"/.tools/running/*.ending
 [ ! -f "$HOME/.tools/dies" ] || rm -f "$HOME/.tools/running/$(cat "$HOME/.tools/dies")"
