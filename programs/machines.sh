@@ -35,9 +35,14 @@ _leads_to() (
 # Out of "ssh -G": "in <program> <machine>", "jump <the first computer it goes through>", "by <command it goes through>", or nothing.
 _seen_in() {
   awk '
-    function put(sign, value,   at, out) {
-      while (at = index(by, sign)) { out = out substr(by, 1, at - 1) value; by = substr(by, at + length(sign)) }
-      by = out by
+    function put(text, sign, value,   at, out) {
+      while (at = index(text, sign)) { out = out substr(text, 1, at - 1) value; text = substr(text, at + length(sign)) }
+      return out text
+    }
+    # An older ssh does not say which word was typed.
+    function filled(text) {
+      text = put(put(text, "%h", has["hostname"]), "%n", "host" in has ? has["host"] : has["hostname"])
+      return put(put(text, "%p", has["port"]), "%r", has["user"])
     }
     { key = $1; sub(/^[^ ]+ /, ""); has[key] = $0 }
     END {
@@ -51,12 +56,11 @@ _seen_in() {
         sub(/^.*@/, "", has["user"])
         print "in orbstack " has["user"]
       }
-      else if (jump != "") print "jump " jump
+      else if (jump != "") print "jump " filled(jump)
       else if (by != "") {
-        put("%h", has["hostname"]); put("%n", has["hostname"]); put("%p", has["port"]); put("%r", has["user"])
         # Where the command writes says nothing of where it leads.
         gsub(/[0-9]*>+&?[ ]*[^ ]+/, "", by)
-        print "by " by
+        print "by " filled(by)
       }
     }'
 }
@@ -101,9 +105,26 @@ _by_command() (
         _before=$_word
       done
       echo "in orbstack $_name" ;;
-    *) ! printf '%s\n' "$_command" | grep -qiE '(^|[^a-z0-9_.-])orb(ctl)?([^a-z0-9_.-]|$)|orbstack' || echo "in orbstack " ;;
+    *) ! _names_a_machine || echo "in orbstack " ;;
   esac
 )
+
+# Whether a $_command that is not taken apart may lead there: by the name or the port of OrbStack, or by any word behind an ssh in it.
+# Nothing of it is run. Such a word is followed one step, or a setting for all computers would lead round in circles.
+_names_a_machine() {
+  ! printf '%s\n' "$_command" |
+    grep -qiE '(^|[^a-z0-9_.-])orb(ctl)?([^a-z0-9_.-]|$)|orbstack|(127\.0\.0\.1|localhost|::1)[]: ]+32222' || return 0
+  [ "$_hop" -lt 8 ] || return 1
+  _behind=
+  for _word in $(printf '%s\n' "$_command" | tr "\"'\`\$;|&()<>{}" ' '); do
+    case $_behind$_word in
+      ssh | */ssh) _behind=yes ;;
+      yes-*) ;;
+      yes*) [ -z "$(_leads_to 8 -- "$_word")" ] || return 0 ;;
+    esac
+  done
+  return 1
+}
 
 # The process in which all machines of OrbStack run is its helper with the word vmgr. The pattern begins with the path of the
 # program, and that path has no blank before OrbStack.app, so an editor or a shell with the same words behind it does not fit.
@@ -122,52 +143,48 @@ _orbstack_is() { # machine
 }
 
 # Only once OrbStack runs, because any call of orbctl starts it. The PATH of a hook or of a service may lack its folder. One that
-# hangs is ended after 20 seconds, whatever it does with a signal. It answers into a file: a child of it could hold a pipe open.
-_ask_orbctl() {
+# hangs is ended after 20 seconds, or when the look itself is cut. It answers into a file: a child of it could hold a pipe open.
+_ask_orbctl() (
+  exec 2>/dev/null
   _orbctl=
   for _one in "$(command -v orbctl)" "$HOME/.orbstack/bin/orbctl" "${LOADING_DOCK_ROOT:-}/usr/local/bin/orbctl" "${LOADING_DOCK_ROOT:-}/opt/homebrew/bin/orbctl"; do
     if [ -f "$_one" ] && [ -x "$_one" ]; then _orbctl=$_one; break; fi
   done
-  [ -n "$_orbctl" ] && _heard=$(mktemp -d) || return 1
-  {
-    # Whoever answers ends the sleep, so none stays behind.
-    sleep 20 &
-    _naps=$!
-    (
-      "$_orbctl" "$@" </dev/null > "$_heard/said" &
-      echo $! > "$_heard/number"
-      _asked_ended=0
-      wait $! || _asked_ended=$?
-      echo $_asked_ended > "$_heard/ended"
-      kill $_naps || :
-    ) &
-    _asked=$!
-    wait $_naps || :
-    [ -s "$_heard/ended" ] || kill -9 "$(cat "$_heard/number")" || :
-    wait $_asked || :
-  } >/dev/null 2>&1
-  cat "$_heard/said"
-  _asked_ended=$(cat "$_heard/ended")
+  [ -n "$_orbctl" ] && _heard=$(mktemp -d) || exit 1
+  _naps= _asked=
   # The plain rm may be one that refuses in a look.
-  command -p rm -rf "${_heard:?}"
-  return "${_asked_ended:-1}"
-}
+  trap '[ -s "$_heard/ended" ] || kill -9 "$(cat "$_heard/number")" $_naps || :; wait $_asked || :; command -p rm -rf "${_heard:?}"' EXIT
+  trap 'exit 1' HUP INT TERM
+  # Whoever answers ends the sleep, so none stays behind.
+  sleep 20 >/dev/null &
+  _naps=$!
+  (
+    "$_orbctl" "$@" </dev/null > "$_heard/said" &
+    echo $! > "$_heard/number"
+    _asked_ended=0
+    wait $! || _asked_ended=$?
+    echo $_asked_ended > "$_heard/ended"
+    kill $_naps || :
+  ) >/dev/null &
+  _asked=$!
+  wait $_naps || :
+  [ -s "$_heard/ended" ] || exit 1
+  cat "$_heard/said"
+  exit "$(cat "$_heard/ended")"
+)
 
 # docker_machine   the same four words for the virtual machine in which the docker of this computer works, by the context that is
 # chosen, and without one by whose docker it is. OrbStack may start with any call that leads to it, so docker itself is not asked.
 docker_machine() {
   # "run" has a function of that name.
   _at=$(unset -f docker 2>/dev/null; command -v docker) || { echo elsewhere; return; }
-  _context=${DOCKER_CONTEXT:-}
-  [ "$_context" != default ] || _context=
-  if [ -z "$_context" ]; then
-    case ${DOCKER_HOST:-} in
-      '') _context=$(sed -n 's/.*"currentContext" *: *"\([^"]*\)".*/\1/p' "${DOCKER_CONFIG:-$HOME/.docker}/config.json" 2>/dev/null | sed -n 1p) ;;
-      */.orbstack/*) _context=orbstack ;;
-      unix:///var/run/docker.sock) ;;
-      *) _context=other ;;
-    esac
-  fi
+  # In the order in which docker itself goes by them.
+  case ${DOCKER_HOST:-} in
+    '') _context=${DOCKER_CONTEXT:-$(sed -n 's/.*"currentContext" *: *"\([^"]*\)".*/\1/p' "${DOCKER_CONFIG:-$HOME/.docker}/config.json" 2>/dev/null | sed -n 1p)} ;;
+    */.orbstack/*) _context=orbstack ;;
+    unix:///var/run/docker.sock) _context=default ;;
+    *) _context=other ;;
+  esac
   case $_context in
     orbstack) ;;
     '' | default)
