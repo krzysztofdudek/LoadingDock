@@ -215,6 +215,8 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 **A plugin behind it may take that file away.** So a script notes with `leans_on` which file a setting works with, and at the end of `up` each plugin whose file went is asked once more. When the file vanishes between two `up`, the guard refuses every git until the file is back or somebody types `up`.
 
+**A place of the person's own counts by where ssh leads, not by its name.** An alias may lead to a public host, and no list of public hosts is ever whole, so `own` counts only where `ssh -G` ends at a name or an address of a private network, and what nobody can tell stays public.
+
 ## mail-room
 
 **One plugin with two sides.** `laptop` names the computer where the person sits. There it is a service, which belongs to the desktop because it opens a browser. Every other computer gets `xdg-open`, `BROWSER` for the agents and the agent plugin. A Mac can only be the first side. It reads its settings only at its start, so `withdraw` stops it.
