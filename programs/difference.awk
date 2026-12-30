@@ -27,6 +27,23 @@ function holds_secret_setting(text,   i) {
   return 0
 }
 
+# A secret, and how a file may write it: in JSON, between two ' for a shell, and in XML, as a service of a Mac does.
+function add_secret(text) {
+  SECRET[++secrets] = text
+  if (text ~ /["\\]/) SECRET[++secrets] = with(with(text, "\\", "\\\\"), "\"", "\\\"")
+  if (index(text, "'")) SECRET[++secrets] = with(text, "'", "'\\''")
+  if (text ~ /[&<]/) SECRET[++secrets] = with(with(text, "&", "&amp;"), "<", "&lt;")
+}
+
+# Without gsub, in which a \ and a & of the new text mean something else.
+function with(text, old, new,   at, whole) {
+  while ((at = index(text, old)) > 0) {
+    whole = whole substr(text, 1, at - 1) new
+    text = substr(text, at + length(old))
+  }
+  return whole text
+}
+
 function hidden(text) {
   return named(text) || holds_secret_setting(text) || text ~ /:\/\/[^\/" ]*@/ || text ~ /(^|[ \t])(-u|--user)[ \t=]*[^ \t]*:/ ||
     run_of(text, "(gh[pousr]_|github_pat_|glpat-|sk-|xox[abprs]-|tskey-|AKIA)[A-Za-z0-9_-]+", 16) ||
@@ -73,7 +90,7 @@ function say(text) {
 }
 
 BEGIN {
-  while ((getline line < ENVIRON["_SECRETS"]) > 0) if (line != "") SECRET[++secrets] = line
+  while ((getline line < ENVIRON["_SECRETS"]) > 0) if (line != "") add_secret(line)
   if (named(ENVIRON["_NAME"])) all = 1
   while ((getline line < ENVIRON["_NEW"]) > 0) if (holds_secret_setting(line)) all = 1
   close(ENVIRON["_NEW"])

@@ -85,7 +85,7 @@ agree() {
 }
 
 _agree() {
-  awk -F "$_tab" -v signs="$part/signs" "$@" '
+  awk -F "$_tab" -v signs="$PART/signs" "$@" '
     BEGIN { while ((getline line < signs) > 0) given[line] = 1 }
     function decide() {
       if (!open) return
@@ -113,13 +113,13 @@ _agreed() { [ -z "$LOOK" ] && grep -qsxF "$1$_tab$2${3:+ $3}" "$WORK/yes"; }
 unfitting() {
   : > "$WORK/signs"
   rm -f "$WORK/brings"
-  while IFS= read -r name; do
-    into_part "$name" >/dev/null 2>&1 || continue
-    look_through "$name"
+  while IFS= read -r _each; do
+    into_part "$_each" >/dev/null 2>&1 || continue
+    look_through "$_each"
     sed -n "s/^sign$_tab//p" "$WORK/seen" >> "$WORK/signs"
-  done < "$part/order"
+  done < "$PART/order"
   rm -f "$WORK/brings"
-  awk -v fits="$WORK/signs" 'BEGIN { while ((getline line < fits) > 0) fit[line] = 1 } !($0 in fit)' "$part/signs"
+  awk -v fits="$WORK/signs" 'BEGIN { while ((getline line < fits) > 0) fit[line] = 1 } !($0 in fit)' "$PART/signs"
 }
 
 # What was there before Loading Dock and is looked after from now on: the kind and the place as "takes" prints them, and
@@ -299,11 +299,11 @@ said_once() {
     }' "$WORK/seen" > "$WORK/once" && cat "$WORK/once" > "$WORK/seen" && cat "$WORK/once.waits" > "$WORK/look.waits"
 }
 
-looks() { [ "$(about "$part/plugins/$1" looks)" = true ]; }
+looks() { [ "$(about "$PART/plugins/$1" looks)" = true ]; }
 
 # The values of the secret settings, the old ones too, one a line. No line that holds one is ever shown.
 _secrets() {
-  for _at in "$part/plugins/$NAME" "$ON"; do
+  for _at in "$PART/plugins/$NAME" "$ON"; do
     [ ! -f "$_at/settings" ] || (
       . "$_at/settings"
       for _word in $(about "$_at" secret); do eval "printf '%s\n' \"\$$_word\""; done
@@ -503,7 +503,7 @@ told_what_ends() {
   awk -F "$_tab" '$1 == "means" { print $4 }' "$WORK/seen" > "$WORK/means"
   _unsaid=
   while IFS= read -r _words; do
-    grep -qsxF "* means    $1: $_words" "$part/shown" && continue
+    grep -qsxF "* means    $1: $_words" "$PART/shown" && continue
     printf 'waits\tNo plan has shown that this %s. Type loading-dock plan %s, show it to the person, and then loading-dock up %s\n' "$_words" "$COMPUTER" "$COMPUTER" >> "$WORK/look.answer"
     _unsaid=yes
   done < "$WORK/means"
@@ -525,20 +525,20 @@ show_takes() {
     awk -v name="${_name##*/}" -F "$_tab" '!($1 == "block" && $4 != "") { print "did\t" $1 "\t" $2 "\t" name }' "$_list" | awk '!said[$0]++'
   done > "$WORK/did"
   cat "$WORK/did"
-  while IFS= read -r name; do
-    into_part "$name" >/dev/null 2>&1 || continue
-    [ "$(state "$name")" != same ] || continue
-    look_through "$name"
+  while IFS= read -r _each; do
+    into_part "$_each" >/dev/null 2>&1 || continue
+    [ "$(state "$_each")" != same ] || continue
+    look_through "$_each"
     # One thing that is other and has no yes, and the plugin takes nothing.
     agree || continue
-    awk -F "$_tab" -v name="$name" -v did="$WORK/did" 'BEGIN { while ((getline line < did) > 0) has[line] = 1 }
+    awk -F "$_tab" -v name="$_each" -v did="$WORK/did" 'BEGIN { while ((getline line < did) > 0) has[line] = 1 }
       # A block has a row for each of its lines.
       $1 == "row" || (($1 == "same" || $1 == "other") && $2 != "block") {
         # One changed file of a skill has no word of its own.
         row = ($2 == "part" ? "file" : $2) "\t" $3 "\t" name
         if (!(("did\t" row) in has)) print "will\t" row
       }' "$WORK/seen"
-  done < "$part/order"
+  done < "$PART/order"
 }
 
 # Behind a plugin that goes: what of it stood here before Loading Dock and goes too. A command elsewhere and a line of the

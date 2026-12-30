@@ -121,7 +121,8 @@ function write_given(name,   i, j, key, where, file) {
 }
 
 function write_value(name, key, value, file) {
-  if (value ~ /[\n\t]/) stop(name ": " key " has to stand on one line, without a tab")
+  # One that moves the cursor could write over what "plan" shows for a yes.
+  if (value ~ /[\001-\037\177]/) stop(name ": " key " has to stand on one line, without a tab or another control character")
   print "value\t" value > file
 }
 

@@ -229,7 +229,7 @@ _make_way() { # path
         if [ -n "$LOOK" ]; then _clears=yes; continue; fi
         printf '%s\n' "$_line" > "$WORK/goes"
         _asked=$(_of_taken "$NAME" "$WORK/goes" | sed "s/$_tab.*//")
-        if [ -n "$_asked" ] && ! grep -qsxF "$_asked" "$part/shown"; then
+        if [ -n "$_asked" ] && ! grep -qsxF "$_asked" "$PART/shown"; then
           waits "$(_short "$1") would lie behind $(_short "$_on_way"), which stood on $COMPUTER before Loading Dock. No plan has shown that it goes, so move it away"
           return 1
         fi
@@ -300,7 +300,7 @@ _all_in() (
   cd "$1" 2>/dev/null || exit 1
   # Behind a pipe nobody would hear that something could not be read.
   { find . -type d && echo / && find . -type f -exec cksum {} + && echo / && find . -type f -perm -100 && echo / &&
-    find . -type l -exec sh -c 'for one; do printf "%s > %s\n" "$one" "$(readlink "$one")"; done' sh {} +; } > "$WORK/all.in" 2>/dev/null &&
+    find . -type l -exec sh -c 'for _one; do printf "%s > %s\n" "$_one" "$(readlink "$_one")"; done' sh {} +; } > "$WORK/all.in" 2>/dev/null &&
     LC_ALL=C sort "$WORK/all.in"
 )
 
@@ -1215,7 +1215,7 @@ _offered() { # command, version of ours, the commands that come with it
     _comes="$2${3:+, with $(printf '%s' "$3" | sed 's/ / and /g')}"
     printf 'offer\tcommand\t%s\t%s\n' "$_theirs" "$1${_has:+ $_has} at $_theirs (ours would be $_comes)" >> "$WORK/seen"
     printf '%s\n' "$NAME" "command $_theirs" "$_has" "$_comes" | _signed
-    grep -qsxF "$(sed -n "\$s/^sign$_tab//p" "$WORK/seen")" "$part/signs" || return 0
+    grep -qsxF "$(sed -n "\$s/^sign$_tab//p" "$WORK/seen")" "$PART/signs" || return 0
   fi
   for _one in "$1" ${3:-}; do
     _at=$(command -v "$_one") && ! _listed "file$_tab$_at" && ! _others_renew "$_at" || continue
@@ -1949,7 +1949,7 @@ _some_agent() {
 agent_plugin() {
   _market=
   [ ! -f "$PROGRAM/.claude-plugin/marketplace.json" ] ||
-    _market=$(awk -v file="$PROGRAM/.claude-plugin/marketplace.json" -f "$TOOLS/json.awk" -f "$TOOLS/marketplace.awk")
+    _market=$(LC_ALL=C awk -v file="$PROGRAM/.claude-plugin/marketplace.json" -f "$TOOLS/json.awk" -f "$TOOLS/marketplace.awk")
   _some_agent "$1"
   for _agent in $AGENTS; do
     reaches "$_agent" && have "$_agent" || continue
@@ -2428,7 +2428,7 @@ _was_set() {
 
 _plain() {
   [ -n "$1" ] || return 0
-  _VALUE=$1 awk -v op=plain -f "$TOOLS/json.awk" -f "$TOOLS/field.awk"
+  _VALUE=$1 LC_ALL=C awk -v op=plain -f "$TOOLS/json.awk" -f "$TOOLS/field.awk"
 }
 
 # The value of a field, or nothing. Fails when the file cannot be read.

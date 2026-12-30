@@ -83,10 +83,10 @@ _plan_agents() {
 plan_terminal() {
   _will=
   while IFS= read -r _name; do
-    _folder=$part/plugins/$_name/plugin
+    _folder=$PART/plugins/$_name/plugin
     [ -d "$_folder" ] || _folder=$OWN/data/$_name/plugin
     ! cat "$_folder"/*.sh 2>/dev/null | grep -qE '(^|[;&| ])launcher ' || _will=yes
-  done < "$part/order"
+  done < "$PART/order"
   _plan_agents
   [ "$TERMINAL" != false ] && [ -n "$(_terminal_files)" ] || _will=
   if grep -rqsF 'PATH="$PATH:$HOME/.oma/bin"' "$OWN/shell/ends"; then
@@ -268,7 +268,7 @@ shell_path() (
   ANSWER=$WORK/answers/.shell
   CHANGED=
   : > "$ANSWER"
-  if [ "$verb" = up ]; then
+  if [ "$VERB" = up ]; then
     [ -d "$ON" ] || _has_commands || exit 0
     mkdir -p "$CACHE"
     [ ! -f "$ON/now" ] || cat "$ON/now" >> "$ON/made" || exit 1
