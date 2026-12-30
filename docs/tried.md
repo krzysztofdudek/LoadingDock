@@ -7,7 +7,7 @@ This page is there so that nobody tries the same again, and so that everybody se
 | | |
 |---|---|
 | `test/run` | everything, with invented tools. `test/desktops` holds the tests in Python for the desktops |
-| `test/real` | the real thing on Linux: ssh between three users of one container, systemd, the makers' installers, Claude Code, Codex, Copilot, T3, House Rules, Front Desk with a page on its own computer, a job, a cut, another version and back, a restart |
+| `test/real` | the real thing on Linux: ssh between three users of one container, systemd, the makers' installers, Claude Code, Codex, Copilot, T3, House Rules, Front Desk with a page on its own computer, the release of Engine Room with a queue on its own computer, a job, a cut, another version and back, a restart |
 | `test/mac` | the same between two users of one Mac of GitHub, with launchd, and without T3, a client's computer, a cut and a restart |
 
 ## Tried by hand
@@ -39,10 +39,9 @@ Each of these ran once, with the version named. None of them is in a test with t
 - **`orbstack-machine`, OrbStack 2.3,** on a throwaway machine: a new machine, a restart, a build with Docker, and all of it off again.
 - **`caretaker` and `mail-room`,** installed by their own `install/up` in a container with systemd and Claude Code. They were taken over as they ran, Caretaker was renewed from 0.1.0, and both were taken off.
 - **`mail-room`,** in throwaway homes with invented services and ssh: both sides up, connected, and off again.
-- **`front-desk`,** in the same way, on `localhost`: 0.1.18 of an older tool, with a question that waited, was taken over by 0.1.19, and off again.
 - **`engine-room`, 0.6.0 and 0.6.1,** in a container with systemd, ssh and Claude Code.
   - Built from source: two computers with one queue, and the line of the key. A job ran on the other computer and went on while the queue was renewed. One installed by hand was taken over with its queue running. All were taken off and named again.
-  - From the releases on the web: up, a second up that changed nothing, check and off. An installer failed after a yes, and an off was cut before the installer began, with a job after it.
+  - From the releases on the web: up, a second up that changed nothing, check and off. An off was cut before the installer began, with a job after it.
 - **`records-room`, 0.1.0 and 0.1.1,** in a container with systemd and an empty archive. 0.1.0 of an older Loading Dock was renewed to 0.1.1, which waited for the passphrase. A second up changed nothing, and off was refused. After its own `--back` to 0.1.0, `up` waited for a plan.
 
 ### git
@@ -69,6 +68,6 @@ git 2.13 was tried on GitHub: a commit came alone, and a history came with its f
 - A Mac that somebody uses, and the windows that macOS opens for a person.
 - `claudeWorker` and its hook in a real child thread, a link of T3 between two real computers, and notifications on a phone.
 - A real private network, and so a second computer that asks on Front Desk.
-- Taking over a Caretaker, Mail Room, Stenographer or Front Desk that somebody installed by hand on a Mac.
-- Engine Room on a real Mac, and between two real computers. The public list asks for a later release than the two that were tried.
+- Taking over a Caretaker, Mail Room or Stenographer that somebody installed by hand on a Mac.
+- Engine Room on a real Mac, and between two real computers. `test/real` has one computer with the release of the public list.
 - A conversation that starts with what the daily look found.

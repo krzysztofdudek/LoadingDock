@@ -27,6 +27,8 @@ docker exec "$bed" sh -c 'n=0; until systemctl is-active -q ssh && ssh-keyscan 1
 tar -C "$here" -cf - Plugins Sets helpers programs test/fleet.sh | docker exec -i "$bed" sh -c '
   cd ~marta && mkdir LoadingDock && tar -xf - -C LoadingDock && chown -R marta: LoadingDock'
 as marta 'sh LoadingDock/test/fleet.sh; mkdir -m 700 .ssh; ssh-keygen -q -t ed25519 -N "" -f .ssh/id_ed25519
+  sed -i "s|\"tape-count\": {}, |&\"engine-room\": { \"queue_on\": \"Attic\", \"address\": \"127.0.0.1\", \"port\": 4600 }, |" fleet/Computers/Attic.json
+  sed -i "s|\"kind\": \"own\", |&\"heavy_on\": [\"Attic\"], |" "fleet/Areas/Own work.json"
   for u in attic booth; do printf "Host %s\n  HostName 127.0.0.1\n  User %s\n  StrictHostKeyChecking accept-new\n" $u $u; done > .ssh/config'
 docker exec "$bed" sh -c 'for u in attic booth; do install -d -m 700 -o $u -g $u ~marta/../$u/.ssh; install -m 600 -o $u -g $u ~marta/.ssh/id_ed25519.pub ~marta/../$u/.ssh/authorized_keys; done'
 
@@ -48,6 +50,13 @@ said=$(as attic 'cat .oma/odd-words/data/heard; .oma/bin/odd-words')
 odd='it'"'"'s "5%" $HOME \d'
 [ "$said" = "$odd
 $odd" ] && good "a service and a command get odd words as they are" || wrong "odd words arrive as others"
+
+# The release that the public list names, with its queue on Attic alone, at an address that no other computer reaches.
+said=$(as attic '.oma/bin/lease check')
+says "Engine Room is whole and keeps its queue" "This computer keeps the queue, with keys for 1 computer: Attic"
+said=$(as attic 'git init -q heavy && cd heavy && ../.oma/bin/lease --here cpu --system any -- echo "it is $(id -un)"')
+says "a job runs through the queue" "
+it is attic"
 
 dock up
 quiet "a second up changes nothing"
@@ -83,7 +92,7 @@ docker exec "$bed" sh -c 'n=0; until systemctl is-active -q ssh && ssh-keyscan 1
 dock check
 case $said in *broken*) wrong "something is broken after a restart" ;; *) good "nothing is broken after a restart" ;; esac
 
-as marta "sed -i 's|\"tape-count\": {}, ||; s|\"front-desk\": {[^}]*}|\"house-rules\": {}|' fleet/Computers/Attic.json
+as marta "sed -i 's|\"tape-count\": {}, ||; s|\"engine-room\": {[^}]*}, ||; s|\"front-desk\": {[^}]*}|\"house-rules\": {}|' fleet/Computers/Attic.json
   sed -i 's|\"Everyday\"\] }|\"Everyday\"], \"plugins\": { \"codex\": false } }|' fleet/Computers/Desk.json
   echo 'up() { service odd-words false; }' > fleet/Plugins/odd-words/linux.sh"
 dock up
@@ -96,12 +105,15 @@ said=$(as attic 'ls .config/systemd/user .local/share/systemd/timers; systemctl 
 case $said in *tape-count*) wrong "something of the job is left" ;; *) good "a job goes with its plugin" ;; esac
 said=$said_up
 says "Front Desk goes" "front-desk: gone. Its data stays"
+says "Engine Room goes" "engine-room: took Engine Room away with its own installer"
 says "a service that dies at once is broken" "broken   odd-words: odd-words stopped right after its start"
 said=$(as marta 'ls -d .local/bin/claude .local/bin/codex .codex/packages 2>/dev/null')
 [ "$said" = .local/bin/claude ] && good "what an installer brought goes" || wrong "Codex is still there, or more than Codex is gone"
 said=$(as attic 'cd .oma/front-desk && ls -A; ls ~/.config; ls ~/.local/bin ~/.oma/bin; systemctl --user is-active front-desk; ~/.local/bin/claude plugin list')
 [ "$(as attic 'ls -A .oma/front-desk')" = data ] && good "only its data is left" || wrong "more than data is left"
 case $said in *front-desk*) wrong "something of Front Desk is left" ;; *) good "nothing of it is left elsewhere" ;; esac
+said=$(as attic 'ls -A .oma/engine-room .config/systemd/user .oma/bin .local/bin; pgrep -u attic -af engine-room')
+case $said in *program* | *lease* | *engine-room.*) wrong "something of Engine Room is left" ;; *) good "of Engine Room only its keys, its settings and its data are left" ;; esac
 
 echo "$failed red"
 [ $failed = 0 ]
