@@ -18,6 +18,11 @@
 - `caretaker` sets up Caretaker 0.5.7. On a Mac its guard no longer stops an agent's script from removing or moving the temporary folder that it made itself, and `caretaker --disk` shows the last size it read when the computer is busy, instead of "not known".
 - `engine-room` sets up Engine Room 0.7.7. A folder of many small files that a job on another computer brought back no longer takes minutes, once all computers of the queue have it, and a job on a rented computer no longer loses its files when that computer has just started. The files that jobs brought home now keep to 3 GB together, and the oldest go first.
 
+### Fixed
+
+- When two plugins of one computer lay the same file, link, command, service, field or skill with different content, `plan` names both and the thing, and the later one waits. Before, `plan` showed it as new for both, `up` said that Loading Dock had not written it, and a sign let the two replace each other in turn. Where the content is the same, `plan` only names it.
+- `plan` no longer shows a line `* opens` for a setting that is off by default and stays off, when its plugin comes new. That was `door_names` of `caretaker` and `talks` of `front-desk`.
+
 ## 0.0.30 (2026-12-30)
 
 ### Before you upgrade

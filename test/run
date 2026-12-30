@@ -23,6 +23,15 @@ export GIT_AUTHOR_DATE='2026-01-01T12:00:00Z' GIT_COMMITTER_DATE='2026-01-01T12:
 # Nothing else of this computer is in reach, least of all its own agent programs.
 # What stands before git here, such as a guard, stays out of it too.
 git=$(git --exec-path)/git
+# In place of /usr/bin and /bin a case has a folder of links to these alone. Whoever adds a program to the scripts adds it here.
+mkdir -p "$root/system/usr/bin"
+ln -s usr/bin "$root/system/bin"
+for one in awk base64 basename bash bzip2 cat chgrp chmod chown cksum clear cmp comm cp cut dash date dd df diff dirname du echo env \
+  expr false file find fold getconf getent grep groups gunzip gzip head hostname id join kill less ln locale ls lsattr mkdir mkfifo mktemp \
+  mv nice nohup od openssl paste perl printf ps pwd readlink realpath rm rmdir script sed seq sh sha256sum shasum sleep sort split stat \
+  stty sync tail tar tee test time timeout touch tr true tty umask uname uniq unlink uuidgen wc which who whoami xargs xz zsh; do
+  for folder in /usr/bin /bin; do [ ! -x "$folder/$one" ] || { ln -s "$folder/$one" "$root/system/usr/bin/$one"; break; }; done
+done
 
 wrong() { echo "    $1"; : > "$BED/wrong"; }
 has()   { case $said in *"$1"*) ;; *) wrong "it does not say: $1"; printf '%s\n' "$said" | sed 's/^/    | /' ;; esac; }
@@ -225,7 +234,7 @@ home() {
   echo Desk > "$BED/desk/.oma/loading-dock/config/name"
   # No test asks the real web, git neither.
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$BED/nowhere/.insteadOf" GIT_CONFIG_VALUE_0=https://
-  export BED FIELDS="$here/programs" TMPDIR="$BED/tmp" PATH="$BED/tools:${FIRST:+$FIRST:}/usr/bin:/bin"
+  export BED FIELDS="$here/programs" LOADING_DOCK_ROOT="$root/system" TMPDIR="$BED/tmp" PATH="$BED/tools:${FIRST:+$FIRST:}$root/system/usr/bin"
 }
 
 # A function of the same name further down would take the place of this one in every test that uses it.

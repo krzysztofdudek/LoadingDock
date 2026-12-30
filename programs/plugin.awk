@@ -4,7 +4,7 @@
 #   given    what the sets and the card give, as part.awk wrote it
 #   free     names of settings that need not stand in the plugin.json
 #   out      a folder. Written there: settings, for the shell, and about (what, opens, system, costs, means, needs, looks, secret,
-#            opens_by, opens_empty).
+#            opens_by, opens_empty, opens_not).
 # Prints nothing, or one line that begins with "stop".
 
 function stop(why) {
@@ -82,6 +82,8 @@ BEGIN {
     # Where nothing is not what stands there by itself, somebody wrote it, and it may open to all.
     if (value == "" && VALUE[1, path ".opens"] == "true" && !(KIND[1, path ".is"] == "list" ? !COUNT[1, path ".is"] : KIND[1, path ".is"] != "" && VALUE[1, path ".is"] == ""))
       print "opens_empty\t" key > (out "/about")
+    # Its own default is the word "false": off, unless somebody turns it on.
+    if (value == "false" && KIND[1, path ".is"] != "list" && VALUE[1, path ".is"] == "false" && VALUE[1, path ".opens"] == "true") print "opens_not\t" key > (out "/about")
     if (VALUE[1, path ".secret"] == "true") print "secret\t" key > (out "/about")
     if (VALUE[1, path ".opens"] == "true") print "opens_by\t" key > (out "/about")
     means = VALUE[1, path ".means." value]

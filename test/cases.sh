@@ -783,6 +783,21 @@ a_setting_that_opens_something_needs_a_yes_at_each_change() { # case
   has '* opens    lamp: guests: before "Attic: hall", after "Attic: hall, study, attic"'
 }
 
+what_is_off_by_itself_opens_nothing_in_a_new_plugin() { # case
+  fleet
+  swap Plugins/tape-names/plugin.json '"what"' '"settings": { "loud": { "say": "whether others hear it", "is": "false", "opens": true }, "shut": { "say": "whether others stay out", "is": "true", "opens": true }, "shelf": { "say": "which one others see", "is": "7", "opens": true } }, "what"'
+  typed plan Desk
+  hasnt "tape-names: loud"
+  # What stands there by itself may open something all the same.
+  has '* opens    tape-names: shut is "true"'
+  has '* opens    tape-names: shelf is "7"'
+  # Somebody wrote this "false" on purpose, and it may open.
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "loud": "true", "shut": "false" }'
+  typed plan Desk
+  has '* opens    tape-names: loud is "true"'
+  has '* opens    tape-names: shut is "false"'
+}
+
 what_a_new_plugin_opens_is_shown_with_its_settings() { # case
   fleet
   swap Plugins/tape-names/plugin.json '"what"' '"settings": { "guests": { "say": "who may read", "is": [], "opens": true }, "pin": { "say": "its number", "is": "", "opens": true, "secret": true }, "shelf": { "say": "where", "is": "left" } }, "what"'
@@ -965,11 +980,6 @@ SET
 each_package_manager_gets_its_own_line() { # case
   fleet
   only_tools '"saw sawapt sawdnf sawpac sawbrew", "plane - planednf planepac planebrew"' ''
-  # The managers of this computer are out of reach.
-  mkdir "$BED/system"
-  ln -sf /bin/* /usr/bin/* "$BED/system/"
-  rm -f "$BED/system/apt-get" "$BED/system/dnf" "$BED/system/pacman" "$BED/system/brew"
-  PATH=$BED/tools:$BED/system
   dock up Desk
   has "Install on Desk with what this system uses to install: saw plane glue"
   for one in "apt-get:sudo apt-get update && sudo apt-get install -y sawapt glue" \
@@ -3425,7 +3435,7 @@ a_t3_server_from_elsewhere_stays_alone_and_none_is_put_beside_it() { # case
   t3_bed
   rm "$BED/desk/.tools/running/t3code"
   : > "$BED/desk/.t3/userdata/statev2.sqlite"
-  /bin/sleep 60 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
+  /bin/sleep 600 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
   server=$!
   echo "{\"pid\":$server}" > "$BED/desk/.t3/userdata/server-runtime.json"
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
@@ -3495,7 +3505,7 @@ END
 }
 
 t3_serves() { # what the note says beside the number
-  /bin/sleep 60 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
+  /bin/sleep 600 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
   server=$!
   echo "{\"pid\":$server${1:-}}" > "$BED/desk/.t3/userdata/server-runtime.json"
 }
@@ -3964,12 +3974,9 @@ the_desktops_open_only_to_the_devices_that_are_named() { # case
 
 desktops_name_the_line_for_the_packages_and_stay_off_other_machines() { # case
   desktops_machine
-  # On a computer with the real one there is nothing to miss.
-  if [ ! -x /usr/bin/Xvnc ]; then
-    rm "$BED/tools/Xvnc"
-    dock up
-    has "(Xvnc). Type on Desk: sudo sh '"
-  fi
+  rm "$BED/tools/Xvnc"
+  dock up
+  has "(Xvnc). Type on Desk: sudo sh '"
   sed 's/7.0.0-orbstack-1/6.0.0-generic/' "$BED/tools/uname" > "$BED/tools/uname.other"
   cp "$BED/tools/uname.other" "$BED/tools/uname"
   dock up
@@ -4143,8 +4150,7 @@ mail_room_stands_on_both_sides_and_off_leaves_nothing() { # case
   gone "$BED/desk/.oma/bin/xdg-open"
   gone "$BED/attic/.oma/mail-room/config/laptop.json"
   gone "$BED/attic/.config/systemd/user/mail-room.service"
-  # Where this computer has an xdg-open of its own, that one stays in charge.
-  if [ -x /usr/bin/xdg-open ]; then gone "$BED/attic/.oma/bin/xdg-open"; else there "$BED/attic/.oma/bin/xdg-open"; fi
+  there "$BED/attic/.oma/bin/xdg-open"
   is "$(cat "$BED/attic/.tools/claude")" mail-room@mail-room-marketplace "the agent plugin on attic"
   said=$(cat "$BED/attic/.claude/settings.json")
   has "\"BROWSER\": \"$BED/attic/.oma/bin/mailroom-open\""
@@ -4156,6 +4162,16 @@ mail_room_stands_on_both_sides_and_off_leaves_nothing() { # case
   gone "$BED/desk/.tools/running/mail-room"
   said=$(cat "$BED/attic/.claude/settings.json" 2>/dev/null)
   hasnt "BROWSER"
+}
+
+mail_room_leaves_an_xdg_open_of_the_computer_in_charge() { # case
+  fleet
+  mail_room
+  printf '#!/bin/sh\n' > "$BED/tools/xdg-open"
+  chmod +x "$BED/tools/xdg-open"
+  dock up
+  has "works    basics, node, mail-room"
+  gone "$BED/attic/.oma/bin/xdg-open"
 }
 
 mail_room_waits_for_a_host_that_is_off_and_names_one_without_it() { # case
@@ -7163,6 +7179,114 @@ an_agent_plugin_whose_files_cannot_be_told_is_no_riddle() { # case
   rm "$BED/attic/.copilot/settings.json"
   dock plan Attic
   has "agent plugin lamp@lamp-market in copilot, whose files do not tell whether it has one already (if it has, up waits until it is taken out: copilot plugin uninstall lamp@lamp-market)"
+}
+
+# Two plugins of Desk, hinge and latch, that lay what "lays" says. hinge comes first.
+two_that_lay() { # what hinge lays, what latch lays
+  cd "$BED/desk/fleet" || exit 1
+  put Computers/Desk.json <<END
+{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "plugins": { "hinge": {}, "latch": {} } }
+END
+  echo '{ "area": 1, "name": "Own work", "kind": "own" }' | put "Areas/Own work.json"
+  for one in hinge latch; do
+    echo '{ "plugin": 1, "what": "A part of a door", "looks": true }' | put Plugins/$one/plugin.json
+  done
+  now_lays hinge "$1"
+  now_lays latch "$2"
+}
+
+now_lays() { printf 'up() {\n%s\n}\n' "$2" | put "Plugins/$1/linux.sh"; }
+
+what_two_plugins_lay_otherwise_is_named_and_the_later_one_waits() { # case
+  each='echo $NAME > "$CACHE/wood"; lay "$CACHE/wood" .config/wood
+    link "~/.config/$NAME" .config/way
+    launcher knock sh "/opt/$NAME"
+    service bell sleep "$NAME"
+    fields .config/door.json colour "\"$NAME\""
+    skill knocking'
+  two_that_lay "$each" "$each"
+  for one in hinge latch; do echo "By the $one." | put Plugins/$one/knocking/SKILL.md; done
+  typed plan
+  for one in '~/.config/wood' 'link ~/.config/way' 'command ~/.oma/bin/knock' 'service bell' 'field colour in ~/.config/door.json' 'skill ~/.claude/skills/knocking'; do
+    has "waits    hinge and latch both lay $one, with different content, so latch waits. Take one of the two off the card of Desk, or lay it from one of them alone"
+  done
+  typed up
+  has "works    hinge"
+  has "waits    latch: hinge and latch both lay ~/.config/wood, with different content"
+  gone "$BED/desk/.oma/latch"
+  before=$(all_of desk)
+  dock up
+  same "$before" "$(all_of desk)" "the second up changed something"
+  typed check
+  has "The last up waited: hinge and latch both lay"
+  # A yes to the content of the one would only have the other one wait.
+  typed plan
+  hasnt "["
+  hasnt "did not write it"
+  swap Computers/Desk.json '"hinge": {}, ' ''
+  dock up
+  has "works    latch"
+  is "$(cat "$BED/desk/.config/wood")" latch "what stands there without hinge"
+}
+
+what_two_plugins_lay_alike_is_only_named_until_one_of_them_changes() { # case
+  each='echo oak > "$CACHE/wood"; lay "$CACHE/wood" .config/wood
+    fields .config/door.json colour "\"red\""
+    item .config/door.json bells "\"small\""
+    skill knocking'
+  two_that_lay "$each" "$each
+    item .config/door.json bells '\"large\"'"
+  for one in hinge latch; do echo "Three times." | put Plugins/$one/knocking/SKILL.md; done
+  typed plan
+  has "both     hinge and latch lay ~/.config/wood, and it is the same"
+  has "both     hinge and latch lay skill ~/.claude/skills/knocking, and it is the same"
+  hasnt "lay field"
+  hasnt "lay entry"
+  hasnt "waits"
+  dock up
+  has "works    hinge, latch"
+  # Whichever of the two changes, the later one waits, and they do not take turns.
+  now_lays latch "$(echo "$each" | sed 's/red/blue/')"
+  dock up
+  has "works    hinge"
+  has "waits    latch: hinge and latch both lay field colour in ~/.config/door.json, with different content, so latch waits"
+  now_lays latch "$each"
+  dock up
+  has "works    hinge, latch"
+  now_lays hinge "$(echo "$each" | sed 's/oak/pine/')"
+  typed plan
+  has "* waits    hinge and latch both lay ~/.config/wood, with different content, so latch waits"
+  typed up
+  has "works    hinge"
+  has "waits    latch: hinge and latch both lay ~/.config/wood"
+  before=$(all_of desk)
+  dock up
+  same "$before" "$(all_of desk)" "they take turns"
+  is "$(cat "$BED/desk/.config/wood")" pine "what stands there"
+}
+
+what_works_goes_on_when_another_plugin_would_lay_the_same_thing() { # case
+  two_that_lay ':' 'echo latch > "$CACHE/wood"; lay "$CACHE/wood" .config/wood; launcher knock sh /opt/latch'
+  dock up
+  has "works    hinge, latch"
+  now_lays hinge 'echo hinge > "$CACHE/wood"; lay "$CACHE/wood" .config/wood'
+  dock up
+  has "works    latch"
+  has "waits    hinge: hinge and latch both lay ~/.config/wood, with different content, so hinge waits"
+  is "$(cat "$BED/desk/.config/wood")" latch "what stands there"
+  # One that asks first gives way by itself.
+  now_lays hinge 'launcher ring sh /opt/hinge'
+  now_lays latch 'taken ring || launcher ring sh /opt/latch'
+  dock up
+  has "works    hinge, latch"
+  rm -r "$BED/desk/.oma"
+  put "$BED/desk/.oma/loading-dock/config/name" <<END
+Desk
+END
+  typed plan
+  hasnt "both lay"
+  typed up
+  has "works    hinge, latch"
 }
 
 another_plugin_of_the_same_marketplace_keeps_the_plugin_away() { # case

@@ -113,6 +113,9 @@ _note() {
   grep -qxF "$1" "$_list" 2>/dev/null || printf '%s\n' "$1" >> "$_list"
 }
 
+# _lays <what two plugins may share> <words for the person> <sum of the content>   In a look, for "clashes" in see.sh.
+_lays() { [ -z "$LOOK" ] || [ -n "$_withdraws" ] || printf '%s\t%s\t%s\n' "$3" "$2" "$1" >> "$WORK/lays/$NAME"; }
+
 _made() {
   cat "$ON/now" "$ON/made" 2>/dev/null | awk '!seen[$0]++ { line[++n] = $0 } END { while (n) print line[n--] }'
 }
@@ -744,8 +747,8 @@ _no_yes_behind_a_link() { differs "it lies behind the link $(_short "$_above"), 
 
 lay() { _lay file "$1" "$2"; }
 
-# _lay <kind> <file> <where> [name]. The kind is what a person calls it: file, command, part, for a file of a skill, or
-# service or job, which have a name.
+# _lay <kind> <file> <where> [name] [skill]. The kind is what a person calls it: file, command, part, for a file of a skill, or
+# service or job, which have a name. The last word stands behind each file of a skill.
 _lay() {
   _to=$3
   case $_to in /*) ;; *) _to=$HOME/$_to ;; esac
@@ -754,6 +757,10 @@ _lay() {
     see unknown "$1" "$_place"
     _note "file$_tab$_to"
     return 0
+  fi
+  if [ -n "$LOOK" ] && [ -z "${5:-}" ] && ! { [ "$1" = command ] && grep -qsxF "${_to##*/}" "$WORK/asked"; }; then
+    _say "$1" "$_place"
+    _lays "at$_tab$_to" "$_words" "$(_sum_file "$_from")"
   fi
   _make_way "$_to" || return 1
   _stand "$_from" "$_to"
@@ -1049,6 +1056,7 @@ link() {
   fi
   _place=$(_short "$_to")
   _entry="link$_tab$_to"
+  _lays "at$_tab$_to" "link $_place" "link $_target"
   _make_way "$_to" || return 1
   if [ -n "$_clears" ]; then _stands=new
   elif [ ! -e "$_to" ] && [ ! -L "$_to" ]; then
@@ -1179,7 +1187,11 @@ _does_the_same() {
 # Whether this computer has a command of that name from somebody else. With a version, ours could stand in for it: "plan"
 # shows a sign, and after a yes it is not taken any more, so the script goes on and lays ours. Theirs stays where it is.
 taken() {
-  _at=$(command -v "$1") || return 1
+  _at=$(command -v "$1") || {
+    # What another plugin brings before this one is taken by then.
+    [ -z "$LOOK" ] || printf '%s\n' "$1" ${3:-} >> "$WORK/asked"
+    return 1
+  }
   ! _listed "file$_tab$_at" || return 1
   if [ -n "${2:-}" ] && ! _others_renew "$_at"; then
     _offered "$@"
@@ -1789,13 +1801,16 @@ brought() { _listed installer; }
 
 # --- services ---------------------------------------------------------------------------------------------------------
 
-# Only a file counts: a shell would name its own "true" too.
+# Only a file counts: a shell would name its own "true" too. LOADING_DOCK_ROOT is empty on a real computer. The tests put
+# their folder there, so that no program of the computer they run on counts.
 _on_path() ( # name, PATH
   IFS=:
   set -f
   for _folder in $2; do
+    _root=
+    case $_folder in /usr/* | /bin | /opt/homebrew/*) _root=${LOADING_DOCK_ROOT:-} ;; esac
     case $_folder in
-      /*) [ -f "$_folder/$1" ] && [ -x "$_folder/$1" ] && { printf '%s\n' "$_folder/$1"; exit 0; } ;;
+      /*) [ -f "$_root$_folder/$1" ] && [ -x "$_root$_folder/$1" ] && { printf '%s\n' "$_folder/$1"; exit 0; } ;;
     esac
   done
   exit 1
@@ -2302,6 +2317,7 @@ skill() {
 _skill() {
   (cd "$PLUGIN" && find "$1" -type f) > "$WORK/skill"
   _folder=$2
+  [ -z "$LOOK" ] || _lays "skill$_tab$_folder" "skill $(_short "$_folder")" "$(_sum_folder "$PLUGIN/$1")"
   _as=file
   if ! cat "$ON/made" "$ON/now" 2>/dev/null | grep -qF "file$_tab$_folder/"; then
     _as=part
@@ -2333,7 +2349,7 @@ _skill() {
     elif [ -n "$LOOK" ]; then see new skill "$(_short "$_folder")"; _note_skill "${2%"$1"}"; return 0
     fi
   fi
-  while IFS= read -r _file; do _lay $_as "$PLUGIN/$_file" "${2%"$1"}$_file" || return 1; done < "$WORK/skill"
+  while IFS= read -r _file; do _lay $_as "$PLUGIN/$_file" "${2%"$1"}$_file" "" skill || return 1; done < "$WORK/skill"
 }
 
 _note_skill() {
@@ -2410,6 +2426,7 @@ _judge() {
     _known=
     ! _listed "$_entry" || _known=yes
     [ -z "$LOOK" ] || _note "$_entry"
+    _lays "field$_tab$_file$_tab$_key" "field $_key in $(_short "$_file")" "value $(printf '%s' "$_new" | cksum)"
     if [ -n "$_clears" ]; then see new field "$(_short "$_file")" "$_key"
     elif [ -n "$_raw" ] && [ "$_now" = "$_new" ]; then
       [ -n "$_known" ] || [ -z "$LOOK" ] || see same field "$(_short "$_file")" "$_key"

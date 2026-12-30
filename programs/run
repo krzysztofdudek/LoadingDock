@@ -50,7 +50,7 @@ leave() {
 }
 trap leave EXIT
 trap 'exit 1' HUP INT TERM
-mkdir "$WORK/answers"
+mkdir "$WORK/answers" "$WORK/lays"
 # The cards say on which computers agents may work, and House Rules looks here for the name of this one.
 ! ls "$PART/areas"/*.json >/dev/null 2>&1 || echo "$COMPUTER" > "$PART/areas/This computer.txt"
 
@@ -723,8 +723,8 @@ show_other_yes() {
   show_access "$1" "$_was"
 }
 
-# Each setting that decides who may get in and has another value than in the folder $2, or without one any value, and nothing
-# where that is not the default. Nobody can
+# Each setting that decides who may get in and has another value than in the folder $2, or without one any value but a default
+# of "false", and nothing where that is not the default. Nobody can
 # tell whether such a change opens more or less, so each one counts. In place of a secret stands a sum, which ties the yes to it.
 show_access() { # plugin, folder
   _secret=" $({ [ -z "$2" ] || about "$2" secret 2>/dev/null; about "$_at" secret; } | paste -s -d ' ' -) "
@@ -735,7 +735,8 @@ show_access() { # plugin, folder
     [ ! -f "$2/applied" ] || _settings=$2/applied
     [ -z "$2" ] || _before=$(value_in "$_settings" "$_word")
     _after=$(value_in "$_at/settings" "$_word")
-    # One that a new version brings, and that is off, opens nothing.
+    # One that is off by itself opens nothing in a new plugin, and one that a new version brings and that is off neither.
+    [ -n "$2" ] || ! about "$_at" opens_not | grep -qxF "$_word" || continue
     [ -z "$2" ] || [ "$_after" != '"false"' ] || grep -qs "^$_word=" "$2/settings" || continue
     [ "$_before" != "$_after" ] || { [ -z "$2" ] && about "$_at" opens_empty | grep -qxF "$_word"; } || continue
     case $_secret in
@@ -819,7 +820,7 @@ plan_one() {
       same_plugin "$OWN/data/$1/plugin" "$_at/plugin" || echo "           its scripts are other ones"
       show_other_yes "$1" ;;
   esac
-  [ -z "$_looked" ] || { show_seen "$1"; show_told "$1"; show_taken_goes "$1"; }
+  [ -z "$_looked" ] || { show_seen "$1"; show_told "$1"; show_shared; show_taken_goes "$1"; }
 }
 
 show_plan() {

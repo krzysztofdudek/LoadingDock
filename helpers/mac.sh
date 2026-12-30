@@ -1,7 +1,7 @@
 # The helpers that are different on a Mac: services are agents of the person's own launchd.
 
 # A session over ssh lacks the folders of Homebrew.
-PATH=$HOME/.oma/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH
+PATH=$HOME/.oma/bin:$HOME/.local/bin:${LOADING_DOCK_ROOT:-}/opt/homebrew/bin:${LOADING_DOCK_ROOT:-}/usr/local/bin:$PATH
 export PATH
 
 _sum_of() { shasum -a 256 "$1" | cut -d ' ' -f 1; }
