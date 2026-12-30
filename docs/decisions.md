@@ -40,7 +40,7 @@ How it works stands in [design.md](design.md), and what was tried with real prog
 
 **Nothing of the person is overwritten without a yes to exactly that, and nothing that was moved aside is ever deleted.** What cannot go back to its place is laid where the person finds it. Nothing about a yes to a sign is stored, but for a move that a cut may leave half done and for the programs below.
 
-**No plugin takes over the service or the install of another tool.** That tool would lay it again, and to end a service of somebody else safely takes more than all the rest of a plugin. So it is `other`, with one sentence on how to stop it by hand, and the plugin waits. What is the same is taken over thing by thing, and so is what the program's own install put there. A computer on which 0.0.27 to 0.0.32 did take one over goes on as it is, and what was kept then stays kept.
+**No plugin takes over the service or the install of another tool.** That tool would lay it again, and to end a service of somebody else safely takes more than all the rest of a plugin. So it is `other`, with one sentence on how to stop it by hand, and the plugin waits. What is the same is taken over thing by thing, and so is what the program's own install put there. A computer on which 0.0.27 to 0.0.33 did take one over goes on as it is, and what was kept then stays kept.
 
 **The installers of the programs stay as they are.** One common form of `install/up` and `install/off` for all of them was designed and counted: the code would only have moved from the plugins into the programs, and not become less.
 
@@ -174,9 +174,11 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 ## engine-room
 
-**It is laid by its own installer.** The card pins one file of a release, which holds the sums of the archives. The installer brings the version, starts the services and carries the queue over, and nothing here does the same a second time.
+**It is laid by its own installer.** The card pins one file of a release, which holds the sums of the archives. The installer brings the version, starts the services, makes the key of the keeper of the queue and carries the queue over, and nothing here does the same a second time.
 
-**`check` asks `lease check --json` and never `lease status`,** which would start a receiver.
+**`check` asks `lease check --json` and never `lease status`,** which would start a receiver. What is wrong it says in the words of Engine Room, but where a card, `up` or a line of ours mends it.
+
+**0.7.8 is the oldest that a card may name,** because it makes that key and has those words. An older one that stands goes on as it runs, and `up` waits.
 
 **One that somebody renewed by hand waits until the card names it.** An older version of the card goes in only where our own `up` brought the newer one.
 
@@ -198,7 +200,7 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 **One that this plugin did not set up is never written to.** Front Desk brings no install that writes a service, so nobody can say how one laid by hand looks, and of two on the same data it ends one. So where `computer.json` stands, or data whose version this plugin did not note, or data while any Front Desk of this account runs, the plugin waits. Data that it made itself comes back into use when the card says as `stood` which version ran there last. A service `front-desk` that is not ours as we wrote it waits too, and has no sign: with a yes it would come back when the plugin goes, on newer data.
 
-**A desk that 0.0.27 to 0.0.32 took over** is known by `computer.json` in `taken`.
+**A desk that 0.0.27 to 0.0.33 took over** is known by `computer.json` in `taken`.
 
 - `computer.json` is not written, `front-desk setup --desk` is not run, because the desk has a name of its own there, and the port comes from `desk.json`. Another address on the card waits.
 - A link to ours stands in the place of the old command, because a conversation that was open then has no `~/.oma/bin` in its `PATH`. One that somebody laid there by hand stays theirs.
@@ -206,7 +208,7 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 **Front Desk goes back one version only.** `data/version` keeps the version that wrote the data last, and outlasts `off`. What comes is read before it takes the place of what stands. `stood` never lowers what is known.
 
-**Settings in `~/.config/front-desk`,** where Front Desk before 0.1.9 and this plugin before 0.0.7 had them, wait. An `up` of 0.0.32 moves those of the plugin.
+**Settings in `~/.config/front-desk`,** where Front Desk before 0.1.9 and this plugin before 0.0.7 had them, wait. An `up` of 0.0.33 moves those of the plugin.
 
 ## git-guard
 

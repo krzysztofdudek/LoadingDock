@@ -431,7 +431,7 @@ a_front_desk_with_its_files_in_the_old_place_waits() { # case
   ln -s "$place/config" "$BED/desk/.config/front-desk"
   before=$(all_of desk | grep -v '/loading-dock/data/')
   dock up Desk
-  has "One that Loading Dock set up is renewed by an up of Loading Dock 0.0.32"
+  has "One that Loading Dock set up is renewed by an up of Loading Dock 0.0.33"
   same "$before" "$(all_of desk | grep -v '/loading-dock/data/')" "one that waits"
 }
 
@@ -563,7 +563,7 @@ a_service_front_desk_of_another_tool_on_a_mac_waits() { # case
   has "works    basics, node, front-desk"
 }
 
-# Loading Dock up to 0.0.32 put its own in the place of a desk of another tool.
+# Loading Dock up to 0.0.33 put its own in the place of a desk of another tool.
 a_desk_that_an_earlier_version_took_over_goes_on() { # case
   desk_by_hand
   mine=$(of_marta)

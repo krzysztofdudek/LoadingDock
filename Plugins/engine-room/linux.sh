@@ -16,15 +16,15 @@ installing=$place/cache/installing
 # plugin, and "queue" where a queue ran.
 removing=$place/cache/removing
 record_kept=$place/data/record-kept
-# Services of another tool that a Loading Dock up to 0.0.32 was putting its own in the place of, each in a folder of its name.
+# Services of another tool that a Loading Dock up to 0.0.33 was putting its own in the place of, each in a folder of its name.
 set_aside=$place/cache/set-aside
 # The folder of a version in which something is gone, until its installer has brought it anew. It looks at no such name.
 lacking=$program/lacking
 # Its settings, its keys and its data are its own, and stay when the plugin goes.
 keeps_config
 
-# --- what is taken from Engine Room 0.6.0, each in one place ------------------------------------------------------------
-least=0.6.0
+# --- what is taken from Engine Room 0.7.8, each in one place ------------------------------------------------------------
+least=0.7.8
 release_at() { echo "https://github.com/krzysztofdudek/EngineRoom/releases/download/v$version"; }
 # Where the installer lies, in the archive as in the installed version.
 inside=install
@@ -56,8 +56,12 @@ less() {
 
 up() {
   roles && settings_fit || return 1
-  if ! [ "$version" = "$(printf '%s' "$version" | _version_in)" ] || is_older "$version" "$least"; then
+  if [ "$version" != "$(printf '%s' "$version" | _version_in)" ]; then
     broken "the version of engine-room cannot be \"$version\"" "write a release of $least or newer, such as \"$least\", and its sum"
+    return 1
+  fi
+  if is_older "$version" "$least"; then
+    waits "The card names Engine Room $version, and this plugin needs $least or newer. What stands on $COMPUTER goes on as it is. Take version and sum out, or write under engine-room the version \"$least\", and as sum the sha256 of $(version=$least; release_at)/release"
     return 1
   fi
   if [ -z "$sum" ]; then broken "engine-room has no sum" "write under engine-room as sum the sha256 of $(release_at)/release, or take version and sum out"; return 1; fi
@@ -84,11 +88,10 @@ up() {
   if [ -n "$took" ] && [ -n "$stood" ] && [ "$wanted" = "$version" ]; then stands file "$(short "$program")"; fi
   # Laid first: by it an "up" that was cut knows its own Engine Room again.
   launcher lease "$program/lease"
-  # The link that versions up to 0.0.32 laid in the place of another command.
+  # The link that versions up to 0.0.33 laid in the place of another command.
   ! as_made link .local/bin/lease || knows link .local/bin/lease
   leaves_first || return 1
   lay_settings || return 1
-  [ -z "$keeper" ] || own_key || return 1
   install_it || return 1
   [ ! -d "$CACHE/before" ] || EARLIER=$CACHE/before
   # After an "off" that was cut the agent programs still have the plugin, and only the copy says of which marketplace.
@@ -183,7 +186,7 @@ has_its_files() {
 # Whether what stands here and runs is not all that the card asks for.
 needs_installer() {
   [ "$stood" = "$wanted" ] && is_whole && [ ! -f "$installing" ] || return 0
-  [ -z "$keeper" ] || queue_as_asked || return 0
+  [ -z "$keeper" ] || { queue_as_asked && ! lacks_own_key; } || return 0
   [ -z "$keeper$member" ] || receiver_as_asked || return 0
   return 1
 }
@@ -307,7 +310,7 @@ queue_by_itself() {
     }'
 }
 
-# An "up" of a version up to 0.0.32 that was cut has left the file of such a service here, and nothing else has it.
+# An "up" of a version up to 0.0.33 that was cut has left the file of such a service here, and nothing else has it.
 nothing_aside() {
   for at in "$set_aside"/*/unit; do
     [ -f "$at" ] || continue
@@ -388,53 +391,15 @@ lay_settings() {
   done <<LIST
 $more
 LIST
-  if [ -z "$keeper$member" ] && [ -n "$(said_here server)" ] && [ -z "$(said_here server.address)" ]; then
-    act "$(short "$settings") without its server, which names no queue. A copy of the file is kept" drop_server || return 1
-  fi
   [ $# != 0 ] || return 0
   fields "$settings" "$@"
 }
 
-# Engine Room installs nothing beside a server without an address. What a person wrote there stays in the copy.
-drop_server() {
-  if [ "$(said_here server | tr -d ' ')" != '{}' ]; then
-    _hold_as later "$settings" "files$settings" || { _not_kept "$settings"; return 1; }
-    did "kept a copy of $(short "$settings") in $(short "$_held")"
-  fi
-  _edit del "$settings" server "" "$WORK/none" || return 1
-  did "took server out of $(short "$settings"), because it names no queue"
-}
-
-# The computer that keeps the queue takes part in it too, and both sides of its key lie on it. Those of the others Loading Dock
-# never makes: it hands nothing from one computer to another.
-own_key() {
-  mine=$(key_file)
-  its=$CONFIG/keys/$called
-  half=$CONFIG/keys/.new-key
-  if [ ! -f "$half" ]; then
-    [ ! -e "$mine" ] && [ ! -e "$its" ] || return 0
-  fi
-  act "a key for $COMPUTER itself, on both sides of its own queue" make_own_key
-}
-
-# The new one lies whole under its first name before it has the others, so that a cut leaves no key on one side only.
-make_own_key() {
-  mkdir -p "$CONFIG/keys" && chmod 700 "$CONFIG" "$CONFIG/keys" || return 1
-  if ! is_key "$half"; then
-    [ ! -e "$mine" ] && [ ! -e "$its" ] || { rm -f "$half"; return 0; }
-    rm -f "$half"
-    (umask 077; head -c 32 /dev/urandom > "$half") && is_key "$half" || {
-      rm -f "$half"
-      broken "the key of $COMPUTER could not be written" "make room on its disk, then loading-dock up $COMPUTER"
-      return 1
-    }
-  fi
-  [ -e "$mine" ] || { cp -p "$half" "$mine.new" && mv "$mine.new" "$mine"; } || return 1
-  if [ -e "$its" ]; then rm -f "$half"; else mv "$half" "$its"; fi
-  did "made the key of $COMPUTER for its own queue"
-}
-
 is_key() { [ -f "$1" ] && [ ! -L "$1" ] && [ "$(wc -c < "$1" | tr -d ' ')" = 32 ]; }
+
+# Its installer makes the key of the computer that keeps the queue, on both sides, and goes on with one that was cut. Where only
+# one side is there, it changes nothing, and "check" says what to do.
+lacks_own_key() { [ -e "$CONFIG/keys/.new-key" ] || { [ ! -e "$(key_file)" ] && [ ! -e "$CONFIG/keys/$called" ]; }; }
 
 # --- its own installer -------------------------------------------------------------------------------------------------
 
@@ -451,6 +416,10 @@ install_it() {
     door=yes
     comes="${comes:+$comes. And }the queue at $(server_address)"
     ! unit_there "$queue" || comes="$comes, which starts again"
+  fi
+  if [ -n "$keeper" ] && lacks_own_key; then
+    door=yes
+    comes="${comes:+$comes. And }a key for $COMPUTER itself, on both sides of its own queue"
   fi
   if [ -n "$keeper$member" ]; then
     if ! receiver_as_asked; then comes="${comes:+$comes. And }the service $receiver"; fi
@@ -631,8 +600,7 @@ engine_says() {
 { text = text $0 "\n" }
 END {
   if (text == "" || !read_json(text, 1)) exit 1
-  for (i = 1; i <= COUNT[1, "computers"]; i++) why[VALUE[1, "computers." i ".name"]] = VALUE[1, "computers." i ".why"]
-  for (i = 1; i <= COUNT[1, "wrong"]; i++) { of = VALUE[1, "wrong." i ".of"]; if (of == "null") of = ""; print VALUE[1, "wrong." i ".code"] "\t" of "\t" why[of] }
+  for (i = 1; i <= COUNT[1, "wrong"]; i++) print VALUE[1, "wrong." i ".code"] "\t" VALUE[1, "wrong." i ".say"]
 }
 AWK
   LC_ALL=C awk -f "$TOOLS/json.awk" -f "$WORK/check.awk" "$WORK/check.json" > "$WORK/check.wrong" 2>/dev/null || : > "$WORK/check.wrong"
@@ -642,19 +610,18 @@ AWK
     broken "lease check ended with $ended${is:+ and says: ${is%.}}" "loading-dock up $COMPUTER, and if that does not help, lease check there"
     return 0
   fi
-  while IFS=$_tab read -r code of why; do wrong_with "$code" "$of" "$why"; done < "$WORK/check.wrong"
+  while IFS=$_tab read -r code say; do wrong_with "$code" "${say%.}"; done < "$WORK/check.wrong"
 }
 
-wrong_with() {
+# In the words of Engine Room, but where a card, "up" or a line of ours mends it. One before 0.7.8 has no words.
+wrong_with() { # code, the sentence of Engine Room
   mend="loading-dock up $COMPUTER"
   case $1 in
     not-installed | program-incomplete) broken "Engine Room does not stand there whole" "$mend" ;;
     receiver-service-*) broken "the service $receiver is ${1##*-}" "$mend" ;;
     queue-service-*) broken "the service $queue is ${1##*-}" "$mend" ;;
     receiver-silent) broken "the receiver of Engine Room does not answer" "$mend, and if that does not help, read the end of $(short "$place/data/receiver.log") there" ;;
-    receiver-cannot-begin) broken "the receiver of Engine Room cannot begin" "read the end of $(short "$place/data/receiver.log") there" ;;
-    receiver-other-version) broken "the receiver of Engine Room still runs another version" "wait until its jobs are over, then look again. If it stays so, restart $receiver there" ;;
-    settings-wrong) broken "${2:-something} in $(short "$settings") is wrong" "mend it on the card of $COMPUTER, or in that file when the card does not write it, then $mend" ;;
+    settings-wrong) broken "${2:-something in $(short "$settings") is wrong}" "mend it on the card of $COMPUTER, or in that file when the card does not write it, then $mend" ;;
     key-absent | key-open-to-others | key-wrong | key-unread) [ -n "$said_key" ] || broken "Engine Room cannot use its key: $1" "look at $(short "$(key_file)") on $COMPUTER" ;;
     key-refused) [ -n "$said_key" ] || broken "the key of $COMPUTER is there on one side only: the queue has none of it, or another one" "see in Agent.md of engine-room what to do with a key on one side only" ;;
     other-name) broken "the queue knows the key of $COMPUTER by another name than $called" "write that name under engine-room, as \"more\": [\"name=\\\"…\\\"\"]. It is the name of its file in config/keys of the computer that keeps the queue" ;;
@@ -665,8 +632,7 @@ wrong_with() {
       elif [ -z "$said_key" ]; then waits "$COMPUTER does not reach the computer that keeps the queue, and goes on with a line of its own. Is that one on, and are both in the private network?"
       fi ;;
     keys-open-to-others) broken "$(short "$CONFIG/keys") is open to other accounts, and Engine Room takes no key from it" "type on $COMPUTER: chmod 700 $(short "$CONFIG") $(short "$CONFIG/keys")" ;;
-    computer-key-unusable) broken "the queue cannot use the key of ${2:-a computer}, in $(short "$CONFIG/keys")${3:+: $3}" "it has to be a file of 32 bytes that only its owner can read, and no two may be the same. lease check there says which it is" ;;
-    *) broken "Engine Room says $1${2:+ of $2}" "lease check on $COMPUTER says more" ;;
+    *) broken "Engine Room says: ${2:-$1}" "do what it says, on $COMPUTER. lease check there says it again" ;;
   esac
 }
 
@@ -709,12 +675,6 @@ off() {
   # Its installer takes the cache away too.
   mkdir -p "$CACHE"
   undo
-  # One that names no queue any more is no server, and Engine Room would refuse the file.
-  if [ -n "$(said_here server)" ] && [ -z "$(said_here server.address)" ]; then
-    if [ "$(said_here server | tr -d ' ')" = '{}' ]; then drop_server
-    else did "left server in $(short "$settings"), because Loading Dock did not write all of it. Its address is gone, and the installer of Engine Room refuses it so when it is typed by hand"
-    fi
-  fi
 }
 
 stays_as() { echo "  engine-room: Engine Room on $COMPUTER stays as it is: $1"; }
@@ -810,7 +770,8 @@ remove_it() {
   mkdir -p "$program"
   [ ! -d "$removing/marketplace" ] || cp -R "$removing/marketplace" "$PROGRAM"
   did "took Engine Room away with its own installer"
-  [ ! -f "$removing/queue" ] || did "the queue went with it, and with it the limits of renting and the key of the renting service, when there were any"
+  [ ! -f "$removing/queue" ] || did "the queue went with it, and with it the limits of renting, when there were any"
+  [ ! -e "$CONFIG/boat-key" ] || did "kept the key of the renting service in $(short "$CONFIG/boat-key")"
 }
 
 # Whether the note lies there, and nothing is taken away yet. Its installer takes the services first, and then the program.

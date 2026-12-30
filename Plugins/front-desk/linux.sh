@@ -41,7 +41,7 @@ up() {
   held=
   shut_for || return 1
   if in_old_place; then
-    waits "On $COMPUTER there is a Front Desk that keeps its files where one before 0.1.9 did, as $(short "$old") shows. One that Loading Dock set up is renewed by an up of Loading Dock 0.0.32. Any other one moves them when it is renewed in its own way to 0.1.9 or newer and its service starts once. Then loading-dock plan $COMPUTER"
+    waits "On $COMPUTER there is a Front Desk that keeps its files where one before 0.1.9 did, as $(short "$old") shows. One that Loading Dock set up is renewed by an up of Loading Dock 0.0.33. Any other one moves them when it is renewed in its own way to 0.1.9 or newer and its service starts once. Then loading-dock plan $COMPUTER"
     return 1
   fi
   case $stood in
@@ -66,7 +66,7 @@ up() {
   version_fits || return 1
   [ -n "$LOOK" ] || fetch "$from" "$version"
   launcher front-desk node "$PROGRAM/src/programs/front-desk.ts"
-  # The link that versions 0.0.27 to 0.0.32 laid in the place of another command.
+  # The link that versions 0.0.27 to 0.0.33 laid in the place of another command.
   keep_link "$HOME/.local/bin/front-desk"
   if ! is_ours; then
     changed=
@@ -99,7 +99,7 @@ desk_port() { if is_ours; then value_of "$DATA/desk/desk.json" port; else echo "
 
 stands_already() { made command front-desk; }
 
-# One of another tool that Loading Dock 0.0.27 to 0.0.32 has taken over. It keeps the name and the port that it had.
+# One of another tool that Loading Dock 0.0.27 to 0.0.33 has taken over. It keeps the name and the port that it had.
 is_ours() { [ -n "${aside:-}" ] || made file "$CONFIG/computer.json"; }
 
 of_another_tool() {

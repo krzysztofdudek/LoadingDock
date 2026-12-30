@@ -66,11 +66,8 @@ no_plugin_calls_an_inner_function_of_the_core() { # case
   of_the_core > "$BED/core"
   functions_in "$BED/core" | grep '^_' > "$BED/inner"
   (cd "$here/Plugins" && called_in "$BED/inner" $(find . -name '*.sh' | sed 's|^\./||' | sort)) > "$BED/calls"
-  # Engine Room keeps a copy of a field that its installer refuses, notes how its services stood, and reads sums and versions.
+  # Engine Room notes how its services stood, and reads sums and versions.
   cat > "$BED/still" <<'END'
-engine-room/linux.sh _edit
-engine-room/linux.sh _hold_as
-engine-room/linux.sh _not_kept
 engine-room/linux.sh _service_state
 engine-room/linux.sh _sum_of
 engine-room/linux.sh _version_in
