@@ -1849,7 +1849,7 @@ a_text_with_a_sign_that_moves_the_cursor_is_refused() { # case
   a_text_with() {
     a_word_for_tapes '"word": { "say": "a word", "opens": true }' 'up() { :; }' "\"word\": \"velvet$1silk\""
     dock plan Attic
-    has "tape-desk: word has to stand on one line, without a tab or another control character"
+    has "tape-desk: word has to stand on one line, without a tab or another sign that moves the cursor"
     hasnt silk
   }
   number=0
