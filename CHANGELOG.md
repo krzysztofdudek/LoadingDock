@@ -7,6 +7,7 @@
 - `concierge` on the computer with the browser: `concierge serve` starts again. The browsers go on and keep their sign-ins. A command that another computer runs through it at that moment ends and has to be asked again.
 - `mail-room` on the computer where you sit: its service starts again. A sign-in that is open at that moment has to be started again.
 - `concierge` and `mail-room`: when your card names a `version` and `hosts` names a machine of OrbStack on the same computer, `plan` and `up` refuse a version that would start the machine. Take `version` off the card, or name Concierge 0.6.0 or newer, or for Mail Room the commit that this version brings. Until then what stands there goes on as it is. Without such a machine an older version works as before.
+- Caretaker starts again once with this `up`.
 
 ### Added
 
@@ -17,11 +18,14 @@
 - `concierge` sets up Concierge 0.6.0 and no longer starts a machine of OrbStack that is off. The plugin writes into `config.json` how to look whether the machine runs, and you set nothing. While it is off, `concierge status` says so, and `check` counts that as no fault. When the machine starts, it takes a minute or more until it is connected.
 - `concierge`: a schedule of yours can have `"needs": "Booth"`, the name of such a machine in `hosts`. While the machine is off the run is left out without an alarm, and it runs once when the machine is back.
 - `mail-room` sets up a newer Mail Room, which no longer starts a machine of OrbStack that is off and connects by itself when it runs. This also holds for a machine that you reach by another name in your ssh config.
+- `caretaker` sets up Caretaker 0.7.0. A job can say that what it needs is away, such as a disk or a machine that is switched off: `caretaker run --away <code> <job> <every> -- <command>`. `caretaker jobs` then shows it as `waits`, with why and since when, and nobody is told. On a Mac `caretaker guard on machines` keeps agents from starting OrbStack while it is off. A plain `caretaker guard on` leaves this rule out.
+- `caretaker` on Linux: `check` now says when Docker is set to start with the computer and does not run, and what to type then. It no longer counts as a fault that the computer that fetches the words for your next in line is away.
 
 ### Fixed
 
 - `concierge`: when somebody had changed the field `computers` in its `config.json`, the sign that `plan` showed for it had no effect, and `up` waited again with the same sentence. Now `loading-dock up <computer> <sign>` writes the field from the card and keeps the old value.
 - `front-desk`: where `no_page_for` names a device, `check` right after an `up` could say that the last call came without the address of its device. That call was the look of Loading Dock itself, and it no longer asks for the page.
+- `caretaker` no longer starts Docker's program while no Docker runs. On a Mac that could wake an application for virtual machines that you had switched off.
 - Loading Dock now sees more ways in the settings of ssh that lead to a machine of OrbStack, such as a `ProxyCommand` with `sh -c` or `env`, and does not start that machine when it is off.
 - `plan` or `up` from an older copy of your repository no longer makes Loading Dock forget that a machine missed a newer `up`.
 - `docker` on a Mac: with both `DOCKER_HOST` and `DOCKER_CONTEXT` set, Loading Dock now goes by `DOCKER_HOST`, as Docker does.

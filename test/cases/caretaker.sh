@@ -125,6 +125,9 @@ caretaker_says_what_waits_for_the_person() { # case
     dock check Desk
     has "waits    caretaker: On Desk: $said_by_it"
   done
+  echo 'Docker is set to start with this computer, and does not run.' > "$BED/desk/.tools/troubles"
+  dock check Desk
+  has "waits    caretaker: On Desk: Docker is set to start with this computer, and does not run. Type there: sudo systemctl start docker"
   for said_by_it in 'settings.json: `tidy.shelf` is no setting. The settings from before 14:20 hold.' \
     'cron has not answered since 14:20. What runs by itself is not looked after.' \
     'T3 has not answered since 14:20, so no working copy and no scratch goes.' \
@@ -138,7 +141,8 @@ caretaker_says_what_waits_for_the_person() { # case
     has "broken   caretaker: $said_by_it"
   done
   printf '%s\n' 'Nobody can be told on this computer: set `then`.' 'The disk was last read at 09:05.' 'The service runs, but has written no line yet.' \
-    'Switched off: reading the disk.' 'Whether the guard stands over ssh is not known. From another computer, `type kill` must answer.' 'Attic does not answer at https://attic.example.net:4747.' > "$BED/desk/.tools/troubles"
+    'Switched off: reading the disk.' 'Whether the guard stands over ssh is not known. From another computer, `type kill` must answer.' 'Attic does not answer at https://attic.example.net:4747, since 1 May 14:20.' \
+    'A word for the next in line has been waiting since 2026-05-02T14:20:00Z: no computer has asked for it since 2 May, 14:10.' > "$BED/desk/.tools/troubles"
   dock check Desk
   has "waits    caretaker: On Desk: Nobody can be told"
   has "broken   caretaker: The disk was last read at 09:05."
@@ -146,6 +150,7 @@ caretaker_says_what_waits_for_the_person() { # case
   hasnt "Switched off"
   hasnt "over ssh is not known"
   hasnt "Attic does not answer"
+  hasnt "A word for the next in line"
 }
 
 caretaker_writes_the_folders_of_copies_and_further_settings() { # case
