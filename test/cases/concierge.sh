@@ -1142,6 +1142,23 @@ concierge_shuts_out_who_is_off_the_card_before_it_refuses_a_version() { # case
   never_woken "an older version"
 }
 
+concierge_says_when_what_looks_is_gone() { # case
+  inside_bed
+  concierge_is 0.6.0 "$inside"
+  dock up Desk
+  dock check Desk
+  has "works    basics, node, concierge"
+  rm "$BED/desk/.oma/loading-dock/data/concierge/machines.sh"
+  dock check Desk
+  has "broken   concierge: what looks whether Booth runs is gone, so Booth is not connected. To mend it: loading-dock up Desk"
+  hasnt "whether Attic runs"
+  gone "$BED/desk/.oma/loading-dock/data/concierge/machines.sh"
+  dock up Desk
+  dock check Desk
+  has "works    basics, node, concierge"
+  never_woken "a look that is gone"
+}
+
 concierge_takes_a_machine_from_a_serve_that_does_not_look() { # case
   inside_bed
   # An alias that led elsewhere when the old one was set up.

@@ -513,6 +513,14 @@ system_has_it() {
 
 # On another computer "status" says whether the one with the browser answers. One that sleeps only waits.
 check() {
+  if [ "$COMPUTER" = "$laptop" ] && ! taken concierge; then
+    while IFS= read -r one; do
+      rest=${one#*=}
+      [ -z "$one" ] || still_looks "${one%%=*}" "${rest%%:*}"
+    done <<HOSTS
+$hosts
+HOSTS
+  fi
   [ "$COMPUTER" != "$laptop" ] || system_has_it || return 0
   if [ "$COMPUTER" = "$laptop" ] && [ -z "$hosts" ] && ! taken concierge && named_by_hand; then return 0; fi
   if taken concierge; then

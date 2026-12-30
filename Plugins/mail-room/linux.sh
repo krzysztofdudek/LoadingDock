@@ -180,10 +180,9 @@ HOSTS
 }
 
 # The "look" of Mail Room for a word after ssh, where that leads into a virtual machine and Mail Room cannot tell by the word.
-looks_at() {
-  case $knows_orb$1 in yesorb | yes*?@orb) return 0 ;; esac
-  asks_machine "$1"
-}
+looks_at() { knows_word "$1" || asks_machine "$1"; }
+
+knows_word() { case $knows_orb$1 in yesorb | yes*?@orb) ;; *) return 1 ;; esac; }
 
 on_laptop() {
   laptop_settings || return 1
@@ -214,6 +213,13 @@ opener() {
 }
 
 check() {
+  if [ "$COMPUTER" = "$laptop" ]; then
+    while IFS= read -r one; do
+      [ -z "$one" ] || knows_word "${one#*=}" || still_looks "${one%%=*}" "${one#*=}"
+    done <<HOSTS
+$hosts
+HOSTS
+  fi
   if ! have rsync; then
     if have apt-get; then line="sudo apt-get install -y rsync"
     elif have dnf; then line="sudo dnf install -y rsync"

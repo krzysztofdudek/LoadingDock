@@ -244,6 +244,13 @@ asks_machine() {
   printf '. %s && _is_there %s' "$(_in_quotes "$OWN/data/$NAME/machines.sh")" "$(_in_quotes "$1")"
 }
 
+# still_looks <name> <word after ssh>   for "check": says when the copy is gone that the line of "asks_machine" reads. To the program that
+# has the line the machine would look off for ever.
+still_looks() {
+  [ ! -s "$ON/machines.sh" ] || return 0
+  case $(_leads_to 1 -- "$2") in in\ *) broken "what looks whether $1 runs is gone, so $1 is not connected" "loading-dock up $COMPUTER" ;; esac
+}
+
 _in_quotes() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 
 # Where a service becomes a job, or a job a service, the old one goes first: both have the same file, and on a Mac the same

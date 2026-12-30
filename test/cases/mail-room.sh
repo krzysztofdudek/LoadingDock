@@ -310,6 +310,13 @@ mail_room_shuts_out_who_is_off_the_card_before_it_refuses_a_version() { # case
   has "works    basics, node, mail-room"
   there "$BED/desk/.tools/running/mail-room"
   never_woken "an older version"
+  rm "$BED/desk/.oma/loading-dock/data/mail-room/machines.sh"
+  dock check Desk
+  has "broken   mail-room: what looks whether Booth runs is gone, so Booth is not connected. To mend it: loading-dock up Desk"
+  hasnt "whether Shed runs"
+  dock up Desk
+  dock check Desk
+  has "works    basics, node, mail-room"
 }
 
 # On a Mac Mail Room knows the words of OrbStack by itself.
