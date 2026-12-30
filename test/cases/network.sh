@@ -9,6 +9,25 @@ a_computer_in_the_private_network_is_not_asked_to_join() { # case
   has "* opens    tailscale: The computer joins the private network."
 }
 
+only_a_plugin_of_the_public_list_spares_the_yes_of_the_network() { # case
+  fleet
+  client
+  joins='{ "plugin": 1, "what": "A bell", "joins_network": true, "opens": "The bell rings for the network", "changes_system": "It moves the clock" }'
+  # A name of the public list makes nothing public.
+  for one in Plugins/tailscale "Clients/Tallow Street Radio/Plugins/bell" "$BED/maker/Plugins/chime"; do
+    echo "$joins" | put "$one/plugin.json"
+    echo 'up() { :; }' | put "$one/linux.sh"
+  done
+  saved "$BED/maker" first
+  on_desk "\"tailscale\": {}, \"chime\": { \"from\": \"$BED/maker\", \"version\": \"$(git -C "$BED/maker" rev-parse HEAD)\" }"
+  swap "Clients/Tallow Street Radio/Computers/Booth.json" '"sets"' '"plugins": { "bell": {} }, "sets"'
+  dock plan
+  for one in tailscale chime bell; do
+    has "* opens    $one: The bell rings for the network"
+    has "* system   $one: It moves the clock"
+  done
+}
+
 # A plugin that changes the system stands on the card of Desk itself, never in a set.
 on_desk() { # the plugins, as in "awake": {}
   swap Computers/Desk.json '"sets": \["Everyday"\][^}]*}.*' "\"sets\": [\"Everyday\"], \"plugins\": { $1 } }"

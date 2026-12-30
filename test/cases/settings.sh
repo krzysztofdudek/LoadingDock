@@ -534,16 +534,13 @@ tape.side=1" "the object of the set alone"
 
 what_the_core_knew_of_a_public_plugin_each_plugin_can_say() { # case
   fleet
-  echo '{ "plugin": 1, "what": "A lamp", "beside_card": true, "joins_network": true, "settings": {},
-    "opens": "The lamp joins the network." }' | put Plugins/lamp/plugin.json
+  echo '{ "plugin": 1, "what": "A lamp", "beside_card": true, "settings": {} }' | put Plugins/lamp/plugin.json
   put Plugins/lamp/linux.sh <<'END'
 up() { cp "$PLUGIN/person.md" "$CACHE/word"; lay "$CACHE/word" .config/lamp/word; echo "ends the light in the attic" > "$ON/ends-work"; }
 END
   echo '{ "plugins": {} }' > Sets/Everyday.json
   swap Computers/Attic.json '"lamp": {.*} } }' '"lamp": {} } }'
   echo 'Dim after ten.' > Computers/Attic.md
-  dock plan Attic
-  hasnt "The lamp joins the network"
   dock up Attic
   is "$(cat "$BED/attic/.config/lamp/word")" "Dim after ten." "what stands beside the card"
   rm Computers/Attic.md

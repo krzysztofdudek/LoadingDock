@@ -1,6 +1,7 @@
 {
   "plugin": 1,
   "looks": true,
+  "older": { "has": "installer sh https://t3.codes/install.sh", "ends": "may end threads that run in T3 on this computer" },
   "what": "T3 Code, one window for the agents on all computers",
   "needs": ["basics"],
   "settings": {
