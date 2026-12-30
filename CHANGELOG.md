@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The skill `write-a-plugin` shows two whole examples: a service of your own with a key and a port for named computers, and rules, hooks and MCP servers for Claude Code, Codex and Copilot. It also says what a client's computer gets to see of a plugin that crosses.
+- `git-guard` says what the command in `before` is given and what its answer does, with an example.
+
 ## 0.0.30 (2026-12-30)
 
 ### Before you upgrade
