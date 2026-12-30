@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.0.37 (2026-12-31)
 
 ### Before you upgrade
 
