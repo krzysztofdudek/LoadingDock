@@ -2,9 +2,24 @@
 
 ## Unreleased
 
+### Before you upgrade
+
+- `concierge`: where another tool laid Concierge into `~/.oma/concierge/program`, `plan` now offers to take it over, with a sign for its command and one for its service. Stop that tool from laying them first. Until you give the signs, that Concierge goes on as it is and the plugin waits.
+
+### Added
+
+- `concierge` takes over a Concierge that another tool laid into the same folder, while its browser runs. The program, the browsers and the sign-ins stay as they lie, and no browser is closed. `plan` names each service that would no longer find Concierge, and waits until it is mended. If the new `concierge serve` does not start, the old service comes back.
+
 ### Changed
 
+- `concierge`: for a Concierge that you installed elsewhere, `plan`, `up` and `check` now say that `hosts` and `may` on the card do not hold for it, and that Loading Dock starts no `concierge serve`.
+- `concierge`: when the plugin leaves the card while a browser runs, `plan` says that `up` closes it, and that a sign-in which lasts only as long as the browser is lost.
+- `concierge`: a new version no longer deletes the Chromium of a browser that still runs.
 - `records-room` sets up Records Room 0.2.1. `records check` no longer calls a computer broken because of long results that came in whole.
+
+### Fixed
+
+- `plan` said that other computers use a plugin from here when all that would go was a note about a program that you installed yourself.
 
 ## 0.0.28 (2026-12-30)
 

@@ -1,10 +1,12 @@
 #!/bin/sh
 # Invented: the processes of this computer are nobody's business in a test, so there are those of the bed alone. The parent
-# of one stands in "parents", and is 1 without that. What a Mac shows with -E, the variables behind the line, is "environment".
+# of one stands in "parents", and is 1 without that. What a Mac shows with -E, the variables behind the line, is "environment", and "groups" has
+# the group of one behind its number.
 case $* in
   "-ww -o args= -p "*) PATH=/usr/bin:/bin exec ps "$@" ;;
   *ppid=*) awk -v parents="$BED/parents" 'BEGIN { while ((getline line < parents) > 0) { split(line, two, " "); above[two[1]] = two[2] } }
     { number = $1; sub(/^ *[^ ]+ /, ""); print number, (number in above ? above[number] : 1), $0 }' "$BED/processes" 2>/dev/null || : ;;
+  "-o pgid= -p "*) awk -v number="$4" '$1 == number { print "  " $2 }' "$BED/groups" 2>/dev/null || : ;;
   "-xwwo command=") sed 's/^ *[0-9]* //' "$BED/processes" 2>/dev/null || : ;;
   *-E*) cat "$BED/environment" 2>/dev/null || : ;;
   *) cat "$BED/processes" 2>/dev/null || : ;;
