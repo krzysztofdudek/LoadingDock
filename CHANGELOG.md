@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Before you upgrade
+
+- Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
+
+### Changed
+
+- `engine-room` sets up Engine Room 0.7.5. A computer no longer stands empty for a job with `--alone` that could not begin there, because work outside the queue left it too few cores, while other jobs waited.
+
 ## 0.0.27 (2026-12-30)
 
 ### Before you upgrade
