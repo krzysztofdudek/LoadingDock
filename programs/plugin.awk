@@ -79,6 +79,8 @@ function take_apart(key, kind,   file, i, j, n, at, p, name, whole, done) {
   SEP = "\035"
   if (!read_json(OBJECT[key], file)) stop("has { } as " key " that is no JSON")
   if (file in DOTTED) bad_name(key)
+  # Within "entries" { } behind a name gives it nothing, so a bare { } would read as the same for all.
+  if (kind == "entries" && PATHS[file] < 2) stop("has an empty { } as " key ", which could mean nobody or no limit. Write [] for none of it, or a name with what it gets")
   for (i = 2; i <= PATHS[file]; i++) {
     at = PATH_AT[file, i]
     if (whole != "" && index(at, whole SEP) == 1) continue
@@ -107,7 +109,7 @@ function bad_name(key) {
 function is_secret(entry,   word) {
   entry = tolower(entry)
   word = "(password|passwd|passphrase|secret|token|([_.\"-]|api|access|private)key|credentials?|authorization)"
-  return entry ~ ("^[a-z0-9_.\"-]*" word "\"?([.][a-z0-9_.\"-]*)?=(\"[^\"]|[[{])") ||
+  return entry ~ ("^[a-z0-9_.\"-]*" word "\"?([.][a-z0-9_.\"-]*)?=(\"[^\"]|[[{]|[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9])") ||
     entry ~ /"[a-z0-9_-]*(password|passwd|passphrase|secret|token|api[_-]?key)": ("[^"]|[0-9])/ ||
     entry ~ /"name": "([^"]*[_-])?(password|passwd|passphrase|secret|token|key|credentials?|authorization)"/ ||
     entry ~ /"sensitive": true/

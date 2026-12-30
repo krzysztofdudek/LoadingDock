@@ -9269,6 +9269,11 @@ END
 END
 }
 
+braces_with_nobody_in_them_let_nobody_in() { # case
+  said=$(settings_by concierge '"laptop": "Desk", "hosts": ["Attic=attic: garden"], "may": {}')
+  has "concierge has an empty { } as may, which could mean nobody or no limit. Write [] for none of it, or a name with what it gets"
+}
+
 an_entry_of_a_list_is_one_text() { # case
   may_bed
   may_card "$both"
@@ -13752,6 +13757,7 @@ a_setting_in_braces_names_what_it_cannot_take() { # case
 "more": { "tape": { "authorization": ["velvet"] } }|caretaker has tape.authorization in more, which looks like a password or a key
 "more": { "tape": [ { "name": "TAPE_KEY", "value": "velvet" } ] }|caretaker has tape in more, which looks like a password or a key
 "more": { "tape": [ { "name": "SHELF", "sensitive": true } ] }|caretaker has tape in more, which looks like a password or a key
+"more": { "tape": { "password": 19740312 } }|caretaker has tape.password in more, which looks like a password or a key
 "more": ["tell.jobs=false", { "a": "velvet" }]|entry 2 of more stands in { } or [ ]
 "then": { "thread": "velvet" }|caretaker takes a text, a number or a list as then
 "data": { "a": "velvet" }|caretaker takes a text, a number or a list as data
