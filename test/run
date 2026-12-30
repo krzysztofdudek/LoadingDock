@@ -228,6 +228,9 @@ home() {
   export BED FIELDS="$here/programs" TMPDIR="$BED/tmp" PATH="$BED/tools:${FIRST:+$FIRST:}/usr/bin:/bin"
 }
 
+# A function of the same name further down would take the place of this one in every test that uses it.
+twice=$(sed -n 's/^\([a-z0-9_]*\)() *[{(].*/\1/p' "$here/test/cases.sh" | grep -vxE 'up|off|check|withdraw|look' | sort | uniq -d)
+[ -z "$twice" ] || { echo "test/cases.sh has a function twice: $twice"; exit 1; }
 . "$here/test/cases.sh"
 
 one_case() {

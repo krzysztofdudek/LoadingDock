@@ -8255,7 +8255,7 @@ agents_have_it() {
 }
 
 # The signs of what is other. The node that these tests invent has one that nobody means.
-asked() { printf '%s\n' "$said" | sed -n 's/^ *other .*  \[\([0-9a-f]\{6\}\)\]$/\1/p'; }
+their_signs() { printf '%s\n' "$said" | sed -n 's/^ *other .*  \[\([0-9a-f]\{6\}\)\]$/\1/p'; }
 
 lay_program() { # commit
   rm -rf "$place/program"
@@ -8301,7 +8301,7 @@ taken_over_on() { # system, what the script of before had more
   has "waits    Before this up, stop the other tool on Desk from laying Concierge"
   has "agent plugin concierge@concierge-marketplace in claude, agent plugin concierge@concierge-marketplace in codex"
   has "the history in ~/.oma/concierge/program/.git goes"
-  given=$(asked)
+  given=$(their_signs)
   is "$(printf '%s\n' "$given" | grep -c .)" 2 "the signs"
   if [ "$1" = macos ]; then
     # A browser in the group of the serve ends with it, unless the file says otherwise with true, not with false.
@@ -8335,7 +8335,7 @@ taken_over_on() { # system, what the script of before had more
       has "other    node in the service $called"
       has "It has to call the command itself, or ~/.oma/concierge/program/bin/concierge.mjs behind node"
     done
-    typed up Desk $(asked)
+    typed up Desk $(their_signs)
     has "waits    concierge: On Desk the service $called starts Concierge with node"
     there "$tools/running/quill-concierge"
     same "$lies" "$(as_it_lies)" "it began before that service was mended"
@@ -8412,8 +8412,8 @@ other_agent_plugins_of_a_concierge_of_another_tool_make_way_for_a_sign() { # cas
   for one in claude codex; do has "other    agent plugin concierge@concierge-marketplace in $one  ["; done
   has "it does not come back when concierge goes: its marketplace is no folder of this computer"
   printf '%s\n' "$said" > /tmp/plan.other
-  is "$(asked | grep -c .)" 4 "the signs"
-  typed up Desk $(asked)
+  is "$(their_signs | grep -c .)" 4 "the signs"
+  typed up Desk $(their_signs)
   has "works    basics, node, concierge"
   there "$tools/running/concierge"
   gone "$tools/running/quill-concierge"
@@ -8502,7 +8502,7 @@ the_concierge_of_another_tool_comes_back_when_ours_does_not_start() { # case
       unit=$(cat "$their_unit")
       echo concierge > "$tools/dies"
       typed plan Desk
-      typed up Desk $(asked)
+      typed up Desk $(their_signs)
       has "the concierge serve of Loading Dock did not start, and the service quill-concierge of before stands there again as it was"
       there "$tools/running/quill-concierge"
       gone "$tools/running/concierge"
@@ -8519,7 +8519,7 @@ the_concierge_of_another_tool_comes_back_when_ours_does_not_start() { # case
       rm "$tools/dies"
       typed plan Desk
       has "other    service quill-concierge  ["
-      typed up Desk $(asked)
+      typed up Desk $(their_signs)
       has "works    basics, node, concierge"
       gone "$their_unit"
       there "$tools/running/concierge"
@@ -8530,7 +8530,7 @@ the_concierge_of_another_tool_comes_back_when_ours_does_not_start() { # case
 }
 
 a_cut_while_concierge_is_taken_over_leaves_one_serve() { # case
-  whole=$(BED=$BED/cut-0; before_taking; typed up Desk $(asked); like desk)
+  whole=$(BED=$BED/cut-0; before_taking; typed up Desk $(their_signs); like desk)
   moments before_taking cut_taking 12
 }
 
@@ -8543,7 +8543,7 @@ before_taking() {
 }
 
 cut_taking() {
-  given=$(asked)
+  given=$(their_signs)
   export CUT=$1
   typed up Desk $given
   unset CUT
@@ -8554,7 +8554,7 @@ cut_taking() {
   is "$(cat "$place/data/local/profiles/garden/Cookies")" signed-in "the sign-in"
   # A cut before the yes was noted needs it again.
   typed plan Desk
-  typed up Desk $(asked)
+  typed up Desk $(their_signs)
   is "$ended" 0 "the end of up after a cut at $1"
   same "$whole" "$(like desk)" "after a cut at $1 it is not whole"
 }
@@ -8589,7 +8589,7 @@ an_earlier_concierge_of_another_tool_is_renewed_under_its_browser() { # case
   chrome=$(ls -i "$place/program/browsers/chromium-1/chrome-linux64/chrome")
   typed plan Desk
   has "Concierge $new in place of $old, as with every new version. That closes no browser"
-  typed up Desk $(asked)
+  typed up Desk $(their_signs)
   has "works    basics, node, concierge"
   hasnt "closed the browser"
   there "$place/program/note"
