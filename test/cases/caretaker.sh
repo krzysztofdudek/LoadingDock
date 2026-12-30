@@ -127,7 +127,7 @@ caretaker_says_what_waits_for_the_person() { # case
   done
   echo 'Docker is set to start with this computer, and does not run.' > "$BED/desk/.tools/troubles"
   dock check Desk
-  has "waits    caretaker: On Desk: Docker is set to start with this computer, and does not run. Type there: sudo systemctl start docker"
+  has "waits    caretaker: On Desk: Docker is set to start with this computer, and does not run. Type there: sudo systemctl start docker, or for a Docker of your own user: systemctl --user start docker"
   for said_by_it in 'settings.json: `tidy.shelf` is no setting. The settings from before 14:20 hold.' \
     'cron has not answered since 14:20. What runs by itself is not looked after.' \
     'T3 has not answered since 14:20, so no working copy and no scratch goes.' \
