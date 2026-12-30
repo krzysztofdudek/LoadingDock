@@ -13,6 +13,7 @@
 
 ### Changed
 
+- `caretaker` sets up Caretaker 0.5.9. On a day when it removes many things from the disk, its own program takes less of the processor.
 - `engine-room` sets up Engine Room 0.8.0:
   - A command with other words each time, such as the tests of one file, now gets the cores and the memory that the last runs under its entry in `lease.json` needed.
   - `lease status` says when more programs want the processors of a computer than those can serve.
