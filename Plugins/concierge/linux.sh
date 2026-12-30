@@ -45,7 +45,7 @@ up() {
   if [ -n "$taking" ]; then
     if [ -n "$refused" ] || ! take_in; then not_yet; return 1; fi
   fi
-  if [ -n "$allowed" ] && ! unread; then
+  if [ -n "$allowed" ] && { [ -z "$taking" ] || ! unread; }; then
     # A look goes on, so that "plan" says all of it at once.
     let_in || { [ -n "$LOOK" ] && [ -n "$taking" ]; } || return 1
   fi
