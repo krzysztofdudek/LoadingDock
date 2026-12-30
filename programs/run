@@ -1008,7 +1008,14 @@ answer_one() {
     if ! _cause=$(into_part "$1"); then
       if by_what_stands "$1"; then _by=$_by/stood; else _by=; fi
     fi
-    rm -f "$WORK/stopped"
+    rm -f "$WORK/stopped" "$WORK/yes"
+    # "withdraw" may meet what the person says yes to in this "up". Where one more thing has no yes, none counts yet.
+    if [ -z "$_cause" ] && [ -s "$PART/signs" ] && stands_here "$1" && looks "$1"; then
+      rm -f "$WORK/brings"
+      look_through "$1"
+      agree && told_what_ends "$1" || rm -f "$WORK/yes"
+      rm -f "$WORK/named"
+    fi
     if [ -n "$_by" ]; then take_access "$1" "$_by"; fi
     if [ -n "$_cause" ] && [ ! -f "$WORK/stopped" ]; then printf '%s\n' "$_cause" > "$_reply"; fi
     if [ -s "$_reply" ]; then

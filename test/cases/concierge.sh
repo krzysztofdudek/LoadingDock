@@ -1220,3 +1220,40 @@ cut_there() {
   grep -q 0.6.0 "$BED/desk/.tools/serves" || wrong "after a cut at $1 the old serve goes on"
   never_woken "a cut at $1"
 }
+
+# "withdraw" comes before "up", and stopped at the field before the yes counted.
+a_yes_to_a_changed_field_of_concierge_counts() { # case
+  inside_bed
+  concierge_is 0.6.0 "$inside"
+  dock up Desk
+  theirs_now="{\"computers\": {$attic, \"Booth\": {\"ssh\": \"booth@orb\", \"profiles\": [\"garden\", \"studio\"]}}}"
+  echo "$theirs_now" > "$config"
+  dock up Desk
+  has "somebody has changed the field computers"
+  is "$(cat "$config")" "$theirs_now" "the config without a yes"
+  typed plan Desk
+  sign=$(signs_but_of_node | sed -n 's/.*field computers.*\[\([0-9a-f]*\)\].*/\1/p')
+  # A yes to one thing is none while another one waits.
+  mkdir -p "$BED/desk/.oma/bin"
+  echo theirs > "$BED/desk/.oma/bin/concierge"
+  typed plan Desk
+  printf '%s\n' "$said" | grep -q 'other .*concierge  *\[' || wrong "nothing else waits: $said"
+  typed up Desk "$sign"
+  is "$(cat "$config")" "$theirs_now" "the config while something else waits"
+  HOME=$BED/desk command cp "$BED/desk/.oma/loading-dock/data/concierge/files$BED/desk/.oma/bin/concierge" "$BED/desk/.oma/bin/concierge"
+  chmod +x "$BED/desk/.oma/bin/concierge"
+  typed plan Desk
+  typed up Desk "$sign"
+  is "$ended" 0 "the end of up with a yes"
+  has "works    basics, node, concierge"
+  computers_are "$attic, $looked" "the config after a yes"
+  there "$running"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the up after it changed something"
+  # The old value was kept.
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  is "$(tr -d ' \n' < "$BED/desk/.oma/concierge/data/config.json")" "$(printf '%s' "$theirs_now" | tr -d ' ')" "the field after off"
+  never_woken "a yes"
+}
