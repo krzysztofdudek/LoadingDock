@@ -4,7 +4,7 @@
 
 ### Before you upgrade
 
-- `engine-room`: going back from Engine Room 0.7.6 to an older version is safe only when `lease status` shows no job that runs or waits. The older version cannot read files that are still on their way back, and their job would never end.
+- `engine-room`: going back to a version of Engine Room before 0.7.6 is safe only when `lease status` shows no job that runs or waits. The older version cannot read files that are still on their way back, and their job would never end.
 - Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
 
 ### Added
@@ -15,7 +15,7 @@
 
 ### Changed
 
-- `engine-room` sets up Engine Room 0.7.6. A folder of many small files that a job on another computer brought back no longer takes minutes, once all computers of the queue have it, and a job on a rented computer no longer loses its files when that computer has just started.
+- `engine-room` sets up Engine Room 0.7.7. A folder of many small files that a job on another computer brought back no longer takes minutes, once all computers of the queue have it, and a job on a rented computer no longer loses its files when that computer has just started. The files that jobs brought home now keep to 3 GB together, and the oldest go first.
 
 ## 0.0.30 (2026-12-30)
 
