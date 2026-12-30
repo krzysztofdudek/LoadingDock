@@ -20,9 +20,13 @@ not_asked_yet() {
   esac
 }
 
+# own_places [-v]   the entries of the setting own that are the name of a host, or with -v the others.
+own_places() { printf '%s\n' "$own" | grep . | LC_ALL=C grep ${1:+"$1"} -xE '[A-Za-z0-9._][A-Za-z0-9._-]*'; }
+
 # A command that is gone would have every git refused, also that of whoever has to bring it back. It is let go here and not in
 # "up", because this comes first, also when something that git-guard needs does not work.
 withdraw() {
+  if dropped own; then undo file "$CONFIG/own"; fi
   now=$(asked_now)
   if [ -z "$now" ] || may_run "$now"; then return 0; fi
   rm -f "$CONFIG/before"
@@ -38,6 +42,8 @@ up() {
   lay "$CACHE/words" "$CONFIG/words"
   lay "$CACHE/allow" "$CONFIG/allow"
   rm "$CACHE/words" "$CACHE/allow"
+  if own_places > "$CACHE/own"; then lay "$CACHE/own" "$CONFIG/own"; fi
+  rm "$CACHE/own"
   if [ -z "$before" ]; then :
   elif may_run "$before"; then
     leans_on "$ask"
@@ -63,6 +69,9 @@ check() {
     broken "the command of the setting before, $now, is not there or may not run, so git-guard runs no git" "put it there. Or loading-dock up $COMPUTER, and git goes on without it. When up wants something committed first, and git-guard stands in front of that git too, the person commits it in a terminal of their own"
   elif [ "$before" != "$now" ]; then waits "$(not_asked_yet)"
   fi
+  others=$(own_places -v | paste -sd , -)
+  [ -z "$others" ] ||
+    broken "the setting own has what is no name of a host, and it does not count: $others" "write only the host, as in attic for attic:tapes.git, without a user, a port, a path or a pattern"
   printf '%s\n' "$allow" | awk -F '|' 'NF && (NF < 3 || $3 ~ /^[ \t]*$/) { exit 1 }' ||
     broken "an exception does not say what, for which repository and why" "write it as: what | owner/name or * | why"
 }

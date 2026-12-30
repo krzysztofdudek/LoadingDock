@@ -335,6 +335,148 @@ END
   has "(rule home)"
 }
 
+# git-guard as "guarded" has it, with this list as the setting own, and work with a remote at Attic. The invented ssh leads
+# where the file "leads" says, and "asked" has the words of each ssh -G.
+owned() {
+  guarded
+  git branch -q -M main
+  (own_is "$1"; dock plan Desk; has "* opens    git-guard: own: before"; dock up Desk; has "works    basics, git-guard")
+  put "$BED/web-git/ssh" <<END
+#!/bin/sh
+if [ "\$1" = -G ]; then echo "\$*" >> "$BED/asked"; cat "$BED/leads"; exit; fi
+for last; do :; done
+eval "set -- \$last"
+exec "\$1" "$BED/tape.git"
+END
+  unset GIT_SSH_COMMAND GIT_SSH_VARIANT
+  echo "hostname attic" > "$BED/leads"
+  git remote set-url origin attic:tapes.git
+  guard push -q origin main
+  is "$ended" 0 "the first push: $said"
+}
+
+own_is() {
+  cd "$BED/desk/fleet" || exit 1
+  echo "{ \"plugins\": { \"git-guard\": { \"words\": [\"Tallow Street\"], \"ai_signature\": false, \"own\": $1 } } }" > Sets/Everyday.json
+}
+
+# Wants a push of the word to this address refused, and the reason told, when there is one.
+not_own() {
+  git remote set-url origin "$1"
+  # What the other end has already is not looked at again.
+  git -C "$BED/tape.git" for-each-ref --format='delete %(refname)' 'refs/heads/[!m]*' | git -C "$BED/tape.git" update-ref --stdin
+  guard push -q origin try-word:refused
+  is "$ended" 1 "a push to $1 with $(cat "$BED/leads" 2>/dev/null)"
+  has "(rule word) in commit"
+  if [ -n "$2" ]; then has "it does not count here: $2"; else hasnt "The setting own"; fi
+}
+
+# The same for an address that git itself would not go to, or only over the web: the hook is asked as git would ask it.
+hook_refuses() {
+  echo "refs/heads/x $(git rev-parse try-word) refs/heads/x 0000000000000000000000000000000000000000" > "$BED/refs"
+  mkdir -p "$BED/hook"
+  said=$(PATH=$BED/web-git:$PATH GG_REAL=$git sh "$here/Plugins/git-guard/git.sh" --hook first "$BED/hook" true "$BED/desk/.oma/git-guard/config" origin "$1" 2>&1 < "$BED/refs")
+  is "$?" 1 "the hook for $1"
+  has "(rule word) in commit"
+  hasnt "a key goes to no other computer"
+}
+
+git_guard_lets_a_word_and_no_key_go_to_an_own_place() { # case
+  owned '["ATTIC", "attic.example"]'
+  pushed word "for Tallow Street" ""
+  pushed home "see /ho""me/marta/tapes" ""
+  pushed token "ghp_$(printf 'a%.0s' $(seq 36))" key
+  has "a key goes to no other computer"
+  git checkout -q try-word
+  git remote set-url origin ssh://marta@Attic.example:2222/srv/tapes.git
+  guard push -q origin try-word:whole
+  is "$ended" 0 "a push to a whole address: $said"
+  is "$(tail -n 1 "$BED/asked")" "-G -p 2222 -- marta@Attic.example" "what ssh was asked"
+  (own_is '[]'; dock plan Desk; has "* opens    git-guard: own: before"; dock up Desk; has "works    basics, git-guard")
+  gone "$BED/desk/.oma/git-guard/config/own"
+  not_own attic:tapes.git ""
+}
+
+git_guard_asks_ssh_where_an_own_place_really_is() { # case
+  owned '["attic"]'
+  pushed word "for Tallow Street" ""
+  # Half of an address that is no private one, and gets its other half here.
+  half="172.15 172.32 192.169 100.63 100.128 010.0"
+  for real in github.com git.example.org 203.0.113.7 $(printf '%s.0.1 ' $half) 10.1 167772161 0x0a000001 localhost 127.0.0.1 ::1 attic.local.example.org; do
+    echo "hostname $real" > "$BED/leads"
+    not_own attic:tapes.git "ssh leads to $real,"
+  done
+  printf 'hostname attic\nproxyjump booth\n' > "$BED/leads"
+  not_own attic:tapes.git "ssh goes there through something else"
+  printf 'hostname attic\nproxycommand nc booth 22\n' > "$BED/leads"
+  not_own attic:tapes.git "ssh goes there through something else"
+  : > "$BED/leads"
+  not_own attic:tapes.git "ssh -G does not say"
+  rm "$BED/leads"
+  not_own attic:tapes.git "ssh -G does not say"
+  half="10.0 172.16 172.31 192.168 100.64 100.127"
+  for real in $(printf '%s.0.4 ' $half) fd00::4 attic.local; do
+    echo "hostname $real" > "$BED/leads"
+    guard push -q origin "try-word:at-$(echo "$real" | tr : -)"
+    is "$ended" 0 "a push that leads to $real: $said"
+  done
+}
+
+git_guard_knows_an_own_place_only_over_plain_ssh() { # case
+  owned '["attic", "attic.example", "ext", "github.com"]'
+  pushed word "for Tallow Street" ""
+  echo "hostname github.com" > "$BED/leads"
+  not_own git@github.com:marta/tape.git "ssh leads to github.com"
+  echo "hostname attic" > "$BED/leads"
+  # Git itself opens another address in place of the one that was typed.
+  git config url.git@gitlab.example.org:.insteadOf attic:
+  not_own attic:tapes.git ""
+  git config --unset url.git@gitlab.example.org:.insteadOf
+  git config core.sshCommand ssh
+  not_own attic:tapes.git "git goes there with a command of its own"
+  git config --unset core.sshCommand
+  GIT_SSH_COMMAND=ssh
+  export GIT_SSH_COMMAND
+  not_own attic:tapes.git "git goes there with a command of its own"
+  unset GIT_SSH_COMMAND
+  GIT_SSH=$BED/web-git/ssh
+  export GIT_SSH
+  not_own attic:tapes.git "git goes there with a command of its own"
+  unset GIT_SSH
+  : > "$BED/asked"
+  # The other end is asked what it has, and no test asks the real web.
+  git config --add "url.$BED/nowhere/.insteadOf" http://
+  git config --add "url.$BED/nowhere/.insteadOf" git://
+  for address in https://attic.example/tapes.git http://attic.example/tapes.git git://attic.example/tapes.git git+ssh://attic.example/tapes.git \
+    ext::attic ssh://-oTape.example/tapes.git ssh://-oTape@attic.example/tapes.git ssh://attic.example:-oTape/tapes.git ssh://attic@github.com@attic.example/tapes.git; do
+    hook_refuses "$address"
+  done
+  is "$(cat "$BED/asked")" "" "what reached ssh"
+}
+
+git_guard_says_what_is_no_host_and_an_empty_own_asks_nothing() { # case
+  guarded
+  cd "$BED/desk/fleet" || exit 1
+  # It stands from a version that did not know the setting.
+  mkdir Plugins
+  cp -R "$here/Plugins/git-guard" Plugins/git-guard
+  grep -v '"own":' "$here/Plugins/git-guard/plugin.json" > Plugins/git-guard/plugin.json
+  dock up Desk
+  rm -r Plugins/git-guard
+  dock plan Desk
+  has "changes  git-guard"
+  hasnt "  * "
+  hasnt "* opens"
+  dock up Desk
+  dock plan Desk
+  hasnt "changes"
+  gone "$BED/desk/.oma/git-guard/config/own"
+  own_is '["attic", "marta@attic", "attic:22", "*.local", "-attic"]'
+  dock up Desk
+  has "the setting own has what is no name of a host, and it does not count: marta@attic,attic:22,*.local,-attic. To mend it: write only the host"
+  is "$(cat "$BED/desk/.oma/git-guard/config/own")" attic "what counts"
+}
+
 an_ordinary_git_passes_unchanged_and_off_leaves_the_real_one() { # case
   guarded
   echo new > file

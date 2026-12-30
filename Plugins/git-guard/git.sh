@@ -27,6 +27,55 @@ is_public() {
   return 0
 }
 
+# Whether a push to this address of this remote goes to a computer of the setting own, inside a private network. What cannot be
+# told counts as no. Sets $why when the setting names the host, and it still does not count.
+is_own() {
+  why= port=
+  case $2 in
+    ssh://*/*)
+      at=${2#ssh://}; at=${at%%/*}
+      case ${at##*@} in *:*) port=${at##*:}; at=${at%:*} ;; esac ;;
+    # Behind two colons git calls a program of its own, as for ext::
+    *://* | *::*) return 1 ;;
+    *:*) at=${2%%:*} ;;
+    *) return 1 ;;
+  esac
+  name=${at#*@}
+  # No option reaches ssh, neither as the host nor as the user.
+  case $name in '' | -* | *[!A-Za-z0-9._-]*) return 1 ;; esac
+  LC_ALL=C grep -qsixF -e "$name" "$CONFIG/own" || return 1
+  why="nobody can tell where its address leads"
+  case $port in *[!0-9]*) return 1 ;; esac
+  [ "$at" = "$name" ] || case ${at%%@*} in '' | -* | *[!A-Za-z0-9._-]*) return 1 ;; esac
+  why="git goes there with a command of its own (GIT_SSH_COMMAND, GIT_SSH, core.sshCommand or remote.<name>.vcs), and nobody can tell where that leads"
+  [ -z "${GIT_SSH_COMMAND+set}${GIT_SSH+set}" ] || return 1
+  for key in core.sshCommand "remote.$1.vcs"; do
+    "$GG_REAL" config "$key" > /dev/null 2>&1
+    [ $? = 1 ] || return 1
+  done
+  why="ssh -G does not say where it leads"
+  leads=$(ssh -G ${port:+-p "$port"} -- "$at" 2>/dev/null < /dev/null) || return 1
+  why=$(printf '%s\n' "$leads" | LC_ALL=C awk '
+    function private(name,   p, i) {
+      if (name ~ /^[a-z0-9_-]+$/) return name ~ /[a-z]/ && name !~ /^0x/ && name != "localhost"
+      if (name ~ /^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$/) {
+        split(name, p, ".")
+        for (i = 1; i <= 4; i++) if (p[i] > 255 || p[i] ~ /^0./) return 0
+        return p[1] == 10 || (p[1] == 172 && p[2] >= 16 && p[2] <= 31) || (p[1] == 192 && p[2] == 168) || (p[1] == 100 && p[2] >= 64 && p[2] <= 127)
+      }
+      return name ~ /^f[cd][0-9a-f][0-9a-f]:[0-9a-f:]+$/ || name ~ /[.](ts[.]net|local)$/
+    }
+    $1 == "hostname" { name = tolower($2) }
+    ($1 == "proxyjump" || $1 == "proxycommand") && $2 != "none" { through = 1 }
+    END {
+      if (name == "") print "ssh -G does not say where it leads"
+      else if (through) print "ssh goes there through something else (ProxyJump or ProxyCommand), and nobody can tell where that leads"
+      else if (!private(name)) print "ssh leads to " name ", which is no name or address of a private network"
+      else print "own"
+    }')
+  [ "$why" = own ]
+}
+
 # Reads commits, each as "\1<hash>", author, committer and message, and prints the hashes of those that an AI has signed.
 # With an address behind it only those count that this person, or an AI in their place, has committed: what others did is
 # theirs, and nobody here can take a signature out of it without writing their history anew.
@@ -106,9 +155,10 @@ gather() {
     --format='%x01commit %h%n%x01who %an <%ae>%n%x01who %cn <%ce>%n%B%n%x01diff' < "$work/tips" >> "$work/text"
 }
 
+# scan [rule]   looks for all rules, or for this one alone.
 # Ends with 0 when nothing was found, with 3 after it printed what was, and with anything else when it failed.
 scan() {
-  LC_ALL=C awk -v words="$CONFIG/words" -v allow="$CONFIG/allow" -v repo="$repo" '
+  LC_ALL=C awk -v words="$CONFIG/words" -v allow="$CONFIG/allow" -v repo="$repo" -v only="${1:-}" '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
     # A letter beyond ASCII is made here by its number, because the law lets none of some languages stand in this file.
     function chr(c) {
@@ -129,6 +179,7 @@ scan() {
       return " " trim(s) " "
     }
     function hit(rule, found) {
+      if (only != "" && rule != only) return
       if ((tolower(rule) in ok) || (tolower(found) in ok)) return
       HIT[++hits] = rule
     }
@@ -329,13 +380,20 @@ hook() {
     esac
   fi
   if [ -z "$GG_LOOKED" ] && is_public "$3"; then
-    gather "$3" < /dev/null && scan
+    only= why=
+    ! is_own "$2" "$3" || only=key
+    gather "$3" < /dev/null && scan "$only"
     case $? in
       0) ;;
       3)
-        say "not pushed: $repo can be read by everybody, or nobody could tell, and new there would be what stands above."
+        if [ -n "$only" ]; then
+          say "not pushed: $repo lies at a place of the setting own, but a key goes to no other computer, and new there would be what stands above."
+        else
+          say "not pushed: $repo can be read by everybody, or nobody could tell, and new there would be what stands above."
+          [ -z "$why" ] || say "The setting own names $name, and it does not count here: $why."
+        fi
         say "Take it out of those commits (git commit --amend, or git rebase -i) and push again. A commit that only removes it is not enough."
-        say "Should it be public after all, ask the person for a line in the setting allow: what | $repo | why"
+        say "Should it go there after all, ask the person for a line in the setting allow: what | $repo | why"
         exit 1 ;;
       *)
         say "not pushed: the guard itself failed, and $repo may be public. Tell the person, with what stands above."
