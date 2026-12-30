@@ -43,7 +43,7 @@ Your repository has one card for each computer. This is `Computers/Desk.json` of
   "plugins": { "house-rules": {}, "git-guard": {} } }
 ```
 
-The set `agent-programs` is Claude Code, Codex and Copilot. `Own work` has a short card of its own in `Areas/`. Before anything changes, the agent runs `loading-dock plan`. On a Desk with none of this yet it says, here with two lines cut:
+The set `agent-programs` is Claude Code, Codex and Copilot. `Own work` has a short card of its own in `Areas/`. Before anything changes, the agent runs `loading-dock plan`. On a Desk with none of this yet it says, with the lines of Codex and Copilot cut:
 
 ```
 Desk
