@@ -200,6 +200,7 @@ an_orbctl_that_hangs_is_ended_and_no_sleep_stays() { # case
   cat > "$BED/tools/sleep" <<'END'
 #!/bin/sh
 echo $$ >> "$BED/naps"
+echo "$1" > "$BED/patience"
 [ ! -f "$BED/short" ] || exec /bin/sleep 1
 exec /bin/sleep "$1"
 END
@@ -225,6 +226,11 @@ END
   is "$said" "unclear " "one that hangs"
   [ $(($(date +%s) - begun)) -lt 15 ] || wrong "it waited for the child"
   ! kill -0 "$(cat "$BED/hangs")" 2>/dev/null || wrong "orbctl still runs"
+  is "$(cat "$BED/patience")" 20 "the seconds that orbctl has"
+  kill "$(cat "$BED/child")"
+  # Concierge and Mail Room end the look after 10 seconds, and "ssh orb" asks twice.
+  ! (. "$here/programs/machines.sh"; HOME=$BED/desk; _is_there booth@orb) || wrong "one that hangs counts as there"
+  is "$(cat "$BED/patience")" 4 "the seconds that orbctl has for another program"
   kill "$(cat "$BED/child")"
   is "$(ls -A "$BED/tmp")" "" "what is left in the temporary folder"
 }

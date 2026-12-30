@@ -5,7 +5,7 @@
   "opens": "The pages that your signed-in browser shows, to read, and the scripts that your agents learned for them, to run, to the computers that hosts names, in the profiles written there. Concierge takes a script's word that it only reads, so a wrong one could also send something",
   "needs": ["basics", "node"],
   "settings": {
-    "version": { "say": "a commit of Concierge", "is": "ec4021c9d892c2fe7aa299df6a2fcdc05cbcbf1d" },
+    "version": { "say": "a commit of Concierge", "is": "c523fe523b09b1fa49dad0e760564d87129d9589" },
     "laptop":  { "opens": true, "say": "the computer where you sit and sign in" },
     "hosts":   { "opens": true, "say": "for that computer: the others that may use its browser, each as name=the word you type after ssh: profiles, such as Attic=attic: garden, studio", "is": [] },
     "may":     { "opens": true, "say": "for that computer: what one of hosts may ask and no more, each as name=the may of Concierge, such as Attic={\"sites\": [\"https://garden.example\"], \"scripts\": {\"new-tools\": [\"days\"]}}. One without it may ask all that its profiles show", "takes": "entries", "is": [] }
