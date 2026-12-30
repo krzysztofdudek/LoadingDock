@@ -178,6 +178,7 @@ differ() {
 
 differ_value() { # key, what is set, what would be set
   # Under these every name may stand for a secret, and so may what a whole object holds.
+  # shellcheck disable=SC1083
   case .$1.$2 in
     *.env.* | .shell_environment_policy.* | *.headers.* | .*.[{[]*) differs "its value is not shown"; _named=secret ;;
     *) _named=$1 ;;

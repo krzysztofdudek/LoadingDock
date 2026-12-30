@@ -318,6 +318,7 @@ hook() {
     case $status in
       0) ;;
       1)
+        # shellcheck disable=SC2116
         say "not pushed: an AI or a bot has signed, as author, committer or in the message: $(echo $by)"
         say "Was it you, just now? Take the signature out of those commits (git commit --amend, with --reset-author when the AI stands there as the author, or git rebase -i) and push again."
         say "Did somebody else write one, or does it stand somewhere else already? Then do not rewrite it. Ask the person for a line in the setting allow: signature | $repo | why"

@@ -884,6 +884,7 @@ npm_command() {
     _real=$(_behind "$_theirs")
     case $_real in
       */node_modules/"$1"/*)
+        # shellcheck disable=SC2295
         _has=$(_get field "${_real%/node_modules/$1/*}/node_modules/$1/package.json" version | tr -d '"')
         [ ! -w "${_theirs%/*}" ] || _taken_over=yes ;;
       *) mkdir -p "$WORK/look"; _has=$(_version_of "$1" "$_theirs") ;;
@@ -3044,6 +3045,7 @@ _codex() {
 # The line with the answer of that number. Fails when it is an error, or none comes.
 _answer() {
   while IFS= read -r _said <&4; do
+    # shellcheck disable=SC1083
     case $_said in
       *'"method":'*) ;;
       *'"id":'"$1"[,}]*)

@@ -32,6 +32,7 @@ agent() {
     copilot.leave)
       copilot plugin marketplace remove "$4" || {
         _ours_there=$5
+        # shellcheck disable=SC2143
         [ -n "$5" ] && [ -z "$(_where copilot "$4" "$5" | sed -n 3p | grep brought)" ] && copilot plugin marketplace remove "$4" --force
       } ;;
     *.leave)         "$1" plugin marketplace remove "$4" ;;
