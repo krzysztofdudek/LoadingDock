@@ -220,6 +220,35 @@ a_word_of_ssh_leads_into_a_machine_also_through_others() { # case
   gone "$BED/ran"
 }
 
+# A gate that the person wrote themselves above the settings of OrbStack: it asks a look of their own, and ends each ssh while the
+# machine is off. ssh itself runs that look, also for -G.
+a_gate_of_the_person_in_their_ssh_settings_hides_no_machine() { # case
+  orbstack
+  put "$BED/their-look" <<'END'
+#!/bin/sh
+echo "$1" >> "$BED/their-calls"
+grep -q ' vmgr' "$BED/processes" && ! grep -q '^71 vim' "$BED/processes" && grep -q "^${1##*@} *running" "$BED/machines"
+END
+  chmod +x "$BED/their-look"
+  {
+    printf 'Match originalhost orb !exec "%s %%r"\n' "$BED/their-look"
+    printf "  ProxyCommand /bin/sh -c 'echo \"OrbStack or the machine is off, and nothing here starts it\" >&2; exit 1'\n"
+    cat "$BED/ssh-config"
+  } > "$BED/gated" && mv "$BED/gated" "$BED/ssh-config"
+  look_at_machines me@Booth@orb
+  is "$said" "off " "the machine with OrbStack off"
+  never_woken "a look behind a gate"
+  is "$(sort -u "$BED/their-calls")" me@Booth "what their look was asked"
+  orbstack_on running
+  look_at_machines me@Booth@orb
+  is "$said" "unclear " "a machine that OrbStack does not name"
+  echo 'Booth running' >> "$BED/machines"
+  look_at_machines me@Booth@orb
+  is "$said" "on " "the machine with OrbStack on"
+  is "$(. "$here/programs/machines.sh"; HOME=$BED/desk _leads_to 1 -- me@Booth@orb)" "in orbstack Booth" "the name out of the user"
+  is "$(grep -c -v '^orbctl' "$BED/calls")" 0 "what was asked beside orbctl"
+}
+
 an_orbctl_that_hangs_is_ended_and_no_sleep_stays() { # case
   orbstack
   orbstack_on running
