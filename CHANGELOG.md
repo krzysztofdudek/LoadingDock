@@ -1,13 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.0.26 (2026-12-30)
 
 ### Before you upgrade
 
 - Caretaker starts again once with this `up`.
+- Lawcheck 0.2.0 stops on the keys that 0.3.0 adds: `data` at the top of the law, `reviewer` on a rule and `reviewers` in `.lawcheck/config.yaml`. Update Lawcheck on each computer and in CI before you write one of them.
+- In a repository with pnpm, `lawcheck check` can now stop a change that passed with 0.2.0. Run it once on your repository after the upgrade.
 
 ### Changed
 
+- `lawcheck` sets up Lawcheck 0.3.0. It adds `lawcheck guard` for a git hook or a CI job, several reviewer models under names, and a setup for a project with no code yet.
 - `caretaker` sets up Caretaker 0.5.6. `caretaker jobs --json` gives a program every job, or one by name, and Caretaker no longer stops with an error when `systemctl`, `launchctl` or Docker gives an empty or half answer.
 
 ### Fixed

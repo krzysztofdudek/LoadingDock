@@ -4,12 +4,12 @@
   "what": "Lawcheck: checks the code of a repository against its own rules",
   "needs": ["node"],
   "settings": {
-    "commit":   { "say": "a commit of Lawcheck, for its agent plugin", "is": "628ad63bbd96175547d0bb389da33d3cf45f19a1" },
+    "commit":   { "say": "a commit of Lawcheck, for its agent plugin", "is": "f80a7a06d340cb99aeaad0e7ee19c46735746560" },
     "packages": {
       "say": "lawcheck and each package that it needs, each as name version integrity, as npm writes them into a package-lock.json",
       "is": [
-        "lawcheck 0.2.0 sha512-hhUd5rCWvCFbpGpDPoVkUnxHtfJ53FvSSkEGqHoqmCbmHOLiqJ+m6inE8Tph51G77lGstG52f9PoSHA4Lnx95w==",
-        "@chrisdudek/runes 1.3.1 sha512-RAydkpQhMtrnks7nn4msV0kvTifoUHcfZGBefPj+K/Z5Jye19ySrNj9tN8oga36pJEeieIKIJptjtLspOQOHXQ==",
+        "lawcheck 0.3.0 sha512-/mMYeojFLf82QjZcuTLxnctAB9QQh6mtqlE8MgSpAfmwEC8T9D6AptPsKqEDcIHp0ht0YpXN0JvkDqtNzut9Yg==",
+        "@chrisdudek/runes 1.3.2 sha512-Qjr4XoIO3+SykbFTJ6kNW3Z5T2kNP7GBu8HnUpzHPo1110NGN1ahiR5wNPJ0LjaPwbOrPgVz6+3J5gfU2GcTkQ==",
         "web-tree-sitter 0.27.2 sha512-ZRo86GKI4aOSBAqOrPmCtriExI3xIzu1sNw/V6v3b4QGxrEmO19FGwbMNdyhw3MJLAZIw0xAV0oSpqX361eAyQ==",
         "yaml 2.9.1 sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw=="
       ]
