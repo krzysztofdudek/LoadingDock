@@ -151,6 +151,22 @@ programs/loading-dock
 | `helpers/linux.sh`, `helpers/mac.sh` | what differs: services, sums, Tailscale |
 | `helpers/agents.sh` | the one table of agent programs |
 
+## A job at a time (not built yet)
+
+`job <name> <when> <words…>` starts a program again and again, on both systems. `<when>` is a time of the day, as `06:00`, or how long to wait from one to the next, as `10m` or `2h`. A plugin that wants anything else writes the files of its system itself.
+
+| | Linux | macOS |
+|---|---|---|
+| what it lays | `<name>.service` and `<name>.timer`, in `~/.config/systemd/user` | `<name>.plist`, in `~/Library/LaunchAgents` |
+| `06:00` | `OnCalendar`, made up for when the computer was off then | `StartCalendarInterval`, made up for when it slept then |
+| `10m` | from the end of the last one | `StartInterval` |
+
+**It reports through Caretaker where that stands, and runs without it too.** The job itself looks for `~/.oma/bin/caretaker` each time it starts. So it makes no difference which plugin comes first, and a job goes on when Caretaker leaves the card. For a time of the day Caretaker hears `1d`.
+
+**`up` starts no job.** It may cost something or write to somebody, and `up` runs often. The first one comes at its time.
+
+**`check` says two things of it:** `<name> is not set to run` when its timer is gone, and `the last run of <name> failed`, with where to read why. A job that runs right now is neither. It goes, comes back and is taken over as a service does.
+
 ## Taking over
 
 A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless it stands here already as the part has it. Its `up` runs with a throwaway `$CACHE`, and `fetch` has a throwaway `$PROGRAM` lead to the version that it brought. Each helper says one of these words:
