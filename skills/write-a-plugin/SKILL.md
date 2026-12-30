@@ -33,6 +33,8 @@ up() { skill tape-names; }
 
 A program that a skill or a hook names keeps its path in later versions: conversations that already run go on calling it there.
 
+What a plugin lays belongs into its folder or its settings. `plan` sees by these two alone that a plugin has changed: a file that its script reads elsewhere, such as in the repository, may change without a word in `plan`, though `up` lays it.
+
 A skill is read only when it fits the work. A rule that every agent must keep is laid where each program reads at every start, as in `lay "$PLUGIN/rules.md" .claude/rules/tape.md`. Codex reads `.codex/AGENTS.md`, Copilot `.copilot/copilot-instructions.md`. Lay Claude Code's first: at a file of theirs `lay` stops. Put `! reaches claude ||`, `! reaches codex ||` or `! reaches copilot ||` in front of each, so that the card's `agents` holds.
 
 **Three pages beside this one.** Read the one that fits before you write:
