@@ -22,6 +22,8 @@ trap 'away "$root"' EXIT
 trap 'exit 1' HUP INT TERM
 export GIT_AUTHOR_DATE='2026-01-01T12:00:00Z' GIT_COMMITTER_DATE='2026-01-01T12:00:00Z' GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 # Nothing else of this computer is in reach, least of all its own agent programs.
+# A computer that says where settings lie, as GitHub's does, would have them outside of the throwaway homes.
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 # What stands before git here, such as a guard, stays out of it too.
 git=$(git --exec-path)/git
 # In place of /usr/bin and /bin a case has a folder of links to these alone. Whoever adds a program to the scripts adds it here.
