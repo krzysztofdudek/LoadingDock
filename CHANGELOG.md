@@ -5,6 +5,7 @@
 ### Fixed
 
 - When two plugins of one computer lay the same file, link, command, service, field or skill with different content, `plan` names both and the thing, and the later one waits. Before, `plan` showed it as new for both, `up` said that Loading Dock had not written it, and a sign let the two replace each other in turn. Where the content is the same, `plan` only names it.
+- `plan` no longer shows a line `* opens` for a setting that is off by default and stays off, when its plugin comes new. That was `door_names` of `caretaker` and `talks` of `front-desk`.
 
 ## 0.0.30 (2026-12-30)
 

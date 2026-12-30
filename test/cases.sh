@@ -780,6 +780,21 @@ a_setting_that_opens_something_needs_a_yes_at_each_change() { # case
   has '* opens    lamp: guests: before "Attic: hall", after "Attic: hall, study, attic"'
 }
 
+what_is_off_by_itself_opens_nothing_in_a_new_plugin() { # case
+  fleet
+  swap Plugins/tape-names/plugin.json '"what"' '"settings": { "loud": { "say": "whether others hear it", "is": "false", "opens": true }, "shut": { "say": "whether others stay out", "is": "true", "opens": true }, "shelf": { "say": "which one others see", "is": "7", "opens": true } }, "what"'
+  typed plan Desk
+  hasnt "tape-names: loud"
+  # What stands there by itself may open something all the same.
+  has '* opens    tape-names: shut is "true"'
+  has '* opens    tape-names: shelf is "7"'
+  # Somebody wrote this "false" on purpose, and it may open.
+  swap Sets/Everyday.json '"tape-names": {}' '"tape-names": { "loud": "true", "shut": "false" }'
+  typed plan Desk
+  has '* opens    tape-names: loud is "true"'
+  has '* opens    tape-names: shut is "false"'
+}
+
 what_a_new_plugin_opens_is_shown_with_its_settings() { # case
   fleet
   swap Plugins/tape-names/plugin.json '"what"' '"settings": { "guests": { "say": "who may read", "is": [], "opens": true }, "pin": { "say": "its number", "is": "", "opens": true, "secret": true }, "shelf": { "say": "where", "is": "left" } }, "what"'
