@@ -1130,7 +1130,7 @@ concierge_takes_a_machine_from_a_serve_that_does_not_look() { # case
   : > "$BED/desk/.tools/no-npm"
   dock up Desk
   has "npm did not install"
-  has "Booth is not connected until a concierge serve that knows there has started"
+  has "Booth is connected only once concierge serve has started again with Concierge 0.6.0 or newer"
   computers_are "$attic" "the config while the new one does not come"
   rm "$BED/desk/.tools/no-npm"
   dock up Desk

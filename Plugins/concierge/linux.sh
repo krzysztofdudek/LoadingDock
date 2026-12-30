@@ -278,7 +278,7 @@ let_in() {
   elif [ -z "$quiet" ] && made service concierge; then says "$limited may ask nothing until a concierge serve that knows may has started"
   fi
   if knows_those_inside; then known="${known}there "
-  elif [ -z "$quiet" ] && made service concierge; then says "$inside is not connected until a concierge serve that knows there has started"
+  elif [ -z "$quiet" ] && made service concierge; then says "$inside is connected only once concierge serve has started again with Concierge 0.6.0 or newer"
   fi
   [ "$known" = ' open may there ' ] || everybody="{$(printf '%s' "$entries" | _KNOWN=$known awk '
     index(ENVIRON["_KNOWN"], " " $1 " ") { sub(/^[^ ]* /, ""); printf "%s%s", comma, $0; comma = ", " }')}"
