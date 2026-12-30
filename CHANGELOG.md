@@ -8,6 +8,7 @@
 - `front-desk` no longer takes over a Front Desk that another tool or you set up. `plan` names it as `other` and says how to stop it by hand, and the plugin waits and writes nothing there. Where 0.0.27 to 0.0.33 has taken one over, it goes on as it is.
 - A `front-desk` that Loading Dock before 0.0.7 set up, and that no later one has renewed, still has its files in `~/.config/front-desk`, and the plugin waits. Type `loading-dock up` with 0.0.33 for that computer first, which moves them, and take this version then.
 - `engine-room` asks for Engine Room 0.7.8 or newer. A card that names an older one waits, and `up` says what to write there. What stands goes on as it runs. Without a version on the card nothing has to be done.
+- Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
 
 ### Changed
 
