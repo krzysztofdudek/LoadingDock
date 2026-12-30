@@ -155,10 +155,9 @@ make_part() {
   cp -R "$here/helpers" "$here/programs/run" "$here/programs/json.awk" "$here/programs/plugin.awk" "$here/programs/marketplace.awk" "$here/programs/where.awk" "$here/programs/field.awk" \
     "$here/programs/codex.awk" "$here/programs/difference.awk" "$here/programs/see.sh" \
     "$here/programs/path.sh" "$here/programs/lock.sh" "$here/programs/system.sh" "$part/"
-  # For one that stands on a computer and that no card and no set holds any more.
+  # For one that stands on a computer and goes: no card and no set holds it any more, or the computer leaves it out.
   while IFS= read -r from; do
     from=${from%/plugin.json}
-    ! grep -qxF "${from##*/}" "$part/order" || continue
     mkdir -p "$part/leaving/${from##*/}"
     cp -R "$from" "$part/leaving/${from##*/}/plugin"
   done < "$work/older"
