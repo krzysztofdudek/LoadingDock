@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A plugin can start a program again and again with `job <name> <when> <words…>`, at a time of the day such as `06:00` or every `10m` or `2h`, on Linux and on a Mac. `check` says when it is not set to run or its last run failed. Where Caretaker stands, the job reports to it.
+
 ## 0.0.30 (2026-12-30)
 
 ### Before you upgrade
