@@ -12,9 +12,11 @@ knows_orb=
 # Mail Room reads its settings only when it starts. So it stops, and "up" starts it again with those of the card.
 withdraw() {
   [ "$(was laptop)" = "$COMPUTER" ] || return 0
-  looks_first || return 1
-  [ "$COMPUTER" != "$laptop" ] || dropped hosts || return 0
-  act "Mail Room stopped first, because not every computer that could open pages here still may" stop_it
+  if [ "$COMPUTER" != "$laptop" ] || dropped hosts; then
+    act "Mail Room stopped first, because not every computer that could open pages here still may" stop_it
+  fi
+  # Behind it, because it fetches from git, and may end this.
+  looks_first
 }
 
 stop_it() {
@@ -35,7 +37,7 @@ up() {
 }
 
 # Sets inside to the names in hosts that lead into a virtual machine of this computer. A Mail Room from before it could look connects to
-# one that is off, and so starts it. A card that asks for such a one is refused before any change. It has the same number as a newer one,
+# one that is off, and so starts it. A card that asks for such a one is refused before anything is set up. It has the same number as a newer one,
 # so its settings tell. Where the version does not come nobody can tell, and "up" ends at that.
 looks_first() {
   inside=

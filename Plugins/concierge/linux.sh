@@ -21,8 +21,9 @@ withdraw() {
     return 1
   fi
   who_may_ask || :
-  looks_first || return 1
+  # Whoever is out loses the browser before the version is looked at: that fetches from git, and may end this.
   if [ -n "$allowed" ]; then let_in; else act "" nobody_asks; fi
+  looks_first
 }
 
 unread() { ! value_of "$CONFIG/config.json" computers >/dev/null 2>&1; }
@@ -151,7 +152,7 @@ looks_at() {
 }
 
 # A "serve" from before Concierge 0.6.0 connects to a virtual machine that is off, and so starts it. A card that asks for one beside such
-# a machine is refused before any change. Where the version does not come nobody can tell, and "up" ends at that.
+# a machine is refused once "withdraw" has shut out who is out, and before anything else. Where the version does not come nobody can tell, and "up" ends at that.
 looks_first() {
   [ -n "$inside" ] || return 0
   comes=$(fetch "$from" "$version" aside 2>/dev/null) || return 0

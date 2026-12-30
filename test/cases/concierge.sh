@@ -1118,6 +1118,30 @@ concierge_from_before_there_never_gets_a_machine() { # case
   never_woken "an older version"
 }
 
+concierge_shuts_out_who_is_off_the_card_before_it_refuses_a_version() { # case
+  inside_bed
+  shed='"Shed": {"ssh": "shed", "profiles": ["garden"], "may": '
+  concierge_is 0.5.0 '"Attic=attic: garden", "Shed=shed: garden"' "\"Attic={}\", $(as_text "Shed=$limit")"
+  dock up Desk
+  has "works    basics, node, concierge"
+  is "$(grep -c '"attic"' "$config")" 1 "Attic before it is off the card"
+  refused="the Concierge 0.5.0 that version names would start it while it is off"
+  may_card '"Shed=shed: garden", "Booth=booth@orb: garden"' "\"Booth={}\", $(as_text "Shed=$limit")"
+  dock up Desk
+  has "$refused"
+  computers_are "$shed$limit}" "the config without Attic"
+  may_card '"Shed=shed: garden", "Booth=booth@orb: garden"' "\"Booth={}\", $(as_text "Shed=$narrow")"
+  dock up Desk
+  has "$refused"
+  computers_are "$shed$narrow}" "the config with a narrower may"
+  there "$running"
+  may_card '"Booth=booth@orb: garden"'
+  dock up Desk
+  has "$refused"
+  ! grep -q 'shed\|booth' "$config" || wrong "somebody is still in the config"
+  never_woken "an older version"
+}
+
 concierge_takes_a_machine_from_a_serve_that_does_not_look() { # case
   inside_bed
   # An alias that led elsewhere when the old one was set up.

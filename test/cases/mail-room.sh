@@ -291,6 +291,27 @@ mail_room_never_starts_a_machine_that_is_off() { # case
   (cd / && HOME=$BED/desk /bin/sh -c "$ran") || wrong "it does not run while the machine does"
 }
 
+mail_room_shuts_out_who_is_off_the_card_before_it_refuses_a_version() { # case
+  fleet
+  mail_room
+  orbstack
+  mail_room_is "name ssh" '"Attic=attic", "Shed=shed"'
+  dock up Desk
+  has "works    basics, node, mail-room"
+  there "$BED/desk/.tools/running/mail-room"
+  mail_room_is "name ssh" '"Shed=shed", "Booth=boothalias"'
+  dock up Desk
+  has "stopped Mail Room, because not every computer that could open pages here still may"
+  has "the Mail Room that version names would start it while it is off"
+  gone "$BED/desk/.tools/running/mail-room"
+  ! grep -q booth "$BED/desk/.oma/mail-room/config/laptop.json" || wrong "Booth is in the settings"
+  mail_room_is "name ssh look" '"Shed=shed", "Booth=boothalias"'
+  dock up Desk
+  has "works    basics, node, mail-room"
+  there "$BED/desk/.tools/running/mail-room"
+  never_woken "an older version"
+}
+
 # On a Mac Mail Room knows the words of OrbStack by itself.
 mail_room_on_a_mac_gets_a_look_only_for_an_alias() { # case
   orbstack

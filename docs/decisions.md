@@ -170,7 +170,7 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 **A `concierge serve` from before 0.6.0 passes over `there` and starts the machine.** So such an entry goes the way of `may`: it stands in `config.json` only while our own service runs and was started from 0.6.0 or newer. Before that the machine is not in the file at all, also when an older `serve` had it there. A cut leaves it out, and the next `up` writes it.
 
-**An older version on the card is refused beside such a machine, before anything is withdrawn,** as a wrong value is. To take the machine out by itself would be a change that nobody asked for. Where the version cannot be brought nobody can tell, so what goes away still goes, and `up` ends when it cannot bring it.
+**An older version on the card is refused beside such a machine, once whoever is out has lost their access** and before anything is set up. Access goes first, because the look at the version fetches from git, and a refusal must keep nobody in. Concierge writes who may still ask, without the machine. Mail Room reads its settings only when it starts, so it stops, and starts again with the `up` that has a version it can take. To take the machine out by itself would be a change that nobody asked for. Where the version cannot be brought nobody can tell, so what goes away still goes, and `up` ends when it cannot bring it.
 
 **A `there` that somebody else wrote is part of the field `computers`,** and that field waits as a whole when it is not as the plugin wrote it. The same command in another order is the same.
 

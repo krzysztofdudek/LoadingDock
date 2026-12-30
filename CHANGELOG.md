@@ -6,7 +6,7 @@
 
 - `concierge` on the computer with the browser: `concierge serve` starts again. The browsers go on and keep their sign-ins. A command that another computer runs through it at that moment ends and has to be asked again.
 - `mail-room` on the computer where you sit: its service starts again. A sign-in that is open at that moment has to be started again.
-- `concierge` and `mail-room`: when your card names a `version` and `hosts` names a machine of OrbStack on the same computer, `plan` and `up` refuse a version that would start the machine. Take `version` off the card, or name Concierge 0.6.0 or newer, or for Mail Room the commit that this version brings. Until then what stands there goes on as it is. Without such a machine an older version works as before.
+- `concierge` and `mail-room`: when your card names a `version` and `hosts` names a machine of OrbStack on the same computer, `plan` and `up` refuse a version that would start the machine. Take `version` off the card, or name Concierge 0.6.0 or newer, or for Mail Room the commit that this version brings. Until then nothing new is set up there, and a computer that you took out of `hosts` loses its access all the same. Without such a machine an older version works as before.
 - Caretaker starts again once with this `up`.
 
 ### Added
