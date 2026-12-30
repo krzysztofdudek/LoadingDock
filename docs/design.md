@@ -151,7 +151,7 @@ programs/loading-dock
 | `helpers/linux.sh`, `helpers/mac.sh` | what differs: services, sums, Tailscale |
 | `helpers/agents.sh` | the one table of agent programs |
 
-## A job at a time (not built yet)
+## A job at a time
 
 `job <name> <when> <words…>` starts a program again and again, on both systems. `<when>` is a time of the day, as `06:00`, or how long to wait from one to the next, as `10m` or `2h`. A plugin that wants anything else writes the files of its system itself.
 
@@ -159,13 +159,16 @@ programs/loading-dock
 |---|---|---|
 | what it lays | `<name>.service` and `<name>.timer`, in `~/.config/systemd/user` | `<name>.plist`, in `~/Library/LaunchAgents` |
 | `06:00` | `OnCalendar`, made up for when the computer was off then | `StartCalendarInterval`, made up for when it slept then |
-| `10m` | from the end of the last one | `StartInterval` |
+| `10m` | from the end of the last one, the first from when the timer was set | `StartInterval`, from start to start |
+| what it prints | the journal: `journalctl --user -u <name>` | `cache/<name>.log` of its plugin, the last run only, because launchd keeps nothing |
 
-**It reports through Caretaker where that stands, and runs without it too.** The job itself looks for `~/.oma/bin/caretaker` each time it starts. So it makes no difference which plugin comes first, and a job goes on when Caretaker leaves the card. For a time of the day Caretaker hears `1d`.
+A number is 1 to 9999. A name has small letters, numbers and hyphens, 60 at most, because Caretaker logs no longer one. Anything else is `broken`, and nothing is laid.
 
-**`up` starts no job.** It may cost something or write to somebody, and `up` runs often. The first one comes at its time.
+**It reports through Caretaker where that stands, and runs without it too.** The job itself looks for `~/.oma/bin/caretaker` each time it starts. So it makes no difference which plugin comes first, and a job goes on when Caretaker leaves the card. For a time of the day Caretaker hears `1d`. The words `caretaker run` do not stand in the unit, or Caretaker's own `install/off` would refuse to go. Caretaker knows the timer by its name and the log by the name that the job gives it, and both are the same, so it is one job there.
 
-**`check` says two things of it:** `<name> is not set to run` when its timer is gone, and `the last run of <name> failed`, with where to read why. A job that runs right now is neither. It goes, comes back and is taken over as a service does.
+**`up` starts no job.** It may cost something or write to somebody, and `up` runs often. The first one comes at its time. A timer is set anew only when its own files change or it is gone. systemd would then make up at once for a time that has passed since the last run, so `up` sets the stamp of the timer to now and has systemd forget the run before. With that the failure of the run before is forgotten too. A run that goes on is not ended on Linux. On a Mac it is, because launchd reads a changed agent only once the old one is gone. The name of a job whose timer has yet to be set stands in `to-set` beside the list, so a cut between the files and the timer is mended by the next `up`.
+
+**`check` says two things of it:** `<name> is not set to run` when its timer is gone, and `the last run of <name> failed`, with where to read why. A job that runs right now is neither, and one that has not run yet is neither. When the job goes, a run that goes on ends with it. It goes, comes back and is taken over as a service does.
 
 ## Taking over
 
@@ -190,6 +193,7 @@ A plugin whose `plugin.json` says `"looks": true` is looked at by `plan`, unless
 | field, entry | the same value |
 | block | the same text between our marks. The same lines without the marks stay, and are named |
 | service | the same unit file, and it runs. It goes on as it runs, unless something it may have read has changed in this `up`. Until an `up` comes to its end, two notes beside the list tell the next one: `as-it-ran` that the service was taken over, and `owes` that something it may have read has changed since its last start |
+| job | the same files, and its timer is set. It stays set as it is. The two files on Linux are one thing in `plan`, unless one of them is other, and a yes to one keeps both |
 | port | it leads to the same address, and to that alone, and only the private network comes in |
 | agent plugin | the same name and marketplace, switched on, and all our files are there. The program may have further ones. `up` points the marketplace at our folder |
 

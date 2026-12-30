@@ -24,22 +24,14 @@ service() {
   # Behind all others, so that what the program starts by itself is found beside it, and nothing is found elsewhere.
   [ -z "$_whole" ] || _short_path=$_short_path:${_whole%/*}
   {
-    printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>\n'
-    printf '<key>Label</key><string>%s</string>\n' "$_unit"
-    printf '<key>EnvironmentVariables</key><dict><key>PATH</key>'
-    printf '<string>%s</string></dict>\n' "$(printf '%s' "$_short_path" | sed 's/&/\&amp;/g; s/</\&lt;/g')"
-    printf '<key>ProgramArguments</key><array><string>/usr/bin/env</string>'
-    _place=0
-    for _word; do
-      _place=$((_place + 1))
-      [ -z "$_whole" ] || [ $_place != $_at_word ] || _word=$_whole
-      printf '<string>%s</string>' "$(printf '%s' "$_word" | sed 's/&/\&amp;/g; s/</\&lt;/g')"
-    done
+    _begin_plist
+    _named_whole "$@"
     printf '</array>\n<key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ThrottleInterval</key><integer>10</integer>\n'
     # What it opened on the desktop goes on when the service ends.
     [ -z "${SERVICE_IN_DESKTOP:-}" ] || printf '<key>AbandonProcessGroup</key><true/>\n'
     printf '</dict></plist>\n'
   } > "$CACHE/$_unit.plist"
+  _was_no "job$_tab$_unit" || return 1
   _lay_unit "$CACHE/$_unit.plist" "Library/LaunchAgents/$_unit.plist" || return 1
   _note "service$_tab$_unit"
   [ -z "$LOOK" ] || return 0
@@ -48,6 +40,74 @@ service() {
   _service_off "$_unit"
   _bootstrap "$_unit"
   _look_again "$_unit"
+}
+
+# All of an agent up to the words of the plugin.
+_begin_plist() {
+  printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>\n'
+  printf '<key>Label</key><string>%s</string>\n' "$_unit"
+  printf '<key>EnvironmentVariables</key><dict><key>PATH</key>'
+  _in_a_plist "$_short_path"
+  printf '</dict>\n<key>ProgramArguments</key><array><string>/usr/bin/env</string>'
+}
+
+_in_a_plist() { for _word; do printf '<string>%s</string>' "$(printf '%s' "$_word" | sed 's/&/\&amp;/g; s/</\&lt;/g')"; done; }
+
+# The words of the plugin, with the program that "_reach" found by its whole path.
+_named_whole() {
+  _place=0
+  for _word; do
+    _place=$((_place + 1))
+    [ -z "$_whole" ] || [ $_place != $_at_word ] || _word=$_whole
+    _in_a_plist "$_word"
+  done
+}
+
+# launchd keeps nothing of what a job prints. So the job writes it into this file, that of its last run alone.
+_job_log() { printf '%s' "$PLACE/cache/$1.log"; }
+
+# The file of the job $_unit, out of $_when and $_every ("job" in both.sh).
+_write_job() {
+  _short_path=$(_plain_path)
+  [ -z "$_whole" ] || _short_path=$_short_path:${_whole%/*}
+  {
+    _begin_plist
+    _in_a_plist sh -c '_log=$1; shift; { true > "$_log"; } 2>/dev/null && exec > "$_log" 2>&1; '"$(_job_script)" "$_unit" "$(_job_log "$_unit")" "$_every"
+    _named_whole "$@"
+    printf '</array>\n'
+    case $_when in
+      *:*)
+        # Without its zero in front, or it would be no number.
+        _hour=${_when%:*} _minute=${_when#*:}
+        printf '<key>StartCalendarInterval</key><dict><key>Hour</key><integer>%s</integer><key>Minute</key><integer>%s</integer></dict>\n' "${_hour#0}" "${_minute#0}" ;;
+      *m) printf '<key>StartInterval</key><integer>%s</integer>\n' $((${_when%m} * 60)) ;;
+      *) printf '<key>StartInterval</key><integer>%s</integer>\n' $((${_when%h} * 3600)) ;;
+    esac
+    printf '</dict></plist>\n'
+  } > "$CACHE/$_unit.plist"
+}
+
+_job_stands() { cmp -s "$CACHE/$_unit.plist" "$HOME/Library/LaunchAgents/$_unit.plist"; }
+_lay_job() { _lay_unit "$CACHE/$_unit.plist" "Library/LaunchAgents/$_unit.plist" job; }
+
+# launchd reads a changed agent only when the old one is gone, and a run that goes on ends with that.
+_set_job() {
+  _service_off "$1"
+  _bootstrap "$1"
+}
+
+_job_is_set() { launchctl print "gui/$(id -u)/$1" >/dev/null 2>&1; }
+_job_failed() {
+  launchctl print "gui/$(id -u)/$1" 2>/dev/null | awk '
+    /^[ \t]*state = running/ { runs = 1 }
+    /^[ \t]*last exit code = [0-9]/ && $5 + 0 != 0 { failed = 1 }
+    /^[ \t]*last terminating signal = / { failed = 1 }
+    END { exit runs || !failed }'
+}
+_job_says() { _short "$(_job_log "$1")"; }
+_job_off() {
+  _service_off "$1"
+  rm -f "$(_job_log "$1")"
 }
 
 # Shortly after the end of the old one launchd may still refuse the new one.

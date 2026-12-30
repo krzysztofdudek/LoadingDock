@@ -4,13 +4,17 @@
 . "$BED/tools/count"
 running=$HOME/.tools/running
 name=$(basename "${3:-$2}" .plist)
+# An agent with a time only waits for it. It runs now when its name lies in ~/.tools/now, and ~/.tools/failed/<name> has the
+# code with which it ended. It lies in "running" as it was when launchd read it.
+timed() { grep -qs '<key>Start' "$1"; }
 case $1.$2 in
   print.gui/*/* | print.system/*)
     if [ -f "$running/$name.ending" ] || [ -f "$running/$name" ]; then
-      echo "	state = running"
+      if timed "$running/$name" && [ ! -f "$HOME/.tools/now/$name" ]; then echo "	state = not running"; else echo "	state = running"; fi
+      ! timed "$running/$name" || echo "	last exit code = $(cat "$HOME/.tools/failed/$name" 2>/dev/null || echo '(never exited)')"
       [ ! -f "$HOME/.tools/$name.number" ] || echo "	pid = $(cat "$HOME/.tools/$name.number")"
     else exit 113; fi ;;
   print.gui/*) [ ! -f "$HOME/.tools/no-screen" ] ;;
-  bootstrap.*) [ -f "$3" ] && [ ! -f "$running/$name.ending" ] && mkdir -p "$running" && : > "$running/$name" ;;
-  bootout.*) [ -f "$running/$name" ] && /bin/mv "$running/$name" "$running/$name.ending" ;;
+  bootstrap.*) [ -f "$3" ] && [ ! -f "$running/$name.ending" ] && mkdir -p "$running" && : > "$running/$name" && { ! timed "$3" || cat "$3" > "$running/$name"; } ;;
+  bootout.*) [ -f "$running/$name" ] && /bin/mv "$running/$name" "$running/$name.ending" && rm -f "$HOME/.tools/failed/$name" ;;
 esac

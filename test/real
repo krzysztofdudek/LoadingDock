@@ -51,6 +51,11 @@ $odd" ] && good "a service and a command get odd words as they are" || wrong "od
 
 dock up
 quiet "a second up changes nothing"
+# Its first run comes a minute after it was set, and Caretaker stands there invented.
+said=$(as attic 'n=0; until [ -s told ] && [ -s counted ]; do n=$((n + 1)); [ $n -lt 90 ] || break; sleep 1; done; cat told counted; systemctl --user is-active tape-count.timer')
+[ "$said" = "run tape-count 1m --
+it's 5% \$HOME
+active" ] && good "a job runs at its time and reports" || wrong "a job does not run or does not report"
 said=$(as marta '~/.local/bin/claude plugin list; ~/.local/bin/codex plugin list; ~/.local/bin/copilot plugin list')
 [ "$(printf '%s\n' "$said" | grep -c house-rules@house-rules-marketplace)" -ge 3 ] && good "all three agent programs have House Rules" || wrong "an agent program lacks House Rules"
 
@@ -78,7 +83,7 @@ docker exec "$bed" sh -c 'n=0; until systemctl is-active -q ssh && ssh-keyscan 1
 dock check
 case $said in *broken*) wrong "something is broken after a restart" ;; *) good "nothing is broken after a restart" ;; esac
 
-as marta "sed -i 's|\"front-desk\": {[^}]*}|\"house-rules\": {}|' fleet/Computers/Attic.json
+as marta "sed -i 's|\"tape-count\": {}, ||; s|\"front-desk\": {[^}]*}|\"house-rules\": {}|' fleet/Computers/Attic.json
   sed -i 's|\"Everyday\"\] }|\"Everyday\"], \"plugins\": { \"codex\": false } }|' fleet/Computers/Desk.json
   echo 'up() { service odd-words false; }' > fleet/Plugins/odd-words/linux.sh"
 dock up
@@ -86,6 +91,10 @@ says "up refuses what no plan has shown" "Not reached: Attic: no plan has shown"
 dock plan
 says "plan names what goes" "* goes     front-desk"
 dock up
+said_up=$said
+said=$(as attic 'ls .config/systemd/user .local/share/systemd/timers; systemctl --user list-timers --all --no-pager')
+case $said in *tape-count*) wrong "something of the job is left" ;; *) good "a job goes with its plugin" ;; esac
+said=$said_up
 says "Front Desk goes" "front-desk: gone. Its data stays"
 says "a service that dies at once is broken" "broken   odd-words: odd-words stopped right after its start"
 said=$(as marta 'ls -d .local/bin/claude .local/bin/codex .codex/packages 2>/dev/null')

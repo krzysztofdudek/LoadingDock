@@ -9,6 +9,7 @@
 
 ### Added
 
+- A plugin can start a program again and again with `job <name> <when> <words…>`, at a time of the day such as `06:00` or every `10m` or `2h`, on Linux and on a Mac. `check` says when it is not set to run or its last run failed. Where Caretaker stands, the job reports to it.
 - The skill `write-a-plugin` shows two whole examples: a service of your own with a key and a port for named computers, and rules, hooks and MCP servers for Claude Code, Codex and Copilot. It also says what a client's computer gets to see of a plugin that crosses.
 - `git-guard` says what the command in `before` is given and what its answer does, with an example.
 

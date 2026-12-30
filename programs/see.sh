@@ -123,14 +123,17 @@ unfitting() {
 }
 
 # What was there before Loading Dock and is looked after from now on: the kind and the place as "takes" prints them, and
-# the words for "plan" when it goes. What stays then has none. Written before the thing is touched.
+# the words for "plan" when it goes. What stays then has none. Written before the thing is touched. The
+# timer and the service of a job are one thing.
 taken_over() { # kind, place, key in it
+  [ "$1" != job ] || set -- job "${2%.timer}"
   _say "$1" "$2" "${3:-}"
   _take_row "$1$_tab$2${3:+ $3}$_tab$_words"
 }
 
 # What a yes replaces: "takes" names it for the old tool as well, and "plan" says that it comes back.
 _replaced() { # kind, place, key in it. _lost says that it cannot come back
+  [ "$1" != job ] || set -- job "${2%.timer}"
   _say "$1" "$2" "${3:-}"
   _take_row "$1$_tab$2${3:+ $3}$_tab$_words$_tab${_lost:-back}"
 }
@@ -417,7 +420,7 @@ show_taken_goes() {
 }
 
 # Of a file with lines of the list of what was made: those that stood here before. In front of each the line for "plan" and
-# what a person calls the thing. "taken" has a skill, a command and a service by names of their own, and a block line by line.
+# what a person calls the thing. "taken" has a skill, a command, a service and a job by names of their own, and a block line by line.
 _of_taken() { # plugin, file
   [ -f "$OWN/data/$1/taken" ] || return 0
   awk -F "$_tab" -v name="$1" -v taken="$OWN/data/$1/taken" -v named="$WORK/named" -v home="$HOME" '
@@ -451,7 +454,8 @@ _of_taken() { # plugin, file
       if (kind == "file" && place ~ /\/(systemd\/user|LaunchAgents)\/[^\/]*$/) {
         unit = place
         sub(/^.*\//, "", unit)
-        sub(/\.(service|plist)$/, "", unit)
+        sub(/\.(service|timer|plist)$/, "", unit)
+        if (("job\t" unit) in has) { kind = "job"; place = unit }
         if (("service\t" unit) in has) { kind = "service"; place = unit }
       }
       if ((kind "\t" place) in has) { say(has[kind "\t" place], back[has[kind "\t" place]]); next }

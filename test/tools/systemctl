@@ -1,5 +1,6 @@
 #!/bin/sh
-# Invented: a service runs when its name lies in ~/.tools/running.
+# Invented: a service runs when its name lies in ~/.tools/running. A timer lies there as it was when it was started, and the last
+# run of a job failed when its name lies in ~/.tools/failed.
 . "$BED/tools/count"
 running=$HOME/.tools/running
 for name; do :; done
@@ -7,6 +8,10 @@ case $* in
   "cat "*) cat "$HOME/.tools/system/$name" ;;
   *"show -p MainPID"*) cat "$HOME/.tools/$name.number" 2>/dev/null || echo 0 ;;
   *ExecMainStartTimestamp*) cat "$HOME/.tools/$name.started" 2>/dev/null ;;
+  *is-failed*) [ -f "$HOME/.tools/failed/$name" ] ;;
+  *reset-failed*) rm -f "$HOME/.tools/failed/$name" ;;
+  *" stop "*.timer) rm -f "$running/$name" ;;
+  *" start "*.timer | *restart*.timer) mkdir -p "$running" && cat "$HOME/.config/systemd/user/$name" > "$running/$name" ;;
   *is-active*) [ -f "$running/$name" ] ;;
   *restart*) [ -f "$HOME/.config/systemd/user/$name.service" ] && mkdir -p "$running" && : > "$running/$name" ;;
   *disable*) rm -f "$running/$name" ;;

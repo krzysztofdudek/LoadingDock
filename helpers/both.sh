@@ -133,6 +133,7 @@ _there() {
     file) [ -e "$_thing" ] ;;
     link) _is_our_link "$_thing" ;;
     service) _service_runs "$_thing" ;;
+    job) _job_is_set "$_thing" ;;
     door) _door_is_open "$_thing" ;;
     agent) ! have "$_thing" || agent "$_thing" there "${_more%"$_tab"*}" "${_more#*"$_tab"}" </dev/null 2>/dev/null ;;
     field | codex) _field_is_ours "$_kind" "$_thing" "$_more" ;;
@@ -171,6 +172,7 @@ _take() {
       else did "left $(_short "$_thing"), because somebody has changed it"
       fi ;;
     service) _service_off "$_thing"; did "stopped $_thing" ;;
+    job) _job_off "$_thing"; did "took the job $_thing off" ;;
     door)
       # No answer does not say that it is closed.
       if ! _tailscale serve status > "$WORK/doors" 2>/dev/null || _has_door "$_thing" < "$WORK/doors"; then
@@ -511,7 +513,7 @@ _give_back_file() {
     return
   fi
   _unit=${1##*/}
-  _unit=${_unit%.*}
+  case $_unit in *.timer) ;; *) _unit=${_unit%.*} ;; esac
   if [ "$(sed -n 1p "$ON/before/services/$_unit" 2>/dev/null)" = "$1" ]; then _start_again "$_unit" "$(sed -n 2p "$ON/before/services/$_unit")"; fi
   _let_go "$_held" && _clear_empty "$KEPT/files$1"
 }
@@ -743,7 +745,7 @@ _no_yes_behind_a_link() { differs "it lies behind the link $(_short "$_above"), 
 lay() { _lay file "$1" "$2"; }
 
 # _lay <kind> <file> <where> [name]. The kind is what a person calls it: file, command, part, for a file of a skill, or
-# service, which has a name.
+# service or job, which have a name.
 _lay() {
   _to=$3
   case $_to in /*) ;; *) _to=$HOME/$_to ;; esac
@@ -763,7 +765,7 @@ _lay() {
     changed | other)
       if _agreed "$1" "$_place"; then
         _yes=yes
-        [ "$1" != service ] || _keep_service "$_to" || return 1
+        case $1 in service | job) _keep_service "$_to" "$1" || return 1 ;; esac
         _keep "$_to" || return 1
         if [ "$1" = part ]; then _replaced file "$_place"; else _replaced "$1" "$_place"; fi || return 1
       else
@@ -772,7 +774,7 @@ _lay() {
         fi
         differ "$_to" "$_from" "$(_short "$_to")"
         if _above=$(_link_above "$_to"); then _no_yes_behind_a_link
-        elif [ "$1" = service ] && ! _is_unit "$_to" "$_unit"; then differs "it is a service of another name, so only the person can take it away"
+        elif { [ "$1" = service ] || [ "$1" = job ]; } && ! _is_unit "$_to" "$_unit"; then differs "it is a service of another name, so only the person can take it away"
         elif _cannot_be_kept "$_to"; then :
         elif [ ! -d "$_to" ] && { [ -r "$_to" ] || [ ! -e "$_to" ]; }; then
           _not_this_one "files$_to"
@@ -1849,41 +1851,49 @@ _forget_reached() {
   for _file in "$ON/reached"/*; do
     case ${_file##*/} in
       service-*) _line=service$_tab${_file##*/service-} ;;
+      job-*) _line=job$_tab${_file##*/job-} ;;
       *) _line=file$_tab$OMA/bin/${_file##*/command-} ;;
     esac
     grep -qxF "$_line" "$ON/made" || rm -f "$_file"
   done
 }
 
-# _lay_unit <file> <where>: the file of the service $_unit. One of somebody is the same only while it runs. Sets _was_theirs to
-# yes when it was, and then nothing but a change of this run has it start again.
+# _lay_unit <file> <where> [job]: the file of the service or the job $_unit. One of somebody is the same only while it runs, or
+# is set to run. Sets _was_theirs to yes when it was, and then nothing but a change of this run has it start again.
 _lay_unit() {
   _was_theirs=
+  _sort=${3:-service}
+  _is_there="is there already and does not run" _stopped="does not run" _runs_now="runs already, and Loading Dock did not start it" _goes_by=runs _begin_it="Start it"
+  if [ $_sort = job ]; then
+    _is_there="is there already and is not set to run" _stopped="is not set to run" _runs_now="is set to run already, and Loading Dock did not set it" _goes_by="is set to run" _begin_it="Set it to run"
+  fi
   ! grep -qsxF "$_unit" "$ON/as-it-ran" || _was_theirs=yes
-  if ! _listed "service$_tab$_unit" && ! _listed "file$_tab$HOME/$2"; then
+  if ! _listed "$_sort$_tab$_unit" && ! _listed "file$_tab$HOME/$2"; then
     # A yes sees what stands there written anew and started, as with one that is not the same.
-    if _agreed service "$_unit" && cmp -s "$1" "$HOME/$2"; then
-      _keep_service "$HOME/$2" && _keep "$HOME/$2" && _replaced service "$_unit" || return 1
+    if _agreed $_sort "$_unit" && cmp -s "$1" "$HOME/$2"; then
+      _keep_service "$HOME/$2" $_sort && _keep "$HOME/$2" && _replaced $_sort "$_unit" || return 1
     elif [ ! -e "$HOME/$2" ] && [ ! -L "$HOME/$2" ]; then
-      if _service_runs "$_unit"; then
-        in_the_way "On $COMPUTER a service $_unit runs already, and Loading Dock did not start it. Take it off, or give this one another name" service "$_unit" || return 1
-        differs "it runs, and not out of $(_short "$HOME/$2")"
+      if _is_going; then
+        in_the_way "On $COMPUTER a $_sort $_unit $_runs_now. Take it off, or give this one another name" $_sort "$_unit" || return 1
+        differs "it $_goes_by, and not out of $(_short "$HOME/$2")"
         return 0
       fi
     elif as_laid "$1" && cmp -s "$_from" "$HOME/$2"; then
       _was_theirs=yes
-      if ! _service_runs "$_unit" && ! _service_waits "$_unit"; then
-        in_the_way "On $COMPUTER the service $_unit is there already and does not run, and Loading Dock did not write it. Start it, or take it off" service "$_unit" || return 1
-        differs "it is set up the same, and does not run"
+      if ! _is_going && ! _service_waits "$_unit"; then
+        in_the_way "On $COMPUTER the $_sort $_unit $_is_there, and Loading Dock did not write it. $_begin_it, or take it off" $_sort "$_unit" || return 1
+        differs "it is set up the same, and $_stopped"
         if _above=$(_link_above "$HOME/$2"); then _no_yes_behind_a_link; else _sign "$HOME/$2" "$_from" "$_unit"; fi
         return 0
       fi
       # Until an "up" comes to its end the next one has to know this too, or it starts the service again each time.
-      [ -n "$LOOK" ] || [ -z "$TAKES" ] || grep -qsxF "$_unit" "$ON/as-it-ran" || echo "$_unit" >> "$ON/as-it-ran"
+      [ -n "$LOOK" ] || [ -z "$TAKES" ] || [ $_sort = job ] || grep -qsxF "$_unit" "$ON/as-it-ran" || echo "$_unit" >> "$ON/as-it-ran"
     fi
   fi
-  _lay service "$1" "$2" "$_unit"
+  _lay $_sort "$1" "$2" "$_unit"
 }
+
+_is_going() { if [ $_sort = job ]; then _job_is_set "$_unit"; else _service_runs "$_unit"; fi; }
 
 # Whether a service may go on as it runs.
 _goes_on() {
@@ -1896,8 +1906,15 @@ _goes_on() {
 _keep_service() {
   [ ! -f "$ON/before/services/$_unit" ] || return 0
   mkdir -p "$ON/before/services" &&
-    printf '%s\n%s\n' "$1" "$(_service_state "$_unit")" > "$ON/before/services/$_unit.new" &&
+    printf '%s\n%s\n' "$1" "$(_state_of "$1" "${2:-service}")" > "$ON/before/services/$_unit.new" &&
     mv -f "$ON/before/services/$_unit.new" "$ON/before/services/$_unit" || _not_kept "$1"
+}
+
+# What a timer starts is not started when it comes back: its timer is.
+_state_of() { # file, kind
+  _state_now=$(_service_state "$_unit")
+  [ "$2" != job ] || [ ! -e "${1%.*}.timer" ] || [ "$1" = "${1%.*}.timer" ] || _state_now=${_state_now%runs}
+  printf '%s' "$_state_now"
 }
 
 # runs <service> [address]   whether it runs, and answers at that address within 15 seconds. A look says yes.
@@ -1923,6 +1940,79 @@ _look_again() {
     rm -f "$ON/reached/service-$1"
     broken "$1 stopped right after its start" "read why, as the skill look-after says"
   fi
+}
+
+# --- jobs -------------------------------------------------------------------------------------------------------------
+
+# job <name> <when> <words…>   starts a program again and again: at a time of the day, as 06:00, or so long after the last one,
+# as 10m or 2h. Only its own change sets the timer anew, and nothing here starts the job.
+job() {
+  _unit=${1:-} _when=${2:-}
+  # Caretaker keeps no log of a longer name.
+  if ! printf '%s\n' "$_unit" | awk 'NR > 1 || length($0) > 60 || !/^[abcdefghijklmnopqrstuvwxyz0123456789][abcdefghijklmnopqrstuvwxyz0123456789-]*$/ { wrong = 1 } END { exit wrong }'; then
+    broken "a job cannot be named \"$_unit\"" "in the script of $NAME give it a name of small letters, numbers and hyphens, 60 at most"
+    return 1
+  fi
+  if ! printf '%s\n' "$_when" | awk 'NR > 1 || !/^(([01][0-9]|2[0-3]):[0-5][0-9]|[1-9][0-9]?[0-9]?[0-9]?[mh])$/ { wrong = 1 } END { exit wrong }'; then
+    broken "the job $_unit cannot run at \"$_when\"" "in the script of $NAME say a time of the day, as 06:00, or how long to wait, as 10m or 2h"
+    return 1
+  fi
+  if [ $# -lt 3 ]; then
+    broken "the job $_unit has nothing to start" "in the script of $NAME write the program behind $_when"
+    return 1
+  fi
+  shift 2
+  case $_when in *:*) _every=1d ;; *) _every=$_when ;; esac
+  _reach "job-$_unit" "$(_plain_path)" "$@"
+  [ -z "$_lacks" ] || _say_lacks "the job $_unit"
+  _lacks=
+  _write_job "$@"
+  if [ -n "$LOOK" ]; then
+    _lay_job || return 1
+    _note "job$_tab$_unit"
+    _seen_as_one
+    return 0
+  fi
+  _was_no "service$_tab$_unit" || return 1
+  # After a cut the files may be new already, and the timer that is set still the old one.
+  _job_stands && _job_is_set "$_unit" || grep -qsxF "$_unit" "$ON/to-set" || echo "$_unit" >> "$ON/to-set" || return 1
+  _lay_job || return 1
+  _note "job$_tab$_unit"
+  grep -qsxF "$_unit" "$ON/to-set" || return 0
+  ! _service_waits "$_unit" || return 0
+  _set_job "$_unit"
+  if ! _job_is_set "$_unit"; then
+    broken "$_unit could not be set to run" "read what stands above, then loading-dock up $COMPUTER"
+    return 0
+  fi
+  case $_when in *:*) did "set $_unit to run at $_when" ;; *) did "set $_unit to run every $_when" ;; esac
+  _LINE=$_unit awk '$0 != ENVIRON["_LINE"]' "$ON/to-set" > "$ON/to-set.new" && mv -f "$ON/to-set.new" "$ON/to-set"
+}
+
+# Where a service becomes a job, or a job a service, the old one goes first: both have the same file, and on a Mac the same
+# name, so what goes later would take the new one along.
+_was_no() { [ -n "$LOOK" ] || ! _is_leaving "$1" || _off "$1"; }
+
+# What the job runs, behind sh -c, with its name, what Caretaker hears as its interval, and the words. The unit must not have
+# "caretaker run" in it: Caretaker would not go while one has, and this job runs without it too. Both know the job by the one
+# name, so it stands in the log of Caretaker once. Through env, because the first word may set a variable.
+_job_script() {
+  printf '%s' '_every=$1; shift; _by=$HOME/.oma/bin/caretaker; [ ! -x "$_by" ] || exec "$_by" run "$0" "$_every" -- /usr/bin/env "$@"; exec /usr/bin/env "$@"'
+}
+
+# In a look the timer of a job is no thing of its own, unless it is other. A job of which one file is other is not the same.
+_seen_as_one() {
+  _JOB=$_unit awk -F "$_tab" '
+    BEGIN { name = ENVIRON["_JOB"] }
+    { line[NR] = $0; its[NR] = $2 == "job" && ($3 == name || $3 == name ".timer") && ($1 == "same" || $1 == "new") }
+    $1 == "other" && $2 == "job" && ($3 == name || $3 == name ".timer") { other = 1 }
+    its[NR] && $1 == "new" { comes = 1 }
+    END {
+      for (i = 1; i <= NR; i++) {
+        if (!its[i]) print line[i]
+        else if (!other && !told++) print (comes ? "new" : "same") "\tjob\t" name "\tjob " name
+      }
+    }' "$WORK/seen" > "$WORK/seen.one" && cat "$WORK/seen.one" > "$WORK/seen"
 }
 
 # --- agent programs ---------------------------------------------------------------------------------------------------

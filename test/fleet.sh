@@ -7,7 +7,7 @@ END
 put Computers/Attic.json <<'END'
 { "computer": 1, "name": "Attic", "system": "linux", "always_on": true, "reach": { "ssh": "attic" },
   "works_for": ["Own work"], "sets": ["Everyday"],
-  "plugins": { "claude-code": {}, "t3-code": {}, "odd-words": { "words": "it's \"5%\" $HOME \\d" },
+  "plugins": { "claude-code": {}, "t3-code": {}, "tape-count": {}, "odd-words": { "words": "it's \"5%\" $HOME \\d" },
     "front-desk": { "page": "http://localhost:4710", "desk_on": "Attic", "person": "Marta Quill" } } }
 END
 put Sets/Everyday.json <<'END'
@@ -37,6 +37,18 @@ put Plugins/odd-words/linux.sh <<'END'
 up() {
   launcher odd-words printf '%s\n' "$words"
   service odd-words sh -c 'printf "%s\n" "$1" > "$2"; exec sleep 1000000' odd "$words" "$DATA/heard"
+}
+END
+put Plugins/tape-count/plugin.json <<'END'
+{ "plugin": 1, "what": "Counts the tapes every minute" }
+END
+put Plugins/tape-count/linux.sh <<'END'
+up() {
+  # An invented Caretaker, which only writes down what it hears.
+  printf '%s\n' '#!/bin/sh' 'echo "$1 $2 $3 $4" > "$HOME/told"; shift 4; exec "$@"' > "$CACHE/caretaker"
+  chmod +x "$CACHE/caretaker"
+  lay "$CACHE/caretaker" .oma/bin/caretaker
+  job tape-count 1m sh -c 'echo "$1" > "$HOME/counted"' count "it's 5% \$HOME"
 }
 END
 put "Clients/Tallow Street Radio/Computers/Booth.json" <<'END'

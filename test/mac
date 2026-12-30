@@ -134,6 +134,22 @@ desk 'ls -A .oma/front-desk'
 desk 'ls -A Library/LaunchAgents .config .local/bin .oma/bin; launchctl list; .local/bin/claude plugin list; curl -s http://localhost:4710'
 silent "no plist, service or command of it is left" front-desk
 
+# How launchd names the end of a run, only a real one can tell.
+echo 'up() { job tape-fails 1m sh -c "echo no tape; exit 3"; job tape-dies 1m sh -c "kill -9 \$\$"; job tape-count 1m sh -c "echo counted >> \"\$HOME/counted\""; }' > Plugins/odd-words/linux.sh
+dock up Desk
+says "jobs are set, and none has run yet" "works    "
+silent "no job counts as failed before its first run" "the last run of"
+tries=0
+until desk 'cat counted 2>/dev/null; cat .oma/odd-words/cache/tape-fails.log 2>/dev/null; launchctl print "gui/$(id -u)/tape-dies" | grep -E "runs = [1-9]"' && [ "$(printf '%s\n' "$said" | wc -l)" -ge 3 ] || [ $tries = 100 ]; do sleep 2; tries=$((tries + 1)); done
+sleep 2
+dock check Desk
+says "a job that ends with a fault is broken" "the last run of tape-fails failed"
+says "a job that was killed is broken" "the last run of tape-dies failed"
+silent "a job that ran well is not" "tape-count"
+desk 'launchctl print "gui/$(id -u)/tape-fails"; launchctl print "gui/$(id -u)/tape-dies"; cat .oma/odd-words/cache/tape-fails.log'
+says "what a job printed is kept" "no tape"
+printf '%s\n' "$said" | grep -E "last (exit|terminating)|runs ="
+
 echo 'up() { service odd-words false; }' > Plugins/odd-words/linux.sh
 dock up
 says "a service that dies at once is broken" "broken   odd-words: odd-words stopped right after its start"
