@@ -977,11 +977,6 @@ SET
 each_package_manager_gets_its_own_line() { # case
   fleet
   only_tools '"saw sawapt sawdnf sawpac sawbrew", "plane - planednf planepac planebrew"' ''
-  # The managers of this computer are out of reach.
-  mkdir "$BED/system"
-  ln -sf /bin/* /usr/bin/* "$BED/system/"
-  rm -f "$BED/system/apt-get" "$BED/system/dnf" "$BED/system/pacman" "$BED/system/brew"
-  PATH=$BED/tools:$BED/system
   dock up Desk
   has "Install on Desk with what this system uses to install: saw plane glue"
   for one in "apt-get:sudo apt-get update && sudo apt-get install -y sawapt glue" \
@@ -3437,7 +3432,7 @@ a_t3_server_from_elsewhere_stays_alone_and_none_is_put_beside_it() { # case
   t3_bed
   rm "$BED/desk/.tools/running/t3code"
   : > "$BED/desk/.t3/userdata/statev2.sqlite"
-  /bin/sleep 60 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
+  /bin/sleep 600 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
   server=$!
   echo "{\"pid\":$server}" > "$BED/desk/.t3/userdata/server-runtime.json"
   swap Sets/Everyday.json '"tape-names": {} }' '"tape-names": {}, "t3-code": { "worker": 400000 } }'
@@ -3507,7 +3502,7 @@ END
 }
 
 t3_serves() { # what the note says beside the number
-  /bin/sleep 60 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
+  /bin/sleep 600 < "$BED/desk/.t3/userdata/statev2.sqlite" > /dev/null 2>&1 &
   server=$!
   echo "{\"pid\":$server${1:-}}" > "$BED/desk/.t3/userdata/server-runtime.json"
 }
@@ -3976,12 +3971,9 @@ the_desktops_open_only_to_the_devices_that_are_named() { # case
 
 desktops_name_the_line_for_the_packages_and_stay_off_other_machines() { # case
   desktops_machine
-  # On a computer with the real one there is nothing to miss.
-  if [ ! -x /usr/bin/Xvnc ]; then
-    rm "$BED/tools/Xvnc"
-    dock up
-    has "(Xvnc). Type on Desk: sudo sh '"
-  fi
+  rm "$BED/tools/Xvnc"
+  dock up
+  has "(Xvnc). Type on Desk: sudo sh '"
   sed 's/7.0.0-orbstack-1/6.0.0-generic/' "$BED/tools/uname" > "$BED/tools/uname.other"
   cp "$BED/tools/uname.other" "$BED/tools/uname"
   dock up
@@ -4155,8 +4147,7 @@ mail_room_stands_on_both_sides_and_off_leaves_nothing() { # case
   gone "$BED/desk/.oma/bin/xdg-open"
   gone "$BED/attic/.oma/mail-room/config/laptop.json"
   gone "$BED/attic/.config/systemd/user/mail-room.service"
-  # Where this computer has an xdg-open of its own, that one stays in charge.
-  if [ -x /usr/bin/xdg-open ]; then gone "$BED/attic/.oma/bin/xdg-open"; else there "$BED/attic/.oma/bin/xdg-open"; fi
+  there "$BED/attic/.oma/bin/xdg-open"
   is "$(cat "$BED/attic/.tools/claude")" mail-room@mail-room-marketplace "the agent plugin on attic"
   said=$(cat "$BED/attic/.claude/settings.json")
   has "\"BROWSER\": \"$BED/attic/.oma/bin/mailroom-open\""
@@ -4168,6 +4159,16 @@ mail_room_stands_on_both_sides_and_off_leaves_nothing() { # case
   gone "$BED/desk/.tools/running/mail-room"
   said=$(cat "$BED/attic/.claude/settings.json" 2>/dev/null)
   hasnt "BROWSER"
+}
+
+mail_room_leaves_an_xdg_open_of_the_computer_in_charge() { # case
+  fleet
+  mail_room
+  printf '#!/bin/sh\n' > "$BED/tools/xdg-open"
+  chmod +x "$BED/tools/xdg-open"
+  dock up
+  has "works    basics, node, mail-room"
+  gone "$BED/attic/.oma/bin/xdg-open"
 }
 
 mail_room_waits_for_a_host_that_is_off_and_names_one_without_it() { # case

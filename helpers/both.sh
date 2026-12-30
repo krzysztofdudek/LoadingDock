@@ -1799,13 +1799,16 @@ brought() { _listed installer; }
 
 # --- services ---------------------------------------------------------------------------------------------------------
 
-# Only a file counts: a shell would name its own "true" too.
+# Only a file counts: a shell would name its own "true" too. LOADING_DOCK_ROOT is empty on a real computer. The tests put
+# their folder there, so that no program of the computer they run on counts.
 _on_path() ( # name, PATH
   IFS=:
   set -f
   for _folder in $2; do
+    _root=
+    case $_folder in /usr/* | /bin | /opt/homebrew/*) _root=${LOADING_DOCK_ROOT:-} ;; esac
     case $_folder in
-      /*) [ -f "$_folder/$1" ] && [ -x "$_folder/$1" ] && { printf '%s\n' "$_folder/$1"; exit 0; } ;;
+      /*) [ -f "$_root$_folder/$1" ] && [ -x "$_root$_folder/$1" ] && { printf '%s\n' "$_folder/$1"; exit 0; } ;;
     esac
   done
   exit 1
