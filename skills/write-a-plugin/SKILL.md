@@ -132,6 +132,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `job <name> <when> <words…>` | starts a program again and again, as in `job tape-count 06:00 sh "$PLUGIN/count.sh"`. `<when>` is a time of the day or how long to wait, as `10m` or `2h`. `up` never starts it: the first run comes at its time. To try it now, type `systemctl --user start <name>` there, or on a Mac `launchctl kickstart gui/$(id -u)/<name>`. Where Caretaker stands it reports there by itself, so do not write `caretaker run` before the words. It runs without Caretaker too, but then nobody hears of a failure before the next `check`: name `caretaker` under `needs` when the person wants to hear. It has the short `PATH` of a service. `check` says when it is not set or its last run failed. With `while booth@orb` before the words it runs only while that virtual machine does, as "A virtual machine that may be off" below says |
 | `runs <service> [address]` | whether it runs, and answers there within 15 seconds. In a look: yes. With `now` in place of the address: whether it runs at this moment, in a look too |
 | `machine <word after ssh>` | prints `on`, `off` or `unclear` for a virtual machine of this computer, and `elsewhere` for any other. It wakes none |
+| `asks_machine <word after ssh>` | for a program that connects by itself: prints a command that it can run before, as "A virtual machine that may be off" below says. Prints nothing for a computer elsewhere |
 | `docker_machine` | prints the same for the machine in which the Docker of a Mac works |
 | `stop <service>` | stops it without a word. The next `service` starts it again |
 | `stays_on "<what it is>"` | whether services go on here when nobody is signed in, and on a Mac, whether one can be started now. Else it says what the person has to do. On a Mac it fails then. On Linux it does not, and the script goes on: the services run as long as the person is signed in |
@@ -214,7 +215,14 @@ job tape-copy 1h while booth@orb sh "$PLUGIN/copy.sh"
 
 While Booth is off each run ends well and does nothing, and Caretaker hears no fault. Behind `while` stands what you type after ssh, not the bare name of the machine: `booth` alone counts as a computer elsewhere, and the job would wake it. For a machine that is often off say how long to wait, and not a time of the day: a run at 06:00 that finds it off comes again only the next day.
 
-A script that runs without the helpers, such as the program of a service, cannot call `machine`. Give it to a job with `while`.
+A script that runs without the helpers, such as the program of a service, cannot call `machine`. Give it to a job with `while`. A program that connects again and again, and that can run a command of yours before, gets the look from `asks_machine`:
+
+```sh
+look=$(asks_machine booth@orb)
+[ -z "$look" ] || fields .config/tape.json booth.look "$(quoted "$look")"
+```
+
+It is one line for `sh -c`. It ends with 0 while the machine runs, and with anything else while nobody may connect. It works with the short `PATH` of a service, and stays where it is until the plugin goes. Start the program that knows the setting first, and write the machine into its settings after that: an older one would pass over the look and connect.
 
 ## Hints for the agent
 

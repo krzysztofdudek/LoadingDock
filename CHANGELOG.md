@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Before you upgrade
+
+- `concierge` on the computer with the browser: `concierge serve` starts again. The browsers go on and keep their sign-ins. A command that another computer runs through it at that moment ends and has to be asked again.
+- `mail-room` on the computer where you sit: its service starts again. A sign-in that is open at that moment has to be started again.
+- `concierge` and `mail-room`: when your card names a `version` and `hosts` names a machine of OrbStack on the same computer, `plan` and `up` refuse a version that would start the machine. Take `version` off the card, or name Concierge 0.6.0 or newer, or for Mail Room the commit that this version brings. Until then what stands there goes on as it is. Without such a machine an older version works as before.
+
+### Added
+
+- For those who write plugins: the helper `asks_machine` gives a program that connects by itself a command to ask before, whether a virtual machine of this computer runs.
+
+### Changed
+
+- `concierge` sets up Concierge 0.6.0 and no longer starts a machine of OrbStack that is off. The plugin writes into `config.json` how to look whether the machine runs, and you set nothing. While it is off, `concierge status` says so, and `check` counts that as no fault. When the machine starts, it takes a minute or more until it is connected.
+- `concierge`: a schedule of yours can have `"needs": "Booth"`, the name of such a machine in `hosts`. While the machine is off the run is left out without an alarm, and it runs once when the machine is back.
+- `mail-room` sets up a newer Mail Room, which no longer starts a machine of OrbStack that is off and connects by itself when it runs. This also holds for a machine that you reach by another name in your ssh config.
+
 ### Fixed
 
 - Loading Dock now sees more ways in the settings of ssh that lead to a machine of OrbStack, such as a `ProxyCommand` with `sh -c` or `env`, and does not start that machine when it is off.

@@ -962,7 +962,13 @@ before_may() {
   may_bed
   concierge_is 0.4.2 "$both"
   dock up Desk
-  # Each start says which program it is that runs.
+  notes_what_serves
+  concierge_is 0.5.0 "$both" "$(as_text "Booth=$limit")"
+  typed plan Desk
+}
+
+# Each start says which program it is that runs.
+notes_what_serves() {
   put "$BED/tools/systemctl.d" < "$BED/tools/systemctl"
   cat > "$BED/tools/systemctl" <<'END'
 #!/bin/sh
@@ -971,8 +977,6 @@ case $* in *restart*concierge*) cp "$HOME/.oma/concierge/program/package.json" "
 END
   chmod +x "$BED/tools/systemctl"
   cp "$BED/desk/.oma/concierge/program/package.json" "$BED/desk/.tools/serves"
-  concierge_is 0.5.0 "$both" "$(as_text "Booth=$limit")"
-  typed plan Desk
 }
 
 cut_may() {
@@ -1012,4 +1016,207 @@ END
   dock up Desk
   has "On Desk Concierge lets Booth ask nothing"
   hasnt garden.example
+}
+
+# --- a computer of hosts that is a virtual machine of this one ----------------------------------------------------------
+
+# Booth is a machine of OrbStack on Desk ("orbstack" in virtual-machines.sh).
+inside_bed() {
+  may_bed
+  orbstack
+  mkdir -p "$BED/desk/.oma/concierge/data/local/profiles/garden"
+  inside='"Attic=attic: garden", "Booth=booth@orb: garden"'
+  look_line=". '$BED/desk/.oma/loading-dock/data/concierge/machines.sh' && _is_there '"
+  looked="\"Booth\": {\"ssh\": \"booth@orb\", \"profiles\": [\"garden\"], \"there\": [\"/bin/sh\", \"-c\", \"${look_line}booth@orb'\"]}"
+}
+
+# What the service would run, with nothing of this session but the home and the path. A "there" is a list of three words.
+says_there() {
+  ran=$(sed -n "s|.*\"/bin/sh\", \"-c\", \"\(.*$1'\)\"\].*|\1|p" "$config")
+  [ -n "$ran" ] || wrong "there is no command for $1"
+  (cd / && env -i HOME="$BED/desk" PATH="$PATH" BED="$BED" LOADING_DOCK_ROOT="$LOADING_DOCK_ROOT" TMPDIR="$BED/tmp" /bin/sh -c "$ran" > "$BED/there-said" 2>&1)
+}
+
+concierge_looks_whether_a_machine_runs_before_it_connects() { # case
+  inside_bed
+  concierge_is 0.6.0 "$inside"
+  dock up Desk
+  has "works    basics, node, concierge"
+  computers_are "$attic, $looked" "the config with a machine"
+  never_woken up
+  ! says_there booth@orb || wrong "it is there while OrbStack is off"
+  is "$(cat "$BED/there-said")" "" "what the look says"
+  never_woken there
+  orbstack_on stopped
+  ! says_there booth@orb || wrong "it is there while it is stopped"
+  is "$(grep -c -e woke -e booth "$BED/calls")" 0 "the calls that lead to a machine that is off"
+  orbstack_on running
+  says_there booth@orb || wrong "it is not there while it runs"
+  # Whether it runs or not, the next "up" writes the same.
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  orbstack_off
+  dock check Desk
+  has "works    basics, node, concierge"
+  # Two ways that do not show it, and a limit beside it.
+  may_card '"Attic=attic: garden", "Booth=boothalias: garden", "Shed=jumps: garden"' "$(as_text "Booth=$narrow")"
+  dock up Desk
+  is "$(grep -o '"there"' "$config" | wc -l | tr -d ' ')" 2 "how many have a look"
+  ! says_there boothalias || wrong "the alias is there while OrbStack is off"
+  never_woken "an alias"
+  orbstack_on running
+  says_there boothalias || wrong "the alias is not there while it runs"
+  # Off takes the entry and the service, and nothing is left that asks.
+  orbstack_off
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$running"
+  gone "$BED/desk/.oma/loading-dock/data/concierge"
+  never_woken off
+}
+
+# Loading Dock notes why it did not go on, and that is no change of the computer.
+all_but_notes() { all_of desk | grep -v '\./\.oma/loading-dock'; }
+
+concierge_from_before_there_never_gets_a_machine() { # case
+  inside_bed
+  concierge_is 0.5.0 '"Attic=attic: garden"'
+  dock up Desk
+  computers_are "$attic" "the config of the old one"
+  before=$(all_but_notes)
+  may_card "$inside"
+  refused="hosts names Booth in a virtual machine of Desk, and the Concierge 0.5.0 that version names would start it while it is off. To mend it: take version off the card, or name a commit of Concierge 0.6.0 or newer"
+  typed plan Desk
+  has "$refused"
+  typed up Desk
+  has "broken   concierge: $refused"
+  same "$before" "$(all_but_notes)" "an up that was refused changed something"
+  there "$running"
+  typed check Desk
+  has "$refused"
+  concierge_is 0.6.0 "$inside"
+  dock up Desk
+  computers_are "$attic, $looked" "the config of the new one"
+  # Neither on the way back, until the machine is off the card.
+  before=$(all_but_notes)
+  concierge_is 0.5.0 "$inside"
+  dock up Desk
+  has "$refused"
+  same "$before" "$(all_but_notes)" "the way back changed something"
+  may_card '"Attic=attic: garden"'
+  dock up Desk
+  has "works    basics, node, concierge"
+  computers_are "$attic" "the config of the old one again"
+  gone "$BED/desk/.oma/concierge/cache/knows-there"
+  # New on a computer, it is refused as well.
+  may_card "$inside"
+  rm -r "$BED/desk/.oma/concierge" "$BED/desk/.oma/bin/concierge" "$BED/desk/.config/systemd/user/concierge.service" "$BED/desk/.oma/loading-dock/data" "$running"
+  dock up Desk
+  has "$refused"
+  gone "$config"
+  never_woken "an older version"
+}
+
+concierge_takes_a_machine_from_a_serve_that_does_not_look() { # case
+  inside_bed
+  # An alias that led elsewhere when the old one was set up.
+  concierge_is 0.5.0 '"Attic=attic: garden", "Booth=newalias: garden"'
+  dock up Desk
+  has "works    basics, node, concierge"
+  is "$(grep -c newalias "$config")" 1 "the entry of the old one"
+  printf 'Host newalias\n  HostName orb\n  User booth\n  ProxyCommand ssh -W %%h:%%p booth@orb\n' >> "$BED/ssh-config"
+  concierge_is 0.6.0 '"Attic=attic: garden", "Booth=newalias: garden"'
+  : > "$BED/desk/.tools/no-npm"
+  dock up Desk
+  has "npm did not install"
+  has "Booth is not connected until a concierge serve that knows there has started"
+  computers_are "$attic" "the config while the new one does not come"
+  rm "$BED/desk/.tools/no-npm"
+  dock up Desk
+  has "works    basics, node, concierge"
+  ! says_there newalias || wrong "it is there while OrbStack is off"
+  # From there on it stays, also when a newer one does not come.
+  before=$(cat "$config")
+  concierge_is 0.6.1 '"Attic=attic: garden", "Booth=newalias: garden"'
+  : > "$BED/desk/.tools/no-npm"
+  dock up Desk
+  is "$(cat "$config")" "$before" "the config while 0.6.1 does not come"
+  # Where our own does not run, it may be another one that reads the file.
+  rm "$running"
+  dock up Desk
+  computers_are "$attic" "the config while our own does not run"
+  never_woken "a change of version"
+}
+
+concierge_waits_before_a_there_that_somebody_wrote() { # case
+  inside_bed
+  concierge_is 0.6.0 "$inside"
+  dock up Desk
+  mine="{ \"computers\": {$attic, \"Booth\": {\"ssh\": \"booth@orb\", \"profiles\": [\"garden\"], \"there\": [\"$BED/desk/bin/booth-runs\"]}} }"
+  echo "$mine" > "$config"
+  dock up Desk
+  has "somebody has changed the field computers in ~/.oma/concierge/config/config.json"
+  is "$(cat "$config")" "$mine" "the config of the person"
+  there "$running"
+  typed plan Desk
+  is "$(printf '%s\n' "$said" | grep -c 'other  *field computers')" 1 "how often the field is named"
+  # As the sentence says it.
+  echo '{}' > "$config"
+  dock up Desk
+  computers_are "$attic, $looked" "the config once the field is out"
+  # Ours in another order is the same.
+  turned="{ \"computers\": {\"Booth\": {\"there\": [\"/bin/sh\", \"-c\", \"${look_line}booth@orb'\"], \"profiles\": [\"garden\"], \"ssh\": \"booth@orb\"}, $attic} }"
+  echo "$turned" > "$config"
+  dock up Desk
+  is "$(cat "$config")" "$turned" "the config that says the same"
+}
+
+concierge_that_names_a_machine_as_off_works() { # case
+  inside_bed
+  put "$BED/concierge/bin/concierge.mjs" <<'END'
+[ ! -f "$HOME/.tools/lacks" ] || { echo 'concierge 0.6.0 is broken: the way to Booth starts it when somebody connects, so it is not connected: put "there" into its entry in config.json, a command that ends with 0 while it runs'; exit 1; }
+echo 'concierge 0.6.0 works: 1 profile, garden. "concierge serve" runs: Attic connected, Booth is off'
+END
+  concierge_is 0.6.0 "$inside"
+  dock up Desk
+  dock check Desk
+  has "works    basics, node, concierge"
+  hasnt "waits "
+  : > "$BED/desk/.tools/lacks"
+  dock check Desk
+  has "broken   concierge: Concierge does not connect to a virtual machine of Desk, because its entry in config.json does not say yet how to look whether it runs. To mend it: loading-dock up Desk"
+}
+
+# At each moment an old serve that runs reads nothing of the machine, and whatever reads its entry finds the look there.
+a_cut_while_concierge_learns_there_wakes_nothing() { # case
+  moments before_there cut_there 12
+}
+
+before_there() {
+  one_agent
+  rm "$BED/tools/claude"
+  inside_bed
+  concierge_is 0.5.0 '"Attic=attic: garden"'
+  dock up Desk
+  notes_what_serves
+  concierge_is 0.6.0 "$inside"
+  typed plan Desk
+}
+
+cut_there() {
+  export CUT=$1
+  typed up Desk
+  unset CUT
+  [ $ended != 0 ] || : > "$all/whole-$1"
+  if grep -q Booth "$config"; then
+    grep -q 0.6.0 "$BED/desk/.tools/serves" || wrong "after a cut at $1 an old serve reads the entry of Booth"
+    grep -q '"there"' "$config" || wrong "after a cut at $1 Booth has no look"
+    ! says_there booth@orb || wrong "after a cut at $1 Booth counts as there"
+  fi
+  dock up Desk
+  is "$ended" 0 "the end of up after a cut at $1"
+  computers_are "$attic, $looked" "the config after a cut at $1"
+  grep -q 0.6.0 "$BED/desk/.tools/serves" || wrong "after a cut at $1 the old serve goes on"
+  never_woken "a cut at $1"
 }

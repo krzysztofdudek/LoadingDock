@@ -6,10 +6,13 @@ read_as=$PLACE/cache/settings
 unit=mail-room
 unit_file=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/mail-room.service
 unit_word=UNIT
+# Whether Mail Room knows orb and <machine>@orb by themselves and looks. It does on a Mac alone.
+knows_orb=
 
 # Mail Room reads its settings only when it starts. So it stops, and "up" starts it again with those of the card.
 withdraw() {
   [ "$(was laptop)" = "$COMPUTER" ] || return 0
+  looks_first || return 1
   [ "$COMPUTER" != "$laptop" ] || dropped hosts || return 0
   act "Mail Room stopped first, because not every computer that could open pages here still may" stop_it
 }
@@ -23,11 +26,31 @@ stop_it() {
 }
 
 up() {
+  looks_first || return 1
   if by_hand; then take_in; return; fi
   fetch "$from" "$version"
   launcher mailroom "$PROGRAM/bin/mailroom"
   launcher mailroom-open "$PROGRAM/bin/mailroom-open"
   if [ "$COMPUTER" = "$laptop" ]; then on_laptop; else on_host; fi
+}
+
+# Sets inside to the names in hosts that lead into a virtual machine of this computer. A Mail Room from before it could look connects to
+# one that is off, and so starts it. A card that asks for such a one is refused before any change. It has the same number as a newer one,
+# so its settings tell. Where the version does not come nobody can tell, and "up" ends at that.
+looks_first() {
+  inside=
+  [ "$COMPUTER" = "$laptop" ] || return 0
+  while IFS= read -r one; do
+    line=$(asks_machine "${one#*=}") || return 1
+    [ -z "$line" ] || inside="$inside${inside:+, }${one%%=*}"
+  done <<HOSTS
+$hosts
+HOSTS
+  [ -n "$inside" ] || return 0
+  comes=$(fetch "$from" "$version" aside 2>/dev/null) || return 0
+  if [ ! -f "$comes/src/domain/settings.ts" ] || grep -q look "$comes/src/domain/settings.ts"; then return 0; fi
+  broken "hosts names $inside in a virtual machine of $COMPUTER, and the Mail Room that version names would start it while it is off" "take version off the card, or name a newer commit of Mail Room"
+  return 1
 }
 
 # --- one that its own install/up put here by hand ---------------------------------------------------------------------
@@ -63,6 +86,11 @@ take_in() {
     own_since "$now_at" "Mail Room" bin src package.json || return 1
     now_at=${own_at:-$wanted}
     [ -n "$LOOK" ] || echo "$now_at" > "$stamp"
+  fi
+  # Before the settings: one that starts anew with them must not be the older one, which would start a machine that is off.
+  if [ -z "$LOOK" ] && [ $side = laptop ] && [ -n "$inside" ] && [ "$now_at" != "$wanted" ] && [ -f "$CONFIG/laptop.json" ]; then
+    install_it || return 1
+    now_at=$wanted
   fi
   again= other=
   if [ $side = laptop ]; then
@@ -138,13 +166,21 @@ laptop_settings() {
         ?*=?*) ;;
         *) broken "the setting hosts cannot be \"$one\"" "write each as name=the word after ssh, such as Attic=attic"; return 1 ;;
       esac
-      printf '%s{"name": %s, "ssh": %s}' "$between" "$(quoted "${one%%=*}")" "$(quoted "${one#*=}")"
+      line=$(looks_at "${one#*=}") || { broken "what looks whether ${one%%=*} runs could not be written" "make room on the disk of $COMPUTER, then loading-dock up $COMPUTER"; return 1; }
+      [ -z "$line" ] || line=", \"look\": $(quoted "$line")"
+      printf '%s{"name": %s, "ssh": %s%s}' "$between" "$(quoted "${one%%=*}")" "$(quoted "${one#*=}")" "$line"
       between=', '
     done <<HOSTS
 $hosts
 HOSTS
     printf '], "box": %s}\n' "$(quoted "$box")"
   } > "$CACHE/laptop.json"
+}
+
+# The "look" of Mail Room for a word after ssh, where that leads into a virtual machine and Mail Room cannot tell by the word.
+looks_at() {
+  case $knows_orb$1 in yesorb | yes*?@orb) return 0 ;; esac
+  asks_machine "$1"
 }
 
 on_laptop() {

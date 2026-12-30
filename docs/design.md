@@ -95,7 +95,7 @@ Loading Dock keeps its own notes in `~/.oma/loading-dock`:
 | `worked` | the settings of the last `up` that came to its end |
 | `applied` | the settings that `withdraw` was given last |
 | `waiting` | why its `off` cannot run yet |
-| `machines.sh` | a copy, for a job with `while` |
+| `machines.sh` | a copy, for a job with `while` and for a program that has a line of `asks_machine` |
 | `reached/` | the whole path of a program that the short PATH of a service does not find |
 
 ## A virtual machine that is off
@@ -107,7 +107,7 @@ On a Mac `ssh booth@orb` starts OrbStack and the machine, whatever it is asked t
 | `elsewhere` | `ssh -G` shows no way into a virtual machine of this computer. It connects to nothing, but it runs a `Match exec` of the person's ssh config, as each ssh does. A `ProxyJump` or a `ProxyCommand` with ssh is followed, up to the first computer that is reached from here |
 | `off` | the process `vmgr` of OrbStack is not there, or `orbctl list` says `stopped` |
 | `on` | the process is there, and `orbctl list` says `running` |
-| `unclear` | the process is there, and `orbctl` is not found, does not answer within 20 seconds or says anything else, or a `ProxyCommand` leads to OrbStack and nobody can tell to which machine. One that is no plain call of ssh is only read: a word behind an `ssh` in it that leads to OrbStack is enough. It counts as off |
+| `unclear` | the process is there, and `orbctl` is not found, does not answer in time or says anything else, or a `ProxyCommand` leads to OrbStack and nobody can tell to which machine. One that is no plain call of ssh is only read: a word behind an `ssh` in it that leads to OrbStack is enough. It counts as off |
 
 Without the process nothing calls `orb` or `orbctl`, because these start OrbStack too. The pattern for `pgrep -f` begins with the path of OrbStack's own program, so an editor or a shell that has the word in its line does not fit.
 
@@ -116,6 +116,7 @@ Without the process nothing calls `orb` or `orbctl`, because these start OrbStac
 - **An `up` that passed over one** leaves a note in `missed/`. Each conversation that begins where the person sits looks at the noted ones, and tells of one that runs again. The agent of that conversation types `plan` and `up`, because the person asked for that `up` already, and asks only about a line with `*`. The program itself lays nothing. Of two conversations that do so at once, the lock lets one through, and the other is told to wait or finds nothing left to do.
 - **A note goes** with the next `up` that reaches the machine, or when `plan` or `check` finds it at the present version of Loading Dock, as after an `up` typed over there. Both only when the commit of the missed `up` is in the one that stands there, so an older worktree takes no note away. A commit that no branch has any more keeps none after an `up`. One whose card is gone is not told, and the next `up` in its repository deletes it.
 - **A script from before** that asks `docker` itself gets no answer while OrbStack is off, because `programs/run` stands before `docker`. That catches only a script that calls `docker` directly, and not a program that does.
+- **A service that connects by itself** gets a line for `sh -c` from the helper `asks_machine`, with the copy of `machines.sh` beside its plugin. It ends with 0 while the machine runs. An `orbctl` that hangs has 4 seconds there and 20 elsewhere, because Concierge and Mail Room wait 10 for the whole line. `concierge` writes it as `there`, and `mail-room` as `look` where Mail Room cannot tell by the word after ssh.
 - **A computer elsewhere that does not answer** stays `Not reached:`, because nobody can tell a switch from a fault there.
 
 ## A look

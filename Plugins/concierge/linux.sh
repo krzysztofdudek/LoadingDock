@@ -1,5 +1,7 @@
 from=https://github.com/krzysztofdudek/Concierge
 quiet=
+# Set where the config.json is that of a Concierge which the person installed.
+by_hand_only=
 
 # "serve" reads from config.json who may ask, so whoever is no longer in "hosts" loses the browser at once.
 withdraw() {
@@ -19,6 +21,7 @@ withdraw() {
     return 1
   fi
   who_may_ask || :
+  looks_first || return 1
   if [ -n "$allowed" ]; then let_in; else act "" nobody_asks; fi
 }
 
@@ -41,10 +44,11 @@ up() {
     [ -z "$LOOK" ] || { waits "$(not_by_the_card)"; theirs_is_limited; }
     return 0
   fi
+  who_may_ask || refused=yes
+  looks_first || return 1
   # What "off" put aside, since the config folder goes with the plugin.
   if [ -f "$DATA/config.json" ] && [ ! -f "$CONFIG/config.json" ]; then act "" config_back; fi
   if [ -z "$LOOK" ] && unread; then unreadable; return 1; fi
-  who_may_ask || refused=yes
   [ -z "$LOOK" ] || unlimited_now
   [ -z "$allowed" ] || let_in || return 1
   [ -z "$refused" ] || return 1
@@ -89,10 +93,11 @@ half_taken() {
 
 # --- who may ask --------------------------------------------------------------------------------------------------------
 
-# Sets for config.json: allowed to who may ask, open to those of them without a "may", and limited to the names of the others.
+# Sets for config.json: allowed to who may ask, and entries to the same, a line each, behind what a "serve" has to know for it: open for
+# nothing, may, or there. limited has the names of those with a "may", inside of those in a virtual machine of this computer, later of both.
 # Fails at a line that cannot be, and then the others are in it all the same. Whose "may" cannot be is not in it.
 who_may_ask() {
-  allowed= open= limited= names= barred= stray=
+  allowed= entries= limited= inside= later= names= barred= stray=
   [ "$COMPUTER" = "$laptop" ] || return 0
   ended=0
   names=$(printf '%s\n' "$hosts" | sed -n 's/^\([^=][^=]*\)=.*/\1/p')
@@ -118,13 +123,42 @@ who_may_ask() {
     [ -n "$limit" ] || [ -z "$stray" ] || continue
     profiles=
     for profile in $(printf '%s\n' "${rest#*:}" | tr ',' ' '); do profiles="$profiles${profiles:+, }$(quoted "$profile")"; done
-    entry="$(quoted "$name"): {\"ssh\": $(quoted "${rest%%:*}"), \"profiles\": [$profiles]${limit:+, \"may\": $limit}}"
+    if ! there=$(looks_at "${rest%%:*}"); then
+      broken "what looks whether $name runs could not be written, so $name does not get in" "make room on the disk of $COMPUTER, then loading-dock up $COMPUTER"
+      ended=1
+      continue
+    fi
+    entry="$(quoted "$name"): {\"ssh\": $(quoted "${rest%%:*}"), \"profiles\": [$profiles]${limit:+, \"may\": $limit}${there:+, \"there\": $there}}"
     allowed="$allowed${allowed:+, }$entry"
-    if [ -n "$limit" ]; then limited="$limited${limited:+, }$name"; else open="$open${open:+, }$entry"; fi
+    lets_in=open
+    [ -z "$limit" ] || lets_in=may limited="$limited${limited:+, }$name"
+    [ -z "$there" ] || lets_in=there inside="$inside${inside:+, }$name"
+    [ $lets_in = open ] || later="$later${later:+, }$name"
+    entries="$entries$lets_in $entry
+"
   done <<HOSTS
 $hosts
 HOSTS
   return $ended
+}
+
+# The "there" of Concierge for a word after ssh: a command that ends with 0 while that virtual machine of this computer runs, and does
+# not start it. Nothing for a computer elsewhere, and in a Concierge of the person, whose config.json is theirs.
+looks_at() {
+  [ -z "$by_hand_only" ] || return 0
+  line=$(asks_machine "$1") || return 1
+  [ -z "$line" ] || printf '["/bin/sh", "-c", %s]' "$(quoted "$line")"
+}
+
+# A "serve" from before Concierge 0.6.0 connects to a virtual machine that is off, and so starts it. A card that asks for one beside such
+# a machine is refused before any change. Where the version does not come nobody can tell, and "up" ends at that.
+looks_first() {
+  [ -n "$inside" ] || return 0
+  comes=$(fetch "$from" "$version" aside 2>/dev/null) || return 0
+  has_there "$comes" || {
+    broken "hosts names $inside in a virtual machine of $COMPUTER, and the Concierge ${has:-without a version} that version names would start it while it is off" "take version off the card, or name a commit of Concierge 0.6.0 or newer"
+    return 1
+  }
 }
 
 # Sets barred to the computers whose "may" cannot be, and stray when nobody can tell for whom one is meant.
@@ -225,33 +259,51 @@ can_be_may() {
   return 1
 }
 
-# A "serve" from before Concierge 0.5.0 passes over "may", and would let the computer ask all that its profiles show. So
-# whoever has one is let in only while our own service runs and was started from a newer one, which "knows-may" says.
+# A "serve" from before Concierge 0.5.0 passes over "may", and would let the computer ask all that its profiles show. One from before
+# 0.6.0 passes over "there", and would start the machine. So whoever has one is let in only while our own service runs and was started
+# from a newer one, which "knows-may" and "knows-there" say.
 let_in() {
   everybody=$(as_it_stands "{$allowed}")
   if by_hand; then
     if [ "$(plain "$everybody")" != "$standing" ]; then can_replace || return 1
     else
-      knows_may || ! made service concierge || stop concierge
+      { knows_may && knows_those_inside; } || ! made service concierge || stop concierge
       fields "$CONFIG/config.json" computers "$everybody" || return 1
       # Before "up" takes it over it is still theirs.
       if [ -n "$LOOK" ] || ! as_made field "$CONFIG/config.json" computers; then return 0; fi
     fi
   fi
-  if [ -n "$limited" ] && ! knows_may; then
-    everybody="{$open}"
-    [ -n "$quiet" ] || ! made service concierge || says "$limited may ask nothing until a concierge serve that knows may has started"
+  known=' open '
+  if [ -z "$limited" ] || knows_may; then known="${known}may "
+  elif [ -z "$quiet" ] && made service concierge; then says "$limited may ask nothing until a concierge serve that knows may has started"
   fi
+  if knows_those_inside; then known="${known}there "
+  elif [ -z "$quiet" ] && made service concierge; then says "$inside is not connected until a concierge serve that knows there has started"
+  fi
+  [ "$known" = ' open may there ' ] || everybody="{$(printf '%s' "$entries" | _KNOWN=$known awk '
+    index(ENVIRON["_KNOWN"], " " $1 " ") { sub(/^[^ ]* /, ""); printf "%s%s", comma, $0; comma = ", " }')}"
   fields "$CONFIG/config.json" computers "$everybody"
 }
 
 knows_may() { [ -n "$LOOK" ] || { [ -f "$CACHE/knows-may" ] && has_may "$PROGRAM" && runs concierge now; }; }
 
-forget_old_serve() { [ -n "$LOOK" ] || has_may "$PROGRAM" || rm -f "$CACHE/knows-may"; }
+knows_there() { [ -n "$LOOK" ] || { [ -f "$CACHE/knows-there" ] && has_there "$PROGRAM" && runs concierge now; }; }
 
-has_may() {
+knows_those_inside() { [ -z "$inside" ] || knows_there; }
+
+forget_old_serve() {
+  [ -z "$LOOK" ] || return 0
+  has_may "$PROGRAM" || rm -f "$CACHE/knows-may"
+  has_there "$PROGRAM" || rm -f "$CACHE/knows-there"
+}
+
+has_may()   { is_from "$1" 0.5.0; }
+has_there() { is_from "$1" 0.6.0; }
+
+# Whether the Concierge in a folder is of that version or newer. Sets has to its version.
+is_from() {
   has=$(value_of "$1/package.json" version 2>/dev/null | tr -d '"')
-  [ -n "$has" ] && ! is_older "$has" 0.5.0
+  [ -n "$has" ] && ! is_older "$has" "$2"
 }
 
 # Before an older one takes the place of one that keeps to "may".
@@ -311,6 +363,7 @@ not_by_the_card() {
 # For a Concierge that the person installed, whose config.json is theirs. "status" says its version.
 theirs_is_limited() {
   [ "$COMPUTER" = "$laptop" ] && [ -n "$may" ] || return 0
+  by_hand_only=yes
   who_may_ask || :
   open_there=
   has=$(concierge status 2>&1 | LC_ALL=C grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)*' | sed -n 1p) || has=
@@ -337,7 +390,7 @@ as_it_stands() {
       [ -n "$one" ] || continue
       # A name that cannot be asked for would be nothing on both sides.
       [ -n "$(value_of "$CONFIG/config.json" "computers.\"$one\".ssh" 2>/dev/null)" ] || stands=
-      for key in ssh profiles may; do
+      for key in ssh profiles may there; do
         key="computers.\"$one\".$key"
         [ "$(plain "$(value_of "$CONFIG/config.json" "$key" 2>/dev/null)")" = "$(plain "$(value_of "$CACHE/computers.json" "$key" 2>/dev/null)")" ] || stands=
       done
@@ -353,7 +406,7 @@ NAMES
 unlimited_now() {
   while IFS= read -r one; do
     [ -n "$one" ] && [ -z "$(may_of "$one")" ] || continue
-    case $open in *"$(quoted "$one"): {"*) act "$one without a may, so it may ask all that its profiles show" : ;; esac
+    case $allowed in *"$(quoted "$one"): {"*) act "$one without a may, so it may ask all that its profiles show" : ;; esac
   done <<NAMES
 $names
 NAMES
@@ -374,15 +427,18 @@ on_laptop() {
   SERVICE_IN_DESKTOP=yes
   late=
   # Only one that starts now is surely the new one.
-  if ! knows_may && has_may "$PROGRAM" && { [ -n "$limited" ] || [ "$CHANGED" = yes ]; }; then late=yes CHANGED=yes; fi
+  if ! knows_may && has_may "$PROGRAM" && { [ -n "$limited" ] || [ "$CHANGED" = yes ]; }; then late=yes; fi
+  if ! knows_there && has_there "$PROGRAM" && { [ -n "$inside" ] || [ "$CHANGED" = yes ]; }; then late=yes; fi
+  [ -z "$late" ] || CHANGED=yes
   service concierge node "$PROGRAM/bin/concierge.mjs" serve
   [ -n "$late" ] || return 0
   if ! runs concierge; then
-    [ -z "$limited" ] || waits "$limited may ask nothing yet, because the concierge serve of Loading Dock does not run on $COMPUTER. End another one that runs there, or sign in to its desktop, then loading-dock up $COMPUTER"
+    [ -z "$later" ] || waits "$later may ask nothing yet, because the concierge serve of Loading Dock does not run on $COMPUTER. End another one that runs there, or sign in to its desktop, then loading-dock up $COMPUTER"
     return 0
   fi
   : > "$CACHE/knows-may"
-  [ -z "$limited" ] || let_in
+  ! has_there "$PROGRAM" || : > "$CACHE/knows-there"
+  [ -z "$later" ] || let_in
 }
 
 # Whether somebody else wrote who may ask into config.json, and says so.
@@ -470,6 +526,13 @@ check() {
     if [ "$COMPUTER" = "$laptop" ]; then whom=$(printf '%s\n' "$said" | sed -n '1s/^[^"]*the computer "\([^"]*\)" may ask nothing.*/\1/p'); fi
     broken "On $laptop Concierge lets ${whom:-a computer} ask nothing, because of what stands in config.json there" "see hosts and may on the card of $laptop, then loading-dock up $laptop"
     return ;;
+  esac
+  # Since the last "up" the settings of ssh lead into a virtual machine, or the field was changed.
+  case $ended.$said in 1.*'put "there" into its entry'*)
+    if [ "$COMPUTER" = "$laptop" ] && ! taken concierge; then
+      broken "Concierge does not connect to a virtual machine of $COMPUTER, because its entry in config.json does not say yet how to look whether it runs" "loading-dock up $COMPUTER"
+      return
+    fi ;;
   esac
   case $ended in
     0) ;;

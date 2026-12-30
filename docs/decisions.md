@@ -166,6 +166,14 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 **The field may let in more than the card, so `concierge serve` ends** while somebody else has changed it and the card has a `may`, and while nobody can read the file. A `may` that somebody else wrote is never written over, also not after a yes.
 
+**A computer of `hosts` that is a virtual machine of this one gets `there`.** The plugin writes it, because the person should not have to know which of their computers a connection starts. It is the look that a job with `while` has, with the same copy of it. Whether the machine runs changes nothing of what is written.
+
+**A `concierge serve` from before 0.6.0 passes over `there` and starts the machine.** So such an entry goes the way of `may`: it stands in `config.json` only while our own service runs and was started from 0.6.0 or newer. Before that the machine is not in the file at all, also when an older `serve` had it there. A cut leaves it out, and the next `up` writes it.
+
+**An older version on the card is refused beside such a machine, before anything is withdrawn,** as a wrong value is. To take the machine out by itself would be a change that nobody asked for. Where the version cannot be brought nobody can tell, so what goes away still goes, and `up` ends when it cannot bring it.
+
+**A `there` that somebody else wrote is part of the field `computers`,** and that field waits as a whole when it is not as the plugin wrote it. The same command in another order is the same.
+
 **One that the person installed elsewhere keeps its own `config.json`.** The plugin says that neither `hosts` nor `may` holds for it, and starts no service.
 
 **One that another tool laid into our folder stays, and the plugin waits.** `plan` says how to stop it by hand. The versions 0.0.29 to 0.0.31 took it over, with a sign for its command and one for its service, and where they did that all goes on as it is. An `up` that was cut in the middle of it leaves a note, and the plugin waits until the other service is off, because two `serve` never work at once.
@@ -229,6 +237,10 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 ## mail-room
 
 **One plugin with two sides.** `laptop` names the computer where the person sits. There it is a service, which belongs to the desktop because it opens a browser. Every other computer gets `xdg-open`, `BROWSER` for the agents and the agent plugin. A Mac can only be the first side. It reads its settings only at its start, so `withdraw` stops it.
+
+**It looks by itself only where the word after ssh says OrbStack,** as `booth@orb` does on a Mac. For an alias of the ssh config the plugin writes the `look`.
+
+**A version that cannot look is refused beside a virtual machine of this computer.** Mail Room has had one number for all versions, so its own settings tell whether it knows `look`. One that its own install put there is renewed before its settings change, or the older one could start with a machine that it would wake.
 
 ## orbstack-machine
 

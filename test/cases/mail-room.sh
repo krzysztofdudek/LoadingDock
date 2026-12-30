@@ -247,3 +247,90 @@ mail_room_sets_its_browser_only_in_the_programs_that_are_named() { # case
   is "$(grep -l BROWSER "$BED/attic/.codex/config.toml" "$BED/attic/.copilot/settings.json" 2>/dev/null)" "" "BROWSER in programs that are shut out"
   is "$(cat "$BED/attic/.tools/codex" "$BED/attic/.tools/copilot" 2>/dev/null)" "" "the agent plugins of programs that are shut out"
 }
+
+# Mail Room as it was before it could look, and after, by what its settings know. Its commit is on the card with these hosts.
+mail_room_is() { # what stands in the settings of the program, hosts
+  echo "$1" | put "$BED/mail/src/domain/settings.ts"
+  git -C "$BED/mail" add -A
+  git -C "$BED/mail" -c user.name=Maker -c user.email=maker@example.org commit -q --allow-empty -m "$1"
+  put Sets/Everyday.json <<MAIL
+{ "plugins": { "mail-room": { "version": "$(git -C "$BED/mail" rev-parse HEAD)", "laptop": "Desk", "hosts": [$2] } } }
+MAIL
+}
+
+mail_room_never_starts_a_machine_that_is_off() { # case
+  fleet
+  mail_room
+  orbstack
+  settings=$BED/desk/.oma/mail-room/config/laptop.json
+  mail_room_is "name ssh" '"Attic=attic"'
+  dock up Desk
+  has "works    basics, node, mail-room"
+  before=$(all_but_notes)
+  mail_room_is "name ssh" '"Attic=attic", "Booth=boothalias"'
+  refused="hosts names Booth in a virtual machine of Desk, and the Mail Room that version names would start it while it is off. To mend it: take version off the card, or name a newer commit of Mail Room"
+  typed plan Desk
+  has "$refused"
+  typed up Desk
+  has "broken   mail-room: $refused"
+  same "$before" "$(all_but_notes)" "an up that was refused changed something"
+  there "$BED/desk/.tools/running/mail-room"
+  mail_room_is "name ssh look" '"Attic=attic", "Booth=boothalias"'
+  dock up Desk
+  has "works    basics, node, mail-room"
+  line=". '$BED/desk/.oma/loading-dock/data/mail-room/machines.sh' \&\& _is_there 'boothalias'"
+  is "$(sed "s|$line|<line>|" "$settings")" '{"hosts": [{"name": "Attic", "ssh": "attic"}, {"name": "Booth", "ssh": "boothalias", "look": "<line>"}], "box": "~/Box"}' "the settings with a look"
+  ran=$(sed -n 's/.*"look": "\([^"]*\)".*/\1/p' "$settings")
+  ! (cd / && HOME=$BED/desk /bin/sh -c "$ran") || wrong "it runs while OrbStack is off"
+  never_woken look
+  printf 'This is the laptop side.\nBooth: not running. Mail Room leaves it off, and connects by itself when it runs.\n' > "$BED/desk/.tools/mail-says"
+  echo 0 > "$BED/desk/.tools/mail-ends"
+  dock check Desk
+  has "works    basics, node, mail-room"
+  orbstack_on running
+  (cd / && HOME=$BED/desk /bin/sh -c "$ran") || wrong "it does not run while the machine does"
+}
+
+# On a Mac Mail Room knows the words of OrbStack by itself.
+mail_room_on_a_mac_gets_a_look_only_for_an_alias() { # case
+  orbstack
+  for word in orb booth@orb marta@booth@orb attic boothalias; do
+    line=$(SYSTEM=macos COMPUTER=Desk laptop=Desk LOOK=yes OWN=$BED/own NAME=mail-room PLUGIN=$here/Plugins/mail-room PLACE=$BED/place HOME=$BED/desk PART=$here/programs
+      read_helpers
+      . "$here/programs/machines.sh"
+      . "$here/Plugins/mail-room/mac.sh"
+      looks_at $word)
+    case $word in
+      boothalias) is "$line" ". '$BED/own/data/mail-room/machines.sh' && _is_there 'boothalias'" "the look of $word" ;;
+      *) is "$line" "" "the look of $word" ;;
+    esac
+  done
+}
+
+# Its own install starts it, so the new one has to stand there before the settings name a machine.
+a_mail_room_by_hand_is_renewed_before_it_hears_of_a_machine() { # case
+  fleet
+  mail_room
+  orbstack
+  mail_room_is "name ssh" '"Attic=attic"'
+  HOME=$BED/desk sh "$BED/mail/install/up" laptop
+  echo '{"hosts": [{"name": "Attic", "ssh": "attic"}], "box": "~/Box"}' > "$BED/desk/.oma/mail-room/config/laptop.json"
+  dock up Desk
+  has "works    basics, node, mail-room"
+  # Each start says which program finds which settings.
+  put "$BED/tools/systemctl.d" < "$BED/tools/systemctl"
+  cat > "$BED/tools/systemctl" <<'END'
+#!/bin/sh
+sh "$BED/tools/systemctl.d" "$@" || exit
+case $* in *restart*mail-room*) echo "$(cat "$HOME/.oma/mail-room/program/src/domain/settings.ts"), $(grep -c Booth "$HOME/.oma/mail-room/config/laptop.json")" >> "$BED/starts" ;; esac
+END
+  chmod +x "$BED/tools/systemctl"
+  mail_room_is "name ssh look" '"Attic=attic", "Booth=boothalias"'
+  dock up Desk
+  has "works    basics, node, mail-room"
+  is "$(cat "$BED/starts")" "name ssh look, 0
+name ssh look, 1" "the starts"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+}
