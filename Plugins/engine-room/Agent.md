@@ -46,16 +46,13 @@ Room 0.7.1 or later: 0.7.0 passes over `with`.
 **Only the person types** `lease rent`, its limits and its key, and `lease guard on`. Renting costs money, and the guard stops
 heavy commands typed without `lease`. Nothing on a card switches them on, and what is on stays on.
 
-**One that stands already** is taken over with its settings, keys, queue, record, open jobs and renting. The same version
-does not start anew, an older one is renewed, and a newer one waits until the card names it. Its sum: `curl -fsSL <the
-address that check names> | shasum -a 256`. What another tool laid beside it, `plan` names. A service or a command `lease`
-of that tool goes after a yes to its sign; stop that tool first, or it comes back. When the installer fails after the yes,
-the service is laid back and runs again. One that keeps the queue with an older version than the card names gets no sign,
-because nothing would lead back: whoever laid it brings Engine Room to that version first, then `up` again. When that tool
-is gone, write the version that stands there on the card with its sum, `up` with the sign that `plan` shows then, and raise
-the card after that. One with a newer version than the card names waits until the card names it. A queue that `up` finds
-running without a service that names it is started by a script: `systemctl --user status <its process>` on Linux, or its
-parents in `ps`, tell which. A hook of it the person takes out.
+**One that stands already,** put there by its own installer, is taken over with its settings, keys, queue, record, open jobs
+and renting. The same version does not start anew, an older one is renewed, and a newer one waits until the card names it.
+Its sum: `curl -fsSL <the address that check names> | shasum -a 256`. When another tool starts it by a service of its own,
+the plugin waits: two queues on the same jobs would run them twice. `plan` says how to stop that. Do it with the person,
+and only when `lease status` shows no job. A queue that `up` finds running without a service is started by a script:
+`systemctl --user status <its process>` on Linux, or its parents in `ps`, tell which. A hook of that tool that calls `lease`
+the person takes out.
 
 **Back to an older version:** write that version and its sum on the cards, and `up` the computers in the same order. Read the
 changelog of Engine Room before: where it says that the older one cannot read the state of the queue, do not go back. Never

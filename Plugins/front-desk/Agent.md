@@ -14,9 +14,8 @@ With talks "true" on a computer the page talks with its agents: whoever reaches 
 answers. Set it only when the person asks, after telling them that, and name under no_page_for every computer on which
 only agents work. The desk takes a new version first, then the computers; going back goes one version only.
 The page keeps its address for good.
-A Front Desk that stands there already is taken over with its key, its questions and its answers. Write the card as its
-computer.json and desk.json say it: plan names each field that is other. Its service and its command go after a yes and
-do not come back by themselves. When plan asks for stood, look which version ran there last, such as in its folder or
-its log, and write the newest there is when nobody knows. An older program must never open what a newer one wrote. Stop the tool that laid them, or it lays them again. Tell the person when the page will be
-away for a moment.
+A Front Desk that this plugin did not set up goes on as it is, and the plugin waits. plan says how to end it by hand: do
+that with the person, and only after their yes, because its questions and answers lie in the folder that has to move.
+When plan asks for stood, look which version ran there last, such as in the log of its service, and write the newest
+there is when nobody knows. An older program must never open what a newer one wrote.
 Its data is every question and answer. Ask before you delete it.

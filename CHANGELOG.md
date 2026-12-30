@@ -5,6 +5,9 @@
 ### Before you upgrade
 
 - `concierge` no longer takes over a Concierge that another tool laid into `~/.oma/concierge/program`. `plan` names it as `other` and says how to stop it by hand, and the plugin waits. Where 0.0.29 to 0.0.32 has taken one over, it goes on as it is.
+- `engine-room` no longer takes over a service or a command `lease` of another tool. `plan` names each service that starts Engine Room and that its installer did not write as `other`, says how to stop it by hand, and the plugin waits. An Engine Room that you put there with its own installer is still taken over. Where 0.0.27 to 0.0.32 has taken a service over, it goes on as it is.
+- `front-desk` no longer takes over a Front Desk that another tool or you set up. `plan` names it as `other` and says how to stop it by hand, and the plugin waits and writes nothing there. Where 0.0.27 to 0.0.32 has taken one over, it goes on as it is.
+- A `front-desk` that Loading Dock before 0.0.7 set up, and that no later one has renewed, still has its files in `~/.config/front-desk`, and the plugin waits. Type `loading-dock up` with 0.0.32 for that computer first, which moves them, and take this version then.
 
 ### Added
 

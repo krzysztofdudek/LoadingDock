@@ -101,7 +101,7 @@ Loading Dock keeps its own notes in `~/.oma/loading-dock`:
 
 In a look `$CACHE` is a throwaway folder, and `fetch` has a throwaway `$PROGRAM` lead to the version that it brought. `rm`, `mv`, `cp`, `ln`, `mkdir`, `touch` and `chmod` refuse every other place, and so does what the helpers write. A `>` elsewhere, or another program that changes something, is not caught. For the public plugins a test compares the whole home.
 
-A look leaves two things behind. What comes from git stays in the cache of Loading Dock, where Loading Dock stands already, so that it comes once. And the look at the beginning of `up` notes the version of a Front Desk that runs.
+A look leaves one thing behind: what comes from git stays in the cache of Loading Dock, where Loading Dock stands already, so that it comes once.
 
 Each helper says one of these words:
 

@@ -1,33 +1,3 @@
-before_the_desk() {
-  one_agent
-  # A fleet of its own is already made by the bed, and the desk is where the person sits.
-  desk_by_hand
-  mine=$(of_marta)
-  typed plan Desk
-}
-
-cut_the_desk() {
-  export CUT=$1
-  typed up Desk $(signs)
-  unset CUT
-  [ $ended != 0 ] || : > "$all/whole-$1"
-  # Without the yes again, once anything of theirs was touched.
-  touched=
-  there "$BED/desk/.local/bin/front-desk"
-  [ ! -L "$BED/desk/.local/bin/front-desk" ] && [ -f "$BED/desk/.tools/running/front-desk" ] || touched=yes
-  typed plan Desk
-  if [ -n "$touched" ]; then
-    is "$(signs | wc -l | tr -d ' ')" "$(printf '%s\n' "$said" | grep -c 'other    port')" "after a cut at $1: signs for what had a yes"
-  fi
-  typed up Desk $(signs)
-  has "works    basics, node, front-desk"
-  same "$mine" "$(of_marta)" "after a cut at $1 something of Marta is other"
-  is "$(readlink "$BED/desk/.local/bin/front-desk")" "$BED/desk/.oma/bin/front-desk" "after a cut at $1: the link"
-  is "$(grep -c '.oma/front-desk/program' "$BED/desk/.config/systemd/user/front-desk.service")" 1 "our service"
-  is "$(grep -c ^http "$BED/desk/.tools/doors")" 1 "the open ports"
-  is "$(find "$BED/desk/.oma/loading-dock/data/front-desk/before/kept" -name what | wc -l | tr -d ' ')" 2 "after a cut at $1: what is kept"
-}
-
 # --- taking over what stands there ------------------------------------------------------------------------------------
 
 # The signs in what was said, and what was said without them.

@@ -40,7 +40,9 @@ How it works stands in [design.md](design.md), and what was tried with real prog
 
 **Nothing of the person is overwritten without a yes to exactly that, and nothing that was moved aside is ever deleted.** What cannot go back to its place is laid where the person finds it. Nothing about a yes to a sign is stored, but for a move that a cut may leave half done and for the programs below.
 
-**No plugin takes over the service or the install of another tool.** That tool would lay it again, and to end a service of somebody else safely takes more than all the rest of a plugin. So it is `other`, with one sentence on how to stop it by hand, and the plugin waits. What is the same is taken over thing by thing, and so is what the program's own install put there. `engine-room` and `front-desk` still take over more, until they are built anew.
+**No plugin takes over the service or the install of another tool.** That tool would lay it again, and to end a service of somebody else safely takes more than all the rest of a plugin. So it is `other`, with one sentence on how to stop it by hand, and the plugin waits. What is the same is taken over thing by thing, and so is what the program's own install put there. A computer on which 0.0.27 to 0.0.32 did take one over goes on as it is, and what was kept then stays kept.
+
+**The installers of the programs stay as they are.** One common form of `install/up` and `install/off` for all of them was designed and counted: the code would only have moved from the plugins into the programs, and not become less.
 
 **The core knows no plugin by its name.** What one of the list needs from it, each plugin can say: `beside_card` and `joins_network` in `plugin.json`, `off_ends` and `ends-work` for what a plugin ends when it goes. Only the helper `job` names Caretaker, because it reports there.
 
@@ -184,9 +186,9 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 **A queue is not left by accident.** `up` lets a computer leave its queue before it goes to another one, and `off` before the program goes. The keeper stays as long as another computer has a key there. `off` waits for a job, and keeps the keys, the settings that were not from the card, and the record. A computer that left needs a new key. A copy of the installer and a note lie in the cache before the program goes, so an `off` that was cut goes on without it.
 
-**No sign ends a queue.** A service of another tool that keeps the queue gets a sign only where the card makes this computer the keeper, at the same address and with the same jobs. What the installer needs is brought before anything is changed. The old service lies in the cache until the installer has come to its end, and comes back when that fails. Where a script stands between a service and the queue, `up` and `off` wait without a sign until somebody has found what starts it.
+**A queue of another tool never runs beside ours,** because both would run the same jobs. `up` and `off` wait for every service that starts Engine Room and that its installer did not write, also one that stands still, and for a queue that runs without a service of its own. An Engine Room that its own installer put there by hand is taken over: that is the same install, and only the door, the address and the name are held against the card. A `cache/set-aside` holds the file of a service that a Loading Dock before this one was replacing when it was cut. Nothing else has that file, so the plugin waits until the person has moved it.
 
-**An older queue of another tool is not taken over.** A newer version may write its state so that the older one cannot read it, and nothing would lead back. `up` waits until whoever laid it has brought it to the version of the card. A client's computer has no `queue_on`, so with another address `up` waits until the person has said whether the queue moved.
+**A queue that moved.** A client's computer has no `queue_on`, so with another address `up` waits until the person has said whether the queue moved.
 
 ## front-desk
 
@@ -194,20 +196,17 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 **`front-desk setup` writes `desk.json` from the card,** and keeps what else stands there. `no_page_for` and `talks` are set as single fields. `setup --no-page-for` would write over a list that somebody changed by hand, and `setup` does not change `computer.json` once it stands. `withdraw` takes `talks` away before all else. A `talks` that somebody wrote by hand is left, and the plugin waits. The version has to be 0.1.11 or newer, and with `talks` 0.1.14.
 
-**One of an older tool keeps its data and its settings, and gets our program and our service.** Its repository has no install that writes a service, so nobody can say how one laid by hand looks.
+**One that this plugin did not set up is never written to.** Front Desk brings no install that writes a service, so nobody can say how one laid by hand looks, and of two on the same data it ends one. So where `computer.json` stands, or data whose version this plugin did not note, or data while any Front Desk of this account runs, the plugin waits. Data that it made itself comes back into use when the card says as `stood` which version ran there last. A service `front-desk` that is not ours as we wrote it waits too, and has no sign: with a yes it would come back when the plugin goes, on newer data.
 
-- Its unit and its command each need a sign, and do not come back: an older program would run on what a newer one has written, and Front Desk goes back one version only.
-- A link to ours takes the place of their command, because a conversation that was open then has no `~/.oma/bin` in its `PATH`. One that somebody laid there by hand stays theirs.
-- A version newer than the card's waits. `data/version` keeps the version that wrote the data last, and outlasts `off`. Where nobody can tell it, the card says it as `stood`, which never lowers what is known.
-- `computer.json` and `desk.json` are compared with the card and not written. Where a field is other the plugin waits with its name. `no_page_for` alone has a sign.
-- The yes is noted in `moving` until the end of `up`, so after a cut the next one finishes without the signs of the unit and the command.
+**A desk that 0.0.27 to 0.0.32 took over** is known by `computer.json` in `taken`.
+
+- `computer.json` is not written, `front-desk setup --desk` is not run, because the desk has a name of its own there, and the port comes from `desk.json`. Another address on the card waits.
+- A link to ours stands in the place of the old command, because a conversation that was open then has no `~/.oma/bin` in its `PATH`. One that somebody laid there by hand stays theirs.
 - `off` moves the settings into `data/settings`, and `up` puts them back when the plugin comes again.
 
-**It waits where ours would do less or more than theirs.** A service that sets variables, such as `NODE_EXTRA_CA_CERTS`, is named with their names alone, because a value may be a secret. A page with a name that is not that of this computer is served by something else, and our door would be a second one.
+**Front Desk goes back one version only.** `data/version` keeps the version that wrote the data last, and outlasts `off`. What comes is read before it takes the place of what stands. `stood` never lowers what is known.
 
-**A second Front Desk counts only when it uses this home.** That is told by the folder of the desk and the home in its environment, both seen from its own root, so one in a container counts by the folder that it really has. Where nobody can tell, the plugin waits with the number and the whole line.
-
-**Settings of a version that kept them in `~/.config/front-desk`** are moved to `data/computer` and `data/desk`, the link last, so that the next `up` mends a cut.
+**Settings in `~/.config/front-desk`,** where Front Desk before 0.1.9 and this plugin before 0.0.7 had them, wait. An `up` of 0.0.32 moves those of the plugin.
 
 ## git-guard
 

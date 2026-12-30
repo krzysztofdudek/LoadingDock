@@ -66,35 +66,14 @@ no_plugin_calls_an_inner_function_of_the_core() { # case
   of_the_core > "$BED/core"
   functions_in "$BED/core" | grep '^_' > "$BED/inner"
   (cd "$here/Plugins" && called_in "$BED/inner" $(find . -name '*.sh' | sed 's|^\./||' | sort)) > "$BED/calls"
-  # Both are to be built anew, and then these go.
+  # Engine Room keeps a copy of a field that its installer refuses, notes how its services stood, and reads sums and versions.
   cat > "$BED/still" <<'END'
-engine-room/linux.sh _cannot_be_kept
 engine-room/linux.sh _edit
 engine-room/linux.sh _hold_as
-engine-room/linux.sh _link_above
-engine-room/linux.sh _no_yes_behind_a_link
 engine-room/linux.sh _not_kept
-engine-room/linux.sh _replaced
 engine-room/linux.sh _service_state
-engine-room/linux.sh _sign
-engine-room/linux.sh _start_again
 engine-room/linux.sh _sum_of
 engine-room/linux.sh _version_in
-front-desk/linux.sh _behind
-front-desk/linux.sh _cannot_be_kept
-front-desk/linux.sh _door_leads
-front-desk/linux.sh _hold_as
-front-desk/linux.sh _link_above
-front-desk/linux.sh _no_yes_behind_a_link
-front-desk/linux.sh _not_kept
-front-desk/linux.sh _on_path
-front-desk/linux.sh _plain_path
-front-desk/linux.sh _reach
-front-desk/linux.sh _replaced
-front-desk/linux.sh _sign_link
-front-desk/linux.sh _tailscale
-front-desk/linux.sh _take_row
-front-desk/linux.sh _unreadable
 END
   while read -r one name; do
     grep -qxF "$one $name" "$BED/still" || wrong "Plugins/$one calls $name, which is for the core alone. The skill write-a-plugin names what a plugin may call"
