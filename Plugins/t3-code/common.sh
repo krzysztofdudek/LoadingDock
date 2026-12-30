@@ -311,7 +311,10 @@ t3_more() {
     done
     _further="$_further $_name"
     # The home has another path on each computer of a set.
-    case $_value in "$_in_home"*) _value=${_home%\"}${_value#"$_in_home"} ;; esac
+    # T3 itself keeps some fields with ~/, and what stands there as the card has it stays.
+    case $_value in "$_in_home"*)
+      [ "$(_plain "$(_get field "$_settings" "$_name" 2>/dev/null)")" = "$_is" ] || _value=${_home%\"}${_value#"$_in_home"} ;;
+    esac
     _usual=$(_NAME="$_name = " awk 'index($0, ENVIRON["_NAME"]) == 1 { print substr($0, length(ENVIRON["_NAME"]) + 1); exit }' "$WORK/defaults")
     [ "$_usual" != "(no default)" ] || _usual=
     printf '%s\n%s\n' "$_name${_usual:+=$_usual}" "$_value" >> "$WORK/more"

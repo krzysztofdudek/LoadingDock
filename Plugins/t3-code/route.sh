@@ -17,9 +17,11 @@ for key in providerInstanceId driverKind; do
   named=$(field "$work/input" "target.$key" "" get) || exit 0
   [ -z "$named" ] || exit 0
 done
-# Another computer may have no such profile. Those that have it stand in a list.
+# Another computer may have no such profile. Those that have it stand in a list, and this one has it too.
 named=$(field "$work/input" target.environmentId "" get) || exit 0
-[ -z "$named" ] || grep -qsxF -e "$named" "$dir/environments" || exit 0
+if [ -n "$named" ] && ! grep -qsxF -e "$named" "$dir/environments"; then
+  own=$(cat "$HOME/.t3/userdata/environment-id" 2>/dev/null) && [ -n "$own" ] && [ "$named" = "\"$own\"" ] || exit 0
+fi
 # A model of another maker finds its own provider.
 model=$(field "$work/input" target.model "" get) || exit 0
 case $model in '' | '"claude'* | '"fable'* | '"opus'* | '"sonnet'* | '"haiku'*) ;; *) exit 0 ;; esac

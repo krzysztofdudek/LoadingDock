@@ -4,7 +4,8 @@ added and that server stays. With `"service": "true"` one is added there too: it
 when that one ends, at the latest with the next start of the computer. The T3 app of the other computer then uses it. Propose it
 where agents fail with "exited with code 1 before it started": a server that an app started over ssh may run in /init.scope.
 The service takes only PATH from `~/.profile`. Any other variable that agents need, such as BROWSER, belongs into a file
-`~/.config/environment.d/<name>.conf`, as NAME=value, and counts from the next start of the computer. Leave the unit of T3 as it is.
+`~/.config/environment.d/<name>.conf`, as NAME=value. Lay such files first, and give the setting `service` after that: a service
+keeps what it had at its start, so a later file counts from its next start. Leave the unit of T3 as it is.
 To let a device in, the person types `t3 pair --tailscale` on the Linux, within five minutes scans the code with the phone, or
 opens the link on the Mac. This opens T3 to their private network, so say so before. The code is for them alone.
 `t3 status` shows whether other devices can reach it. "works" does not say that any has been let in.

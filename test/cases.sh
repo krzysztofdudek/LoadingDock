@@ -2570,6 +2570,21 @@ END
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   is "$(tr -d ' \n' < "$settings")" '{"defaultAutoPull":true,"providerInstances":{"codex":{"driver":"codex"}}}' "what is left"
+
+  # T3 keeps this one with ~/ itself.
+  echo '{ "addProjectBaseDirectory": "~/repos/prototypes" }' > "$settings"
+  echo '{ "plugins": { "t3-code": { "more": ["addProjectBaseDirectory=\"~/repos/prototypes\""] } } }' > Sets/Everyday.json
+  dock plan Desk
+  has "same     field addProjectBaseDirectory"
+  before=$(cat "$settings")
+  dock up Desk
+  same "$before" "$(cat "$settings")" "it was written again"
+  dock check Desk
+  has "works    basics, t3-code"
+  swap Sets/Everyday.json prototypes trials
+  dock up Desk
+  said=$(cat "$settings")
+  has "\"addProjectBaseDirectory\": \"$BED/desk/repos/trials\""
 }
 
 more_of_t3_takes_no_field_twice_and_none_of_the_worker() { # case
@@ -3009,6 +3024,10 @@ a_child_thread_of_t3_for_a_named_computer_goes_to_its_worker() { # case
   said=$(echo '{"permission_mode":"default","tool_input":{"task":"a","target":{"environmentId":"id-attic"}}}' | sh "$hook")
   has '"environmentId":"id-attic", "providerInstanceId": "claudeWorker"'
   is "$(echo '{"tool_input":{"task":"a","target":{"environmentId":"id-loft"}}}' | sh "$hook")" "" "a computer that is not named"
+  is "$(echo '{"tool_input":{"task":"a","target":{"environmentId":"id-desk"}}}' | HOME=$BED/desk sh "$hook")" "" "this computer while T3 has no id"
+  echo id-desk > "$BED/desk/.t3/userdata/environment-id"
+  said=$(echo '{"tool_input":{"task":"a","target":{"environmentId":"id-desk"}}}' | HOME=$BED/desk sh "$hook")
+  has '"environmentId":"id-desk", "providerInstanceId": "claudeWorker"'
   # T3 there was set up anew.
   swap "$BED/links.json" id-attic id-new
   dock check Desk
@@ -3253,6 +3272,10 @@ t3_serves() { # what the note says beside the number
 the_service_of_t3_waits_behind_a_server_from_elsewhere() { # case
   [ -d /proc/self/fd ] || return 0
   serviced_bed
+  # What systemd is asked stands among what T3 is asked, in the order of both.
+  mv "$BED/tools/systemctl" "$BED/tools/systemctl.real"
+  printf '%s\n' '#!/bin/sh' 'case $* in *daemon-reload*) echo daemon-reload >> "$BED/asked" ;; esac' 'exec "$BED/tools/systemctl.real" "$@"' > "$BED/tools/systemctl"
+  chmod +x "$BED/tools/systemctl"
   : > "$BED/no-linger"
   dock plan Desk
   has "It waits behind the server that runs now"
@@ -3262,6 +3285,7 @@ the_service_of_t3_waits_behind_a_server_from_elsewhere() { # case
   rm "$BED/no-linger"
   dock up Desk
   has "started T3 as a service"
+  is "$(grep -B1 'service install' "$BED/asked" | tail -n 2 | head -n 1)" daemon-reload "what comes before the install"
   has "started from elsewhere serves now. The service waits"
   has "works    lamp, tape-names, basics, t3-code"
   kill -0 $server || wrong "the server was ended"
@@ -3269,6 +3293,17 @@ the_service_of_t3_waits_behind_a_server_from_elsewhere() { # case
   hasnt "started T3"
   is "$(grep -c 'service install' "$BED/asked")" 2 "installs"
   is "$(grep -c -e restart -e uninstall "$BED/asked")" 0 "restarts"
+
+  # A variable that came after the start of the service, which only waits.
+  : | put "$BED/desk/.config/environment.d/own.conf"
+  echo @9999999999 > "$BED/desk/.tools/t3code.started"
+  dock check Desk
+  hasnt environment.d
+  echo @1 > "$BED/desk/.tools/t3code.started"
+  dock check Desk
+  has "waits    t3-code: A file in ~/.config/environment.d on Desk is newer"
+  has "systemctl --user daemon-reload && systemctl --user restart t3code"
+  rm "$BED/desk/.config/environment.d/own.conf"
 
   # It stands in the group of the first process.
   cat > "$BED/tools/grep" <<'END'

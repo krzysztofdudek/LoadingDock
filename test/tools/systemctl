@@ -6,6 +6,7 @@ for name; do :; done
 case $* in
   "cat "*) cat "$HOME/.tools/system/$name" ;;
   *"show -p MainPID"*) cat "$HOME/.tools/$name.number" 2>/dev/null || echo 0 ;;
+  *ExecMainStartTimestamp*) cat "$HOME/.tools/$name.started" 2>/dev/null ;;
   *is-active*) [ -f "$running/$name" ] ;;
   *restart*) [ -f "$HOME/.config/systemd/user/$name.service" ] && mkdir -p "$running" && : > "$running/$name" ;;
   *disable*) rm -f "$running/$name" ;;
