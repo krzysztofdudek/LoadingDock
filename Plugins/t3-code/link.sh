@@ -41,7 +41,10 @@ t3='cd ~ || exit 1; t=$HOME/.t3/bin/t3; [ "$(uname -s)" = Darwin ] && [ -x "$t" 
 ask() {
   if [ "$2" != here ]; then
     state=$(machine "$2")
-    case $state in off | unclear) _left_alone "$state" "$2"; return 111 ;; esac
+    case $state in
+      off) printf '%s is off, and nothing here starts it' "$2"; return 111 ;;
+      unclear) printf 'nobody can tell whether %s runs, so it counts as off, and nothing here starts it' "$2"; return 111 ;;
+    esac
   fi
   {
     if [ "$2" = here ]; then exec sh -c "$t3$3"; else exec ssh -o BatchMode=yes -o ConnectTimeout=10 "$2" "sh -c '$t3$3'"; fi <&3 &
