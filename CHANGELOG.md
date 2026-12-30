@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `caretaker` sets up Caretaker 0.6.0. A program on the same computer can ask its door for `/state`: whether the programs that you list still answer and, on a Mac, how long nobody has touched the computer and whether its screen is locked. Nothing is asked until you list something, as `"more": { "answers": [ … ] }` with a `door`. It never says which key was pressed or which program is open.
+
 ## 0.0.34 (2026-12-30)
 
 ### Before you upgrade

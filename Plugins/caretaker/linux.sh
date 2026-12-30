@@ -323,10 +323,10 @@ check() {
   printf '%s\n' "${said:-caretaker check failed and said nothing}" | while IFS= read -r why; do
     # shellcheck disable=SC1112
     case $why in
-      'Nobody can be told'* | *'has not been reached'* | *'no computer asked for it'*) waits "On $COMPUTER: $why" ;;
+      'Nobody can be told'* | 'Nobody can ask for /state'* | *'has not been reached'* | *'no computer asked for it'*) waits "On $COMPUTER: $why" ;;
       # What it says behind the troubles, and also when all works.
       'The guard’s shell.sh was damaged'*) broken "$why" "loading-dock up $COMPUTER" ;;
-      '' | 'Whether the guard '* | 'Switched off: '* | 'That is over its limit '* | 'The door answers no other computer: '* | *' does not answer at '* | 'What the host has left '* | 'Notes cannot reach '*) ;;
+      '' | 'Whether the guard '* | 'Switched off: '* | 'That is over its limit '* | 'The door answers no other computer: '* | *' does not answer at '* | *' has not answered once since '* | 'What the host has left '* | 'Notes cannot reach '*) ;;
       *) broken "$why" "\`caretaker check\` on $COMPUTER says more" ;;
     esac
   done
