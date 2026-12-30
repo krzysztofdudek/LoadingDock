@@ -67,6 +67,7 @@ Tell your agent: **Take everything off Desk.** It writes `"sets": []` on the car
 What stays:
 
 - The data of each plugin, until you say to delete it.
+- The settings and conversations of the agent programs, and what these programs keep for themselves: `~/.claude`, `~/.codex`, `~/.copilot` and `~/.cache`.
 - The cards of your areas, as long as `works_for` of the computer names them.
 - What was set up with `sudo`, until you type the line that undoes it. Loading Dock prints that line.
 - The folder `~/.oma/loading-dock` with what Loading Dock notes about the computer.
