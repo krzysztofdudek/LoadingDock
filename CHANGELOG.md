@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Before you upgrade
+
+- A text on a card or in a set may no longer hold a sign that moves the cursor, such as `\r` or `\u001b`. `plan` names the setting and stops for that computer. Take it out.
+- A plugin of your own can no longer have a setting named `own_at`, because the helpers use that name. `plan` says so. Give it another name.
+
+### Fixed
+
+- `plan` could show the value of a setting with `"secret": true`, when the setting was named `part`. A setting may now have any other allowed name without changing what Loading Dock itself works with.
+- `plan` could also show a secret when another setting before it ended with `\`, and when a file held the secret with its `"`, `\`, `'`, `&` or `<` written in the way of that file. If a `plan` has shown one of yours, make a new one.
+- `\r`, `\b` and `\f` in a JSON file were read as the letters r, b and f.
+- On a Mac, `plan` could stop at a letter written as two codes, such as `"\ud83d\ude00"`, and at a long text with letters such as é.
+
 ## 0.0.29 (2026-12-30)
 
 ### Before you upgrade

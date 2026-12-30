@@ -1740,6 +1740,196 @@ plan_does_not_show_a_secret_setting() { # case
   hasnt "reels"
 }
 
+# tape-desk with one more line in its script, and one of its settings on the card of attic.
+a_word_for_tapes() { # settings of plugin.json, script, settings of the card
+  tapes
+  swap Computers/Attic.json '"tape-names": {}' '"tape-desk": {}'
+  printf '{ "plugin": 1, "looks": true, "what": "Keeps the recordings in order", "settings": {\n%s } }\n' "$1" > Plugins/tape-desk/plugin.json
+  printf '%s\n' "$2" > Plugins/tape-desk/linux.sh
+  card=$(cat Computers/Attic.json)
+  printf '%s\n' "${card%%\"tape-desk\": \{*}\"tape-desk\": { $3 } } }" > Computers/Attic.json
+}
+
+# in_a_bed <name> <function> [words]   with homes of its own inside those of the case.
+in_a_bed() {
+  (BED=$BED/$1; home; shift; "$@")
+  [ ! -f "$BED/$1/wrong" ] || : > "$BED/wrong"
+}
+
+a_secret_setting_is_not_shown_whatever_its_name() { # case
+  a_secret_called() {
+    a_word_for_tapes "\"$1\": { \"say\": \"a word\", \"secret\": true }" \
+      "up() { echo \"k=\$$1\" > \"\$CACHE/k\"; lay \"\$CACHE/k\" .config/tape/k; }" "\"$1\": \"velvet\""
+    echo 'k=old' | put "$BED/attic/.config/tape/k"
+    dock plan Attic
+    has "other    ~/.config/tape/k"
+    has "what differs is not shown"
+    hasnt velvet
+  }
+  for word in word part name verb card; do in_a_bed $word a_secret_called $word; done
+}
+
+# What is read into the shell of a plugin, or runs there.
+of_the_core() { cat "$here"/programs/run "$here"/programs/*.sh "$here"/helpers/*.sh; }
+
+# Every word that a script of the core sets or reads anywhere, in shell or awk, as a setting of one plugin.
+a_setting_may_have_any_name_of_the_core() { # case
+  words=$(of_the_core | grep -v '^ *#' | tr -c 'A-Za-z0-9_$={\n' ' ' | tr ' ' '\n' |
+    sed -n -e 's/^\${\{0,1\}\([a-z][a-z_]*\).*/\1/p' -e 's/^\([a-z][a-z_]*\)=.*/\1/p' | sort -u | grep -vxE 'data|agents|own_at')
+  words="$words
+part name verb card there answer why lacking path"
+  words=$(printf '%s\n' $words | sort -u)
+  settings=
+  for word in $words; do settings="$settings${settings:+, }\"$word\": { \"say\": \"a word\", \"is\": \"$word of the card\" }"; done
+  a_word_for_tapes "$settings" '
+stand() { for _mine in $(cat "$PLUGIN/words"); do eval "[ \"\$$_mine\" = \"$_mine of the card\" ]" || echo "    $_mine is other $1"; done; }
+up() {
+  stand "at the beginning"
+  lay "$PLUGIN/rules.md" .config/tape/rules.md
+  link .config/tape Tape
+  launcher tape sh "$PLUGIN/tape.sh"
+  service tape sleep 1000
+  fields .config/tape.json sound.level 4
+  item .config/tape.json shelves "\"attic\""
+  block .profile "export TAPE=1"
+  skill tape-names
+  ! dropped name
+  stand "at the end"
+}
+check() { stand "in check"; }
+off() { stand "in off"; undo; }' ''
+  cp -R Plugins/tape-names/tape-names Plugins/tape-desk/
+  put "$BED/attic/.config/tape/rules.md" < Plugins/tape-desk/rules.md
+  printf '%s\n' "$words" > Plugins/tape-desk/words
+  dock up Attic
+  has "works    tape-desk"
+  hasnt "is other"
+  there "$BED/attic/.config/tape/rules.md"
+  # What stood there before goes with a newer version, once a plan has shown it.
+  sed '/lay "/d; /item /d' Plugins/tape-desk/linux.sh > "$BED/script"
+  cp "$BED/script" Plugins/tape-desk/linux.sh
+  dock up Attic
+  has "works    tape-desk"
+  hasnt "is other"
+  gone "$BED/attic/.config/tape/rules.md"
+  dock check Attic
+  hasnt "is other"
+  swap Computers/Attic.json '"tape-desk": {[^}]*}' ''
+  dock up Attic
+  hasnt "is other"
+  hasnt broken
+  gone "$BED/attic/.config/tape.json"
+}
+
+# A setting has small letters and _, and begins with a letter. So no name of that form is one of the core's own.
+the_core_has_no_name_that_a_setting_may_have() { # case
+  # The settings that helpers read, and what they tell a script. plugin.awk refuses the last one as a setting.
+  meant='agents|data|packages|version|own_at'
+  # A zsh reads "path" out of a file of the person, npm alone gets its word, and "$d" and "\$s" are the last line for sed.
+  for one in "$here"/programs/run "$here"/programs/*.sh "$here"/helpers/*.sh; do
+    grep -v '^ *#' "$one" | sed 's/ path=(\$HOME[^)]*)//; s/ npm_config_cache="//; s/; \$d'"'"'//g; s/\\\$[a-z]//g; s/-v [a-z_]*=//g' > "$BED/one"
+    {
+      grep -oE '[$][{]?[#]?[a-z][a-z_]*' "$BED/one" | tr -d '${#'
+      grep -oE '(^|[;&|({`]|[;&|({] |^ +|then |do |else |! |local |export |unset )[a-z][a-z_]*=' "$BED/one" | sed 's/=$//; s/.*[^a-z_]//'
+      grep -oE '(^|[ ;(])for [a-z][a-z_]*( in |;)' "$BED/one" | sed 's/.*for //; s/ in //; s/;//'
+      grep -oE '(^ *|while |[;{(] *|&& |[|][|] )(IFS=[^ ]* )?read (-r )?[a-z_ ]*' "$BED/one" | sed 's/.*read //; s/-r //' | tr ' ' '\n' | grep '^[a-z]'
+    } | sort -u | grep -vxE "$meant" > "$BED/names"
+    [ ! -s "$BED/names" ] || wrong "${one##*/} has names that a setting may have too. Give them a _ in front, or capitals: $(paste -s -d ' ' "$BED/names")"
+  done
+}
+
+a_setting_that_the_helpers_use_themselves_is_refused() { # case
+  a_word_for_tapes '"own_at": { "say": "a word", "is": "" }' 'up() { :; }' ''
+  dock plan Attic
+  has "tape-desk has a setting own_at, which the helpers use themselves. Give it another name"
+  hasnt "comes    tape-desk"
+}
+
+a_text_with_a_sign_that_moves_the_cursor_is_refused() { # case
+  a_text_with() {
+    a_word_for_tapes '"word": { "say": "a word", "opens": true }' 'up() { :; }' "\"word\": \"velvet$1silk\""
+    dock plan Attic
+    has "tape-desk: word has to stand on one line, without a tab or another sign that moves the cursor"
+    hasnt silk
+  }
+  number=0
+  for sign in '\r' '\b' '\f' '\u001b[1A' '\n' '\t' '\u007f'; do
+    number=$((number + 1))
+    in_a_bed $number a_text_with "$sign"
+  done
+}
+
+# "plan" leaves out a secret among the settings that are other. The one before it ends with a \, before the ' that closes it.
+a_setting_that_ends_with_a_backslash_hides_the_secret_behind_it() { # case
+  a_word_for_tapes '"folder": { "say": "a folder" }, "pass": { "say": "a word", "secret": true }, "level": { "say": "how loud" }' \
+    'up() { :; }' '"folder": "tapes\\", "pass": "velvet", "level": "4"'
+  dock up Attic
+  has "works    tape-desk"
+  swap Computers/Attic.json velvet satin
+  swap Computers/Attic.json '"4"' '"it'"'"'s 5\\\\"'
+  dock plan Attic
+  has "pass is other, and is not shown"
+  has "before   level='4'"
+  has "after    level='it'\\''s 5\\'"
+  hasnt velvet
+  hasnt satin
+}
+
+a_secret_is_hidden_in_the_way_a_file_writes_it() { # case
+  a_word_for_tapes '"word": { "say": "a word", "secret": true }' 'up() {
+  printf "k=%s\n" "$(quoted "$word")" > "$CACHE/json"
+  lay "$CACHE/json" .config/tape/json
+  fields .config/tape.json sound "$(quoted "$word")"
+  launcher tape echo "$word"
+}' '"word": "vel\"v\\et'"'"'s"'
+  for one in .config/tape/json .oma/bin/tape; do echo old | put "$BED/attic/$one"; done
+  echo '{ "sound": "old" }' | put "$BED/attic/.config/tape.json"
+  dock plan Attic
+  has "other    ~/.config/tape/json"
+  has "other    field sound in ~/.config/tape.json"
+  has "other    command ~/.oma/bin/tape"
+  hasnt "vel"
+}
+
+# In the letters of the person and without any, because each awk then counts and writes in another way.
+a_text_is_read_as_json_says() { # case
+  long=$(printf '%0600d' 0 | sed 's/0/é/g')
+  read_with() {
+    export LC_ALL=$1
+    a_word_for_tapes '"word": { "say": "a word" }, "half": { "say": "a word" }, "old": { "say": "a word", "is": "1\r2\b3\f4" }, "none": { "say": "a word" }, "long": { "say": "a word" }' \
+      'up() { printf "%s\n" "$word" "$half" "$old" "$none" "$long" > "$CACHE/words"; lay "$CACHE/words" .config/tape/words; }' \
+      '"word": "\ud83d\ude00 \uD834\uDD1E \u00e9 \u2014 \/ é", "half": "a\ud83d b\uDE00 \ud83d\u0041", "none": "a\u0000b", "long": "x'"$long"'"'
+    dock up Attic
+    is "$ended" 0 "the end of up with the letters of $1"
+    has "works    tape-desk"
+    {
+      printf '\360\237\230\200 \360\235\204\236 \303\251 \342\200\224 / \303\251\n'
+      printf '%s\n' 'a\ud83d b\ude00 \ud83dA'
+      printf '1\r2\b3\f4\n'
+      printf '%s\n' 'a\u0000b' "x$long"
+    } > "$BED/words"
+    cmp "$BED/words" "$BED/attic/.config/tape/words" || wrong "the words with the letters of $1"
+  }
+  for letters in C C.UTF-8; do in_a_bed $letters read_with $letters; done
+}
+
+what_a_json_file_holds_beside_a_field_stays_to_the_byte() { # case
+  beside='"a\ud83d": "\ud83d\ude00\r\b\f\n\t\/\u0000\u00E9", "a\ud83e": "\uDE00", "é😀": ["\ud83d", 1.0e2]'
+  a_field_with() {
+    export LC_ALL=$1
+    a_word_for_tapes '' 'up() { fields .config/tape.json sound.level 4; }' ''
+    printf '{\n  %s\n}\n' "$beside" | put "$BED/attic/.config/tape.json"
+    cp "$BED/attic/.config/tape.json" "$BED/before"
+    dock up Attic
+    has "works    tape-desk"
+    is "$(sed -n 2p "$BED/attic/.config/tape.json")" "  $beside," "what stands beside the field"
+    swap Computers/Attic.json '"tape-desk": {[^}]*}' ''
+    dock up Attic
+    cmp "$BED/before" "$BED/attic/.config/tape.json" || wrong "the file is other after the field went"
+  }
+  for letters in C C.UTF-8; do in_a_bed $letters a_field_with $letters; done
+}
+
 # Invented: a tar that knows the two words of a Mac, and notes that it got them.
 the_tar_of_a_mac_packs_no_extra_about_its_files() { # case
   fleet

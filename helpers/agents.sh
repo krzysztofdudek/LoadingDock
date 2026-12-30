@@ -84,7 +84,7 @@ agent() {
 
 # _plugin_folder <folder of the marketplace> <name>   where that plugin lies in it. Fails for one that lies elsewhere.
 _plugin_folder() {
-  _source=$(awk -v file="$1/.claude-plugin/marketplace.json" -v wanted="$2" -f "$TOOLS/json.awk" -f "$TOOLS/marketplace.awk")
+  _source=$(LC_ALL=C awk -v file="$1/.claude-plugin/marketplace.json" -v wanted="$2" -f "$TOOLS/json.awk" -f "$TOOLS/marketplace.awk")
   [ -n "$_source" ] || return 1
   printf '%s/%s' "$1" "${_source#./}"
 }

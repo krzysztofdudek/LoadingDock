@@ -66,6 +66,8 @@ BEGIN {
     key = parts[2]
     path = "settings." key
     if (key == "data" || key == "agents") stop("has a setting " key ", which every plugin has already")
+    # The one name with small letters in front by which a helper tells a script something.
+    if (key == "own_at") stop("has a setting own_at, which the helpers use themselves. Give it another name")
     if (key !~ /^[a-z][a-z_]*$/) stop("has a setting \"" key "\". A name has small letters and _")
     KNOWN[key] = 1
     if (key in VALUES && VALUES[key] && KIND[1, path ".is"] == "list" && GIVEN[key] ~ /^[ ]*$/) stop("takes a list as " key ", and an empty text stands there. An empty list is []")

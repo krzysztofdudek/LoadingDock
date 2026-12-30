@@ -98,7 +98,7 @@ make_part() {
   root=${root%/}
   root=${root:-.}
   mkdir -p "$part/plugins" "$part/areas" "$part/given"
-  awk -v root="$root" -v own=. -v public="$here" -v card="$card" -v out="$part" -f "$here/programs/json.awk" -f "$here/programs/part.awk" > "$part/card" || {
+  LC_ALL=C awk -v root="$root" -v own=. -v public="$here" -v card="$card" -v out="$part" -f "$here/programs/json.awk" -f "$here/programs/part.awk" > "$part/card" || {
     sed -n "s/^stop$tab//p" "$part/card"
     return 1
   }
@@ -121,7 +121,7 @@ make_part() {
     fi
     [ -z "$more" ] || : > "$at/crosses"
     [ -f "$from/$system.sh" ] || { echo "$name has no $system.sh, so it cannot stand on $computer"; return 1; }
-    said=$(awk -v file="$from/plugin.json" -v given="$at/given" -v out="$at" -f "$here/programs/json.awk" -f "$here/programs/plugin.awk")
+    said=$(LC_ALL=C awk -v file="$from/plugin.json" -v given="$at/given" -v out="$at" -f "$here/programs/json.awk" -f "$here/programs/plugin.awk")
     [ -z "$said" ] || { echo "${said#stop"$tab"}"; return 1; }
     cp -R "$from" "$at/plugin"
     [ "$name" != orbstack-machine ] || [ ! -f "$person" ] || cp "$person" "$at/plugin/person.md"

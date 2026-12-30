@@ -13,9 +13,9 @@
 # the repository without the commit from which this computer was last set up: "history" has the ids of all that it has, the newest
 # first. In all three nothing has changed.
 
-part=$(cd "$(dirname "$0")" && pwd) || exit 1
-verb=$1
-TOOLS=$part
+PART=$(cd "$(dirname "$0")" && pwd) || exit 1
+VERB=$1
+TOOLS=$PART
 OMA=${HOME:?}/.oma
 OWN=$OMA/loading-dock
 umask 077
@@ -25,14 +25,14 @@ export GG_ASKING=yes
 # The person sees one text, in the order in which it happened, also from another computer.
 exec 2>&1
 
-{ IFS= read -r COMPUTER; IFS= read -r AREA; IFS= read -r SYSTEM; IFS= read -r TERMINAL; } < "$part/computer"
-. "$part/helpers/agents.sh"
-. "$part/helpers/both.sh"
-. "$part/helpers/$SYSTEM.sh"
-. "$part/system.sh"
-. "$part/see.sh"
-. "$part/path.sh"
-. "$part/lock.sh"
+{ IFS= read -r COMPUTER; IFS= read -r AREA; IFS= read -r SYSTEM; IFS= read -r TERMINAL; } < "$PART/computer"
+. "$PART/helpers/agents.sh"
+. "$PART/helpers/both.sh"
+. "$PART/helpers/$SYSTEM.sh"
+. "$PART/system.sh"
+. "$PART/see.sh"
+. "$PART/path.sh"
+. "$PART/lock.sh"
 
 if [ -f "$OWN/config/name" ] && [ "$(cat "$OWN/config/name")" != "$COMPUTER" ]; then
   cat "$OWN/config/name"
@@ -52,10 +52,12 @@ trap leave EXIT
 trap 'exit 1' HUP INT TERM
 mkdir "$WORK/answers"
 # The cards say on which computers agents may work, and House Rules looks here for the name of this one.
-! ls "$part/areas"/*.json >/dev/null 2>&1 || echo "$COMPUTER" > "$part/areas/This computer.txt"
+! ls "$PART/areas"/*.json >/dev/null 2>&1 || echo "$COMPUTER" > "$PART/areas/This computer.txt"
 
 # --- one plugin -------------------------------------------------------------------------------------------------------
 
+# The settings become variables of this shell, with small letters and a letter in front. So all that the core and the helpers
+# call their own has capitals or a _ in front, everywhere in the files that are read here. Else a setting would change it.
 # Sets all that the script of a plugin may count on, and reads the script. Only ever called in a subshell. With a folder behind
 # the name the script and the settings are those in it, and not the ones that stand here.
 enter() {
@@ -69,7 +71,7 @@ enter() {
   CONFIG=$PLACE/config DATA=$PLACE/data CACHE=$PLACE/cache PROGRAM=$PLACE/program
   CHANGED= _passed= _withdraws= _keeps= _aside=
   if [ -n "$LOOK" ]; then
-    _stored=$part/plugins/$NAME PLUGIN=$part/plugins/$NAME/plugin ANSWER=$WORK/look.answer CACHE=$WORK/look
+    _stored=$PART/plugins/$NAME PLUGIN=$PART/plugins/$NAME/plugin ANSWER=$WORK/look.answer CACHE=$WORK/look
     # A look changes nothing, so it passes over the notes of an install that is off.
     [ ! -f "$ON/gone" ] || ON=$WORK/none
   fi
@@ -102,7 +104,7 @@ about() {
 
 # Makes sure that a plugin lies in the part and that this computer can read its scripts. Prints an answer, when it does not.
 into_part() {
-  _at=$part/plugins/$1
+  _at=$PART/plugins/$1
   if [ -f "$_at/address" ] && [ ! -d "$_at/plugin" ]; then
     _said=$(from_address "$1") || { printf 'waits\t%s\n' "$_said"; return 1; }
   fi
@@ -117,13 +119,13 @@ into_part() {
 # When nobody can read the script that the card asks for, the one that stands here still takes away what the card no longer
 # allows. Lays it with the settings of the card into $_at/stood, for a plugin that stands here. Fails when it cannot.
 by_what_stands() {
-  _at=$part/plugins/$1
+  _at=$PART/plugins/$1
   stands_here "$1" && [ -f "$OWN/data/$1/plugin/plugin.json" ] && can_read "$OWN/data/$1/plugin" 2>/dev/null || return 1
   rm -rf "$_at/stood"
   mkdir "$_at/stood" && cp -R "$OWN/data/$1/plugin" "$_at/stood/plugin" || return 1
   if [ ! -f "$_at/address" ]; then cp "$_at/settings" "$_at/about" "$_at/stood/"
   else
-    [ -z "$(awk -v file="$_at/stood/plugin/plugin.json" -v given="$_at/given" -v free=version -v out="$_at/stood" -f "$TOOLS/json.awk" -f "$TOOLS/plugin.awk")" ]
+    [ -z "$(LC_ALL=C awk -v file="$_at/stood/plugin/plugin.json" -v given="$_at/given" -v free=version -v out="$_at/stood" -f "$TOOLS/json.awk" -f "$TOOLS/plugin.awk")" ]
   fi
 }
 
@@ -160,7 +162,7 @@ from_address() {
       return 1
     }
   fi
-  _said=$(awk -v file="$_has/plugin/plugin.json" -v given="$_at/given" -v free=version -v out="$_at" -f "$TOOLS/json.awk" -f "$TOOLS/plugin.awk")
+  _said=$(LC_ALL=C awk -v file="$_has/plugin/plugin.json" -v given="$_at/given" -v free=version -v out="$_at" -f "$TOOLS/json.awk" -f "$TOOLS/plugin.awk")
   if [ -n "$_said" ]; then
     echo "${_said#stop"$_tab"}"
     return 1
@@ -180,7 +182,7 @@ forget_brought() {
       *)
         case ${_one%/*} in
           */git) _is_awaited "$_id" "$(sed -n 2p "$_one/commit" 2>/dev/null)" ;;
-          *) [ -d "$part/plugins/$_id" ] || [ -d "$OWN/data/$_id" ] ;;
+          *) [ -d "$PART/plugins/$_id" ] || [ -d "$OWN/data/$_id" ] ;;
         esac || rm -rf "${_one:?}" ;;
     esac
   done
@@ -190,8 +192,8 @@ _is_awaited() { # commit, the version that was asked for
   _word=$2
   _is_short "$_word" || _word=$1
   while IFS= read -r _name; do
-    ! grep -rqsF -e "$1" -e "$_word" "$part/plugins/$_name" || [ "$(state "$_name")" = same ] || return 0
-  done < "$part/order"
+    ! grep -rqsF -e "$1" -e "$_word" "$PART/plugins/$_name" || [ "$(state "$_name")" = same ] || return 0
+  done < "$PART/order"
   return 1
 }
 
@@ -211,7 +213,7 @@ state() {
   _on=$OWN/data/$1
   if [ ! -d "$_on" ] || [ -f "$_on/never" ] || [ -f "$_on/gone" ]; then echo new
   elif [ -f "$_on/now" ] || [ ! -f "$_on/made" ]; then echo unfinished
-  elif same_plugin "$part/plugins/$1/plugin" "$_on/plugin" && cmp -s "$part/plugins/$1/settings" "$_on/settings"; then echo same
+  elif same_plugin "$PART/plugins/$1/plugin" "$_on/plugin" && cmp -s "$PART/plugins/$1/settings" "$_on/settings"; then echo same
   else echo other
   fi
 }
@@ -237,7 +239,7 @@ whole() {
 
 # The first plugin that this one needs and that does not work.
 lacks() {
-  about "$part/plugins/$1" needs | while IFS= read -r _need; do
+  about "$PART/plugins/$1" needs | while IFS= read -r _need; do
     [ "$(cat "$WORK/answers/$_need" 2>/dev/null)" = works ] || only_awaits "$_need" || { echo "$_need"; break; }
   done
 }
@@ -249,7 +251,7 @@ only_awaits() {
 
 # Whether the file that a plugin does without is there by now.
 has_come() {
-  [ "$verb" = plan ] && IFS= read -r _file 2>/dev/null < "$OWN/data/$1/awaits" && [ -f "$_file" ] && [ -x "$_file" ]
+  [ "$VERB" = plan ] && IFS= read -r _file 2>/dev/null < "$OWN/data/$1/awaits" && [ -f "$_file" ] && [ -x "$_file" ]
 }
 
 # Whether the file is gone, or may not run any more, with which a setting of a plugin works ("leans_on" in helpers/both.sh).
@@ -268,7 +270,7 @@ take_left() {
   while IFS= read -r _line; do
     _asked=$(_LINE=$_line awk 'BEGIN { ends = "\t" ENVIRON["_LINE"] }
       length($0) > length(ends) && substr($0, length($0) - length(ends) + 1) == ends { print; exit }' "$WORK/left.taken")
-    if [ -n "$_asked" ] && ! grep -qsxF "${_asked%%"$_tab"*}" "$part/shown"; then
+    if [ -n "$_asked" ] && ! grep -qsxF "${_asked%%"$_tab"*}" "$PART/shown"; then
       # No plan could tell that it goes, so nobody has said yes to that.
       printf '%s\n' "$_line" >> "$ON/now"
       _asked=${_asked#*"$_tab"}
@@ -357,8 +359,8 @@ set_up() (
   # An installer runs once, and that it ran counts until the plugin goes.
   grep -sxF installer "$_on/made" | head -1 > "$_on/now"
   rm -rf "${_on:?}/plugin" "${_on:?}/why"
-  cp -R "$part/plugins/$1/plugin" "$_on/plugin"
-  cp "$part/plugins/$1/settings" "$part/plugins/$1/about" "$_on/"
+  cp -R "$PART/plugins/$1/plugin" "$_on/plugin"
+  cp "$PART/plugins/$1/settings" "$PART/plugins/$1/about" "$_on/"
   rm -f "$_on/applied"
   enter "$1"
   [ "$_state" = same ] || CHANGED=before
@@ -386,8 +388,8 @@ wait_before_it() {
   mkdir -p "$_on"
   # Then nothing of it was ever laid here, and nothing in its folder is its own.
   [ -f "$_on/made" ] || [ -f "$_on/now" ] || : > "$_on/never"
-  [ -d "$_on/plugin" ] || cp -R "$part/plugins/$1/plugin" "$_on/plugin"
-  [ -f "$_on/settings" ] || cp "$part/plugins/$1/settings" "$part/plugins/$1/about" "$_on/"
+  [ -d "$_on/plugin" ] || cp -R "$PART/plugins/$1/plugin" "$_on/plugin"
+  [ -f "$_on/settings" ] || cp "$PART/plugins/$1/settings" "$PART/plugins/$1/about" "$_on/"
   keep_worked
   [ -f "$_on/now" ] || grep -sxF installer "$_on/made" | head -1 > "$_on/now"
   # What the script itself said comes first: it knows its program.
@@ -472,7 +474,7 @@ forget_old() {
 # stands here until an "up" with the plugin on the card. One that brings its program from elsewhere is the person's own of the
 # same name, and keeps its own "off".
 has_present_script() {
-  _newer=$part/leaving/$1
+  _newer=$PART/leaving/$1
   _brings=$(grep -s '^from=' "$_newer/plugin/linux.sh") && grep -qsxF "$_brings" "$OWN/data/$1/plugin/linux.sh" &&
     cp "$OWN/data/$1/settings" "$_newer/settings"
 }
@@ -484,7 +486,7 @@ take_off() (
   if [ -f "$OWN/data/$1/never" ]; then echo "  $1: gone. It had only waited, and nothing of it was here"
   elif [ -f "$OWN/data/$1/theirs" ]; then echo "  $1: gone from here. What the person installed themselves stays as it is"
   elif [ -f "$OWN/data/$1/settings" ] && [ -d "$OWN/data/$1/plugin" ]; then
-    if has_present_script "$1"; then enter "$1" "$part/leaving/$1"; else enter "$1"; fi
+    if has_present_script "$1"; then enter "$1" "$PART/leaving/$1"; else enter "$1"; fi
     mkdir -p "$CACHE"
     # Once all of it is off, "gone" says so. A cut behind that must not take off what has come back.
     if [ ! -f "$ON/gone" ]; then
@@ -538,19 +540,19 @@ say_farewell() {
 # into $WORK/out with their sentence. So one that stands here by a set goes, and whatever needs one waits.
 leave_out() {
   : > "$WORK/out"
-  while IFS= read -r name; do
-    _at=$part/plugins/$name
+  while IFS= read -r _each; do
+    _at=$PART/plugins/$_each
     # A "check" looks at what stands here, and fetches only what was never set up.
-    [ ! -f "$_at/address" ] || { [ "$verb" = check ] && [ -d "$OWN/data/$name" ]; } || into_part "$name" >/dev/null
+    [ ! -f "$_at/address" ] || { [ "$VERB" = check ] && [ -d "$OWN/data/$_each" ]; } || into_part "$_each" >/dev/null
     _said=
     [ ! -f "$_at/about" ] || _said=$(about "$_at" system)
     # What stands here is looked after until "up" has taken it off.
-    if [ -z "$_said" ] || grep -qxF "$name" "$part/named" ||
-      { [ "$verb" = check ] && [ -d "$OWN/data/$name" ] && [ ! -f "$OWN/data/$name/waiting" ]; }; then echo "$name"
-    else echo "$name$_tab$_said" >> "$WORK/out"
+    if [ -z "$_said" ] || grep -qxF "$_each" "$PART/named" ||
+      { [ "$VERB" = check ] && [ -d "$OWN/data/$_each" ] && [ ! -f "$OWN/data/$_each/waiting" ]; }; then echo "$_each"
+    else echo "$_each$_tab$_said" >> "$WORK/out"
     fi
-  done < "$part/order" > "$WORK/kept"
-  cp "$WORK/kept" "$part/order"
+  done < "$PART/order" > "$WORK/kept"
+  cp "$WORK/kept" "$PART/order"
 }
 
 # system_says <sentence> <get or keep> <name>
@@ -573,7 +575,7 @@ show_left_out() {
 show_goes() {
   leaving | while IFS= read -r _name; do
     _said=$(left_out "$_name")
-    [ -n "$_said" ] || _said=$(awk -F "$_tab" -v name="$_name" '$1 == name { print $2; exit }' "$part/systemic")
+    [ -n "$_said" ] || _said=$(awk -F "$_tab" -v name="$_name" '$1 == name { print $2; exit }' "$PART/systemic")
     _note_goes=yes
     if [ -f "$OWN/data/$_name/never" ]; then _goes="$_name, of which only a note goes: it had only waited, and nothing of it was here"
     elif [ -f "$OWN/data/$_name/theirs" ]; then _goes="$_name, of which only a note goes: what the person installed themselves stays as it is"
@@ -581,7 +583,7 @@ show_goes() {
       _note_goes=
       _goes="$_name$(used_from_here "$_name")$(taken_before "$_name")"
     fi
-    if [ -z "$_said" ] || grep -qxF "$_name" "$part/off"; then echo "* goes     $_goes"
+    if [ -z "$_said" ] || grep -qxF "$_name" "$PART/off"; then echo "* goes     $_goes"
     else echo "* goes     $_goes. $(system_says "$_said" keep "$_name")"
     fi
     [ -n "$_note_goes" ] || off_would_end "$_name"
@@ -597,7 +599,7 @@ show_goes() {
 # What the script of a plugin that goes says of now: "off_ends" there prints it, a line each.
 off_would_end() (
   _from=$OWN/data/$1
-  ! has_present_script "$1" || _from=$part/leaving/$1
+  ! has_present_script "$1" || _from=$PART/leaving/$1
   can_read "$_from/plugin" 2>/dev/null && [ -f "$_from/settings" ] || exit 0
   enter "$1" "$_from"
   ! command -v off_ends >/dev/null || off_ends | sed "s/^/* means    $1: /"
@@ -618,9 +620,9 @@ used_from_here() {
 leaving() {
   [ -f "$OWN/config/order" ] || return 0
   awk '{ line[NR] = $0 } END { while (NR) print line[NR--] }' "$OWN/config/order" | while IFS= read -r _name; do
-    [ ! -d "$OWN/data/$_name" ] || grep -qxF "$_name" "$part/order" ||
+    [ ! -d "$OWN/data/$_name" ] || grep -qxF "$_name" "$PART/order" ||
       echo "$_name" $(about "$OWN/data/$_name" needs 2>/dev/null)
-  done | awk '{ name[NR] = $1; for (i = 2; i <= NF; i++) needs[$1, $i] = 1 }
+  done | awk '{ name[NR] = $1; for (i = 2; i <= NF; i++) needs[$1, $(i)] = 1 }
     function needed(one,   i) { for (i = 1; i <= NR; i++) if (i != one && !gone[i] && ((name[i], name[one]) in needs)) return 1 }
     END {
       for (left = NR; left > 0; left--) {
@@ -638,19 +640,20 @@ in_one_line() {
   [ ! -s "$2" ] || printf '  %-8s %s\n' "$1" "$(paste -s -d , "$2" | sed 's/,/, /g')"
 }
 
-# The settings file $2 with, or without, the settings named in $1. A value may go over several lines.
+# The settings file $2 with, or without, the settings named in $1. A value may go over several lines, and may end with a \
+# before the quote that closes it. Only the four signs that stand for a quote inside of a value close none.
 pick() {
   awk -v keys="$1" -v wanted="$3" 'BEGIN { split(keys, k, " "); for (i in k) secret[k[i]] = 1 }
     !open { key = $0; sub(/=.*/, "", key) }
     (key in secret) == wanted
-    { gsub(/\\\047/, ""); if (gsub(/\047/, "") % 2) open = !open }' "$2"
+    { gsub(/\047\\\047\047/, ""); if (gsub(/\047/, "") % 2) open = !open }' "$2"
 }
 
 # Whether a plugin that stands here as the part has it still has something to be told of: a file that somebody changed, or
 # what was kept, because no plan had shown that it goes.
 disturbed() {
   [ ! -f "$OWN/data/$1/kept" ] || return 0
-  [ "$verb" = plan ] || return 1
+  [ "$VERB" = plan ] || return 1
   sed -n "s/^file$_tab//p" "$OWN/data/$1/made" > "$WORK/files"
   while IFS= read -r _file; do
     [ ! -e "$_file" ] || cmp -s "$_file" "$OWN/data/$1/files$_file" || return 0
@@ -664,7 +667,7 @@ disturbed() {
 
 # Whether a plugin that has not changed has a command or a service of its own install on another node than ours.
 on_other_node() (
-  [ "$verb" = plan ] && [ -f "$OWN/data/$1/node-files" ] || exit 1
+  [ "$VERB" = plan ] && [ -f "$OWN/data/$1/node-files" ] || exit 1
   LOOK=yes
   _noted=$OWN/data/$1/node-files
   set --
@@ -681,7 +684,7 @@ theirs_no_more() {
 
 # Whether a service or a command that names its program by a whole path would name another one now.
 on_other_path() (
-  [ "$verb" = plan ] || exit 1
+  [ "$VERB" = plan ] || exit 1
   for _file in "$OWN/data/$1/reached"/*; do
     { IFS= read -r _name && IFS= read -r _was; } 2>/dev/null < "$_file" || continue
     ! _on_path "$_name" "$(_plain_path)" >/dev/null || exit 0
@@ -745,7 +748,7 @@ show_access() { # plugin, folder
 }
 
 plan_one() {
-  _at=$part/plugins/$1
+  _at=$PART/plugins/$1
   if ! _why=$(into_part "$1"); then
     printf '* unknown  %s, because nobody can read it yet. %s\n' "$1" "${_why#*"$_tab"}"
     if by_what_stands "$1"; then
@@ -762,11 +765,11 @@ plan_one() {
   [ "$_state" != same ] || ! on_other_node "$1" || _state=moves
   [ "$_state" != same ] || ! on_other_path "$1" || _state=path
   [ "$_state" != same ] || ! has_come "$1" || _state=came
-  [ "$_state" != same ] || [ "$verb" != plan ] || ! has_lost "$1" || _state=lost
-  [ "$_state" != same ] || [ "$verb" != plan ] || ! theirs_no_more "$1" || _state=ours
+  [ "$_state" != same ] || [ "$VERB" != plan ] || ! has_lost "$1" || _state=lost
+  [ "$_state" != same ] || [ "$VERB" != plan ] || ! theirs_no_more "$1" || _state=ours
   # For "unseen" only the lines with * count, and a look changes those only where something was taken over.
   _looked=
-  if [ "$_state" != same ] && { [ "$verb" != up ] || [ -f "$OWN/data/$1/taken" ]; }; then
+  if [ "$_state" != same ] && { [ "$VERB" != up ] || [ -f "$OWN/data/$1/taken" ]; }; then
     _looked=yes
     look_through "$1"
     would_go "$1"
@@ -774,7 +777,7 @@ plan_one() {
   case $_state in
     same)
       if [ -z "$_crosses" ]; then echo "$1" >> "$WORK/same"; else echo "  stays    $1$_crosses"; fi
-      [ "$verb" != plan ] || [ ! -f "$OWN/data/$1/offers" ] || { offers_of "$1"; show_told "$1"; } ;;
+      [ "$VERB" != plan ] || [ ! -f "$OWN/data/$1/offers" ] || { offers_of "$1"; show_told "$1"; } ;;
     touched) echo "  again    $1: not all of it stands here as it was written$_crosses" ;;
     came) echo "  again    $1: $(_short "$_file") is there now, and its setting comes$_crosses" ;;
     ours) echo "  again    $1: the one that stands here is not only the person's any more$_crosses" ;;
@@ -819,13 +822,13 @@ plan_one() {
 show_plan() {
   show_goes
   # A computer from before 0.0.3 does not say which it was.
-  [ ! -f "$OWN/config/name" ] || [ ! -d "$OWN/data" ] || cmp -s "$part/version" "$OWN/config/version" ||
-    echo "  now by   Loading Dock $(cat "$part/version"), before by $(cat "$OWN/config/version" 2>/dev/null || echo "an older one"). What agents find the commands by is written anew where it is other"
+  [ ! -f "$OWN/config/name" ] || [ ! -d "$OWN/data" ] || cmp -s "$PART/version" "$OWN/config/version" ||
+    echo "  now by   Loading Dock $(cat "$PART/version"), before by $(cat "$OWN/config/version" 2>/dev/null || echo "an older one"). What agents find the commands by is written anew where it is other"
   look_at_areas | sed 's/^/* waits    areas: /'
-  others | sed -n "s/^same$_tab//p" | while IFS= read -r card; do
-    case $card in "$OMA"/*) ;; *) echo "  moves    areas: $(_short "$card") to ~/.oma/areas" ;; esac
+  others | sed -n "s/^same$_tab//p" | while IFS= read -r _area_file; do
+    case $_area_file in "$OMA"/*) ;; *) echo "  moves    areas: $(_short "$_area_file") to ~/.oma/areas" ;; esac
   done
-  while IFS= read -r name; do plan_one "$name"; done < "$part/order"
+  while IFS= read -r _each; do plan_one "$_each"; done < "$PART/order"
   show_left_out
   plan_terminal
   in_one_line stays "$WORK/same"
@@ -840,15 +843,15 @@ show_plan() {
 
 # What needs a yes and was in no plan.
 unseen() {
-  touch "$part/shown"
-  show_plan | awk -v shown="$part/shown" 'BEGIN { while ((getline line < shown) > 0) has[line] = 1 }
+  touch "$PART/shown"
+  show_plan | awk -v shown="$PART/shown" 'BEGIN { while ((getline line < shown) > 0) has[line] = 1 }
     /^\* (goes|opens|system|costs|means) / && !($0 in has)'
   rm -f "$WORK/same"
 }
 
 # "plan" and "up" from a copy of the repository that lacks the commit of the last "up" here.
 stop_at_older() {
-  [ ! -s "$OWN/config/commit" ] || grep -qxF "$(cat "$OWN/config/commit")" "$part/history" || exit 7
+  [ ! -s "$OWN/config/commit" ] || grep -qxF "$(cat "$OWN/config/commit")" "$PART/history" || exit 7
 }
 
 # --- the cards of the areas -------------------------------------------------------------------------------------------
@@ -862,48 +865,48 @@ bare() { tr -d ' \t\r\n' < "$1" | sed 's/"here":"worksfor",//'; }
 # Prints each card of somebody else, and each name of this computer: behind "same" when the repository has the same one, else behind "other".
 # A repository without an area says nothing about them, and then they stay as they are.
 others() {
-  ls "$part/areas"/*.json >/dev/null 2>&1 || return 0
+  ls "$PART/areas"/*.json >/dev/null 2>&1 || return 0
   for _card in "$OMA/areas"/*.json "$HOME/.config/areas"/*.json "$OMA/areas/This computer.txt" "$HOME/.config/areas/This computer.txt"; do
     [ -f "$_card" ] || continue
     case $_card in "$OMA"/*) ! wrote_card "$_card" || continue ;; esac
-    _ours=$part/areas/${_card##*/}
+    _ours=$PART/areas/${_card##*/}
     [ -f "$_ours" ] || ! grep -q '"here":' "$_card" || continue
     if [ -f "$_ours" ] && [ "$(bare "$_card")" = "$(bare "$_ours")" ]; then echo "same$_tab$_card"; else echo "other$_tab$_card"; fi
   done
 }
 
 lay_areas() {
-  for card in "$OMA/areas"/*.json; do
-    if wrote_card "$card" && [ ! -f "$part/areas/${card##*/}" ]; then
-      rm "$card"
-      echo "  areas: deleted $(_short "$card")"
+  for _area_file in "$OMA/areas"/*.json; do
+    if wrote_card "$_area_file" && [ ! -f "$PART/areas/${_area_file##*/}" ]; then
+      rm "$_area_file"
+      echo "  areas: deleted $(_short "$_area_file")"
     fi
   done
   others > "$WORK/others"
-  for card in "$part/areas"/*; do
-    [ -f "$card" ] || continue
-    name=${card##*/}
-    there=$OMA/areas/$name
+  for _area_file in "$PART/areas"/*; do
+    [ -f "$_area_file" ] || continue
+    _each=${_area_file##*/}
+    _lies_at=$OMA/areas/$_each
     # Where the old card differs from the new one, nobody could tell which of the two holds.
-    if grep -q "^other$_tab.*/$name\$" "$WORK/others" || cmp -s "$card" "$there"; then continue; fi
-    cp "$card" "$there"
-    echo "  areas: wrote $(_short "$there")"
+    if grep -q "^other$_tab.*/$_each\$" "$WORK/others" || cmp -s "$_area_file" "$_lies_at"; then continue; fi
+    cp "$_area_file" "$_lies_at"
+    echo "  areas: wrote $(_short "$_lies_at")"
   done
-  sed -n "s/^same$_tab//p" "$WORK/others" | while IFS= read -r card; do
-    case $card in "$OMA"/*) continue ;; esac
-    rm "$card"
+  sed -n "s/^same$_tab//p" "$WORK/others" | while IFS= read -r _area_file; do
+    case $_area_file in "$OMA"/*) continue ;; esac
+    rm "$_area_file"
     rmdir "$HOME/.config/areas" 2>/dev/null
-    echo "  areas: moved $(_short "$card") to ~/.oma/areas"
+    echo "  areas: moved $(_short "$_area_file") to ~/.oma/areas"
   done
 }
 
 look_at_areas() {
-  others | sed -n "s/^other$_tab//p" | while IFS= read -r card; do
-    case $card in
-      *.txt) echo "$(_short "$card") does not call this computer $COMPUTER. Mend it, or delete it" ;;
+  others | sed -n "s/^other$_tab//p" | while IFS= read -r _area_file; do
+    case $_area_file in
+      *.txt) echo "$(_short "$_area_file") does not call this computer $COMPUTER. Mend it, or delete it" ;;
       *)
-        if [ -f "$part/areas/${card##*/}" ]; then echo "$(_short "$card") is not the card that the repository has. Take it in, or delete it"
-        else echo "$(_short "$card") is of an area that this computer does not work for in the repository. Take it in, or delete it"
+        if [ -f "$PART/areas/${_area_file##*/}" ]; then echo "$(_short "$_area_file") is not the card that the repository has. Take it in, or delete it"
+        else echo "$(_short "$_area_file") is of an area that this computer does not work for in the repository. Take it in, or delete it"
         fi ;;
     esac
   done
@@ -916,35 +919,35 @@ prepare() {
     [ ! -f "$OWN/config/version" ] || exit 4
   fi
   # Before any change: also after a cut an older copy must not go on here.
-  [ ! -s "$part/history" ] || { sed 1q "$part/history" > "$OWN/config/commit.new" && mv -f "$OWN/config/commit.new" "$OWN/config/commit"; } || exit 1
+  [ ! -s "$PART/history" ] || { sed 1q "$PART/history" > "$OWN/config/commit.new" && mv -f "$OWN/config/commit.new" "$OWN/config/commit"; } || exit 1
   echo "$COMPUTER" > "$OWN/config/name"
-  cp "$part/version" "$OWN/config/version"
+  cp "$PART/version" "$OWN/config/version"
   _clear_half
   for _one in "${OWN:?}/cache"/gone-*; do _remove "$_one"; done
   clear_told
   leaving > "$WORK/leaving"
   : > "$WORK/held"
-  while IFS= read -r name; do
-    if grep -qxF "$name" "$WORK/held"; then
-      echo "$name" >> "$WORK/stay"
-      about "$OWN/data/$name" needs 2>/dev/null >> "$WORK/held"
+  while IFS= read -r _each; do
+    if grep -qxF "$_each" "$WORK/held"; then
+      echo "$_each" >> "$WORK/stay"
+      about "$OWN/data/$_each" needs 2>/dev/null >> "$WORK/held"
       continue
     fi
     rm -f "$WORK/whole"
-    take_off "$name"
+    take_off "$_each"
     [ -f "$WORK/whole" ] || {
-      echo "$name" >> "$WORK/stuck"
-      about "$OWN/data/$name" needs 2>/dev/null >> "$WORK/held"
-      if [ -f "$OWN/data/$name/waiting" ]; then say_waiting "$name" "it has to go, and waits"
+      echo "$_each" >> "$WORK/stuck"
+      about "$OWN/data/$_each" needs 2>/dev/null >> "$WORK/held"
+      if [ -f "$OWN/data/$_each/waiting" ]; then say_waiting "$_each" "it has to go, and waits"
       else
-        printf '  broken   %s: it had to go, and is not taken off whole. To mend it: read what stands above, then loading-dock up %s. ' "$name" "$COMPUTER"
+        printf '  broken   %s: it had to go, and is not taken off whole. To mend it: read what stands above, then loading-dock up %s. ' "$_each" "$COMPUTER"
         echo "When its script is wrong, name it in the set again with a mended one and up, and then take it out"
       fi
     } >> "$WORK/rest"
   done < "$WORK/leaving"
   [ ! -f "$WORK/stay" ] || echo "  stays    $(paste -s -d , "$WORK/stay" | sed 's/,/, /g'), needed by what is not taken off: $(paste -s -d , "$WORK/stuck" | sed 's/,/, /g')" >> "$WORK/rest"
   # What could not be taken off whole stays on the list, so that the next run tries again.
-  { leaving; cat "$part/order"; } > "$WORK/order"
+  { leaving; cat "$PART/order"; } > "$WORK/order"
   mv "$WORK/order" "$OWN/config/order"
   lay_areas
 }
@@ -966,70 +969,70 @@ does_without() { sed -n "2s/^/waits$_tab/p" "$OWN/data/$1/awaits" 2>/dev/null; }
 
 # Writes the answer of one plugin into $WORK/answers/<name>, and sets it up before that when the word is "up".
 answer_one() {
-  answer=$WORK/answers/$1
-  : > "$answer"
-  if [ "$verb" = up ]; then
-    why=
-    _by=$part/plugins/$1
-    if ! why=$(into_part "$1"); then
+  _reply=$WORK/answers/$1
+  : > "$_reply"
+  if [ "$VERB" = up ]; then
+    _cause=
+    _by=$PART/plugins/$1
+    if ! _cause=$(into_part "$1"); then
       if by_what_stands "$1"; then _by=$_by/stood; else _by=; fi
     fi
     rm -f "$WORK/stopped"
     if [ -n "$_by" ]; then take_access "$1" "$_by"; fi
-    if [ -n "$why" ] && [ ! -f "$WORK/stopped" ]; then printf '%s\n' "$why" > "$answer"; fi
-    if [ -s "$answer" ]; then
+    if [ -n "$_cause" ] && [ ! -f "$WORK/stopped" ]; then printf '%s\n' "$_cause" > "$_reply"; fi
+    if [ -s "$_reply" ]; then
       say_why "$1"
       return
     fi
   fi
-  if [ -f "$part/plugins/$1/about" ]; then lacking=$(lacks "$1"); else lacking=; fi
-  if [ -z "$lacking" ]; then
-    [ "$verb" != up ] || set_up "$1"
+  if [ -f "$PART/plugins/$1/about" ]; then _lacking=$(lacks "$1"); else _lacking=; fi
+  if [ -z "$_lacking" ]; then
+    [ "$VERB" != up ] || set_up "$1"
     rm -f "$WORK/whole"
-    [ -s "$answer" ] || look_at "$1"
-    [ -s "$answer" ] || [ -f "$WORK/whole" ] ||
-      printf 'broken\tits script stopped before its end. To mend it: read what stands above, then loading-dock up %s\n' "$COMPUTER" > "$answer"
-  elif _said=$(left_out "$lacking") && [ -n "$_said" ]; then
-    printf 'waits\tIt needs %s. %s\n' "$lacking" "$(system_says "$_said" get "$lacking")" > "$answer"
-  elif grep -qxF "$lacking" "$part/order"; then printf 'waits\tIt needs %s first\n' "$lacking" > "$answer"
-  else printf 'broken\tIt needs %s. To mend it: name %s before it in the same set\n' "$lacking" "$lacking" > "$answer"
+    [ -s "$_reply" ] || look_at "$1"
+    [ -s "$_reply" ] || [ -f "$WORK/whole" ] ||
+      printf 'broken\tits script stopped before its end. To mend it: read what stands above, then loading-dock up %s\n' "$COMPUTER" > "$_reply"
+  elif _said=$(left_out "$_lacking") && [ -n "$_said" ]; then
+    printf 'waits\tIt needs %s. %s\n' "$_lacking" "$(system_says "$_said" get "$_lacking")" > "$_reply"
+  elif grep -qxF "$_lacking" "$PART/order"; then printf 'waits\tIt needs %s first\n' "$_lacking" > "$_reply"
+  else printf 'broken\tIt needs %s. To mend it: name %s before it in the same set\n' "$_lacking" "$_lacking" > "$_reply"
   fi
-  [ -z "$lacking" ] || does_without "$1" >> "$answer"
-  [ "$verb" != up ] || [ -z "$lacking" ] || say_why "$1"
+  [ -z "$_lacking" ] || does_without "$1" >> "$_reply"
+  [ "$VERB" != up ] || [ -z "$_lacking" ] || say_why "$1"
 }
 
 # A plugin may have taken away a file with which one before it works. That one is asked again, so that it does without.
 mend_what_lost() {
   for _one in "$OWN/data"/*/leans; do
     [ -f "$_one" ] || continue
-    name=${_one%/leans}
-    name=${name##*/}
-    has_lost "$name" || continue
-    if grep -qxF "$name" "$part/order"; then answer_one "$name"
+    _each=${_one%/leans}
+    _each=${_each##*/}
+    has_lost "$_each" || continue
+    if grep -qxF "$_each" "$PART/order"; then answer_one "$_each"
     else
-      take_access "$name" "$OWN/data/$name"
-      does_without "$name" | sed "s/^waits$_tab/  waits    $name: /" >> "$WORK/rest"
+      take_access "$_each" "$OWN/data/$_each"
+      does_without "$_each" | sed "s/^waits$_tab/  waits    $_each: /" >> "$WORK/rest"
     fi
   done
 }
 
 # A plugin that stands here and was begun has to say later why nobody went on.
-say_why() { ! stands_here "$1" || [ ! -f "$_on/now" ] || cp "$answer" "$_on/why"; }
+say_why() { ! stands_here "$1" || [ ! -f "$_on/now" ] || cp "$_reply" "$_on/why"; }
 
 answer_all() {
   look_at_areas | sed 's/^/  waits    areas: /' >> "$WORK/rest"
-  while IFS= read -r name; do
-    answer_one "$name"
-    [ -s "$answer" ] || echo works > "$answer"
-  done < "$part/order"
-  [ "$verb" != up ] || mend_what_lost
-  while IFS= read -r name; do
-    answer=$WORK/answers/$name
-    if [ ! -s "$answer" ] || [ "$(cat "$answer")" = works ]; then echo "$name" >> "$WORK/works"
+  while IFS= read -r _each; do
+    answer_one "$_each"
+    [ -s "$_reply" ] || echo works > "$_reply"
+  done < "$PART/order"
+  [ "$VERB" != up ] || mend_what_lost
+  while IFS= read -r _each; do
+    _reply=$WORK/answers/$_each
+    if [ ! -s "$_reply" ] || [ "$(cat "$_reply")" = works ]; then echo "$_each" >> "$WORK/works"
     else
-      sort -u "$answer" | sed "s/^broken$_tab/  broken   $name: /; s/^waits$_tab/  waits    $name: /" >> "$WORK/rest"
+      sort -u "$_reply" | sed "s/^broken$_tab/  broken   $_each: /; s/^waits$_tab/  waits    $_each: /" >> "$WORK/rest"
     fi
-  done < "$part/order"
+  done < "$PART/order"
   shell_path
   in_one_line works "$WORK/works"
   cat "$WORK/rest"
@@ -1037,17 +1040,17 @@ answer_all() {
 
 # A sign that fits nothing was given for something that has changed since, and nobody has said yes to what stands there now.
 stop_at_wrong_signs() {
-  [ -s "$part/signs" ] || return 0
+  [ -s "$PART/signs" ] || return 0
   unfitting > "$WORK/unfitting"
   [ -s "$WORK/unfitting" ] || return 0
   echo "  stopped  nothing here has the sign $(paste -s -d , "$WORK/unfitting" | sed 's/,/, /g')"
   exit 6
 }
 
-[ "$verb" = takes ] || echo "$COMPUTER"
-touch "$part/signs"
+[ "$VERB" = takes ] || echo "$COMPUTER"
+touch "$PART/signs"
 leave_out
-case $verb in
+case $VERB in
   plan)
     stop_at_older
     show_plan

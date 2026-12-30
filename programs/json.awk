@@ -8,6 +8,7 @@
 #   FROM, UPTO, KEYAT   where a value begins, where it has ended, and where its name begins
 # A caller whose names may hold a . sets SEP to another sign.
 # `file` is a number of the caller's own.
+# Run it with LC_ALL=C: with the letters of the person the awk of a Mac stops at a piece of text that ends inside of a letter.
 
 # Gives 1 when the text is JSON and nothing else.
 function read_json(text, file) {
@@ -142,26 +143,45 @@ function read_text(   text, sign, piece) {
   return text
 }
 
-function read_escape(   sign, digits) {
+function read_escape(   sign, n, low) {
   sign = next_sign()
   AT++
   if (sign == "n") return "\n"
   if (sign == "t") return "\t"
-  if (sign == "u") {
-    digits = substr(JSON, AT, 4)
+  if (sign == "r") return "\r"
+  if (sign == "b") return "\b"
+  if (sign == "f") return "\f"
+  if (sign == "u" && (n = number_at(AT)) >= 0) {
     AT += 4
-    if (digits ~ /^[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]$/) return letter_with_number(digits)
+    # A letter above 65535 stands there as two halves, one behind the other.
+    if (n >= 55296 && n < 56320 && substr(JSON, AT, 2) == "\\u") {
+      low = number_at(AT + 2)
+      if (low >= 56320 && low < 57344) {
+        AT += 6
+        return letter_with_number(65536 + (n - 55296) * 1024 + low - 56320)
+      }
+    }
+    # A half alone is no letter, and the awk of a Mac stops at one. A 0 ends a text in some awk. Both stay as they are written.
+    if (!n || (n >= 55296 && n < 57344)) return "\\u" tolower(substr(JSON, AT - 4, 4))
+    return letter_with_number(n)
   }
-  else if (sign != "" && index("\"\\/bfr", sign)) return sign
+  if (sign != "" && index("\"\\/", sign)) return sign
   WRONG = 1
   return ""
 }
 
-function letter_with_number(digits,   n, i) {
-  n = 0
+# The number that four signs name, or -1.
+function number_at(at,   digits, n, i) {
+  digits = substr(JSON, at, 4)
+  if (digits !~ /^[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]$/) return -1
   for (i = 1; i <= 4; i++) n = n * 16 + index("0123456789abcdef", tolower(substr(digits, i, 1))) - 1
-  # One awk writes a letter for a number, another a byte. Where é has the length 1 it is a letter.
-  if (n < 128 || length("é") == 1) return sprintf("%c", n)
+  return n
+}
+
+function letter_with_number(n) {
+  # One awk writes a letter for a number, another a byte, whatever it counts as a letter.
+  if (n < 128 || sprintf("%c", 233) == "é") return sprintf("%c", n)
   if (n < 2048) return sprintf("%c%c", 192 + int(n / 64), 128 + n % 64)
-  return sprintf("%c%c%c", 224 + int(n / 4096), 128 + int(n / 64) % 64, 128 + n % 64)
+  if (n < 65536) return sprintf("%c%c%c", 224 + int(n / 4096), 128 + int(n / 64) % 64, 128 + n % 64)
+  return sprintf("%c%c%c%c", 240 + int(n / 262144), 128 + int(n / 4096) % 64, 128 + int(n / 64) % 64, 128 + n % 64)
 }
