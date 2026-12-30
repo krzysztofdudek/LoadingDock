@@ -1,18 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Before you upgrade
+
+- `concierge` no longer takes over a Concierge that another tool laid into `~/.oma/concierge/program`. `plan` names it as `other` and says how to stop it by hand, and the plugin waits. Where 0.0.29 to 0.0.32 has taken one over, it goes on as it is.
+
+### Added
+
+- For those who write plugins: the helpers that only the public plugins could use are there for every plugin now, and the skill `write-a-plugin` names them. New are `value_of`, `plain`, `made`, `as_made`, `says`, `short`, `stop`, `is_older`, `stays_on`, `in_time` and `yes_to`. Do not call a function of Loading Dock that begins with `_`: it may change with each version.
+- Two more words for `plugin.json`, which only public plugins could use before: with `"beside_card": true` the script reads what stands in `<computer>.md` beside the card, and with `"joins_network": true` nobody is asked on a computer that is in the private network already.
+
 ## 0.0.32 (2026-12-30)
 
 ### Before you upgrade
 
 - A setting of a public plugin with a value of the wrong kind, such as `"door": "x"` or `"effort": "hihg"`, now stops `plan` and `up` for that computer with one sentence, before anything runs. Before, only that plugin said so, during `up`, and the others went on. Mend the card where `plan` says so.
-- `concierge` no longer takes over a Concierge that another tool laid into `~/.oma/concierge/program`. `plan` names it as `other` and says how to stop it by hand, and the plugin waits. Where 0.0.29 to 0.0.31 has taken one over, it goes on as it is.
 
 ### Added
 
-- For those who write plugins: the helpers that only the public plugins could use are there for every plugin now, and the skill `write-a-plugin` names them. New are `value_of`, `plain`, `made`, `as_made`, `says`, `short`, `stop`, `is_older`, `stays_on`, `in_time` and `yes_to`. Do not call a function of Loading Dock that begins with `_`: it may change with each version.
 - `more` of `caretaker`, `engine-room` and `t3-code`, and `may` of `concierge`, can be written as an object: `"more": { "tell": { "jobs": false } }` in place of `["tell.jobs=false"]`. The list still works and means the same.
 - A plugin can say with `"takes"` in its `plugin.json` what a setting takes: true or false, a number, a port, one of several words, or an object. It is optional.
-- Two more words for `plugin.json`, which only public plugins could use before: with `"beside_card": true` the script reads what stands in `<computer>.md` beside the card, and with `"joins_network": true` nobody is asked on a computer that is in the private network already.
 
 ## 0.0.31 (2026-12-30)
 
