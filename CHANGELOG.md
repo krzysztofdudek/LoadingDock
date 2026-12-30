@@ -6,13 +6,19 @@
 
 - `engine-room` no longer takes over a service or a command `lease` of another tool. `plan` names each service that starts Engine Room and that its installer did not write as `other`, says how to stop it by hand, and the plugin waits. An Engine Room that you put there with its own installer is still taken over. Where 0.0.27 to 0.0.33 has taken a service over, it goes on as it is.
 - `front-desk` no longer takes over a Front Desk that another tool or you set up. `plan` names it as `other` and says how to stop it by hand, and the plugin waits and writes nothing there. Where 0.0.27 to 0.0.33 has taken one over, it goes on as it is.
-- A `front-desk` that Loading Dock before 0.0.7 set up, and that no later one has renewed, still has its files in `~/.config/front-desk`, and the plugin waits. Type `loading-dock up` with 0.0.33 for that computer first, which moves them, and take this version then.
+- A `front-desk` that Loading Dock before 0.0.7 set up, and that no later one has renewed, still has its files in `~/.config/front-desk`, and the plugin waits. Type `loading-dock up` with 0.0.33 for that computer first, which moves them, and then take this version.
 - `engine-room` asks for Engine Room 0.7.8 or newer. A card that names an older one waits, and `up` says what to write there. What stands goes on as it runs. Without a version on the card nothing has to be done.
 - Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
 
 ### Changed
 
-- `engine-room` sets up Engine Room 0.8.0. A command with other words each time, such as the tests of one file, now gets the cores and the memory that the last runs under its entry in `lease.json` needed. `lease status` says when more programs want the processors of a computer than those can serve. With `lease guard` on, a test run that starts a browser or a server for itself ends after its minute of processor time too. `check` says of more things what is wrong in the words of Engine Room, with what to do. The key of a renting service lies in a file of its own that only your account can read: delete copies of the state of the queue that you have made. On a Mac jobs step back behind your own programs, so a long one can take longer there. A job on the graphics card counts with the cores that it uses.
+- `engine-room` sets up Engine Room 0.8.0:
+  - A command with other words each time, such as the tests of one file, now gets the cores and the memory that the last runs under its entry in `lease.json` needed.
+  - `lease status` says when more programs want the processors of a computer than those can serve.
+  - With `lease guard` on, a test run that starts a browser or a server for itself ends after its minute of processor time too.
+  - `check` says of more things what is wrong in the words of Engine Room, with what to do.
+  - On a Mac jobs step back behind your own programs, so a long one can take longer there.
+  - A job on the graphics card counts with the cores that it uses.
 
 ## 0.0.33 (2026-12-30)
 
