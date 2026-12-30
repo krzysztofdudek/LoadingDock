@@ -42,6 +42,10 @@ types:
     about: The tests, with the tools that they invent. They run on Linux, and test/mac on a Mac of GitHub Actions.
     paths: ["test/**"]
     rules: [fit-to-publish]
+  queue:
+    about: How long the tests may take, and where, in a queue of computers.
+    paths: ["lease.json"]
+    rules: [fit-to-publish]
   workflow:
     about: What GitHub Actions runs.
     paths: [".github/workflows/*.yml"]
