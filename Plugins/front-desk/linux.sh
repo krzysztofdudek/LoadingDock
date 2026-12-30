@@ -254,8 +254,9 @@ END
   fi
   # The desk reads desk.json only when it starts. What was said above with did has it start again.
   serve "$DATA/desk"
-  # It runs a moment before it answers.
-  runs front-desk "http://127.0.0.1:$port" || :
+  # It runs a moment before it answers. Front Desk notes a call for the page that comes without the address of a device, and "status" calls
+  # that a fault. This one door is no part of the page.
+  runs front-desk "http://127.0.0.1:$port/health" || :
   if will_hold_list && { [ -z "$held" ] || ! dropped computers; }; then door "$(page_port)" "http://127.0.0.1:$port"; fi
 }
 

@@ -757,3 +757,16 @@ a_cut_while_an_earlier_version_took_the_desk_over_loses_nothing() { # case
   moments before_the_desk cut_the_desk 12
   there "$BED/waited"
 }
+
+# The real one notes each call for the page without the address of a device, and "status" calls it a fault. /health alone does not count.
+the_look_at_front_desk_is_no_call_for_its_page() { # case
+  desk_of_questions ', "no_page_for": ["Phone"]'
+  cat > "$BED/tools/curl" <<'END'
+#!/bin/sh
+for word; do :; done
+echo "$word" >> "$BED/asked-of-the-desk"
+END
+  dock up Desk
+  has "front-desk: started front-desk"
+  is "$(sort -u "$BED/asked-of-the-desk")" "http://127.0.0.1:4600/health" "what was asked of the desk"
+}

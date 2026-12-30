@@ -21,6 +21,7 @@
 ### Fixed
 
 - `concierge`: when somebody had changed the field `computers` in its `config.json`, the sign that `plan` showed for it had no effect, and `up` waited again with the same sentence. Now `loading-dock up <computer> <sign>` writes the field from the card and keeps the old value.
+- `front-desk`: where `no_page_for` names a device, `check` right after an `up` could say that the last call came without the address of its device. That call was the look of Loading Dock itself, and it no longer asks for the page.
 - Loading Dock now sees more ways in the settings of ssh that lead to a machine of OrbStack, such as a `ProxyCommand` with `sh -c` or `env`, and does not start that machine when it is off.
 - `plan` or `up` from an older copy of your repository no longer makes Loading Dock forget that a machine missed a newer `up`.
 - `docker` on a Mac: with both `DOCKER_HOST` and `DOCKER_CONTEXT` set, Loading Dock now goes by `DOCKER_HOST`, as Docker does.
