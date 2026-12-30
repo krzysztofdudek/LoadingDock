@@ -170,7 +170,8 @@ _look_again() {
 # --- jobs -------------------------------------------------------------------------------------------------------------
 
 # job <name> <when> <words…>   starts a program again and again: at a time of the day, as 06:00, or so long after the last one,
-# as 10m or 2h. Only its own change sets the timer anew, and nothing here starts the job.
+# as 10m or 2h. Only its own change sets the timer anew, and nothing here starts the job. With "while <word after ssh>" before the
+# words it does nothing as long as that is a virtual machine of this computer that is off, and ends well ("machine" in machines.sh).
 job() {
   _unit=${1:-} _when=${2:-}
   # Caretaker keeps no log of a longer name.
@@ -182,15 +183,31 @@ job() {
     broken "the job $_unit cannot run at \"$_when\"" "in the script of $NAME say a time of the day, as 06:00, or how long to wait, as 10m or 2h"
     return 1
   fi
-  if [ $# -lt 3 ]; then
+  shift 2
+  _machine=
+  if [ "${1:-}" = while ]; then
+    _machine=${2:-}
+    case $_machine in
+      '' | -* | *[!A-Za-z0-9._@-]*)
+        broken "the job $_unit cannot run while \"$_machine\" does" "in the script of $NAME write behind while what you type after ssh, as booth@orb"
+        return 1 ;;
+    esac
+    shift 2
+  fi
+  if [ $# = 0 ]; then
     broken "the job $_unit has nothing to start" "in the script of $NAME write the program behind $_when"
     return 1
   fi
-  shift 2
   case $_when in *:*) _every=1d ;; *) _every=$_when ;; esac
   _reach "job-$_unit" "$(_plain_path)" "$@"
   [ -z "$_lacks" ] || _say_lacks "the job $_unit"
   _lacks=
+  if [ -n "$_machine" ]; then
+    # Beside the plugin, because Loading Dock itself does not stand on every computer.
+    [ -n "$LOOK" ] || { cp "$PART/machines.sh" "$ON/machines.sh.new" && mv -f "$ON/machines.sh.new" "$ON/machines.sh"; } || return 1
+    _at_word=$((_at_word + 5))
+    set -- sh -c '. "$0" && _while_on "$@"' "$OWN/data/$NAME/machines.sh" "$_machine" "$@"
+  fi
   _write_job "$@"
   if [ -n "$LOOK" ]; then
     _lay_job || return 1
