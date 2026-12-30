@@ -64,6 +64,7 @@ git 2.13 was tried on GitHub: a commit came alone, and a history came with its f
 ## Never tried
 
 - The look at a machine of OrbStack on a real Mac: the whole command line of `vmgr`, what `ssh -G booth@orb` shows, the columns of `orbctl list`, and what `orbctl default` prints.
+- Concierge and Mail Room beside a machine of OrbStack that is off, on a real Mac: that `there` and `look` say the truth from their services, and that nothing wakes the machine for a day.
 - OrbStack's `docker` with the context `desktop-linux` while OrbStack is off: whether it starts OrbStack.
 - Antigravity after a sign-in: whether a conversation finds the skills and keeps the settings.
 - Grok Build after a sign-in: whether a conversation finds the skills, keeps the settings and runs a hook.
