@@ -10,8 +10,8 @@ older_data=$HOME/.local/share/records-room
 older_program=$HOME/.local/lib/records-room
 # Its settings are its own, and an empty "data" made here would hide from it what an older one of it has.
 keeps_config
-# One line for each build that was installed from here, with its commit, the last one at the end: neither the version nor the
-# name of a build says it. It outlasts "off", as the data do, so that no older build comes back to them.
+# One line for each build that was installed from here, with its commit, the last one at the end. A build of 0.1.0 does not say
+# its commit itself. It outlasts "off", as the data do, so that no older build comes back to them.
 builds=$PLACE/builds.txt
 release=$PLACE/cache/release
 
@@ -34,7 +34,6 @@ up() {
   [ -z "$left_alone" ] || return 0
   fetch "$from" "$version"
   wanted=$(at_commit) || return 1
-  [ -n "$LOOK" ] || [ "$(sed -n 1p "$PROGRAM.sum" 2>/dev/null)" = "$wanted" ] || clean_source
   not_newer || return 1
   [ -z "$left_alone" ] || return 0
   if [ -n "$(build_here)" ] && [ ! -f "$ON/by-us" ]; then take_in; fi
@@ -43,11 +42,13 @@ up() {
     stays_on || return 1
     comes="Records Room and its services, by its own install"
     [ -z "$stands_at" ] || [ "$build" = data ] || comes="Records Room at $(printf %.7s "$wanted") in place of the one at $(printf %.7s "$stands_at"), by its own install, which starts it again"
+    [ -z "$LOOK" ] || ! was_taken_back || see means "" "puts Records Room at $(printf %.7s "$wanted") in place again, after somebody went back from it to the one before. To keep that one, write \"version\": \"$stands_at\" for records-room"
     act "$comes" renew || return 1
   elif ! is_whole; then
     stays_on || return 1
     act "a new start of Records Room, by its own install" start_again || return 1
   fi
+  [ -n "$LOOK" ] || echo "$(build_here) $wanted" > "$ON/ran"
   somebody_elses_command || launcher records "$command"
   EARLIER=yes
   agent_plugin records-room
@@ -68,6 +69,12 @@ build_here() {
   echo "${name:-unknown}"
 }
 
+# From 0.1.1 on a build says itself of which commit it is.
+its_commit() {
+  commit=$(_get field "$(current)/release.json" commit.id 2>/dev/null | tr -d '"')
+  _is_whole "$commit" && echo "$commit"
+}
+
 commit_of() { awk -v build="$1" '$1 == build { commit = $2 } END { print commit }' "$builds" 2>/dev/null; }
 
 # Sets build to what stands here, "data" when only its data are left, and stands_at to its commit when anybody knows it.
@@ -76,7 +83,7 @@ what_stands() {
   build=$(build_here)
   asks=$build
   stands_at=
-  if [ -n "$build" ]; then stands_at=$(commit_of "$build") || stands_at=
+  if [ -n "$build" ]; then stands_at=$(its_commit) || stands_at=$(commit_of "$build") || stands_at=
   elif holds "$(its_data)"; then
     build=data
     asks=$(awk '{ last = $1 } END { print last }' "$builds" 2>/dev/null) || asks=
@@ -85,6 +92,11 @@ what_stands() {
   else return 0
   fi
   [ -n "$stands_at" ] || case $stood in "$asks="?*) stands_at=${stood#*=} ;; esac
+}
+
+# Whether the one of the card ran here after the last "up", and another one runs now: its install has a way back, "--back".
+was_taken_back() {
+  [ "$build" != data ] && read -r ran ran_at 2>/dev/null < "$ON/ran" && [ "$ran_at" = "$wanted" ] && [ "$ran" != "$build" ]
 }
 
 # joined, when it brings to another computer. keeps, when the archive is here. brings, when it belongs to none yet.
@@ -152,7 +164,7 @@ role_fits() {
   esac
 }
 
-# Records Room compares no versions itself, and would put an older build over a newer one without a word.
+# The install of 0.1.0 compares nothing, and would put an older build over a newer one without a word. A later one refuses.
 not_newer() {
   [ -n "$build" ] || return 0
   if [ -z "$stands_at" ]; then
@@ -200,27 +212,18 @@ find_node() {
   return 1
 }
 
-# Whether the files are those of the maker, no further one among them, and unchanged since they came.
-is_clean() {
-  (cd "$PROGRAM" && find . ! -type d) | sed 's|^\./||' | LC_ALL=C sort > "$WORK/source.has"
-  sed 1,2d "$PROGRAM.commit" | LC_ALL=C sort | cmp -s - "$WORK/source.has" || return 1
-  [ "$(sed -n 1p "$PROGRAM.sum" 2>/dev/null)" != "$wanted" ] || [ "$(sed -n 2p "$PROGRAM.sum")" = "$(_all_in "$PROGRAM" | cksum)" ]
-}
-
-# What is packed are the files as they lie, and the build takes its name from them.
-clean_source() {
-  if ! is_clean; then
-    rm -rf "$PROGRAM" "$PROGRAM.commit" "$PROGRAM.sum"
-    fetch "$from" "$version"
-  fi
-  { echo "$wanted"; _all_in "$PROGRAM" | cksum; } > "$PROGRAM.sum"
+# A build says its commit only when it was packed in a clone, and "fetch" leaves no history in $PROGRAM. Nobody has changed
+# anything in this one either.
+as_a_clone() {
+  rm -rf "$WORK/clone"
+  { git init -q "$WORK/clone" && git -C "$WORK/clone" fetch -q --depth 1 --no-tags "$from" "$wanted" &&
+    git -C "$WORK/clone" checkout -q --force --detach "$wanted"; } </dev/null >/dev/null 2>&1
 }
 
 pack() {
   if [ "$(cat "$release.commit" 2>/dev/null)" = "$wanted" ] && [ -f "$release/release.json" ]; then return 0; fi
-  clean_source || return 1
   rm -rf "$release" "$release.commit"
-  if ! "$node" "$PROGRAM/install/pack.mjs" "$release" </dev/null >/dev/null 2>&1 || [ ! -f "$release/release.json" ]; then
+  if ! as_a_clone || ! "$node" "$WORK/clone/install/pack.mjs" "$release" </dev/null >/dev/null 2>&1 || [ ! -f "$release/release.json" ]; then
     rm -rf "$release"
     broken "Records Room could not be packed" "see that $COMPUTER reaches github.com and has 1 GB free on its disk, then loading-dock up $COMPUTER. To read why, type there: node $(_short "$PROGRAM")/install/pack.mjs <a new folder>"
     return 1
@@ -238,7 +241,11 @@ renew() {
   # Before it runs: whatever a cut leaves here is known then.
   remember "$made" "$wanted" || return 1
   : > "$ON/by-us"
-  run_install "$release" || return 1
+  if ! run_install "$release"; then
+    # In place it may be all the same, and is started from there the next time.
+    [ "$(build_here)" != "$made" ] || rm -rf "$release" "$release.commit"
+    return 1
+  fi
   rm -rf "$release" "$release.commit"
   did "installed Records Room at $(printf %.7s "$wanted") and started it"
 }
@@ -249,7 +256,10 @@ start_again() {
 }
 
 # What it prints may name folders, addresses and keys, so it is read here and goes away with this run. Nothing cuts it off: a
-# store has 12 minutes for its start, and the same again when the one before has to come back.
+# store has 12 minutes for its start, and the same again when the one before has to come back. Up to two more go by until it
+# knows whether all of it works.
+# It ends with 0 when it works, 4 when it waits for the person, which "check" says, 3 when it is in place and does not work, and
+# 1 when it was not done. That of 0.1.0 has only 0, in place, and 1, all else.
 run_install() {
   folder=$1
   set --
@@ -260,12 +270,22 @@ run_install() {
   if [ -n "$address" ] && [ "$(address_there)" != "$(address_asked)" ]; then set -- "$@" --address "$address"; fi
   ended=0
   sh "$folder/install" "$@" </dev/null > "$WORK/records-room" 2>&1 || ended=$?
-  if [ $ended = 0 ]; then what_it_says; return; fi
-  did_not_install "$folder"
-  return 1
+  # What "records check" says stands behind what the install itself says.
+  sed '/^records check says:$/,$d' "$WORK/records-room" > "$WORK/its-own"
+  said=$(sed '1,/^records check says:$/d' "$WORK/records-room" | sed -n 1p)
+  case $ended.$(cat "$WORK/its-own") in
+    0.* | 4.*) what_it_says ;;
+    3.*'did not start on'* | 3.*'has none that starts'* | 3.*'Nothing was started, because'* | [!3]*) did_not_install "$folder"; return 1 ;;
+    *)
+      what_it_says
+      # It ends with 3 for these too, and "check" says the second.
+      if [ -s "$ANSWER" ] || somebody_elses_command; then return 0; fi
+      _told "Records Room is in place on $COMPUTER and does not work yet. What mends it stands below"
+      is_broken ;;
+  esac
 }
 
-# It ends with 0 also when something of this is so.
+# Something of this may be so at each end that leaves it in place.
 what_it_says() {
   while IFS= read -r one; do
     case $one in
@@ -273,18 +293,22 @@ what_it_says() {
       *'The search by meaning does not start here'*) _told "the archive searches by words alone, because the search by meaning lacks OpenSSL 3 or libgomp on $COMPUTER. On Debian and Ubuntu an administrator installs them: apt install libssl3 libgomp1" ;;
       *'Records Room stays in'*) _told "its data stay in the older folder $(_short "$older_data"), where they could not be moved from. Nothing is lost" ;;
     esac
-  done < "$WORK/records-room"
+  done < "$WORK/its-own"
 }
 
 did_not_install() {
   again="then loading-dock up $COMPUTER"
-  case $(cat "$WORK/records-room") in
-    *'goes on with the one before'*) broken "the new Records Room did not start, and the one before runs again" "read why it did not start: journalctl --user --unit $keeper --unit $taker on $COMPUTER, or on a Mac the log in $(_short "$program")" ;;
+  its_log="journalctl --user --unit $keeper --unit $taker on $COMPUTER, or on a Mac the log in $(_short "$program")"
+  case $ended.$(cat "$WORK/its-own") in
+    *'is newer than this one'*) waits "The Records Room on $COMPUTER is newer than the one that the card names, so the installer changed nothing. Write that newer version for records-room, or a later one, $again. Going back to an older one is for the person to decide" ;;
+    *'goes on with the one before'*) broken "the new Records Room did not start, and the one before runs again" "read why it did not start: $its_log" ;;
+    *'has none that starts'*) broken "neither the new Records Room nor the one before starts on $COMPUTER" "read why: $its_log. Mend that, $again" ;;
     *'has two names'*) waits "$COMPUTER has two names, one in ~/.oma/areas/This computer.txt and another in ~/.config/areas/This computer.txt. Write the right one into both, $again" ;;
     *'is no address of this computer'*) waits "The address for records-room on the card of $COMPUTER is none of that computer. Write one that it has, $again" ;;
     *'Another program has port'*) broken "another program has port 7373, on which the archive answers" "find it on $COMPUTER with: ss -ltnp 'sport = :7373', and end it when the person agrees, $again" ;;
     # On a Mac, and where services need an administrator's word, "stays_on" has said what to type.
     *'Nothing was started, because'*) waits "On $COMPUTER no service can start while nobody is signed in there. Sign in there, $again" ;;
+    3.*) broken "Records Room is in place on $COMPUTER and does not start" "read why: $its_log. Mend that, $again, which starts it and installs nothing anew" ;;
     *) broken "the install of Records Room ended with $ended" "type on $COMPUTER: sh $(_short "$1")/install$([ "$store" != true ] || echo ' --store'), which says why. Mend that, $again" ;;
   esac
 }
@@ -370,7 +394,9 @@ off() {
   if [ -e "$(current)/install" ]; then
     # One that somebody has laid over ours since. Its data stay, and must not pass for those of ours.
     build=$(build_here)
-    [ -n "$(commit_of "$build")" ] || remember "$build" ""
+    commit=$(its_commit) || commit=$(commit_of "$build") || commit=
+    # The last line is what the data were left by, also after somebody went back to an earlier one.
+    remember "$build" "$commit"
     # Its install takes the cache away, and the agent programs let go of a marketplace only while its folder is there.
     rm -rf "$WORK/source"
     [ ! -d "$PROGRAM" ] || cp -Rp "$PROGRAM" "$WORK/source"
