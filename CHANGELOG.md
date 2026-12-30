@@ -10,7 +10,7 @@
 ### Fixed
 
 - `plan` could show the value of a setting with `"secret": true`, when the setting was named `part`. A setting may now have any other allowed name without changing what Loading Dock itself works with.
-- `plan` could also show a secret when another setting before it ended with `\`, and when a file held the secret with its `"`, `\`, `'`, `&` or `<` written in the way of that file. If a `plan` has shown one of yours, make a new one.
+- `plan` could also show a secret when another setting before it ended with `\`, and when a file held the secret with its `"`, `\`, `'`, `&`, `<`, `%` or `$` written in the way of that file. If a `plan` has shown one of yours, make a new one.
 - `\r`, `\b` and `\f` in a JSON file were read as the letters r, b and f.
 - On a Mac, `plan` could stop at a letter written as two codes, such as `"\ud83d\ude00"`, and at a long text with letters such as é.
 

@@ -22,17 +22,36 @@ function run_of(text, set, least) {
   return 0
 }
 
-function holds_secret_setting(text,   i) {
-  for (i = 1; i <= secrets; i++) if (index(text, SECRET[i])) return 1
+function holds_secret_setting(text,   i, bare) {
+  if (!secrets) return 0
+  bare = bare_of(text)
+  for (i = 1; i <= secrets; i++) if (index(text, SECRET[i]) || (BARE[i] != "" && index(bare, BARE[i]))) return 1
   return 0
 }
 
-# A secret, and how a file may write it: in JSON, between two ' for a shell, and in XML, as a service of a Mac does.
 function add_secret(text) {
   SECRET[++secrets] = text
-  if (text ~ /["\\]/) SECRET[++secrets] = with(with(text, "\\", "\\\\"), "\"", "\\\"")
-  if (index(text, "'")) SECRET[++secrets] = with(text, "'", "'\\''")
-  if (text ~ /[&<]/) SECRET[++secrets] = with(with(text, "&", "&amp;"), "<", "&lt;")
+  BARE[secrets] = bare_of(text)
+}
+
+# A text without what JSON, a shell, XML or a unit of systemd puts into it, also one within the other. The secret and the
+# line are both read like this, so nobody has to know in which way a file writes it. Two texts may become the same one:
+# then a line too many is hidden.
+function bare_of(text) {
+  gsub(/\\+u0026/, "\\&", text)
+  gsub(/\\+u003[cC]/, "<", text)
+  gsub(/\\+u003[eE]/, ">", text)
+  gsub(/\\+u002[27]/, "", text)
+  gsub(/(\\+u[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]|[\001-\010\013-\037\177-\377])+/, "?", text)
+  if (index(text, "&")) {
+    text = with(with(text, "&lt;", "<"), "&gt;", ">")
+    text = with(with(with(text, "&quot;", ""), "&apos;", ""), "&#39;", "")
+    text = with(text, "&amp;", "&")
+  }
+  gsub(/[\\"']/, "", text)
+  gsub(/%+/, "%", text)
+  gsub(/[$]+/, "$", text)
+  return text
 }
 
 # Without gsub, in which a \ and a & of the new text mean something else.

@@ -33,7 +33,7 @@ The forms of all files stand where the agent reads them: the repository in [The 
 
 **What is the same is taken over.** It is not written anew, is looked after from then on, and goes with the plugin. A link that an old tool laid becomes a file or a folder of its own, and what lies behind the link is never written nor deleted. One thing that is other, and the whole plugin waits before its first change.
 
-**A difference never shows a secret.** `plan` prints at most six lines of one, and hides each line that may hold a password or a key. When in doubt it hides too much. It knows the value of a secret setting also as JSON, a shell or XML writes it.
+**A difference never shows a secret.** `plan` prints at most six lines of one, and hides each line that may hold a password or a key. When in doubt it hides too much. It knows the value of a secret setting also as JSON, a shell, XML or a unit of systemd writes it, and one within the other.
 
 **A setting never changes the program.** The settings of a plugin are variables in the shell in which the helpers run, and their names have small letters and begin with one. So the core and the helpers give their own names capitals or a `_` in front, in every file that is read there, and a test reads those files and names each one that does not. A list of names that are refused would miss the next one. The helpers read four settings by name: `agents`, `data`, `packages` and `version`. `own_at` tells a script something and keeps its name for the scripts that read it, so it alone is refused as a setting.
 

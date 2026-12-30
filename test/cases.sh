@@ -1891,6 +1891,44 @@ a_secret_is_hidden_in_the_way_a_file_writes_it() { # case
   hasnt "vel"
 }
 
+# A unit of systemd doubles % and $, and one way of writing can stand within another.
+a_secret_is_hidden_in_a_unit_and_in_json_within_a_shell() { # case
+  hidden_as() {
+    a_word_for_tapes '"word": { "say": "a word", "secret": true }' 'up() {
+  launcher tape echo "{\"k\": $(quoted "$word")}"
+  service tape sleep "$word"
+}' "\"word\": \"$1\""
+    echo old | put "$BED/attic/.oma/bin/tape"
+    printf '[Service]\nExecStart=/usr/bin/env "sleep" "4"\n' | put "$BED/attic/.config/systemd/user/tape.service"
+    dock plan Attic
+    has "other    command ~/.oma/bin/tape"
+    has "other    service tape"
+    hasnt vel
+  }
+  number=0
+  for word in 'vel%vet' 'vel$vet' 'vel\"v%et' "vel\\\"v'et" 'vel\\\\v&<et'; do
+    number=$((number + 1))
+    in_a_bed $number hidden_as "$word"
+  done
+}
+
+# Another tool may write a letter as its number.
+what_differs_hides_a_secret_however_a_line_writes_it() { # case
+  : > "$BED/old"
+  hides() { # secret, line, "" or no
+    printf '%s\n' "$1" > "$BED/secrets"
+    printf 'first\n%s\n' "$2" > "$BED/new"
+    said=$(_OLD=$BED/old _NEW=$BED/new _NAME= _SECRETS=$BED/secrets LC_ALL=C awk -v op=lines -f "$here/programs/difference.awk")
+    if [ -z "${3:-}" ]; then hasnt "${2#k = }"; else has "$2"; fi
+  }
+  hides 'velé%x' 'k = "vel\u00e9%x"'
+  hides 'vel<&vet' 'k = "vel\u003c\u0026vet"'
+  hides 'vel"&vet' 'k = <a b="vel&quot;&amp;vet"/>'
+  hides "it's" "k = 'it'\\''s'"
+  hides velvet 'k = satin %% $$ é' no
+  hides '"' 'k = satin' no
+}
+
 # In the letters of the person and without any, because each awk then counts and writes in another way.
 a_text_is_read_as_json_says() { # case
   long=$(printf '%0600d' 0 | sed 's/0/é/g')
