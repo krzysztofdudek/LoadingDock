@@ -6,7 +6,7 @@
   "costs": "On the computer that keeps the archive: disk space for all that is said, with a copy each night on the same disk, 1.2 GB that are fetched once for the search by meaning, and up to 2 GB of memory while it prepares that search",
   "needs": ["basics", "node"],
   "settings": {
-    "version": { "say": "a commit of Records Room", "is": "6c178198898c08da46d60e3d5da140e73b96fcc1" },
+    "version": { "say": "a commit of Records Room", "is": "e989bdb7c774f3e2266d38286d2c9980b764ebc9" },
     "store":   { "say": "for one computer with Linux alone: whether it keeps the archive, true or false. All others bring to it and ask it", "is": "false",
       "means": { "true": "this computer keeps the archive, and every program that runs under your name there, agents too, can open its files, with all areas" } },
     "address": { "opens": true, "say": "for the computer that keeps the archive alone: an address of its own, in numbers, at which your other computers reach it, or nothing", "is": "" },

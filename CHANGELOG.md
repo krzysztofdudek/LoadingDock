@@ -8,6 +8,7 @@
 
 ### Changed
 
+- `records-room` sets up Records Room 0.2.0. Where the computer of the archive counts new texts for the search by meaning itself, that takes one processor core at most, and on an ordinary day about half of one.
 - `engine-room` sets up Engine Room 0.7.5. A computer no longer stands empty for a job with `--alone` that could not begin there, because work outside the queue left it too few cores, while other jobs waited.
 
 ### Fixed
