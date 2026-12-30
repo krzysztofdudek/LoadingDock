@@ -39,13 +39,13 @@ up() {
   if [ -n "$(build_here)" ] && [ ! -f "$ON/by-us" ]; then take_in; fi
   if [ "$stands_at" != "$wanted" ] || [ "$build" = data ]; then
     find_node || return 1
-    stays_on || return 1
+    stays_on "Records Room" || return 1
     comes="Records Room and its services, by its own install"
     [ -z "$stands_at" ] || [ "$build" = data ] || comes="Records Room at $(printf %.7s "$wanted") in place of the one at $(printf %.7s "$stands_at"), by its own install, which starts it again"
     [ -z "$LOOK" ] || ! was_taken_back || see means "" "puts Records Room at $(printf %.7s "$wanted") in place again, after somebody went back from it to the one before. To keep that one, write \"version\": \"$stands_at\" for records-room"
     act "$comes" renew || return 1
   elif ! is_whole; then
-    stays_on || return 1
+    stays_on "Records Room" || return 1
     act "a new start of Records Room, by its own install" start_again || return 1
   fi
   [ -n "$LOOK" ] || echo "$(build_here) $wanted" > "$ON/ran"
@@ -71,8 +71,8 @@ build_here() {
 
 # From 0.1.1 on a build says itself of which commit it is.
 its_commit() {
-  commit=$(_get field "$(current)/release.json" commit.id 2>/dev/null | tr -d '"')
-  _is_whole "$commit" && echo "$commit"
+  commit=$(value_of "$(current)/release.json" commit.id 2>/dev/null | tr -d '"')
+  printf '%s\n' "$commit" | grep -xE '[0-9a-f]{40}|[0-9a-f]{64}'
 }
 
 commit_of() { awk -v build="$1" '$1 == build { commit = $2 } END { print commit }' "$builds" 2>/dev/null; }
@@ -117,11 +117,11 @@ address_asked() { case $address in *:*) echo "[$address]" ;; *) echo "$address" 
 open_against_the_card() { [ -z "$address" ] && [ "$(role)" = keeps ] && [ -n "$(address_there)" ]; }
 
 how_to_shut() {
-  echo "to shut it, type on $COMPUTER: rm $(_short "$(address_file)") && systemctl --user restart $keeper. To keep it open, write it as address on the card. Then loading-dock up $COMPUTER"
+  echo "to shut it, type on $COMPUTER: rm $(short "$(address_file)") && systemctl --user restart $keeper. To keep it open, write it as address on the card. Then loading-dock up $COMPUTER"
 }
 
 is_open_otherwise() {
-  [ "$(role)" = keeps ] && _service_runs $keeper && [ -n "$(address_there)" ] && [ "$(address_there)" != "$(address_asked)" ]
+  [ "$(role)" = keeps ] && runs $keeper now && [ -n "$(address_there)" ] && [ "$(address_there)" != "$(address_asked)" ]
 }
 
 # Said at the end of each "up", wherever it stopped. In a look only what stays needs it: all else is about to change.
@@ -133,7 +133,7 @@ still_open() {
 # What stands here goes on as it is, and somebody has to decide. A look ends with it, and so does "up".
 leave() { # sentence, what "plan" says behind it
   left_alone=yes
-  in_the_way "$1" file "$(_short "$program")" || return 1
+  in_the_way "$1" file "$(short "$program")" || return 1
   differs "$2"
 }
 
@@ -152,7 +152,7 @@ role_fits() {
     true.joined)
       leave "On $COMPUTER Records Room brings to the archive of another computer, so it keeps none itself. Take store off the card of $COMPUTER" "it brings to another computer" ;;
     true.brings)
-      leave "On $COMPUTER Records Room stands already and only brings and asks. Whether $COMPUTER shall keep the archive has to be decided. After that yes type there: sh $(_short "$(current)")/install --store. Until then take store off the card" "it keeps no archive so far" ;;
+      leave "On $COMPUTER Records Room stands already and only brings and asks. Whether $COMPUTER shall keep the archive has to be decided. After that yes type there: sh $(short "$(current)")/install --store. Until then take store off the card" "it keeps no archive so far" ;;
     false.keeps)
       leave "$COMPUTER keeps an archive of Records Room, and its card does not say so. Write \"store\": \"true\" for records-room on the card of $COMPUTER. It goes on as it runs" "it keeps the archive" ;;
     *)
@@ -184,14 +184,14 @@ not_newer() {
 }
 
 take_in() {
-  stands file "$(_short "$program")"
-  for one in $taker $keeper; do ! _service_runs $one || stands service $one; done
+  stands file "$(short "$program")"
+  for one in $taker $keeper; do ! runs $one now || stands service $one; done
   [ -n "$LOOK" ] || [ "$build" = unknown ] || [ "$(commit_of "$build")" = "$stands_at" ] || remember "$build" "$stands_at"
 }
 
 is_whole() {
-  grep -qs "\"release\":\"$build\"" "$program/started.json" && _service_runs $taker && [ -e "$command" ] || return 1
-  [ "$store" != true ] || _service_runs $keeper || return 1
+  grep -qs "\"release\":\"$build\"" "$program/started.json" && runs $taker now && [ -e "$command" ] || return 1
+  [ "$store" != true ] || runs $keeper now || return 1
   [ -z "$address" ] || [ "$(address_there)" = "$(address_asked)" ]
 }
 
@@ -199,12 +199,10 @@ somebody_elses_command() { [ -e "$command" ] && ! grep -qs 'The command of Recor
 
 # --- its own install --------------------------------------------------------------------------------------------------
 
-stays_on() { _stays_on; }
-
 # The packed release takes this Node along, so it has to run without the libraries of this computer.
 find_node() {
-  node=$(_our_node) || node=
-  [ -z "$node" ] || return 0
+  # In a look the one of Loading Dock may be yet to come.
+  if [ -n "$LOOK" ] && have node && ! command -v node >/dev/null; then return 0; fi
   node=$(node -p 'const its = process.config.variables; Number(process.versions.node.split(".")[0]) >= 24 && !Object.keys(its).some((one) => /^node_shared/.test(one) && its[one] === true) ? process.execPath : ""' 2>/dev/null </dev/null) || node=
   [ -z "$node" ] || return 0
   waits "Records Room takes its Node along, and the one on $COMPUTER is older than 24 or needs libraries of this computer. Take that node off, or say yes to its sign in plan when there is one, so that the one of Loading Dock comes. Then loading-dock up $COMPUTER"
@@ -224,7 +222,7 @@ pack() {
   rm -rf "$release" "$release.commit"
   if ! as_a_clone || ! "$node" "$WORK/clone/install/pack.mjs" "$release" </dev/null >/dev/null 2>&1 || [ ! -f "$release/release.json" ]; then
     rm -rf "$release"
-    broken "Records Room could not be packed" "see that $COMPUTER reaches github.com and has 1 GB free on its disk, then loading-dock up $COMPUTER. To read why, type there: node $(_short "$PROGRAM")/install/pack.mjs <a new folder>"
+    broken "Records Room could not be packed" "see that $COMPUTER reaches github.com and has 1 GB free on its disk, then loading-dock up $COMPUTER. To read why, type there: node $(short "$PROGRAM")/install/pack.mjs <a new folder>"
     return 1
   fi
   echo "$wanted" > "$release.commit"
@@ -236,7 +234,7 @@ remember() { # build, commit
 
 renew() {
   pack || return 1
-  made=$(_get field "$release/release.json" version | tr -d '"')-$(_get field "$release/release.json" sum | tr -d '"' | cut -c 1-12)
+  made=$(value_of "$release/release.json" version | tr -d '"')-$(value_of "$release/release.json" sum | tr -d '"' | cut -c 1-12)
   # Before it runs: whatever a cut leaves here is known then.
   remember "$made" "$wanted" || return 1
   : > "$ON/by-us"
@@ -264,7 +262,7 @@ run_install() {
   set --
   if [ "$store" = true ]; then
     set -- --store
-    _told "the archive starts, which may take over 12 minutes. Let it come to its end"
+    says "the archive starts, which may take over 12 minutes. Let it come to its end"
   fi
   if [ -n "$address" ] && [ "$(address_there)" != "$(address_asked)" ]; then set -- "$@" --address "$address"; fi
   ended=0
@@ -279,7 +277,7 @@ run_install() {
       what_it_says
       # It ends with 3 for these too, and "check" says the second.
       if [ -s "$ANSWER" ] || somebody_elses_command; then return 0; fi
-      _told "Records Room is in place on $COMPUTER and does not work yet. What mends it stands below"
+      says "Records Room is in place on $COMPUTER and does not work yet. What mends it stands below"
       is_broken ;;
   esac
 }
@@ -289,15 +287,15 @@ what_it_says() {
   while IFS= read -r one; do
     case $one in
       *'does not answer at'*) broken "the archive on $COMPUTER runs, and does not answer at the address on its card" "see which program has port 7373 there: ss -ltnp 'sport = :7373'. End it when the person agrees, then on $COMPUTER: systemctl --user restart $keeper" ;;
-      *'The search by meaning does not start here'*) _told "the archive searches by words alone, because the search by meaning lacks OpenSSL 3 or libgomp on $COMPUTER. On Debian and Ubuntu an administrator installs them: apt install libssl3 libgomp1" ;;
-      *'Records Room stays in'*) _told "its data stay in the older folder $(_short "$older_data"), where they could not be moved from. Nothing is lost" ;;
+      *'The search by meaning does not start here'*) says "the archive searches by words alone, because the search by meaning lacks OpenSSL 3 or libgomp on $COMPUTER. On Debian and Ubuntu an administrator installs them: apt install libssl3 libgomp1" ;;
+      *'Records Room stays in'*) says "its data stay in the older folder $(short "$older_data"), where they could not be moved from. Nothing is lost" ;;
     esac
   done < "$WORK/its-own"
 }
 
 did_not_install() {
   again="then loading-dock up $COMPUTER"
-  its_log="journalctl --user --unit $keeper --unit $taker on $COMPUTER, or on a Mac the log in $(_short "$program")"
+  its_log="journalctl --user --unit $keeper --unit $taker on $COMPUTER, or on a Mac the log in $(short "$program")"
   case $ended.$(cat "$WORK/its-own") in
     *'is newer than this one'*) waits "The Records Room on $COMPUTER is newer than the one that the card names, so the installer changed nothing. Write that newer version for records-room, or a later one, $again. Going back to an older one is for the person to decide" ;;
     *'goes on with the one before'*)
@@ -316,7 +314,7 @@ did_not_install() {
       from_there=$1
       # What was packed goes away when its build is the one in place.
       [ "$(build_here)" != "${made-}" ] || from_there=$(current)
-      broken "the install of Records Room ended with $ended" "type on $COMPUTER: sh $(_short "$from_there")/install$([ "$store" != true ] || echo ' --store'), which says why. Mend that, $again" ;;
+      broken "the install of Records Room ended with $ended" "type on $COMPUTER: sh $(short "$from_there")/install$([ "$store" != true ] || echo ' --store'), which says why. Mend that, $again" ;;
   esac
 }
 
@@ -367,7 +365,7 @@ is_broken() {
     *'is too old for the archive'*) broken "Records Room on $COMPUTER is older than the archive needs" "a newer version on the card of $COMPUTER, then loading-dock up $COMPUTER" ;;
     *'is too old for Records Room'*) broken "the archive is older than Records Room on $COMPUTER needs" "loading-dock up for the computer that keeps the archive, with the version of $COMPUTER" ;;
     *'does not know this computer yet'*) broken "the archive does not know $COMPUTER yet" "records check on $COMPUTER prints the line for the computer that keeps the archive. Type it there once the person wants $COMPUTER to join" ;;
-    *'does not answer'*) broken "Records Room on $COMPUTER does not answer" "type there: sh $(_short "$(current)")/install. For the archive that may take over 12 minutes" ;;
+    *'does not answer'*) broken "Records Room on $COMPUTER does not answer" "type there: sh $(short "$(current)")/install. For the archive that may take over 12 minutes" ;;
     *) broken "Records Room says that something is broken" "$more" ;;
   esac
 }
@@ -387,15 +385,15 @@ waits_for_a_person() {
   esac
 }
 
-is_ours() { [ -f "$ON/by-us" ] || grep -qsF "file$_tab$(_short "$program")$_tab" "$ON/taken"; }
+is_ours() { [ -f "$ON/by-us" ] || made file "$program"; }
 
 off() {
   if [ -e "$(current)/install" ] && ! is_ours; then
-    waits "Records Room was installed by hand on $COMPUTER. Take it off with its own install first: sh $(_short "$(current)")/install --remove, and press Enter at its question, so that settings and data stay"
+    waits "Records Room was installed by hand on $COMPUTER. Take it off with its own install first: sh $(short "$(current)")/install --remove, and press Enter at its question, so that settings and data stay"
     return 1
   fi
   if [ -e "$(current)/install" ] && [ "$(role)" = keeps ]; then
-    waits "$COMPUTER keeps the archive of Records Room, and no card alone ends that. It goes on as it runs. When it is to stay, name records-room on the card of $COMPUTER again, with \"store\": \"true\". When it is to go, only the person can end it, in a terminal of their own on $COMPUTER: sh $(_short "$(current)")/install --remove, which asks before. Then loading-dock plan $COMPUTER, then loading-dock up $COMPUTER"
+    waits "$COMPUTER keeps the archive of Records Room, and no card alone ends that. It goes on as it runs. When it is to stay, name records-room on the card of $COMPUTER again, with \"store\": \"true\". When it is to go, only the person can end it, in a terminal of their own on $COMPUTER: sh $(short "$(current)")/install --remove, which asks before. Then loading-dock plan $COMPUTER, then loading-dock up $COMPUTER"
     return 1
   fi
   if [ -e "$(current)/install" ]; then
@@ -414,10 +412,10 @@ off() {
       cp -Rp "$WORK/source" "$PROGRAM"
     fi
     if [ $ended != 0 ]; then
-      echo "  records-room: Records Room on $COMPUTER did not let itself be taken off. Type there: sh $(_short "$(current)")/install --remove </dev/null. It says why"
+      echo "  records-room: Records Room on $COMPUTER did not let itself be taken off. Type there: sh $(short "$(current)")/install --remove </dev/null. It says why"
       return 1
     fi
-    did "stopped Records Room and took its programs away. Settings, keys, what was not brought yet and an archive stay in $(_short "$PLACE") or where they lay, and so do the cards and This computer.txt"
+    did "stopped Records Room and took its programs away. Settings, keys, what was not brought yet and an archive stay in $(short "$PLACE") or where they lay, and so do the cards and This computer.txt"
   fi
   mkdir -p "$CACHE"
   undo

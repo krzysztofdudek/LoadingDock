@@ -1,6 +1,7 @@
 {
   "plugin": 1,
   "looks": true,
+  "joins_network": true,
   "what": "Tailscale, a private network between the person's own computers and phone",
   "changes_system": "Tailscale runs as a service of root, which adds a network of its own, with its rules in the firewall, and can change how names are found",
   "opens": "The computer joins the private network. Every computer and phone in it can then try to reach this one",

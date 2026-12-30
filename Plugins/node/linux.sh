@@ -12,12 +12,12 @@ up() {
 
 check() {
   if ! found=$(node --version 2>&1); then
-    if taken node; then waits "The node at $(_short "$(command -v node)") on $COMPUTER is not from Loading Dock, and does not start. Mend it, or take it away"
+    if taken node; then waits "The node at $(short "$(command -v node)") on $COMPUTER is not from Loading Dock, and does not start. Mend it, or take it away"
     else broken "Node does not start: $found" "loading-dock up $COMPUTER"
     fi
     return
   fi
   found=${found#v}
   [ "${found%%.*}" -ge "${version%%.*}" ] ||
-    waits "$COMPUTER has a Node $found of its own at $(_short "$(command -v node)"), and ${version%%.*} is needed. Renew it the way it came"
+    waits "$COMPUTER has a Node $found of its own at $(short "$(command -v node)"), and ${version%%.*} is needed. Renew it the way it came"
 }

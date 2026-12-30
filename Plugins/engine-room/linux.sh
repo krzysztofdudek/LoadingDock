@@ -52,13 +52,13 @@ less() {
   [ -n "$2" ] || return 0
   is=$(said_here "$1")
   [ "$is" != "$2" ] || return 0
-  [ -z "$is" ] || _listed "field$_tab$settings$_tab$1" || return 0
+  [ -z "$is" ] || made field "$settings" "$1" || return 0
   fields "$settings" "$1" "$2"
 }
 
 up() {
   roles && settings_fit || return 1
-  if ! [ "$version" = "$(printf '%s' "$version" | _version_in)" ] || _is_older "$version" "$least"; then
+  if ! [ "$version" = "$(printf '%s' "$version" | _version_in)" ] || is_older "$version" "$least"; then
     broken "the version of engine-room cannot be \"$version\"" "write a release of $least or newer, such as \"$least\", and its sum"
     return 1
   fi
@@ -79,14 +79,14 @@ up() {
   not_newer || return 1
   roles_fit || return 1
   same_queue || return 1
-  [ -z "$keeper$member" ] || stays_on || return 1
+  [ -z "$keeper$member" ] || stays_on "Engine Room" || return 1
   # What does not come must not leave a queue taken away, or settings that no longer fit it.
   brought=
   if [ -z "$LOOK" ] && needs_installer; then bring_release || return 1; brought=yes; fi
-  if [ -n "$took" ] && [ -n "$stood" ] && [ "$wanted" = "$version" ]; then stands file "$(_short "$program")"; fi
+  if [ -n "$took" ] && [ -n "$stood" ] && [ "$wanted" = "$version" ]; then stands file "$(short "$program")"; fi
   other_units || return 1
   other_command || return 1
-  other_hooks | while IFS= read -r one; do [ -z "$LOOK" ] || see used file "$(_short "$one"), which calls lease by itself, so agents hear of it twice"; done
+  other_hooks | while IFS= read -r one; do [ -z "$LOOK" ] || see used file "$(short "$one"), which calls lease by itself, so agents hear of it twice"; done
   # Laid first: by it an "up" that was cut knows its own Engine Room again.
   launcher lease "$program/lease"
   leaves_first || return 1
@@ -147,10 +147,10 @@ settings_fit() {
     [ -n "$one" ] || continue
     key=${one%%=*} value=${one#*=}
     printf '{"x": %s}\n' "$value" > "$WORK/value.json"
-    is=$(_get field "$WORK/value.json" x 2>/dev/null) || is=
+    is=$(value_of "$WORK/value.json" x 2>/dev/null) || is=
     case $one in *=*) ;; *) is= ;; esac
     case $key in '' | *[!a-z_]*) is= ;; esac
-    if [ -z "$is" ] || [ "$(_plain "$is")" != "$(_plain "$value")" ]; then
+    if [ -z "$is" ] || [ "$(plain "$is")" != "$(plain "$value")" ]; then
       waits "The setting more of engine-room has \"$one\", which is not <field>=<value in JSON>"
       return 1
     fi
@@ -192,11 +192,11 @@ needs_installer() {
   return 1
 }
 
-queue_as_asked() { unit_there "$queue" && ! is_strange "$queue" && [ "$(door_of "$queue")" = "$address $port" ] && _service_runs "$queue"; }
-receiver_as_asked() { unit_there "$receiver" && ! is_strange "$receiver" && _service_runs "$receiver"; }
+queue_as_asked() { unit_there "$queue" && ! is_strange "$queue" && [ "$(door_of "$queue")" = "$address $port" ] && runs "$queue" now; }
+receiver_as_asked() { unit_there "$receiver" && ! is_strange "$receiver" && runs "$receiver" now; }
 
-listed_here() { _listed "file$_tab$HOME/.oma/bin/lease"; }
-is_ours() { grep -qsF "file$_tab$(_short "$program")$_tab" "$ON/taken"; }
+listed_here() { made command lease; }
+is_ours() { made file "$program"; }
 holds_files() { [ -n "$(find "$1" ! -type d ! -name .DS_Store 2>/dev/null | head -n 1)" ]; }
 
 # One that its own installer put here, and that no "up" of Loading Dock has taken over yet. Settings alone may be left of one
@@ -204,7 +204,7 @@ holds_files() { [ -n "$(find "$1" ! -type d ! -name .DS_Store 2>/dev/null | head
 by_hand() { holds_files "$program" && ! listed_here && ! is_ours; }
 
 # A field of computer.json as it is written there, a text without its quotes.
-said_here() { _get field "$settings" "$1" 2>/dev/null | sed 's/^"\(.*\)"$/\1/'; }
+said_here() { value_of "$settings" "$1" 2>/dev/null | sed 's/^"\(.*\)"$/\1/'; }
 
 unit_there() { [ -e "$units/$1.$kind" ]; }
 
@@ -224,7 +224,7 @@ door_of() {
 queue_by_itself() {
   { ! unit_there "$queue" || echo "$queue"; strange_units; } > "$WORK/all-units"
   while IFS= read -r one; do
-    ! starts_queue "$one" || ! _service_runs "$one" || return 0
+    ! starts_queue "$one" || ! runs "$one" now || return 0
   done < "$WORK/all-units"
   ps -xwwo command= 2>/dev/null | _AS=$program/ _ITS=$(cd "$HOME" && pwd -P)/.oma/engine-room/program/ awk '
     (index($0, ENVIRON["_ITS"]) == 1 || index($0, ENVIRON["_AS"]) == 1) && /\/src\/programs\/queue\.ts / && $NF ~ /^[0-9]+$/ { print $(NF - 1), $NF; exit }'
@@ -239,11 +239,11 @@ name_there() {
 
 # Somebody may have renewed it by hand since the last "up". The way back to an older one goes through the card.
 not_newer() {
-  [ -n "$stood" ] && _is_older "$version" "$stood" || return 0
+  [ -n "$stood" ] && is_older "$version" "$stood" || return 0
   # What our own "up" laid goes back by the card, also before an "up" has come to its end.
   [ -n "$took" ] || { [ "$stood" != "$(was version)" ] && [ "$stood" != "$(cat "$ON/laid" 2>/dev/null)" ] &&
     [ "$stood" != "$(cat "$installing" 2>/dev/null)" ]; } || return 0
-  in_the_way "On $COMPUTER stands Engine Room $stood, which is newer than $version of the card, and it stays. Write under engine-room the version \"$stood\", and as sum the sha256 of $(version=$stood; release_at)/release" file "$(_short "$program")" || return 1
+  in_the_way "On $COMPUTER stands Engine Room $stood, which is newer than $version of the card, and it stays. Write under engine-room the version \"$stood\", and as sum the sha256 of $(version=$stood; release_at)/release" file "$(short "$program")" || return 1
   differs "it is at $stood, which is newer than $version"
   wanted=$stood
 }
@@ -279,16 +279,16 @@ roles_fit() {
   fi
   asks=$(said_here server.address)
   [ -n "$asks" ] || return 0
-  if [ -z "$keeper$member" ] && ! _listed "field$_tab$settings${_tab}server.address"; then
-    in_the_way "On $COMPUTER Engine Room asks the queue at $asks, and the card names none. Write queue_on, address and port under engine-room, or type lease leave there first" field "$(_short "$settings")" server.address || return 1
+  if [ -z "$keeper$member" ] && ! made field "$settings" server.address; then
+    in_the_way "On $COMPUTER Engine Room asks the queue at $asks, and the card names none. Write queue_on, address and port under engine-room, or type lease leave there first" field "$(short "$settings")" server.address || return 1
     differs "it asks the queue at $asks, and would ask none"
   elif [ -n "$took" ] && [ "$asks" != "$(server_address)" ]; then
-    in_the_way "On $COMPUTER Engine Room asks the queue at $asks, and the card says $(server_address). Write what is there. What shall be other, change once Engine Room is taken over" field "$(_short "$settings")" server.address || return 1
+    in_the_way "On $COMPUTER Engine Room asks the queue at $asks, and the card says $(server_address). Write what is there. What shall be other, change once Engine Room is taken over" field "$(short "$settings")" server.address || return 1
     differs "it asks the queue at $asks, and would ask the one at $(server_address)"
     differing="$differing server.address"
   fi
   if [ -n "$took" ] && [ "$(name_there)" != "$called" ]; then
-    in_the_way "On $COMPUTER the queue knows this computer as $(name_there), and its key goes with that name. Write under engine-room \"more\": [\"name=\\\"$(name_there)\\\"\"]" field "$(_short "$settings")" name || return 1
+    in_the_way "On $COMPUTER the queue knows this computer as $(name_there), and its key goes with that name. Write under engine-room \"more\": [\"name=\\\"$(name_there)\\\"\"]" field "$(short "$settings")" name || return 1
     differs "it is $(name_there) there, and would be $called"
     differing="$differing name"
   fi
@@ -325,15 +325,15 @@ other_units() {
     if starts_queue "$unit"; then
       its=$(version_of "$unit")
       sum_of="as sum the sha256 of $(version=$its; release_at)/release"
-      if [ -n "$its" ] && _is_older "$wanted" "$its"; then
+      if [ -n "$its" ] && is_older "$wanted" "$its"; then
         in_the_way "On $COMPUTER the service $unit keeps the queue with $its, which is newer than $wanted of the card, and the older one may not read what it wrote. Write under engine-room the version \"$its\", and $sum_of. Then loading-dock up $COMPUTER" service "$unit" || return 1
         differs "it keeps the queue with $its, which is newer than $wanted"
         continue
       fi
       # Only for a queue of its own does the installer keep the state as the older version left it.
-      if [ -z "$its" ] || _is_older "$its" "$wanted"; then
+      if [ -z "$its" ] || is_older "$its" "$wanted"; then
         alone=
-        if [ -n "$its" ] && [ "$its" = "$(version_here)" ] && ! _is_older "$its" "$least"; then
+        if [ -n "$its" ] && [ "$its" = "$(version_here)" ] && ! is_older "$its" "$least"; then
           alone=". When the tool that laid it is gone, write under engine-room the version \"$its\", and $sum_of, type up with the sign that plan shows then, and raise the card after that"
         fi
         in_the_way "On $COMPUTER the service $unit keeps the queue with ${its:-a version that nobody can read}, and the card says $wanted. What a newer one writes the older one may not read, so there would be no way back. Let whoever laid that service bring Engine Room to $wanted first. Then loading-dock up $COMPUTER$alone" service "$unit" || return 1
@@ -341,7 +341,7 @@ other_units() {
         continue
       fi
     fi
-    if _agreed service "$unit"; then put_away "$unit" "$file" || return 1; continue; fi
+    if yes_to service "$unit"; then put_away "$unit" "$file" || return 1; continue; fi
     in_the_way "On $COMPUTER the service $unit starts Engine Room, and Engine Room did not write it. Stop the tool that laid it, and take it away" service "$unit" || return 1
     differs "Engine Room brings the services that it needs, and beside them this one would be in the way"
     differs "it is kept, and does not come back when engine-room goes"
@@ -366,13 +366,13 @@ put_away() { # service, its file
   rm -rf "$at.new"
   mkdir -p "$at.new" && _service_state "$1" > "$at.new/state" && echo "$own" > "$at.new/own" || { _not_kept "$2"; return 1; }
   if [ "$1" != "$own" ] && unit_there "$own"; then
-    if _service_runs "$own"; then : > "$at.new/both"
+    if runs "$own" now; then : > "$at.new/both"
     else cp -p "$units/$own.$kind" "$at.new/ours" && _service_state "$own" > "$at.new/ours-state" || { _not_kept "$units/$own.$kind"; return 1; }
     fi
   fi
   rm -rf "$at" && mv "$at.new" "$at" || return 1
-  _service_off "$1"
-  if _service_runs "$1"; then
+  stop "$1"
+  if runs "$1" now; then
     broken "the service $1 on $COMPUTER does not end" "end it, then loading-dock up $COMPUTER"
     return 1
   fi
@@ -397,8 +397,8 @@ comes_back() {
     unit=${at##*/}
     own=$(cat "$at/own")
     if [ ! -f "$at/both" ] && [ -f "$at/unit" ] && unit_there "$own" && ! is_strange "$own"; then
-      if [ -z "${1:-}" ] && _service_runs "$own"; then goes_for_good "$at" || :; continue; fi
-      _service_off "$own"
+      if [ -z "${1:-}" ] && runs "$own" now; then goes_for_good "$at" || :; continue; fi
+      stop "$own"
       rm -f "$units/$own.$kind"
     fi
     if [ -f "$at/ours" ] && [ -f "$at/unit" ] && ! unit_there "$own"; then
@@ -407,16 +407,16 @@ comes_back() {
     fi
     # Whoever laid it may have written it anew meanwhile.
     if [ -f "$at/unit" ] && unit_there "$unit"; then
-      _service_runs "$unit" || _start_again "$unit" "$(cat "$at/state")"
+      runs "$unit" now || _start_again "$unit" "$(cat "$at/state")"
       goes_for_good "$at" "kept the service $unit as it was written anew since. The one from before is kept too, and does not come back by itself" || :
       continue
     fi
     if [ -f "$at/unit" ] && ! mv "$at/unit" "$units/$unit.$kind"; then
-      broken "the service $unit on $COMPUTER is not back in its place" "move $(_short "$at/unit") to $(_short "$units/$unit.$kind") and start it"
+      broken "the service $unit on $COMPUTER is not back in its place" "move $(short "$at/unit") to $(short "$units/$unit.$kind") and start it"
       continue
     fi
     did "laid the service $unit back"
-    _service_runs "$unit" || _start_again "$unit" "$(cat "$at/state")"
+    runs "$unit" now || _start_again "$unit" "$(cat "$at/state")"
     rm -rf "$at"
   done
   rmdir "$set_aside" 2>/dev/null || :
@@ -453,7 +453,7 @@ goes_for_good() { # its folder, what is said of it
 # Its installer lays the link where nothing stands, and leaves what somebody else put there.
 other_command() {
   link_at=$(cd "$HOME" && pwd -P)/.oma/engine-room/program/lease
-  if ! _listed "link$_tab$their_command"; then
+  if ! made link "$their_command"; then
     [ -e "$their_command" ] || [ -L "$their_command" ] || return 0
     [ "$(readlink "$their_command")" != "$link_at" ] || return 0
     if [ -e "$program/lease" ] && [ "$their_command" -ef "$program/lease" ]; then return 0; fi
@@ -473,7 +473,7 @@ other_hooks() {
 
 # A computer leaves its queue before it goes to another one, or to none.
 leaves_first() {
-  _listed "field$_tab$settings${_tab}server.address" && [ -n "$(said_here server.address)" ] || return 0
+  made field "$settings" server.address && [ -n "$(said_here server.address)" ] || return 0
   if [ -n "$keeper$member" ]; then
     is=$(was queue_on) || return 0
     [ "$is" != "$queue_on" ] && [ "$(was address)" != "$address" ] || return 0
@@ -485,11 +485,11 @@ leaves_first() {
 
 # Where the card names no queue_on, as on a client's computer, nobody can tell a queue that moved from another one.
 same_queue() {
-  [ -n "$member" ] && [ -z "$queue_on" ] && _listed "field$_tab$settings${_tab}server.address" || return 0
+  [ -n "$member" ] && [ -z "$queue_on" ] && made field "$settings" server.address || return 0
   is=$(was queue_on) && [ -z "$is" ] && [ "$(was address)" != "$address" ] || return 0
   asks=$(said_here server.address)
   [ -n "$asks" ] && [ "$asks" != "$(server_address)" ] || return 0
-  in_the_way "On $COMPUTER Engine Room asks the queue at $asks, and the card says $(server_address). When it is another queue, type on $COMPUTER: lease leave. When the same queue has moved, write $(server_address) as address under server in $(_short "$settings") there. Then loading-dock up $COMPUTER" field "$(_short "$settings")" server.address || return 1
+  in_the_way "On $COMPUTER Engine Room asks the queue at $asks, and the card says $(server_address). When it is another queue, type on $COMPUTER: lease leave. When the same queue has moved, write $(server_address) as address under server in $(short "$settings") there. Then loading-dock up $COMPUTER" field "$(short "$settings")" server.address || return 1
   differs "nobody can tell whether the queue at $asks has moved or this is another one"
   differing="$differing server.address"
 }
@@ -499,7 +499,7 @@ leave() {
   key=$(key_file)
   [ -f "$key" ] || return 0
   if "$program/lease" leave </dev/null > "$WORK/leave" 2>&1; then
-    did "left the queue. The key stays in $(_short "$key"), and the queue does not take it any more"
+    did "left the queue. The key stays in $(short "$key"), and the queue does not take it any more"
     return 0
   fi
   why=$(grep . "$WORK/leave" | head -n 1 | sed 's/^lease: //; s/\.$//' | with_tilde)
@@ -524,12 +524,12 @@ lay_settings() {
       case " $further$differing " in *" name "*) ;; *) set -- "$@" name "$(quoted "$called")" ;; esac
     fi
     case " $differing " in *" server.address "*) ;; *) set -- "$@" server.address "$(quoted "$(server_address)")" ;; esac
-    if [ -z "$(said_here server.key_file)" ] || _listed "field$_tab$settings${_tab}server.key_file"; then
+    if [ -z "$(said_here server.key_file)" ] || made field "$settings" server.key_file; then
       set -- "$@" server.key_file '"~/.oma/engine-room/config/key"'
     fi
   fi
   [ -z "$cores" ] || set -- "$@" cores "$cores"
-  if [ "$last" = true ] || [ "$(said_here last)" = true ] || _listed "field$_tab$settings${_tab}last"; then set -- "$@" last=false "${last:-false}"; fi
+  if [ "$last" = true ] || [ "$(said_here last)" = true ] || made field "$settings" last; then set -- "$@" last=false "${last:-false}"; fi
   [ -z "$of_others" ] || set -- "$@" of_others "$of_others"
   if [ -n "$group" ]; then
     in_group=${group#*=}
@@ -541,7 +541,7 @@ lay_settings() {
 $more
 LIST
   if [ -z "$keeper$member" ] && [ -n "$(said_here server)" ] && [ -z "$(said_here server.address)" ]; then
-    act "$(_short "$settings") without its server, which names no queue. A copy of the file is kept" drop_server || return 1
+    act "$(short "$settings") without its server, which names no queue. A copy of the file is kept" drop_server || return 1
   fi
   [ $# != 0 ] || return 0
   fields "$settings" "$@"
@@ -551,10 +551,10 @@ LIST
 drop_server() {
   if [ "$(said_here server | tr -d ' ')" != '{}' ]; then
     _hold_as later "$settings" "files$settings" || { _not_kept "$settings"; return 1; }
-    did "kept a copy of $(_short "$settings") in $(_short "$_held")"
+    did "kept a copy of $(short "$settings") in $(short "$_held")"
   fi
   _edit del "$settings" server "" "$WORK/none" || return 1
-  did "took server out of $(_short "$settings"), because it names no queue"
+  did "took server out of $(short "$settings"), because it names no queue"
 }
 
 # The computer that keeps the queue takes part in it too, and both sides of its key lie on it. Those of the others Loading Dock
@@ -608,7 +608,7 @@ install_it() {
     if ! receiver_as_asked; then comes="${comes:+$comes. And }the service $receiver"; fi
   fi
   if [ -n "$took" ]; then
-    for one in "$receiver" "$queue"; do if unit_there "$one" && _service_runs "$one" && ! grep -qxF "$one" "$WORK/units"; then stands service "$one"; fi; done
+    for one in "$receiver" "$queue"; do if unit_there "$one" && runs "$one" now && ! grep -qxF "$one" "$WORK/units"; then stands service "$one"; fi; done
   fi
   [ -z "$comes" ] || act "$comes" run_installer
 }
@@ -641,12 +641,12 @@ run_installer() {
     why=${why:-its installer ended with $ended and said nothing}
     case $ended.$why in
       "$later".* | *.'it needs '*) waits "On $COMPUTER Engine Room was not installed: ${why%.}. Then loading-dock up $COMPUTER" ;;
-      *) broken "Engine Room was not installed: ${why%.}" "read $(_short "$CACHE/installer.txt") on $COMPUTER, then loading-dock up $COMPUTER" ;;
+      *) broken "Engine Room was not installed: ${why%.}" "read $(short "$CACHE/installer.txt") on $COMPUTER, then loading-dock up $COMPUTER" ;;
     esac
     return 1
   fi
   if [ "$(version_here)" != "$version" ]; then
-    broken "the installer of Engine Room came to its end, and $version does not stand there" "read $(_short "$CACHE/installer.txt") on $COMPUTER"
+    broken "the installer of Engine Room came to its end, and $version does not stand there" "read $(short "$CACHE/installer.txt") on $COMPUTER"
     return 1
   fi
   # The installer that was cut off may have brought the version and not have come to the service, which then still runs the old one.
@@ -685,7 +685,7 @@ bring_release() {
   curl -fsSL "$(release_at)/release" -o "$got/release" </dev/null || { did_not_come release; return 1; }
   is=$(_sum_of "$got/release")
   if [ "$is" != "$sum" ]; then
-    _told "the sum of what came is \"$is\", and \"$sum\" was written down"
+    says "the sum of what came is \"$is\", and \"$sum\" was written down"
     broken "$(release_at)/release is not the file it should be" "leave it, and tell the person that this address gives out something else than the card says"
     return 1
   fi
@@ -711,7 +711,6 @@ did_not_come() {
   waits "$1 of Engine Room $version did not come to $COMPUTER from $(release_at). Is its network up? Then loading-dock up $COMPUTER"
 }
 
-stays_on() { _stays_on; }
 
 restart() { systemctl --user restart "$1"; }
 
@@ -725,7 +724,7 @@ check() {
   if [ -x "$program/lease" ]; then engine_says; else broken "Engine Room does not stand there" "loading-dock up $COMPUTER"; fi
   [ -z "$keeper$member" ] || cards_say
   other_hooks | while IFS= read -r one; do
-    waits "On $COMPUTER $(_short "$one") calls lease by itself, and the agent plugin does the same, so agents hear of it twice. Take that hook out, or stop the tool that lays it"
+    waits "On $COMPUTER $(short "$one") calls lease by itself, and the agent plugin does the same, so agents hear of it twice. Take that hook out, or stop the tool that lays it"
   done
 }
 
@@ -743,22 +742,22 @@ keys_say() {
     its=$CONFIG/keys/$called
     if [ ! -e "$mine" ] && [ ! -e "$its" ]; then broken "$COMPUTER has no key for its own queue" "loading-dock up $COMPUTER"; return 0; fi
     if [ ! -e "$its" ]; then
-      broken "the key of $COMPUTER is there on one side only: $(_short "$mine") is there, and $(_short "$its") is not" "type on $COMPUTER: mkdir -p -m 700 $(_short "$CONFIG/keys") && cp -p $(_short "$mine") \"\$HOME${its#"$HOME"}\""
+      broken "the key of $COMPUTER is there on one side only: $(short "$mine") is there, and $(short "$its") is not" "type on $COMPUTER: mkdir -p -m 700 $(short "$CONFIG/keys") && cp -p $(short "$mine") \"\$HOME${its#"$HOME"}\""
       return 0
     fi
     if [ ! -e "$mine" ]; then
-      broken "the key of $COMPUTER is there on one side only: $(_short "$its") is there, and $(_short "$mine") is not" "type on $COMPUTER: cp -p \"\$HOME${its#"$HOME"}\" $(_short "$mine")"
+      broken "the key of $COMPUTER is there on one side only: $(short "$its") is there, and $(short "$mine") is not" "type on $COMPUTER: cp -p \"\$HOME${its#"$HOME"}\" $(short "$mine")"
       return 0
     fi
-    if ! cmp -s "$mine" "$its"; then broken "$COMPUTER has two keys for its own queue that are not the same, $(_short "$mine") and $(_short "$its")" "ask the person which one may go, and copy the other one over it"; return 0; fi
+    if ! cmp -s "$mine" "$its"; then broken "$COMPUTER has two keys for its own queue that are not the same, $(short "$mine") and $(short "$its")" "ask the person which one may go, and copy the other one over it"; return 0; fi
   elif [ ! -e "$mine" ]; then
     broken "$COMPUTER has no key for the queue yet" "with the person's yes to let $COMPUTER into the queue, type this one line where you sit, with what you type after ssh in place of KEEPER, the computer that keeps the queue, and of COMPUTER, which is $COMPUTER. For the one where you sit write sh -c in place of ssh and its word. The key is not shown: $(key_line)"
     return 0
   fi
-  if ! is_key "$mine"; then broken "$(_short "$mine") on $COMPUTER is no key: it has to be a file of 32 bytes" "ask the person whether it may go. Then delete it there and in config/keys of the computer that keeps the queue, and loading-dock check $COMPUTER prints the line for a new one"; return 0; fi
+  if ! is_key "$mine"; then broken "$(short "$mine") on $COMPUTER is no key: it has to be a file of 32 bytes" "ask the person whether it may go. Then delete it there and in config/keys of the computer that keeps the queue, and loading-dock check $COMPUTER prints the line for a new one"; return 0; fi
   case $(ls -ld "$mine") in
     -???------*) said_key= ;;
-    *) broken "$(_short "$mine") on $COMPUTER is open to other accounts, and Engine Room does not take it" "type on $COMPUTER: chmod 600 $(_short "$mine")" ;;
+    *) broken "$(short "$mine") on $COMPUTER is open to other accounts, and Engine Room does not take it" "type on $COMPUTER: chmod 600 $(short "$mine")" ;;
   esac
 }
 
@@ -797,21 +796,21 @@ wrong_with() {
     not-installed | program-incomplete) broken "Engine Room does not stand there whole" "$mend" ;;
     receiver-service-*) broken "the service $receiver is ${1##*-}" "$mend" ;;
     queue-service-*) broken "the service $queue is ${1##*-}" "$mend" ;;
-    receiver-silent) broken "the receiver of Engine Room does not answer" "$mend, and if that does not help, read the end of $(_short "$place/data/receiver.log") there" ;;
-    receiver-cannot-begin) broken "the receiver of Engine Room cannot begin" "read the end of $(_short "$place/data/receiver.log") there" ;;
+    receiver-silent) broken "the receiver of Engine Room does not answer" "$mend, and if that does not help, read the end of $(short "$place/data/receiver.log") there" ;;
+    receiver-cannot-begin) broken "the receiver of Engine Room cannot begin" "read the end of $(short "$place/data/receiver.log") there" ;;
     receiver-other-version) broken "the receiver of Engine Room still runs another version" "wait until its jobs are over, then look again. If it stays so, restart $receiver there" ;;
-    settings-wrong) broken "${2:-something} in $(_short "$settings") is wrong" "mend it on the card of $COMPUTER, or in that file when the card does not write it, then $mend" ;;
-    key-absent | key-open-to-others | key-wrong | key-unread) [ -n "$said_key" ] || broken "Engine Room cannot use its key: $1" "look at $(_short "$(key_file)") on $COMPUTER" ;;
+    settings-wrong) broken "${2:-something} in $(short "$settings") is wrong" "mend it on the card of $COMPUTER, or in that file when the card does not write it, then $mend" ;;
+    key-absent | key-open-to-others | key-wrong | key-unread) [ -n "$said_key" ] || broken "Engine Room cannot use its key: $1" "look at $(short "$(key_file)") on $COMPUTER" ;;
     key-refused) [ -n "$said_key" ] || broken "the key of $COMPUTER is there on one side only: the queue has none of it, or another one" "see in Agent.md of engine-room what to do with a key on one side only" ;;
     other-name) broken "the queue knows the key of $COMPUTER by another name than $called" "write that name under engine-room, as \"more\": [\"name=\\\"…\\\"\"]. It is the name of its file in config/keys of the computer that keeps the queue" ;;
     too-far-apart) broken "Engine Room on $COMPUTER and on the computer that keeps the queue are too far apart to understand each other" "bring both to one version, the one that keeps the queue first" ;;
     queue-silent)
-      if [ -n "$keeper" ]; then broken "the queue on $COMPUTER does not answer" "$mend, and if that does not help, read the end of $(_short "$place/data/queue.log") there"
+      if [ -n "$keeper" ]; then broken "the queue on $COMPUTER does not answer" "$mend, and if that does not help, read the end of $(short "$place/data/queue.log") there"
       # Without a key it never asks.
       elif [ -z "$said_key" ]; then waits "$COMPUTER does not reach the computer that keeps the queue, and goes on with a line of its own. Is that one on, and are both in the private network?"
       fi ;;
-    keys-open-to-others) broken "$(_short "$CONFIG/keys") is open to other accounts, and Engine Room takes no key from it" "type on $COMPUTER: chmod 700 $(_short "$CONFIG") $(_short "$CONFIG/keys")" ;;
-    computer-key-unusable) broken "the queue cannot use the key of ${2:-a computer}, in $(_short "$CONFIG/keys")${3:+: $3}" "it has to be a file of 32 bytes that only its owner can read, and no two may be the same. lease check there says which it is" ;;
+    keys-open-to-others) broken "$(short "$CONFIG/keys") is open to other accounts, and Engine Room takes no key from it" "type on $COMPUTER: chmod 700 $(short "$CONFIG") $(short "$CONFIG/keys")" ;;
+    computer-key-unusable) broken "the queue cannot use the key of ${2:-a computer}, in $(short "$CONFIG/keys")${3:+: $3}" "it has to be a file of 32 bytes that only its owner can read, and no two may be the same. lease check there says which it is" ;;
     *) broken "Engine Room says $1${2:+ of $2}" "lease check on $COMPUTER says more" ;;
   esac
 }
@@ -820,8 +819,8 @@ wrong_with() {
 cards_say() {
   for one in "$HOME/.oma/areas"/*.json "$HOME/.config/areas"/*.json; do
     [ -f "$one" ] || continue
-    [ -z "$(_get field "$one" heavy_on 2>/dev/null)" ] || return 0
-    case $(_get field "$one" stays 2>/dev/null) in *'"*"'*) return 0 ;; esac
+    [ -z "$(value_of "$one" heavy_on 2>/dev/null)" ] || return 0
+    case $(value_of "$one" stays 2>/dev/null) in *'"*"'*) return 0 ;; esac
   done
   waits "No card of an area on $COMPUTER says on which computers its heavy commands may run, so each one typed there runs there, and the queue is of no use to it. Write into the card of the area \"heavy_on\", with the names of those computers, or [] when they shall stay"
 }
@@ -849,15 +848,15 @@ off() {
     rm -f "$ON/laid"
   fi
   record_back
-  if holds_files "$place/data/record" || holds_files "$place/data/queue/record"; then did "kept the record of ended jobs in $(_short "$place/data")"; fi
-  if [ -d "$CONFIG/keys" ] || [ -e "$CONFIG/key" ]; then did "kept its keys, and the settings that were not from the card, in $(_short "$CONFIG")"; fi
+  if holds_files "$place/data/record" || holds_files "$place/data/queue/record"; then did "kept the record of ended jobs in $(short "$place/data")"; fi
+  if [ -d "$CONFIG/keys" ] || [ -e "$CONFIG/key" ]; then did "kept its keys, and the settings that were not from the card, in $(short "$CONFIG")"; fi
   # Its installer takes the cache away too.
   mkdir -p "$CACHE"
   undo
   # One that names no queue any more is no server, and Engine Room would refuse the file.
   if [ -n "$(said_here server)" ] && [ -z "$(said_here server.address)" ]; then
     if [ "$(said_here server | tr -d ' ')" = '{}' ]; then drop_server
-    else did "left server in $(_short "$settings"), because Loading Dock did not write all of it. Its address is gone, and the installer of Engine Room refuses it so when it is typed by hand"
+    else did "left server in $(short "$settings"), because Loading Dock did not write all of it. Its address is gone, and the installer of Engine Room refuses it so when it is typed by hand"
     fi
   fi
 }

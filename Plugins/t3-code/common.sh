@@ -53,12 +53,8 @@ t3_settings() {
     ! reaches claude || item .claude/settings.json hooks.PreToolUse \
       '{"matcher": "mcp__t3-code__delegate_task", "hooks": [{"type": "command", "command": "f=\"$HOME/.oma/t3-code/program/route.sh\"; [ ! -f \"$f\" ] || sh \"$f\""}]}'
   fi
-  if [ -n "$LOOK" ]; then
-    t3_fields || return 1
-    look_at_what_comes
-    return
-  fi
   one_write "$_settings" t3_write t3_last || return 1
+  [ -z "$LOOK" ] || return 0
   # The next "plan" looks here again, also when nothing else has changed.
   [ -z "$worker$more" ] || : > "$ON/offers"
   what_goes_with_it > "$ON/ends-work"
@@ -66,7 +62,7 @@ t3_settings() {
 
 t3_fields() {
   _first=yes
-  if _listed "field$_tab$_settings${_tab}providerInstances.claudeWorker.driver" && [ -n "$(_get field "$_settings" providerInstances.claudeWorker)" ]; then _first=; fi
+  if made field "$_settings" "providerInstances.claudeWorker.driver" && [ -n "$(value_of "$_settings" providerInstances.claudeWorker)" ]; then _first=; fi
   if [ -n "$worker" ]; then
     fields "$_settings" \
       providerInstances.claudeWorker.driver '"claudeAgent"' \
@@ -81,21 +77,23 @@ t3_fields() {
   fields "$_settings" "$@"
 }
 
-_of_settings() { [ ! -f "$1" ] || _START="field$_tab$_settings$_tab" awk 'index($0, ENVIRON["_START"]) == 1 { print substr($0, length(ENVIRON["_START"]) + 1) }' "$1"; }
+of_settings() { [ ! -f "$1" ] || _START="field$_tab$_settings$_tab" awk 'index($0, ENVIRON["_START"]) == 1 { print substr($0, length(ENVIRON["_START"]) + 1) }' "$1"; }
 
 t3_write() {
   t3_fields || return 1
-  _of_settings "$ON/now" > "$WORK/settings.stays"
-  [ -n "$(_of_settings "$ON/made" | awk -v stays="$WORK/settings.stays" 'BEGIN { while ((getline line < stays) > 0) has[line] = 1 } !($0 in has)')" ] || return 0
-  take_left || { [ -s "$ANSWER" ] || broken "what it no longer sets is not taken out of $(_short "$_settings")" "read what stands above, then loading-dock up $COMPUTER"; return 1; }
+  [ -z "$LOOK" ] || return 0
+  of_settings "$ON/now" > "$WORK/settings.stays"
+  [ -n "$(of_settings "$ON/made" | awk -v stays="$WORK/settings.stays" 'BEGIN { while ((getline line < stays) > 0) has[line] = 1 } !($0 in has)')" ] || return 0
+  undo left || { [ -s "$ANSWER" ] || broken "what it no longer sets is not taken out of $(short "$_settings")" "read what stands above, then loading-dock up $COMPUTER"; return 1; }
 }
 
 # --- before the file is written ---------------------------------------------------------------------------------------
 # With a file that T3 rejects it runs on its defaults, without the profiles of the person, and saves nothing any more.
 
-t3_last() {
-  no_stub
-  if must_be_judged "$1" "$WORK/one.old"; then say_unjudged; return 1; fi
+t3_last() { # the file as it would be, the file as it is
+  if [ -n "$LOOK" ]; then look_at_what_comes "$@"; return; fi
+  no_stub "$1"
+  if must_be_judged "$1" "$2"; then say_unjudged; return 1; fi
   _why=$(rejects_anew "$1")
   [ -z "$_why" ] || { say_rejected "$_why"; return 1; }
 }
@@ -109,11 +107,12 @@ rejects_anew() {
 
 # What "more" sets nobody but T3 can judge. So when T3 does not, nothing is written while the card has a "more".
 must_be_judged() { # the file as it would be, the file as it is
-  [ -n "$more" ] && ! _is_as_read "$1" "$2" && ! judges
+  [ -n "$more" ] || return 1
+  if [ -e "$1" ] || [ -e "$2" ]; then ! cmp -s "$1" "$2" && ! judges; else return 1; fi
 }
 
 say_unjudged() {
-  waits "T3 on $COMPUTER does not say which settings it rejects, so nobody knows whether it takes what more has. Nothing in $(_short "$_settings") was changed. See what t3 doctor --dry-run says there. An older T3 has to be renewed first"
+  waits "T3 on $COMPUTER does not say which settings it rejects, so nobody knows whether it takes what more has. Nothing in $(short "$_settings") was changed. See what t3 doctor --dry-run says there. An older T3 has to be renewed first"
 }
 
 # Whether T3 finds the fault in settings that surely have one. Its number at the end is the same for good ones.
@@ -135,12 +134,8 @@ rejects() {
     mkdir -p "$WORK/judge/userdata"
     cat "$1" > "$WORK/judge/userdata/settings.json"
     [ "$(cat "$WORK/t3.judges" 2>/dev/null)" != no ] || return 0
-    (cd "$HOME" && exec "$(t3_command)" doctor --dry-run --base-dir "$WORK/judge") > "$WORK/judge/said" 2>/dev/null </dev/null &
-    _number=$!
-    (_stops_after_20 $_number -9) >/dev/null 2>&1 &
     _ended=0
-    wait $_number 2>/dev/null || _ended=$?
-    _call_off $!
+    in_time "$(t3_command)" doctor --dry-run --base-dir "$WORK/judge" > "$WORK/judge/said" 2>/dev/null || _ended=$?
     [ $_ended -lt 128 ] || { echo no > "$WORK/t3.judges"; return 0; }
     awk '
       /^Settings file (rejected|skipped)/ { open = 1; if ($3 == "skipped") begin = "it passes over "; next }
@@ -155,42 +150,21 @@ rejects() {
 say_rejected() {
   _why_now=
   [ ! -f "$_settings" ] || _why_now=$(rejects "$_settings")
-  if [ "$1" = "$_why_now" ]; then broken "T3 rejects $(_short "$_settings") as it stands: $1. Nothing in it was changed" "mend that with the person, then loading-dock up $COMPUTER"
-  else broken "T3 would reject its settings with more as the card has it: $1. Nothing in $(_short "$_settings") was changed" "mend more on the card of $COMPUTER, then loading-dock up $COMPUTER"
+  if [ "$1" = "$_why_now" ]; then broken "T3 rejects $(short "$_settings") as it stands: $1. Nothing in it was changed" "mend that with the person, then loading-dock up $COMPUTER"
+  else broken "T3 would reject its settings with more as the card has it: $1. Nothing in $(short "$_settings") was changed" "mend more on the card of $COMPUTER, then loading-dock up $COMPUTER"
   fi
 }
 
-# Only a look calls it. It makes in the throwaway folder what "up" would make, all of what is other included.
-look_at_what_comes() {
-  (
-    LOOK= ANSWER=$WORK/try.answer _now_there=$_settings
-    rm -rf "$WORK/try"
-    mkdir -p "$WORK/try/on/fields$WORK/try"
-    _of_settings "$ON/made" > "$WORK/try/names"
-    [ ! -d "$ON/fields$_settings" ] || cp -R "$ON/fields$_settings" "$WORK/try/on/fields$WORK/try/settings.json"
-    [ ! -f "$_settings" ] || cat "$_settings" > "$WORK/try/settings.json"
-    mkdir "$WORK/try/own"
-    OWN=$WORK/try/own ON=$WORK/try/on KEPT=$WORK/try/kept _settings=$WORK/try/settings.json
-    while IFS= read -r _name; do printf 'field\t%s\t%s\n' "$_settings" "$_name"; done < "$WORK/try/names" > "$ON/made"
-    : > "$ON/now"
-    _agreed() { [ "$1" != profile ]; }
-    _hold_as() { :; }
-    _lay_aside() { _beside=; }
-    t3_fields
-    while IFS= read -r _name; do
-      _line="field$_tab$_settings$_tab$_name"
-      grep -qxF "$_line" "$ON/now" || _put_back field "$_settings" "$_name"
-    done < "$WORK/try/names"
-    no_stub
-    what_ends "$_now_there" "$_settings" > "$WORK/try/ends"
-  ) > /dev/null
-  while IFS= read -r _words; do printf 'means\t\t\t%s\n' "$_words" >> "$WORK/seen"; done < "$WORK/try/ends"
+look_at_what_comes() { # as "t3_last" gets them
+  (no_stub "$1") > /dev/null
+  what_ends "$2" "$1" > "$WORK/ends"
+  while IFS= read -r _words; do printf 'means\t\t\t%s\n' "$_words" >> "$WORK/seen"; done < "$WORK/ends"
   show_more
   # Where T3 is yet to come, "up" asks it.
   if command -v "$(t3_command)" >/dev/null 2>&1; then
-    _why=$(rejects_anew "$WORK/try/settings.json")
+    _why=$(rejects_anew "$1")
     if [ -n "$_why" ]; then say_rejected "$_why"
-    elif must_be_judged "$WORK/try/settings.json" "$_settings"; then say_unjudged
+    elif must_be_judged "$1" "$2"; then say_unjudged
     fi
   fi
   [ -z "$worker" ] || [ -n "$_first" ] || look_at_follow
@@ -202,14 +176,14 @@ show_more() {
   while IFS= read -r _one && IFS= read -r _value; do
     _name=${_one%%=*} _usual=
     case $_one in *=*) _usual=${_one#*=} ;; esac
-    _has=$(_plain "$(_get field "$_settings" "$_name")") || continue
-    [ "${_has:-$_usual}" != "$(_plain "$_value")" ] || continue
-    if _is_word "$_usual" && _is_word "$_value"; then _name="$_name=$_value"; else _name="$_name, whose value is not shown"; fi
+    _has=$(plain "$(value_of "$_settings" "$_name")") || continue
+    [ "${_has:-$_usual}" != "$(plain "$_value")" ] || continue
+    if is_word "$_usual" && is_word "$_value"; then _name="$_name=$_value"; else _name="$_name, whose value is not shown"; fi
     printf 'new\t\t%s\t%s\n' "$_name" "$_name" >> "$WORK/seen"
   done < "$WORK/more"
 }
 
-_is_word() { case $1 in true | false) ;; '' | *[!0-9.-]*) return 1 ;; esac; }
+is_word() { case $1 in true | false) ;; '' | *[!0-9.-]*) return 1 ;; esac; }
 
 # T3 stops what runs in a profile when more of it changes than its name, its colour, whether its usage is read, and its models.
 # Other models end it too when what is said of its usage changes with them.
@@ -256,7 +230,7 @@ what_ends() { # the file before, the file after
 # For "plan" when the plugin goes one day.
 what_goes_with_it() {
   if brought; then echo "ends all work that runs in T3 on this computer"; return; fi
-  _of_settings "$ON/now" | sed -n 's/^providerInstances\.//p' | grep -Ev '\.(displayName|accentColor|usageAccess|config\.customModels)(\.|$)' |
+  of_settings "$ON/now" | sed -n 's/^providerInstances\.//p' | grep -Ev '\.(displayName|accentColor|usageAccess|config\.customModels)(\.|$)' |
     sed 's/\..*//' | sort -u | while IFS= read -r _name; do
       if [ "$_name" = claudeWorker ]; then echo "ends the child threads that run in claudeWorker"; else echo "ends the threads that run in $_name"; fi
     done
@@ -290,9 +264,9 @@ t3_more() {
       return 1
     fi
     printf '{"x": %s}\n' "$_value" > "$WORK/value.json"
-    _is=$(_get field "$WORK/value.json" x 2>/dev/null) || _is=
-    _is=$(_plain "$_is")
-    if [ -z "$_is" ] || [ "$_is" != "$(_plain "$_value")" ]; then
+    _is=$(value_of "$WORK/value.json" x 2>/dev/null) || _is=
+    _is=$(plain "$_is")
+    if [ -z "$_is" ] || [ "$_is" != "$(plain "$_value")" ]; then
       waits "The setting more of t3-code has $_name with a value that is no JSON. A text stands in \" there"
       return 1
     fi
@@ -310,13 +284,13 @@ t3_more() {
     # The home has another path on each computer of a set.
     # T3 itself keeps some fields with ~/, and what stands there as the card has it stays.
     case $_value in "$_in_home"*)
-      [ "$(_plain "$(_get field "$_settings" "$_name" 2>/dev/null)")" = "$_is" ] || _value=${_home%\"}${_value#"$_in_home"} ;;
+      [ "$(plain "$(value_of "$_settings" "$_name" 2>/dev/null)")" = "$_is" ] || _value=${_home%\"}${_value#"$_in_home"} ;;
     esac
     _usual=$(_NAME="$_name = " awk 'index($0, ENVIRON["_NAME"]) == 1 { print substr($0, length(ENVIRON["_NAME"]) + 1); exit }' "$WORK/defaults")
     [ "$_usual" != "(no default)" ] || _usual=
     printf '%s\n%s\n' "$_name${_usual:+=$_usual}" "$_value" >> "$WORK/more"
     # In a look: a line with one of these is only called other.
-    [ -z "$LOOK" ] || _is_word "$_value" || { printf '%s\n' "$_value"; _get field "$_settings" "$_name" 2>/dev/null; } |
+    [ -z "$LOOK" ] || is_word "$_value" || { printf '%s\n' "$_value"; value_of "$_settings" "$_name" 2>/dev/null; } |
       sed 's/^"//; s/"$//' | grep . >> "$WORK/secrets" || :
   done <<LIST
 $more
@@ -326,7 +300,7 @@ LIST
     _profile=${_name#providerInstances.}
     _profile=${_profile%%.*}
     case " $_further " in *" providerInstances.$_profile.driver "*) continue ;; esac
-    [ -z "$(_get field "$_settings" "providerInstances.$_profile.driver" 2>/dev/null)" ] || continue
+    [ -z "$(value_of "$_settings" "providerInstances.$_profile.driver" 2>/dev/null)" ] || continue
     waits "The setting more of t3-code has $_name, and T3 has no driver for $_profile in its settings, so it would reject all of them. Write providerInstances.$_profile.driver=\"<driver>\" too. For a profile that T3 has by itself that is its own name, as in providerInstances.codex.driver=\"codex\""
     return 1
   done
@@ -370,14 +344,15 @@ what_follows() {
       }
     }' > "$WORK/follows"
   while IFS=$_tab read -r _group _rest; do
-    _value=$(_plain "$(_get field "$_settings" "$_group.claudeAgent$_rest")")
-    _look field "$_settings" "$_group.claudeWorker$_rest" || return 1
-    if [ -n "$_raw" ] && [ "$_now" != "$_value" ]; then
-      _listed "field$_tab$_settings$_tab$_key" && _was_set || continue
+    _value=$(plain "$(value_of "$_settings" "$_group.claudeAgent$_rest")")
+    _its=$_group.claudeWorker$_rest
+    _has=$(value_of "$_settings" "$_its") || return 1
+    if [ -n "$_has" ] && [ "$(plain "$_has")" != "$_value" ]; then
+      made field "$_settings" "$_its" && as_made field "$_settings" "$_its" || continue
     fi
     # Such a value lies elsewhere, under the name of its profile.
-    case $_value in *'"sensitive":true'*) [ -n "$_raw" ] || _untold=yes; continue ;; esac
-    printf '%s\t%s\n' "$_key" "$_value" >> "$WORK/followed"
+    case $_value in *'"sensitive":true'*) [ -n "$_has" ] || _untold=yes; continue ;; esac
+    printf '%s\t%s\n' "$_its" "$_value" >> "$WORK/followed"
   done < "$WORK/follows"
 }
 
@@ -385,7 +360,7 @@ what_follows() {
 # was copied stays until then.
 follow_agent() {
   what_follows
-  if [ -n "$_first" ] || _agreed profile claudeWorker; then
+  if [ -n "$_first" ] || { [ -z "$LOOK" ] && yes_to profile claudeWorker "" "" ""; }; then
     set --
     while IFS=$_tab read -r _name _value; do set -- "$@" "$_name" "$_value"; done < "$WORK/followed"
     [ $# = 0 ] || fields "$_settings" "$@"
@@ -393,14 +368,13 @@ follow_agent() {
   fi
   copied > "$WORK/copied"
   while IFS= read -r _name; do
-    _look field "$_settings" "$_name" && [ -n "$_raw" ] && _was_set || continue
-    _note "field$_tab$_settings$_tab$_name"
+    ! as_made field "$_settings" "$_name" || knows field "$_settings" "$_name"
   done < "$WORK/copied"
 }
 
 # The fields of claudeWorker that came from claudeAgent.
 copied() {
-  _of_settings "$ON/made" | grep -E '^provider(Instances|ModelPreferences)\.claudeWorker\.' |
+  of_settings "$ON/made" | grep -E '^provider(Instances|ModelPreferences)\.claudeWorker\.' |
     grep -vxF -e providerInstances.claudeWorker.driver -e providerInstances.claudeWorker.displayName \
       -e providerInstances.claudeWorker.enabled -e providerInstances.claudeWorker.config.autoCompactWindow || :
 }
@@ -412,26 +386,25 @@ is_like_agent() {
   : > "$WORK/worker.old"
   : > "$WORK/worker.new"
   while IFS=$_tab read -r _name _value; do
-    _has=$(_plain "$(_get field "$_settings" "$_name")")
-    [ "$_has" = "$_value" ] || _is_off "$_has" "$_value"
+    _has=$(plain "$(value_of "$_settings" "$_name")")
+    [ "$_has" = "$_value" ] || is_off "$_has" "$_value"
   done < "$WORK/followed"
   # What claudeAgent has no more.
   copied > "$WORK/copied"
   while IFS= read -r _name; do
     cut -f 1 "$WORK/followed" | grep -qxF "$_name" && continue
-    _look field "$_settings" "$_name" && [ -n "$_raw" ] && _was_set || continue
-    _is_off "$_now" ""
+    ! as_made field "$_settings" "$_name" || is_off "$(plain "$(value_of "$_settings" "$_name")")" ""
   done < "$WORK/copied"
 }
 
-_is_off() {
+is_off() {
   _off="$_off, ${_name#*.claudeWorker.}"
   printf '%s %s\n' "$_name" "$1" >> "$WORK/worker.old"
   printf '%s %s\n' "$_name" "$2" >> "$WORK/worker.new"
 }
 
 # What is said of it. See "what_ends".
-_follows() {
+follows() {
   printf 'claudeWorker is no longer like claudeAgent. Other: %s. ' "${_off#, }"
   if grep -E '^providerInstances\.claudeWorker\.(environment|config\.)' "$WORK/worker.old" | grep -qv '\.config\.customModels ' ||
     { grep -q '\.config\.customModels ' "$WORK/worker.old" && grep -q '\.usageAccess ' "$WORK/worker.old"; }; then
@@ -443,38 +416,36 @@ _follows() {
 look_at_follow() {
   is_like_agent
   [ -n "$_off" ] || return 0
-  printf 'follow\tprofile\tclaudeWorker\t%s\n' "$(_follows)" >> "$WORK/seen"
-  _other="profile${_tab}claudeWorker"
-  _sign "$WORK/worker.old" "$WORK/worker.new" claudeWorker
+  yes_to profile claudeWorker "$(follows)" "$WORK/worker.old" "$WORK/worker.new" || :
 }
 
 look_at_worker() {
   is_like_agent
-  [ -z "$_off" ] || waits "$(_follows). loading-dock plan $COMPUTER shows it"
+  [ -z "$_off" ] || waits "$(follows). loading-dock plan $COMPUTER shows it"
   [ -z "$_untold" ] || waits "claudeAgent on $COMPUTER has a secret in its environment, which T3 shows to nobody, so claudeWorker lacks it. Open T3, Settings, Providers, Claude worker, and type the variables of claudeAgent there too"
 }
 
 # T3 adds fields of its own to a profile. Where one of them stays without the driver, T3 rejects the whole file.
-no_stub() {
-  { _of_settings "$ON/made"; _of_settings "$ON/now"; } | sed -n 's/^\(providerInstances\.[^.]*\)\.driver$/\1/p' | sort -u > "$WORK/profiles"
+no_stub() { # the file as it would be
+  { of_settings "$ON/made"; of_settings "$ON/now"; } | sed -n 's/^\(providerInstances\.[^.]*\)\.driver$/\1/p' | sort -u > "$WORK/profiles"
   while IFS= read -r _profile; do
-    [ -n "$(_get field "$_settings" "$_profile")" ] || continue
-    [ -z "$(_get field "$_settings" "$_profile.driver")" ] || continue
-    if [ -n "$(_get field "$_settings" "$_profile.config")$(_get field "$_settings" "$_profile.environment")$(_get field "$_settings" "$_profile.accentColor")" ]; then
-      _put field "$_settings" "$_profile.driver" "$(cat "$ON/fields$_settings/$_profile.driver.ours")"
-      did "left the profile ${_profile#*.} in $(_short "$_settings"), because somebody has set more in it"
+    [ -n "$(value_of "$1" "$_profile")" ] || continue
+    [ -z "$(value_of "$1" "$_profile.driver")" ] || continue
+    if [ -n "$(value_of "$1" "$_profile.config")$(value_of "$1" "$_profile.environment")$(value_of "$1" "$_profile.accentColor")" ]; then
+      fields "$1" "$_profile.driver" "$(cat "$ON/fields$_settings/$_profile.driver.ours")"
+      did "left the profile ${_profile#*.} in $(short "$_settings"), because somebody has set more in it"
       continue
     fi
-    _put field "$_settings" "$_profile" ""
-    [ "$(_plain "$(_get field "$_settings" providerInstances)")" != "{}" ] || _put field "$_settings" providerInstances ""
-    did "took what was left of the profile ${_profile#*.} out of $(_short "$_settings")"
+    fields "$1" "$_profile" ""
+    [ "$(plain "$(value_of "$1" providerInstances)")" != "{}" ] || fields "$1" providerInstances ""
+    did "took what was left of the profile ${_profile#*.} out of $(short "$_settings")"
   done < "$WORK/profiles"
 }
 
 t3_look() {
   _why=
   [ ! -f "$_settings" ] || _why=$(rejects "$_settings")
-  case $_why in '' | "it passes over "*) ;; *) broken "T3 rejects $(_short "$_settings"): $_why. It runs with its defaults, without the profiles there, and cannot save a change" "mend that with the person" ;; esac
+  case $_why in '' | "it passes over "*) ;; *) broken "T3 rejects $(short "$_settings"): $_why. It runs with its defaults, without the profiles there, and cannot save a change" "mend that with the person" ;; esac
   [ -z "$worker" ] || look_at_worker
   [ -z "$links" ] || look_at_links
   [ -z "$phone" ] || look_at_phone
@@ -519,11 +490,11 @@ look_at_phone() {
     return 0
   fi
   # A computer that only publishes its notifications is linked too, and "unlink" would end them.
-  if [ "$(_get field "$WORK/connect.json" linkMode)" != '"publish_only"' ] &&
-    { [ "$(_get field "$WORK/connect.json" linked)" = true ] || [ "$(_get field "$WORK/connect.json" desired)" = true ]; }; then
+  if [ "$(value_of "$WORK/connect.json" linkMode)" != '"publish_only"' ] &&
+    { [ "$(value_of "$WORK/connect.json" linked)" = true ] || [ "$(value_of "$WORK/connect.json" desired)" = true ]; }; then
     waits "A tunnel of T3 Connect is on for $COMPUTER, which opens it beyond your private network. To close it, type there: t3 connect unlink"
   fi
-  if [ "$(_get field "$WORK/connect.json" authenticated)" != true ] || [ "$(_get field "$WORK/connect.json" publishAgentActivity)" != true ]; then
+  if [ "$(value_of "$WORK/connect.json" authenticated)" != true ] || [ "$(value_of "$WORK/connect.json" publishAgentActivity)" != true ]; then
     waits "Notifications to the phone are off on $COMPUTER. Ask your agent to turn them on: you approve one link"
   fi
 }

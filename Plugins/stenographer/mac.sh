@@ -56,7 +56,7 @@ up() {
 
 address() { echo "https://github.com/krzysztofdudek/Stenographer/releases/download/v$1/stenographer-$1-macos-arm64.tar.gz"; }
 
-listed_here() { _listed "file$_tab$HOME/.oma/bin/stenographer"; }
+listed_here() { made command stenographer; }
 
 holds_files() { [ -n "$(find "$1" ! -type d ! -name .DS_Store 2>/dev/null | head -n 1)" ]; }
 
@@ -71,7 +71,7 @@ in_another_folder() {
   own=$other/program/stenographer
 }
 
-is_ours() { grep -qsF "file$_tab$(_short "$place/program")$_tab" "$ON/taken"; }
+is_ours() { made file "$place/program"; }
 
 # One that its own "up" put here, and that no "up" of Loading Dock has taken over yet.
 by_hand() { [ -e "$own" ] && ! listed_here && ! is_ours; }
@@ -93,7 +93,7 @@ take_in() {
     fi
     if ! curl -fsSL "$(address "$now_at")" -o "$CACHE/before.tar.gz" </dev/null || ! tar -xzf "$CACHE/before.tar.gz" -C "$release" --strip-components 1; then
       in_the_way "On $COMPUTER stands Stenographer $now_at, installed by hand, and its release could not be brought to compare it with. It stays as it is. Is the network up? Then loading-dock up $COMPUTER. When there is no release $now_at, it was built from a working copy" \
-        file "$(_short "$place/program")" || return 1
+        file "$(short "$place/program")" || return 1
       differs "the release $now_at did not come"
       now_at=$sum
       return
@@ -104,9 +104,9 @@ take_in() {
     changed "$differing is not as in the release $now_at"
     return
   fi
-  if [ "$now_at" != "$version" ] && ! earlier "$now_at" "$version"; then newer; return; fi
-  if ! grep -qsF "<string>$place/program/Stenographer.app/Contents/MacOS/Stenographer</string>" "$job" || ! _service_runs oma.stenographer; then
-    in_the_way "On $COMPUTER the Stenographer that was installed by hand does not run. Type there: $(_short "$own") up. Then loading-dock up $COMPUTER" service oma.stenographer || return 1
+  if [ "$now_at" != "$version" ] && ! is_older "$now_at" "$version"; then newer; return; fi
+  if ! grep -qsF "<string>$place/program/Stenographer.app/Contents/MacOS/Stenographer</string>" "$job" || ! runs oma.stenographer now; then
+    in_the_way "On $COMPUTER the Stenographer that was installed by hand does not run. Type there: $(short "$own") up. Then loading-dock up $COMPUTER" service oma.stenographer || return 1
     now_at=$sum
     differs "it does not run"
     return
@@ -115,18 +115,10 @@ take_in() {
   # The note comes before the list: a cut in between has all of this done again.
   [ -n "$LOOK" ] || echo "$now_at" > "$stamp"
   stands service oma.stenographer
-  stands file "$(_short "$place/program")"
+  stands file "$(short "$place/program")"
 }
 
 version_here() { sed -n 's/^ *"version": *"\([0-9][0-9.]*\)".*/\1/p' "$place/program/current/package.json" 2>/dev/null | head -n 1; }
-
-earlier() {
-  awk -v one="$1" -v two="$2" 'BEGIN {
-    split(one, a, "."); split(two, b, ".")
-    for (i = 1; i <= 3; i++) if (a[i] + 0 != b[i] + 0) exit !(a[i] + 0 < b[i] + 0)
-    exit 1
-  }'
-}
 
 # Prints the first file by which what stands here is not the release in the folder $1. Its "up" copies a part of the release.
 unlike() {
@@ -150,14 +142,14 @@ unlike() {
 # What stands in the way. A look goes on behind it, and names no renewal of what stays.
 changed() {
   in_the_way "On $COMPUTER Stenographer was installed by hand, and it is no release as its maker gave it out: it was built from a working copy, or somebody changed it. To let the one of Loading Dock stand in its place, type there: bash ~/.oma/stenographer/program/current/off. Settings and meetings stay. Then loading-dock up $COMPUTER, which says how the settings come along. To keep yours, take stenographer off the card" \
-    file "$(_short "$place/program")" || return 1
+    file "$(short "$place/program")" || return 1
   now_at=$sum
   differs "$1"
 }
 
 newer() {
   in_the_way "On $COMPUTER stands Stenographer $(version_here), installed by hand, and the card names the earlier $version. Write for stenographer the version $(version_here) and the sum that its release names" \
-    file "$(_short "$place/program")" || return 1
+    file "$(short "$place/program")" || return 1
   now_at=$sum
   differs "it is at $(version_here), which is newer than $version"
 }
@@ -165,7 +157,7 @@ newer() {
 # One of ours that somebody has renewed by hand since the last "up". The way back to an older version goes through the card.
 not_newer() {
   there=$(version_here)
-  [ -n "$there" ] && earlier "$version" "$there" && [ "$there" != "$(was version)" ] || return 0
+  [ -n "$there" ] && is_older "$version" "$there" && [ "$there" != "$(was version)" ] || return 0
   newer
 }
 
@@ -189,7 +181,7 @@ keep_config() {
     mv "$kept" "$kept-$n"
   fi
   mv "$CONFIG" "$kept"
-  did "kept the settings in $(_short "$kept")"
+  did "kept the settings in $(short "$kept")"
 }
 
 # It finishes what was cut, and leaves alone what is up to date. With "again" it is the "up" of what stands here: the person
@@ -219,7 +211,7 @@ install_it() {
 # It prints a line for each thing. FAIL is for an agent, YOU for the person.
 check() {
   mend="loading-dock up $COMPUTER"
-  if in_another_folder || by_hand; then mend="stenographer up, by its own command at $(_short "$own")"; fi
+  if in_another_folder || by_hand; then mend="stenographer up, by its own command at $(short "$own")"; fi
   ended=0
   said=$("$own" check 2>&1) || ended=$?
   [ $ended != 0 ] || return 0

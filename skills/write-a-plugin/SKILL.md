@@ -35,10 +35,11 @@ A program that a skill or a hook names keeps its path in later versions: convers
 
 A skill is read only when it fits the work. A rule that every agent must keep is laid where each program reads at every start, as in `lay "$PLUGIN/rules.md" .claude/rules/tape.md`. Codex reads `.codex/AGENTS.md`, Copilot `.copilot/copilot-instructions.md`. Lay Claude Code's first: at a file of theirs `lay` stops. Put `! reaches claude ||`, `! reaches codex ||` or `! reaches copilot ||` in front of each, so that the card's `agents` holds.
 
-**Two pages beside this one hold whole examples.** Read the one that fits before you write:
+**Three pages beside this one.** Read the one that fits before you write:
 
 - [A service of one's own](A%20service%20of%20one's%20own.md): a program on one computer that another one calls, with a port, a key that the person types there, and who may get in.
 - [Rules, hooks and MCP servers](Rules,%20hooks%20and%20MCP%20servers.md): rules with a part for some computers, what of a plugin a client's computer gets to see, and a hook and an MCP server for Claude Code, Codex and Copilot.
+- [A program with an install of its own](A%20program%20with%20an%20install%20of%20its%20own.md): the person may have used that install by hand already, or another tool stands in the way, or a program must never read half of its settings.
 
 ## Everything a plugin.json can say
 
@@ -63,7 +64,7 @@ A skill is read only when it fits the work. A rule that every agent must keep is
 
 `changes_system` has to stand there when the plugin, by its scripts or by a line with `sudo` that it gives the person, changes limits, the firewall, temporary files or sleep, brings a service of root, or touches the files of another user. A line that only installs ordinary packages does not count. It is one sentence that says what changes, without a period at its end. Such a plugin is set up only where the card names it itself, never by a set, and `plan` shows the sentence with a `*`. Nothing but this field tells Loading Dock, so look at each script for it before you leave it out.
 
-`is` is the default. A setting without it has to stand in a set or on a card. `"secret": true` keeps its value out of what `plan` prints. `"means": { "false": "…" }` is a sentence that `plan` shows with a `*` when the setting has that value. `"opens": true` belongs to each setting that decides what is open, or to whom: a port, an address, the names of those who may get in. When its value is another one on a computer where the plugin stands, `plan` shows it with a `*`, before and after, also when it lets fewer in, and `up` does nothing until a plan has shown it. When the plugin comes new, `plan` shows each such setting that has a value, but not one that is `false` by default and stays so: that counts as closed, so word a setting such that `true` opens. Of a secret one it shows a sum in place of the value, so make it a long key. The sentence of the plugin's own `opens` comes back only when its words change, so without this nobody is asked. Take access away in `withdraw`, below. A name has small letters and `_`, and begins with a letter. `data` and `agents` are there for every plugin, and stand in none. `own_at` is refused, because the helpers use it. In a script do not give a variable of your own the name of a setting, nor a `_` in front: those are the helpers'. A `~` in your own settings stays a `~`.
+`is` is the default. A setting without it has to stand in a set or on a card. `"secret": true` keeps its value out of what `plan` prints. `"means": { "false": "…" }` is a sentence that `plan` shows with a `*` when the setting has that value. `"opens": true` belongs to each setting that decides what is open, or to whom: a port, an address, the names of those who may get in. When its value is another one on a computer where the plugin stands, `plan` shows it with a `*`, before and after, also when it lets fewer in, and `up` does nothing until a plan has shown it. When the plugin comes new, `plan` shows each such setting that has a value, but not one that is `false` by default and stays so: that counts as closed, so word a setting such that `true` opens. Of a secret one it shows a sum in place of the value, so make it a long key. The sentence of the plugin's own `opens` comes back only when its words change, so without this nobody is asked. Take access away in `withdraw`, below. A name has small letters and `_`, and begins with a letter. `data` and `agents` are there for every plugin, and stand in none. `own_at` is refused, because the helpers use it. In a script do not give a variable of your own the name of a setting, nor a `_` in front: those are the helpers'. Call no function with a `_` in front either: it may be another one in the next version. A `~` in your own settings stays a `~`.
 
 `takes` says what a setting takes, and may be left out. When the card has something else, `plan` and `up` stop for that computer with one sentence, before anything runs, so the script need not judge it again.
 
@@ -86,9 +87,13 @@ Where `is` is a list, each entry has to fit. An empty value fits where `is` is e
 
 A plugin that installs an agent program says `"agent_program": true`, and then comes before all that is given to agent programs.
 
+`"beside_card": true`: what the person writes into `<computer>.md` beside its card comes to the script as `$PLUGIN/person.md`. `"joins_network": true`: the plugin only brings the computer into the private network, so where it is in there already nobody is asked for `opens` and `changes_system`.
+
 ## The script
 
 It has up to four functions. `up` sets the thing up. `check` looks, and may be left out when the list below is enough. `off` takes it away, and without one the program does it with `undo`. `withdraw` takes away what the card no longer allows, and belongs to each plugin with a setting that says `"opens": true`.
+
+What ends together with the plugin, such as conversations that run in it, the plan names when the plugin goes: a line each, printed by a function `off_ends`, or written by `up` into `$ON/ends-work`.
 
 `loading-dock up` calls `withdraw` before all else of a plugin that stands there, also when what it needs does not work. So it uses the helpers alone, and no program that the plugin brings or needs. It only takes away: `up` runs after it and gives. It runs each time, so it changes nothing when nobody has to go. What it says with `waits` or `broken` counts only when it fails, and then `up` does not run.
 
@@ -111,7 +116,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 
 | | |
 |---|---|
-| `fetch <git address> <commit>` | brings the files of a repository at that commit into `$PROGRAM`, without its history: there is no `.git`. What the script makes beside them stays with a newer version. Name the whole commit id, or the whole repository has to come |
+| `fetch <git address> <commit>` | brings the files of a repository at that commit into `$PROGRAM`, without its history: there is no `.git`. What the script makes beside them stays with a newer version. Name the whole commit id, or the whole repository has to come. With `aside` behind the commit it only brings them, and prints the folder where they can be read before they take their place |
 | `at_commit` | prints the commit that `fetch` brought |
 | `archive <https address of a .tar.gz or .zip> <sha256>` | unpacks it into `$PROGRAM`, without its outermost folder, when it has one. A look brings nothing, unless `look` stands behind it: then `plan` can read what is in it |
 | `bring <folder>` | copies a folder of the plugin into `$PROGRAM`, or with a `.` behind it only what the folder holds |
@@ -123,7 +128,9 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `service <name> <words…>` | keeps a program running, also after a restart. With `SERVICE_IN_DESKTOP=yes` before it, a Linux service runs with the person's desktop and sees its screen, and what it opened stays when it ends. The service has a short `PATH` of its own. A program named bare that this does not find, such as the `node` of nvm, is written into the service with its whole path, and `up` renews that when it moves. `plan` can tell only for a plugin that `looks` |
 | `unit <name> <file>` | on Linux alone: does with a systemd user unit file of your own what `service` does with the one it writes, as `<name>.service`. The file needs `WantedBy=` under `[Install]`, to start again with the computer. One for the desktop has `graphical-session.target` there and `SERVICE_IN_DESKTOP=yes` before `unit`, which then does not ask to stay on after a sign-out |
 | `job <name> <when> <words…>` | starts a program again and again, as in `job tape-count 06:00 sh "$PLUGIN/count.sh"`. `<when>` is a time of the day or how long to wait, as `10m` or `2h`. `up` never starts it: the first run comes at its time. To try it now, type `systemctl --user start <name>` there, or on a Mac `launchctl kickstart gui/$(id -u)/<name>`. Where Caretaker stands it reports there by itself, so do not write `caretaker run` before the words. It runs without Caretaker too, but then nobody hears of a failure before the next `check`: name `caretaker` under `needs` when the person wants to hear. It has the short `PATH` of a service. `check` says when it is not set or its last run failed |
-| `runs <service> [address]` | whether it runs, and answers there within 15 seconds. In a look: yes |
+| `runs <service> [address]` | whether it runs, and answers there within 15 seconds. In a look: yes. With `now` in place of the address: whether it runs at this moment, in a look too |
+| `stop <service>` | stops it without a word. The next `service` starts it again |
+| `stays_on "<what it is>"` | whether services go on here when nobody is signed in, and on a Mac, whether one can be started now. Else it says what the person has to do, and fails |
 | `door <port> <local address>` | opens a port with https to the private network. A service that trusts only its own computer may refuse what comes through it, so try a real call |
 | `close_doors "<why>"` | closes each port that this plugin opened. `up` opens it again with `door` |
 | `was <setting>` | prints the value at the last `up` that came to its end. Fails when nobody knows it |
@@ -132,19 +139,26 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `agent_plugin <name>` | gives the agent plugin that lies in `$PROGRAM` to every agent program here that `agents` lets through, and lets Codex trust its hooks |
 | `skill <folder>` | gives a skill from `$PLUGIN` to the same programs |
 | `reaches <claude, codex, copilot, agy or grok>` | whether `agents` lets the plugin reach that program. For what you write into its files yourself: `! reaches codex \|\| codex_fields …` |
-| `fields <file> <key> <value>…` | sets single fields of a JSON file that others write too, as in `fields .config/tape.json sound.level 4 name "$(quoted "$name")"`. A field that somebody set differently makes it wait. `level=4` as key says that the program leaves the field out when it is 4. A name that holds a dot itself stands in quotes: `'models."x-5.6".effort'` |
+| `fields <file> <key> <value>…` | sets single fields of a JSON file that others write too, as in `fields .config/tape.json sound.level 4 name "$(quoted "$name")"`. A field that somebody set differently makes it wait. `level=4` as key says that the program leaves the field out when it is 4. A name that holds a dot itself stands in quotes: `'models."x-5.6".effort'`. In a file in `$CACHE` it sets what you give, and an empty value takes the field out |
+| `value_of <file> <key>` | prints the value of a field as it stands in a JSON file, or in `.codex/config.toml`, or nothing. A text comes with its quotes. Fails when the file cannot be read |
+| `plain <value>` | prints a JSON value on one line without spaces, to compare two of them |
 | `block <file> <text>` | puts a marked block at the top of a shell file of the person. One for each plugin and file |
 | `codex_fields <key> <value>…` | the same in the config of Codex, through Codex itself |
 | `item <file> <key> <value>` | adds one entry to a list in a JSON file |
+| `made <kind> [place] [key]` | whether this plugin made that, now or before, as in `made service tape-desk` or `made field .config/tape.json name`. The kinds are `file`, `command`, `link`, `service`, `job`, `door`, `field`, `codex`, `block` and `item`. With the kind alone it prints the places |
+| `as_made <kind> <place> [key]` | whether that still stands there as the plugin made it |
+| `short <path>` | prints a path with `~` for the home, for a sentence |
+| `is_older <version> <version>` | whether the first is the older one. Each may be a text with a version in it, such as what `--version` says |
+| `in_time <program> <words…>` | runs a program in the home and ends it after 20 seconds. Then it returns more than 128 |
+| `in_network` | whether Tailscale runs here |
 | `have <command>` | whether it is there. `taken <command>` says whether it is somebody else's. `taken saw 2.1 "file rasp"` also has `plan` show a sign, when yours, of version 2.1 and with those commands, could stand in for it. After a yes it is no longer taken, so the script goes on and lays yours |
 | `theirs` | for a program that the person installed themselves and that keeps its files in `~/.oma/<name>`: `up` says it and lays nothing, and all of that folder stays when the plugin goes |
 | `keeps_config` | for a program that keeps its own settings and data in `~/.oma/<name>`: its `config` does not keep the plugin away and stays when it goes, and Loading Dock makes no `data` there. Call it at the top of the script, outside the functions |
-| `own_program`, `own_command`, `own_service`, `stands`, `knows` | for a program with an install of its own, which the person may have used by hand: whether what stands there is the same, and that it is taken over where it stands. `caretaker` shows how |
 | `act "<what comes>" <function>` | makes a change for which there is no helper: calls the function, and in a look only names it. The function says `did`. One that stays inside `~/.oma/<plugin>` meets nobody: leave the words empty, and a look says nothing |
 | `awaits <file> "<sentence>"` | for `up`, when all but one setting works without a file that may come later. The script goes on without that setting, what needs the plugin does not wait, and `plan` says when the file is there. `check` says the sentence with `waits` |
 | `leans_on <file>` | for `up`, when a setting works with a file that another plugin may take away. When the same `up` does, `withdraw` and `up` of this plugin run once more at its end, and `plan` says when the file is gone |
-| `did "<what>"` | says a change that the script made without a helper |
-| `undo` | takes off all that the helpers made |
+| `did "<what>"`, `says "<what>"` | says a change that the script made without a helper, or anything else. In a look neither says a thing |
+| `undo [<kind> <place> [key]]` | takes off all that the helpers made, or one thing alone |
 
 **`check` says nothing when all works.** Else it says one of these, and each becomes a line for the agent or the person:
 

@@ -1,6 +1,6 @@
 {
   "form": 1,
-  "notSecret": ["test/cases.sh"],
+  "notSecret": ["test/cases", "test/cases.sh"],
   "jobs": [
     { "command": "env *", "name": "a part of the quick tests", "system": "linux", "rent": true, "programs": ["git", "python3"], "minutes": 60 },
     { "command": "sh test/run *", "name": "the quick tests", "system": "linux", "programs": ["git", "python3"], "minutes": 120 }

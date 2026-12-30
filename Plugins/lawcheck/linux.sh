@@ -6,7 +6,8 @@ up() {
   # Its own marketplace sends the agent programs to GitHub for the plugin. Ours gives them the folder that was brought.
   market=$PROGRAM/.claude-plugin/marketplace.json
   if grep -qs git-subdir "$market"; then
-    _own_aside "$market"
+    # A look has only a link to what was brought, until a helper or a word such as this one is to change it.
+    touch "$market"
     echo '{ "name": "lawcheck-marketplace", "owner": { "name": "Loading Dock" }, "plugins": [ { "name": "lawcheck", "source": "./plugin" } ] }' > "$market"
   fi
   EARLIER=yes

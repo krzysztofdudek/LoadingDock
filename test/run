@@ -241,9 +241,14 @@ home() {
 }
 
 # A function of the same name further down would take the place of this one in every test that uses it.
-twice=$(sed -n 's/^\([a-z0-9_]*\)() *[{(].*/\1/p' "$here/test/cases.sh" | grep -vxE 'up|off|check|withdraw|look' | sort | uniq -d)
-[ -z "$twice" ] || { echo "test/cases.sh has a function twice: $twice"; exit 1; }
-. "$here/test/cases.sh"
+twice=$(sed -n 's/^\([a-z0-9_]*\)() *[{(].*/\1/p' "$here"/test/cases/*.sh | grep -vxE 'up|off|check|withdraw|look' | sort | uniq -d)
+[ -z "$twice" ] || { echo "test/cases has a function twice: $twice"; exit 1; }
+for one in "$here"/test/cases/*.sh; do . "$one"; done
+
+# The helpers that both systems have, for a case that asks one of them alone.
+read_helpers() {
+  for one in "$here"/helpers/*.sh; do case $one in */linux.sh | */mac.sh) ;; *) . "$one" ;; esac; done
+}
 
 one_case() {
   BED=$root/$1
@@ -257,7 +262,7 @@ one_case() {
 }
 
 # They run side by side, because each has homes of its own. Not all at once: a Mac lets one person start only so many programs.
-sed -n 's/^\([a-z0-9_]*\)() {.*# case$/\1/p' "$here/test/cases.sh" | grep -F -- "$1" > "$root/all"
+sed -n 's/^\([a-z0-9_]*\)() {.*# case$/\1/p' "$here"/test/cases/*.sh | grep -F -- "$1" > "$root/all"
 # The longest first, those that cut the power, and so each part gets its share of them.
 { grep '^a_cut' "$root/all"; grep -v '^a_cut' "$root/all"; } |
   awk -v part="${PART:-1/1}" 'BEGIN { split(part, of, "/") } NR % of[2] == of[1] % of[2]' > "$root/cases"

@@ -8,7 +8,7 @@ up() {
       case $(readlink "$at") in
         "$HOME/.grok/"* | agent-host) ;;
         *)
-          waits "On $COMPUTER there is a command $one already, $(_short "$at"), and the installer of Grok Build would write over it. Remove or rename it, or take grok off this computer"
+          waits "On $COMPUTER there is a command $one already, $(short "$at"), and the installer of Grok Build would write over it. Remove or rename it, or take grok off this computer"
           return 1 ;;
       esac
     done

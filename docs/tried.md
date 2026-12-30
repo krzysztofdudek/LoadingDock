@@ -44,7 +44,6 @@ Each of these ran once, with the version named. None of them is in a test with t
   - Built from source: two computers with one queue, and the line of the key. A job ran on the other computer and went on while the queue was renewed. One installed by hand was taken over with its queue running. All were taken off and named again.
   - From the releases on the web: up, a second up that changed nothing, check and off. An installer failed after a yes, and an off was cut before the installer began, with a job after it.
 - **`records-room`, 0.1.0 and 0.1.1,** in a container with systemd and an empty archive. 0.1.0 of an older Loading Dock was renewed to 0.1.1, which waited for the passphrase. A second up changed nothing, and off was refused. After its own `--back` to 0.1.0, `up` waited for a plan.
-- **`concierge`, 0.5.0,** put into our folder by hand, in a container with systemd, a service of another name and a Chromium that this service had started. The plan waited for `KillMode=process`. The take-over kept the same browser. A second up changed nothing, and then check and off.
 
 ### git
 
@@ -70,6 +69,6 @@ git 2.13 was tried on GitHub: a commit came alone, and a history came with its f
 - A Mac that somebody uses, and the windows that macOS opens for a person.
 - `claudeWorker` and its hook in a real child thread, a link of T3 between two real computers, and notifications on a phone.
 - A real private network, and so a second computer that asks on Front Desk.
-- Taking over a Caretaker, Mail Room, Stenographer, Front Desk or Concierge that somebody installed by hand on a Mac.
+- Taking over a Caretaker, Mail Room, Stenographer or Front Desk that somebody installed by hand on a Mac.
 - Engine Room on a real Mac, and between two real computers. The public list asks for a later release than the two that were tried.
 - A conversation that starts with what the daily look found.

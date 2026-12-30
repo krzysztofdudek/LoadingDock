@@ -58,7 +58,13 @@ Each plugin ends as one of three. It works. It is **broken**, with what mends it
 | `programs/where.awk`, `programs/marketplace.awk`, `programs/codex.awk` | which agent plugins an agent program has, out of its files and out of what Codex answers |
 | `programs/difference.awk` | the short difference between two files, without a secret |
 | `programs/look` | what a conversation hears when it starts |
-| `helpers/both.sh` | what the scripts of the plugins may call |
+| `helpers/` | what the scripts of the plugins may call, one file for each subject. A name with a `_` in front is not for them |
+| `helpers/says.sh`, `helpers/list.sh`, `helpers/kept.sh` | what a script says, the list of what it made, and what a yes replaces |
+| `helpers/files.sh`, `helpers/links.sh`, `helpers/commands.sh` | files, links, and commands with those of somebody else beside them |
+| `helpers/installs.sh`, `helpers/bring.sh` | what a program's own install put there, and what comes from git, from an archive or by an installer |
+| `helpers/services.sh`, `helpers/network.sh` | services and jobs, and the private network |
+| `helpers/fields.sh`, `helpers/blocks.sh`, `helpers/codex.sh` | single fields of a file, marked blocks and entries of a list, and the config of Codex |
+| `helpers/agent-plugins.sh` | agent plugins and skills |
 | `helpers/linux.sh`, `helpers/mac.sh` | what differs: services, jobs, sums, Tailscale |
 | `helpers/agents.sh` | the one table of agent programs |
 

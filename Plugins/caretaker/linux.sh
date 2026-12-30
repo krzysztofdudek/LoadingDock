@@ -10,10 +10,10 @@ unit_file=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/caretaker.service
 unit_word=UNIT
 
 withdraw() {
-  _made | grep -q "^door$_tab" || return 0
+  made door > /dev/null || return 0
   who_may_ask
   if [ -n "$shut" ]; then close_doors "the port closed, because nobody can ask for now"
-  elif ! _listed "door$_tab$door" || fewer; then close_doors "the port closed first, because not everybody may still ask all that they could"
+  elif ! made door "$door" || fewer; then close_doors "the port closed first, because not everybody may still ask all that they could"
   fi
 }
 
@@ -33,7 +33,7 @@ up() {
   knows "$PLACE/config/tidy.json"
   # Nor the yes to the guard, which the person types as `caretaker guard on`.
   knows "$PLACE/config/guard.json"
-  stays_on || return 1
+  stays_on Caretaker || return 1
   fetch "$from" "$version"
   wanted=$(at_commit)
   now_at=$(cat "$stamp" 2>/dev/null) || now_at=
@@ -54,7 +54,7 @@ up() {
   ! names_other_node "$installed" "$unit_file" || other=yes
   if [ "$now_at" != "$wanted" ] || [ -n "$damaged" ] || [ -n "$other" ] || [ ! -x "$installed" ] || ! runs "$unit"; then
     comes="Caretaker and its service, by its own install"
-    [ -z "$stood" ] || comes="Caretaker at $(short "$wanted") in place of the one at $(short "${now_at:-an unknown version}"), by its own install, which starts its service again"
+    [ -z "$stood" ] || comes="Caretaker at $(seven "$wanted") in place of the one at $(seven "${now_at:-an unknown version}"), by its own install, which starts its service again"
     [ -z "$other" ] || [ "$now_at" != "$wanted" ] ||
       comes="a new start of Caretaker on the node of Loading Dock, by its own install, because it starts another Node. It measures nothing meanwhile, and a tidying under way is cut off"
     act "$comes" install_it || return 1
@@ -71,13 +71,13 @@ up() {
   [ $kept = yes ] && [ -z "$shut" ]
 }
 
-short() { case $1 in *' '*) echo "$1" ;; *) printf '%.7s' "$1" ;; esac; }
+seven() { case $1 in *' '*) echo "$1" ;; *) printf '%.7s' "$1" ;; esac; }
 
 install_it() {
   rm -f "$stamp"
   if ! sh "$PROGRAM/install/up" "$(dirname "$installed")" </dev/null > "$CACHE/install.txt" 2>&1; then
     why=$(grep '^settings\.json: ' "$CACHE/install.txt" | head -n 1)
-    broken "Caretaker did not install: ${why:-$(grep . "$CACHE/install.txt" | tail -n 1)}" "read $(_short "$CACHE/install.txt") on $COMPUTER, then loading-dock up $COMPUTER"
+    broken "Caretaker did not install: ${why:-$(grep . "$CACHE/install.txt" | tail -n 1)}" "read $(short "$CACHE/install.txt") on $COMPUTER, then loading-dock up $COMPUTER"
     return 1
   fi
   echo "$wanted" > "$stamp"
@@ -91,7 +91,7 @@ installed_at() { sed -n 's/^made by Caretaker: //p' "$PLACE/program/.caretaker" 
 
 by_hand() { stood=$(installed_at); [ -n "$stood" ] && [ "$stood" != "$own" ]; }
 
-is_ours() { grep -qsF "file$_tab$(_short "$PLACE/program")$_tab" "$ON/taken"; }
+is_ours() { made file "$PLACE/program"; }
 
 take_in() {
   knows "$PLACE/program/.caretaker"
@@ -101,12 +101,12 @@ take_in() {
   own_command "$stood" "made by Caretaker" || return 1
   own_service "$unit" "$unit_file" "$unit_word" || return 1
   [ -n "$LOOK" ] || echo "$now_at" > "$stamp"
-  [ -z "$own_at" ] || stands file "$(_short "$PLACE/program")"
+  [ -z "$own_at" ] || stands file "$(short "$PLACE/program")"
 }
 
 # The settings of one installed by hand stay as they are written. They count as the same when each says what the card says.
 lay_settings() {
-  if ! by_hand || [ ! -e "$settings" ] || _listed "file$_tab$settings"; then
+  if ! by_hand || [ ! -e "$settings" ] || made file "$settings"; then
     lay "$CACHE/settings.json" "$settings"
     return
   fi
@@ -115,7 +115,7 @@ lay_settings() {
   set -- then=null "$(card then)" machines={} "$(card machines)" host=null "$(card host)" \
     look_at={} "$(as_there look_at)" 'container_label="caretaker.conversation"' "$(card container_label)" door=null "$(door_there)"
   # Without a name it is the computer's own.
-  [ -z "$(_get field "$settings" name)" ] || set -- name "$(card name)" "$@"
+  [ -z "$(value_of "$settings" name)" ] || set -- name "$(card name)" "$@"
   [ "$agents" = all ] || set -- "$@" tell.agent "$(as_there tell.agent)"
   [ -z "$tidy_copies_in" ] || set -- "$@" tidy.copies_in "$(as_there tidy.copies_in)"
   while IFS= read -r one; do
@@ -126,22 +126,22 @@ END
   fields "$settings" "$@"
 }
 
-card() { _get field "$CACHE/settings.json" "$1"; }
+card() { value_of "$CACHE/settings.json" "$1"; }
 
 # Its own text where that holds the same entries in another order.
 as_there() {
-  theirs=$(_get field "$settings" "$1") || theirs=
+  theirs=$(value_of "$settings" "$1") || theirs=
   if [ -n "$theirs" ] && [ "$(entries "$theirs")" = "$(entries "$(card "$1")")" ]; then printf '%s' "$theirs"; else card "$1"; fi
 }
 
-entries() { _plain "$1" | tr -d '[]{}' | tr ',' '\n' | sort; }
+entries() { plain "$1" | tr -d '[]{}' | tr ',' '\n' | sort; }
 
 door_there() {
-  theirs=$(_get field "$settings" door) || theirs=
+  theirs=$(value_of "$settings" door) || theirs=
   case $theirs in
     '{'*)
-      if [ -n "$door" ] && [ "$(_get field "$settings" door.port)" = "$door" ] && [ "$(as_there door.for)" = "$(_get field "$settings" door.for)" ]; then
-        names=$(_get field "$settings" door.names)
+      if [ -n "$door" ] && [ "$(value_of "$settings" door.port)" = "$door" ] && [ "$(as_there door.for)" = "$(value_of "$settings" door.for)" ]; then
+        names=$(value_of "$settings" door.names)
         if [ "${names:-false}" = "$door_names" ]; then printf '%s' "$theirs"; return; fi
       fi ;;
   esac
@@ -150,8 +150,8 @@ door_there() {
 
 # Whether somebody may ask by settings.json who may not by the card, or is told more than the card says.
 fewer() {
-  if [ "$door_names" != true ] && [ "$(_get field "$settings" door.names 2>/dev/null)" = true ]; then return 0; fi
-  theirs=$(_get field "$settings" door.for 2>/dev/null) || theirs=
+  if [ "$door_names" != true ] && [ "$(value_of "$settings" door.names 2>/dev/null)" = true ]; then return 0; fi
+  theirs=$(value_of "$settings" door.for 2>/dev/null) || theirs=
   entries "$allowed" > "$CACHE/for"
   entries "$theirs" | grep . | grep -qvxFf "$CACHE/for"
 }
@@ -173,7 +173,7 @@ who_may_ask() {
   [ -n "$door" ] || return 0
   if [ -n "$for" ] && ! in_network; then
     # Nobody can look the names up, so the addresses from before hold, but only for the same names.
-    before=$(_get field "$settings" door.for) || before=
+    before=$(value_of "$settings" door.for) || before=
     if [ -n "$before" ] && [ "$(was for)" = "$for" ]; then allowed=$before
     else
       waits "Caretaker on $COMPUTER opens no port for now: $COMPUTER is not in the private network, so nobody can look up who the computers in the setting for are. Once it is, loading-dock up $COMPUTER"
@@ -195,8 +195,6 @@ addresses() {
   fi
   addresses_of caretaker for "$for"
 }
-
-stays_on() { _stays_on; }
 
 works() { have "$1"; }
 
@@ -261,9 +259,9 @@ add_more() {
     key=${one%%=*} value=${one#*=}
     [ "$key" != "$one" ] || key=
     printf '{"x": %s}\n' "$value" > "$CACHE/value"
-    got=$(_get field "$CACHE/value" x 2>/dev/null) || got=
+    got=$(value_of "$CACHE/value" x 2>/dev/null) || got=
     case $key in '' | .* | *. | *..* | *[!A-Za-z0-9_.-]*) got= ;; esac
-    if [ -z "$got" ] || [ "$(_plain "$got")" != "$(_plain "$value")" ]; then
+    if [ -z "$got" ] || [ "$(plain "$got")" != "$(plain "$value")" ]; then
       waits "The setting more of caretaker has \"$one\", which is not <key>=<value in JSON>"
       return 1
     fi
@@ -279,7 +277,7 @@ add_more() {
       [ -z "$taken" ] || { waits "The setting more of caretaker has $ours and $key, which set the same thing. Write only one of them"; return 1; }
     done
     further="$further $key"
-    _edit set "$1" "$key" "$value" "$CACHE/parents" || return 1
+    fields "$1" "$key" "$value" || return 1
   done <<END
 $more
 END
@@ -316,7 +314,7 @@ END
 check() {
   if [ -n "$door" ] && { [ -z "$for" ] || in_network; }; then
     if ! said=$(addresses); then waits "$said"
-    elif [ "$(printf '%s\n' "$said" | sed 's/.*/"&"/' | sort)" != "$(entries "$(_get field "$settings" door.for)")" ]; then
+    elif [ "$(printf '%s\n' "$said" | sed 's/.*/"&"/' | sort)" != "$(entries "$(value_of "$settings" door.for)")" ]; then
       broken "a computer of the setting for has another address in the private network now" "loading-dock up $COMPUTER"
     fi
   fi
@@ -365,19 +363,19 @@ off() {
   # ever ran the guard, there is none.
   if [ -f "$PLACE/guard/off" ]; then
     if [ -z "$held" ]; then rm -rf "${PLACE:?}/guard"
-    else did "kept $(_short "$PLACE/guard") for the shells that are open, where it only passes commands on. It can go once $COMPUTER has started anew"
+    else did "kept $(short "$PLACE/guard") for the shells that are open, where it only passes commands on. It can go once $COMPUTER has started anew"
     fi
   fi
   # What is left is not from here, and the folder goes.
   if [ -f "$settings" ] && [ "$(tr -d ' \t\r\n' < "$settings")" != "{}" ]; then
     mkdir -p "$DATA"
     mv "$settings" "$DATA/settings.json"
-    did "kept in $(_short "$DATA/settings.json") what else stood in settings.json"
+    did "kept in $(short "$DATA/settings.json") what else stood in settings.json"
   fi
   if [ -f "$CONFIG/tidy.json" ]; then
     mkdir -p "$DATA"
     mv "$CONFIG/tidy.json" "$DATA/tidy.json"
-    did "kept in $(_short "$DATA/tidy.json") what you had said yes to tidying"
+    did "kept in $(short "$DATA/tidy.json") what you had said yes to tidying"
   fi
   [ -z "$stopped" ] || did "stopped Caretaker and took its program away"
 }

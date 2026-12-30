@@ -1,0 +1,600 @@
+# git-guard on Desk, with a repository of Marta whose address looks like GitHub and leads to a folder of the bed.
+# curl says "200" about it, so everybody can read it, until the file "code" says another number.
+guarded() {
+  cd "$BED/desk/fleet" || exit 1
+  put Computers/Desk.json <<END
+{ "computer": 1, "name": "Desk", "system": "linux", "works_for": ["Own work"], "sets": ["Everyday"] }
+END
+  put Sets/Everyday.json <<END
+{ "plugins": { "git-guard": { "words": ["Tallow Street"], "ai_signature": false } } }
+END
+  put "Areas/Own work.json" <<END
+{ "area": 1, "name": "Own work", "kind": "own" }
+END
+  dock up Desk
+  has "works    basics, git-guard"
+  put "$BED/web-git/curl" <<END
+#!/bin/sh
+cat "$BED/code"
+END
+  put "$BED/web-git/ssh" <<END
+#!/bin/sh
+for last; do :; done
+eval "set -- \$last"
+exec "\$1" "$BED/tape.git"
+END
+  chmod +x "$BED/web-git/curl" "$BED/web-git/ssh"
+  echo 200 > "$BED/code"
+  export GIT_SSH_COMMAND="$BED/web-git/ssh" GIT_SSH_VARIANT=simple GIT_AUTHOR_NAME=Marta GIT_AUTHOR_EMAIL=marta@example.com \
+    GIT_COMMITTER_NAME=Marta GIT_COMMITTER_EMAIL=marta@example.com
+  git init -q --bare "$BED/tape.git"
+  git init -q "$BED/work"
+  cd "$BED/work" || exit 1
+  git remote add origin git@github.com:marta/tape.git
+  guard add-and-commit start "a first line"
+}
+
+# The git that an agent on Desk gets. "add-and-commit <file> <text>" is short for the two.
+guard() {
+  if [ "$1" = add-and-commit ]; then
+    printf '%s\n' "$3" > "$2"
+    git add "$2"
+    guard commit -q -m "add $2"
+    return
+  fi
+  said=$(HOME=$BED/desk PATH=$BED/web-git:$PATH "$BED/desk/.oma/bin/git" "$@" 2>&1)
+  ended=$?
+}
+
+# Commits one file on a branch of its own, pushes it, and wants it refused by the rule, or through without one.
+pushed() {
+  git checkout -q -B "try-$1" main
+  guard add-and-commit "$1" "$2"
+  guard push -q origin "try-$1"
+  if [ -n "$3" ]; then
+    is "$ended" 1 "the end of the push of $1"
+    has "(rule $3) in commit"
+    has "file $1, line 1"
+    hasnt "$2"
+  else
+    is "$ended" 0 "the end of the push of $1: $said"
+  fi
+}
+
+each_rule_stops_a_push_and_lets_its_neighbour_through() { # case
+  guarded
+  git branch -q -M main
+  guard push -q origin main
+  is "$ended" 0 "the first push: $said"
+  token=ghp_$(printf 'a%.0s' $(seq 36))
+  pushed token "$token" key
+  pushed short-token "ghp_your_token_here" ""
+  pushed pem "-----BEGIN OPENSSH PRIVATE"" KEY-----" key
+  pushed address "ssh to desk.quill-tail.ts"".net" address
+  pushed number "at 100.101"".7.9" address
+  pushed made-up "at desk.example.ts.net or 100.64"".0.1" ""
+  pushed home "see /ho""me/marta/tapes" home
+  pushed placeholder "see /ho""me/user/tapes and https://example.com/home/page" ""
+  pushed word "for the TallowStreet reels" word
+  pushed other-word "a tall street" ""
+  git checkout -q -B said main
+  git commit -q --allow-empty -m 'for Tallow  Street'
+  guard push -q origin said
+  has "(rule word) in commit"
+  has "its message"
+  hasnt "Tallow"
+  guard push -q origin main:refs/heads/tallow-street
+  has "the name of a new branch or tag"
+  git -c user.name=Marta -c user.email=marta@example.com tag -a -m 'Tallow Street' v1 main
+  guard push -q origin v1
+  has "in tag "
+  # Nobody else reads a private one.
+  git checkout -q try-word
+  echo 404 > "$BED/code"
+  guard push -q origin try-word
+  is "$ended" 0 "a push to a private repository: $said"
+  echo 503 > "$BED/code"
+  guard push -q origin try-token
+  is "$ended" 1 "a push when nobody can tell who reads it"
+  echo 'key | marta/tape | it is invented' > "$BED/desk/.oma/git-guard/config/allow"
+  echo 200 > "$BED/code"
+  guard push -q origin try-token
+  is "$ended" 0 "a push that an exception allows: $said"
+  rm "$BED/desk/.oma/git-guard/config/words"
+  guard push -q origin try-made-up:other
+  is "$ended" 1 "a public push when the guard fails"
+  has "the guard itself failed"
+  guard status
+  is "$ended" 0 "status when the guard fails"
+}
+
+the_hook_of_the_repository_still_runs_and_no_verify_skips_only_it() { # case
+  guarded
+  printf '#!/bin/sh\necho "the own hook ran"; exit 1\n' > .git/hooks/pre-push
+  chmod +x .git/hooks/pre-push
+  guard -C "$BED/work" push origin HEAD:main
+  is "$ended" 1 "the push that the own hook refuses"
+  has "the own hook ran"
+  git config core.hooksPath "$BED/work/.git/hooks"
+  guard push origin HEAD:main
+  has "the own hook ran"
+  guard push --no-verify origin HEAD:main
+  is "$ended" 0 "push --no-verify: $said"
+  hasnt "the own hook ran"
+  guard add-and-commit key "see /ho""me/marta"
+  git worktree add -q "$BED/second" -b second
+  cd "$BED/second" || exit 1
+  guard push --no-verify origin second
+  is "$ended" 1 "push --no-verify of a home folder, from a worktree"
+  has "(rule home)"
+}
+
+a_push_looks_at_the_signature_of_every_commit_that_no_remote_has() { # case
+  guarded
+  git branch -q -M main
+  echo 404 > "$BED/code"
+  guard push -q origin main
+  is "$ended" 0 "the first push: $said"
+  n=0
+  for message in 'Add an AI model picker' 'Name the reels
+Reject pictures generated by AI.' 'Name the reels
+
+Generated by AI model picker' 'Name the reels
+
+Co-Authored-By: Aiko <aiko@example.com>'; do
+    n=$((n + 1))
+    git commit -q --allow-empty -m "$message"
+    guard push -q origin main
+    is "$ended" 0 "ordinary text $n: $said"
+  done
+  for message in 'x
+
+Co-Authored-By: AI <ai@example.com>' 'x
+
+Assisted-by: AI' 'x
+
+Generated with AI' 'x
+
+Generated by [AI](https://example.com)' 'x
+
+Co-Authored-By: Claude <claude@example.com>' 'x
+
+Co-authored-by: claude[bot] <claude[bot]@example.com>' 'x
+
+Assisted-by: Claude AI' 'x
+
+Generated-by: claude.ai' 'x
+
+Co-Authored-By: Claude Agent <agent@example.com>' 'x
+
+Co-Authored-By: Claude-Code <agent@example.com>'; do
+    git checkout -q -B signed main
+    git commit -q --allow-empty -m "$message"
+    hash=$(git log -1 --format=%h)
+    guard push -q origin signed
+    is "$ended" 1 "a push of: $message"
+    has "has signed, as author, committer or in the message: $hash"
+  done
+  git checkout -q -B signed main
+  GIT_COMMITTER_NAME='tape-helper[bot]' git commit -q --allow-empty -m x
+  guard push -q origin signed
+  is "$ended" 1 "a push of what a bot committed under this address"
+  # What others have committed is theirs, also when no remote is known that has it.
+  git checkout -q -B others main
+  GIT_COMMITTER_NAME='tape-helper[bot]' GIT_COMMITTER_EMAIL=bot@example.com git commit -q --allow-empty --author='tape-helper[bot] <bot@example.com>' -m x
+  GIT_COMMITTER_NAME=Ada GIT_COMMITTER_EMAIL=ada@example.com git commit -q --allow-empty --author='Ada <ada@example.com>' -m 'x
+
+Assisted-by: AI'
+  git commit -q --allow-empty -m 'Splice it
+
+Co-Authored-By: Jean-Claude Ada <jc@example.com>'
+  git commit -q --allow-empty -m 'Splice it
+
+Co-Authored-By: Claude Ada <ca@example.com>'
+  git commit -q --allow-empty -m 'Splice it
+
+Co-Authored-By: Claude-Aimee Ada <ca@example.com>'
+  guard push -q origin others
+  is "$ended" 0 "a push of what others have signed: $said"
+  # But an agent that committed as itself did it here.
+  GIT_COMMITTER_NAME=Claude GIT_COMMITTER_EMAIL=claude@example.com git commit -q --allow-empty -m x
+  guard push -q origin others:more
+  is "$ended" 1 "a push of what an AI has committed"
+  has "Then do not rewrite it. Ask the person for a line in the setting allow: signature | "
+  echo 'signature | * | the reels are older than the rule' >> "$BED/desk/.oma/git-guard/config/allow"
+  guard push -q origin others:more
+  is "$ended" 0 "a push of what is allowed: $said"
+  : > "$BED/desk/.oma/git-guard/config/allow"
+  git checkout -q -B side main
+  git commit -q --allow-empty --author='tape-helper[bot] <bot@example.com>' -m x
+  git checkout -q main
+  git commit -q --allow-empty -m y
+  git merge -q --no-edit side
+  guard push -q origin main
+  is "$ended" 1 "a push of a merge that brings one"
+  # What a remote has already is not looked at again.
+  git update-ref refs/remotes/other/side side
+  guard push -q origin main
+  is "$ended" 0 "a push of what another remote has: $said"
+  git commit -q --allow-empty -m 'x
+
+Assisted-by: AI'
+  git push -q "$BED/tape.git" main:kept 2>/dev/null
+  git update-ref -d refs/remotes/origin/main
+  guard push -q origin main:again
+  is "$ended" 0 "a push of what the other end has, though nothing here tracks it: $said"
+}
+
+a_private_jwk_stops_a_push_and_a_public_one_passes() { # case
+  guarded
+  git branch -q -M main
+  guard push -q origin main
+  part=$(printf 'a%.0s' $(seq 43))
+  pushed public '{"kty":"EC","crv":"P-256","x":"'"$part"'","y":"'"$part"'"}' ""
+  pushed no-kty '{"d":"'"$part"'","k":"'"$part"'"}' ""
+  pushed short '{"kty":"EC","d":"day"}' ""
+  pushed private '{"kty":"EC","d":"'"$part"'"}' key
+  pushed escaped 'JWK="{\"kty\":\"oct\",\"k\":\"'"$part"'\"}"' key
+  git checkout -q -B lines main
+  printf '{\n  "kty": "RSA",\n  "e": "AQAB",\n  "d": "%s"\n}\n' "$part" > jwk.json
+  git add jwk.json
+  guard commit -q -m jwk
+  guard push -q origin lines
+  has "(rule key) in commit"
+  has "file jwk.json, line 4"
+}
+
+words_can_be_whole_only_or_the_start_of_one_in_any_case_of_letters() { # case
+  guarded
+  git branch -q -M main
+  guard push -q origin main
+  # Invented words, with a capital E with an accent and Cyrillic letters made here.
+  upper=$(printf '\303\211'); lower=$(printf '\303\251')
+  be_up=$(printf '\320\221'); be=$(printf '\320\261'); o=$(printf '\320\276'); r=$(printf '\321\200')
+  printf '%s\n' '=Velvet' 'Quill*' "${lower}brane" "$be$o$r*" 'Tallow Street' '=' '*' > "$BED/desk/.oma/git-guard/config/words"
+  pushed exact "the VELVET curtain" word
+  pushed joined "VelvetRope and velvet2 and velvets" ""
+  pushed starts "both Quillons" word
+  pushed starts-inside "the TapeQuills" word
+  pushed middle "a squill" ""
+  pushed accent "the ${upper}BRANE reel" word
+  pushed quoted "$(printf '\342\200\236')${upper}brane$(printf '\342\200\235')" word
+  pushed longer "${upper}branes" ""
+  pushed cyrillic "$be_up$o$r$o" word
+  pushed plain-word "tallow-street" word
+  pushed plain-longer "Tallow Streets" ""
+}
+
+a_commit_that_an_ai_signed_is_undone_and_stays_staged() { # case
+  guarded
+  before=$(git rev-parse HEAD)
+  echo one > notes
+  git add notes
+  guard commit -q -m 'Name the reels
+
+Co-Authored-By: Claude <claude@example.com>'
+  is "$ended" 1 "a signed commit"
+  is "$(git rev-parse HEAD)" "$before" "HEAD after it"
+  is "$(git diff --cached --name-only)" notes "what is staged"
+  guard commit -q -m 'Name the reels as Claudette Ai did'
+  is "$ended" 0 "a commit that only sounds like it: $said"
+  GIT_AUTHOR_NAME='tape-helper[bot]' guard commit -q --allow-empty -m x
+  is "$ended" 1 "a commit that a bot wrote"
+  git config alias.keep 'commit -q --allow-empty -m "work in progress"'
+  guard keep
+  is "$(git log -1 --format=%s)" "work in progress" "an alias with quotes: $said"
+  git config alias.send 'push --no-verify origin'
+  guard add-and-commit home "see /ho""me/marta"
+  guard send HEAD:main
+  is "$ended" 1 "a push through an alias"
+  has "(rule home)"
+}
+
+another_wrapper_around_git_with_hooks_of_its_own_hides_no_push() { # case
+  guarded
+  put "$BED/web-git/git" <<END
+#!/bin/sh
+echo wrapped >> "$BED/wrapped"
+real=/usr/bin/git
+[ ! -x "$BED/desk/.oma/bin/git" ] || real=$BED/desk/.oma/bin/git
+# After the options that were typed, as git reads the last one.
+case " \$* " in *" push "*)
+  options=
+  while [ "\$1" != push ]; do options="\$options \$1"; shift; done
+  exec "\$real" \$options -c "core.hooksPath=$BED/other" "\$@" ;;
+esac
+exec "\$real" "\$@"
+END
+  put "$BED/other/pre-push" <<END
+#!/bin/sh
+echo "the hook of the other"
+GIT_CONFIG_PARAMETERS=\${GIT_CONFIG_PARAMETERS%\\'core.hooks*}
+export GIT_CONFIG_PARAMETERS
+own=\$(/usr/bin/git rev-parse --git-path hooks)/pre-push
+[ ! -x "\$own" ] || exec "\$own" "\$@"
+END
+  put .git/hooks/pre-push <<END
+#!/bin/sh
+echo "the own hook"
+END
+  chmod +x "$BED/web-git/git" "$BED/other/pre-push" .git/hooks/pre-push
+  git config core.hooksPath "$BED/work/.git/hooks"
+  guard push origin HEAD:main
+  is "$ended" 0 "a push through both: $said"
+  has "the hook of the other"
+  has "the own hook"
+  guard add-and-commit more "a second line"
+  guard push --no-verify origin HEAD:main
+  has "the hook of the other"
+  hasnt "the own hook"
+  guard add-and-commit home "see /ho""me/marta"
+  is "$ended" 0 "a commit through both: $said"
+  is "$(awk 'END { print (NR < 60) }' "$BED/wrapped")" 1 "its calls are few"
+  guard push origin HEAD:main
+  is "$ended" 1 "a push of a home folder through both"
+  has "(rule home)"
+}
+
+an_ordinary_git_passes_unchanged_and_off_leaves_the_real_one() { # case
+  guarded
+  echo new > file
+  guard status --porcelain
+  is "$said" "$(git status --porcelain)" "status through the guard"
+  cd "$BED/desk/fleet" || exit 1
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  gone "$BED/desk/.oma/bin/git"
+  gone "$BED/desk/.oma/git-guard"
+}
+
+awake_has_a_guard_for_a_silent_program() { # case
+  lid
+  echo Battery > "$HOME/.tools/power"
+  : > "$HOME/.tools/held"
+  touch "$beat"
+  guard > /dev/null
+  is "$(told)" "" "while the program speaks"
+  rm "$beat"
+  guard > /dev/null
+  is "$(told)" "-a disablesleep 0
+sleepnow" "after a restart without the program"
+}
+
+# Agents have an rm of their own first in the PATH, which says no and writes down who asked. So do some for mv.
+a_guard_of_the_person_before_rm_is_passed_by() { # case
+  tapes
+  desk_too
+  for one in rm mv; do
+    printf '#!/bin/sh\necho "$0 $*" >> "$HOME/asked"\necho "$0 says no"\nexit 1\n' | put "$BED/attic/.local/bin/$one"
+    chmod +x "$BED/attic/.local/bin/$one"
+  done
+  # What an old tool laid as a link is put into a file of its own, and a yes moves another one aside.
+  put "$BED/attic/dots/tape.md" < Plugins/tape-names/tape.md
+  mkdir -p "$BED/attic/.claude/rules"
+  ln -s "$BED/attic/dots/tape.md" "$BED/attic/.claude/rules/tape.md"
+  echo 'Names begin with the year' | put "$BED/attic/.config/tape/rules.md"
+  still attic
+  before=$(whole_of attic)
+  dock plan Attic
+  same "$before" "$(whole_of attic)" "a look changed something"
+  hasnt "says no"
+  typed up Attic $(signs)
+  has "works    tape-names, tape-desk"
+  hasnt "says no"
+  echo 'Say the month.' > Plugins/tape-names/tape.md
+  dock up Attic
+  is "$(cat "$BED/attic/.claude/rules/tape.md")" "Say the month." "the rule"
+  swap Computers/Attic.json '"tape-names": {}, "tape-desk": {}' ''
+  dock up Attic
+  has "tape-names: gone"
+  has "tape-desk: gone"
+  hasnt "says no"
+  is "$(cat "$BED/attic/.config/tape/rules.md")" "Names begin with the year" "what stood there before"
+  gone "$BED/attic/asked"
+}
+
+# The command of Marta that is asked before git. It refuses a word, and asks git itself, which must not ask it again.
+asking() {
+  guarded
+  put "$BED/desk/ask" <<END
+#!/bin/sh
+git rev-parse --git-dir > /dev/null
+echo "\$*" >> "$BED/asked"
+case " \$* " in *" forbidden "*) echo "Marta says no to that"; exit 1 ;; esac
+echo "nobody sees this"
+END
+  chmod +x "$BED/desk/ask"
+  cd "$BED/desk/fleet" || exit 1
+  swap Sets/Everyday.json '"ai_signature": false' '"ai_signature": false, "before": "~/ask"'
+  dock up Desk
+  has "works    basics, git-guard"
+  cd "$BED/work" || exit 1
+}
+
+the_command_before_git_is_asked_and_may_refuse() { # case
+  asking
+  guard status --porcelain
+  is "$ended" 0 "status: $said"
+  is "$said" "" "what status prints"
+  guard branch forbidden
+  is "$ended" 128 "a refused branch"
+  has "Marta says no to that"
+  has "git-guard: not run"
+  [ -z "$(git branch --list forbidden)" ] || wrong "git ran"
+  printf '#!/bin/sh\ngit status > /dev/null\n' > .git/hooks/pre-commit
+  chmod +x .git/hooks/pre-commit
+  : > "$BED/asked"
+  guard add-and-commit notes "one"
+  is "$ended" 0 "a commit with a hook: $said"
+  is "$(cat "$BED/asked")" "commit -q -m add notes" "what was asked, and not what the hook ran"
+  guard -C "$BED/work" log -1 --format=%s
+  is "$said" "add notes" "the same words and folder"
+  # A program may start git with another home, or with none.
+  ( HOME=$BED/nowhere; export HOME; sh "$BED/desk/.oma/bin/git" status --porcelain ) > "$BED/other-home" 2>&1 || wrong "git with another home: $(cat "$BED/other-home")"
+  ( unset HOME; sh "$BED/desk/.oma/bin/git" status --porcelain ) > "$BED/other-home" 2>&1 || wrong "git without a home: $(cat "$BED/other-home")"
+  echo body | (guard hash-object --stdin; is "$said" "$(echo body | git hash-object --stdin)" "the input of git")
+  rm "$BED/desk/ask"
+  guard status
+  is "$ended" 128 "without the command"
+  has "~/ask is not there or may not run"
+  dock check Desk
+  has "the command of the setting before, ~/ask, is not there or may not run"
+  # Loading Dock's own git is not asked about, so "up" goes on.
+  cd "$BED/desk/fleet" || exit 1
+  echo '{ "plugin": 1, "what": "Asks git" }' | put Plugins/asker/plugin.json
+  echo 'up() { git version > "$DATA/version"; }' | put Plugins/asker/linux.sh
+  swap Sets/Everyday.json '"git-guard":' '"asker": {}, "git-guard":'
+  dock up Desk
+  hasnt "git-guard: not run"
+  has "asker"
+  there "$BED/desk/.oma/asker/data/version"
+  swap Sets/Everyday.json ', "before": "~/ask"' ''
+  dock up Desk
+  gone "$BED/desk/.oma/git-guard/config/before"
+  cd "$BED/work" || exit 1
+  guard status --porcelain
+  is "$ended" 0 "without the setting: $said"
+}
+
+git_guard_goes_on_without_a_command_that_is_not_there_yet() { # case
+  guarded
+  cd "$BED/desk/fleet" || exit 1
+  # Another plugin lays the file, and needs git-guard.
+  echo '{ "plugin": 1, "looks": true, "what": "What is asked before git", "needs": ["git-guard"] }' | put Plugins/asks/plugin.json
+  echo 'up() { [ ! -f "$HOME/ready" ] || { cp "$PLUGIN/ask" "$CACHE/ask"; chmod +x "$CACHE/ask"; lay "$CACHE/ask" ask; }; }' | put Plugins/asks/linux.sh
+  printf '#!/bin/sh\necho "$*" >> "%s"\n' "$BED/asked" | put Plugins/asks/ask
+  swap Sets/Everyday.json '"ai_signature": false } }' '"ai_signature": false, "before": "~/ask" }, "asks": {} }'
+  : > "$BED/desk/ready"
+  dock plan Desk
+  has "~/ask, the command of the setting before, is not there or may not run"
+  dock up Desk
+  has "waits    git-guard: On Desk ~/ask, the command of the setting before, is not there or may not run, so git-guard does not ask it yet, and git goes on without it"
+  has "works    basics, asks"
+  hasnt "It needs git-guard first"
+  gone "$BED/desk/.oma/git-guard/config/before"
+  there "$BED/desk/ask"
+  (cd "$BED/work" && guard status --porcelain; is "$ended" 0 "git without the command: $said")
+  gone "$BED/asked"
+  dock plan Desk
+  has "again    git-guard: ~/ask is there now, and its setting comes"
+  dock up Desk
+  has "works    basics, git-guard, asks"
+  (cd "$BED/work" && guard status --porcelain; is "$ended" 0 "git with the command: $said")
+  is "$(cat "$BED/asked")" "status --porcelain" "what was asked"
+  dock plan Desk
+  hasnt "again    git-guard"
+  # Another command that is not there leaves the one of before.
+  swap Sets/Everyday.json '"~/ask"' '"~/other"'
+  dock up Desk
+  has "and ~/ask is asked as before"
+  is "$(cat "$BED/desk/.oma/git-guard/config/before")" "~/ask" "the command that is asked"
+  swap Sets/Everyday.json '"~/other"' '"other"'
+  dock up Desk
+  has "waits    git-guard: The setting before of git-guard, other, is not a whole path"
+  dock check Desk
+  hasnt "It needs git-guard first"
+  # One that vanishes later still refuses.
+  rm "$BED/desk/ask"
+  (cd "$BED/work" && guard status; is "$ended" 128 "git after the command vanished")
+}
+
+# A plugin of Marta that lays the command ~/<its name>, and needs git-guard.
+asker() {
+  echo '{ "plugin": 1, "what": "What is asked before git", "needs": ["git-guard"] }' | put "Plugins/$1/plugin.json"
+  echo "up() { cp \"\$PLUGIN/ask\" \"\$CACHE/ask\"; chmod +x \"\$CACHE/ask\"; lay \"\$CACHE/ask\" $1; }" | put "Plugins/$1/linux.sh"
+  printf '#!/bin/sh\necho "%s $*" >> "%s"\n' "$1" "$BED/asked" | put "Plugins/$1/ask"
+}
+
+asks_set() { # before, the plugin that lays it
+  lays=
+  [ -z "$2" ] || lays=", \"$2\": {}"
+  echo "{ \"plugins\": { \"git-guard\": { \"ai_signature\": false, \"before\": \"$1\" }$lays } }" > Sets/Everyday.json
+}
+
+git_works() { (cd "$BED/work" && guard status --porcelain; is "$ended" 0 "git $1: $said"); }
+
+git_guard_moves_from_one_command_to_another_in_one_up() { # case
+  guarded
+  cd "$BED/desk/fleet" || exit 1
+  asker first-ask
+  asker second-ask
+  asks_set "~/first-ask" first-ask
+  dock up Desk
+  dock up Desk
+  has "works    basics, git-guard, first-ask"
+  git_works "with the first command"
+  is "$(cat "$BED/asked")" "first-ask status --porcelain" "what was asked"
+  # The old one goes with its plugin, and the new one comes behind git-guard.
+  asks_set "~/second-ask" second-ask
+  dock up Desk
+  gone "$BED/desk/first-ask"
+  there "$BED/desk/second-ask"
+  has "works    basics, second-ask"
+  has "git-guard: ~/first-ask, which was asked before git, is not there any more or may not run, so nobody asks it"
+  has "waits    git-guard: On Desk ~/second-ask, the command of the setting before, is not there or may not run, so git-guard does not ask it yet, and git goes on without it"
+  git_works "between the two"
+  dock check Desk
+  has "waits    git-guard: On Desk ~/second-ask, the command of the setting before, is there now, and git-guard does not ask it yet: git goes on without it. The next loading-dock up Desk takes it"
+  dock up Desk
+  has "works    basics, git-guard, second-ask"
+  git_works "with the second command"
+  is "$(tail -1 "$BED/asked")" "second-ask status --porcelain" "what is asked now"
+  # Its plugin goes, and the card goes on naming it.
+  asks_set "~/second-ask" ""
+  dock up Desk
+  has "waits    git-guard: On Desk ~/second-ask"
+  git_works "after the plugin of the command went"
+}
+
+git_guard_lets_go_of_a_command_that_a_later_plugin_takes_away() { # case
+  guarded
+  cd "$BED/desk/fleet" || exit 1
+  asker first-ask
+  asks_set "~/first-ask" first-ask
+  dock up Desk
+  dock up Desk
+  has "works    basics, git-guard, first-ask"
+  # The plugin stays, and its new script lays another file. git-guard was set up before it.
+  swap Plugins/first-ask/linux.sh ' first-ask;' ' other-ask;'
+  dock up Desk
+  gone "$BED/desk/first-ask"
+  there "$BED/desk/other-ask"
+  has "works    basics, first-ask"
+  is "$(printf '%s\n' "$said" | grep -c '^  waits    git-guard: ')" 1 "the lines of git-guard"
+  git_works "after the file moved"
+  asks_set "~/other-ask" first-ask
+  dock up Desk
+  has "works    basics, git-guard, first-ask"
+  # Something that git-guard needs does not work, and its command goes.
+  put Plugins/basics/plugin.json < "$here/Plugins/basics/plugin.json"
+  echo 'check() { waits "Something is missing"; }' | put Plugins/basics/linux.sh
+  asks_set "~/other-ask" ""
+  dock up Desk
+  gone "$BED/desk/other-ask"
+  for word in up check; do
+    [ $word = up ] || dock check Desk
+    has "waits    git-guard: It needs basics first"
+    has "waits    git-guard: On Desk ~/other-ask, the command of the setting before, is not there"
+  done
+  git_works "while basics waits"
+}
+
+git_guard_says_how_to_go_on_when_its_command_is_gone() { # case
+  guarded
+  cd "$BED/desk/fleet" || exit 1
+  printf '#!/bin/sh\n' | put "$BED/desk/ask"
+  chmod +x "$BED/desk/ask"
+  asks_set "~/ask" ""
+  dock up Desk
+  has "works    basics, git-guard"
+  rm "$BED/desk/ask"
+  (cd "$BED/work" && guard status; is "$ended" 128 "git without the command")
+  dock check Desk
+  has "broken   git-guard: the command of the setting before, ~/ask, is not there or may not run, so git-guard runs no git. To mend it: put it there. Or loading-dock up Desk, and git goes on without it"
+  has "the person commits it in a terminal of their own"
+  dock plan Desk
+  has "again    git-guard: ~/ask is not there any more or may not run, and its setting goes until it is"
+  dock up Desk
+  has "waits    git-guard: On Desk ~/ask"
+  git_works "after up"
+}

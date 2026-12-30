@@ -87,7 +87,7 @@ _keep_unit() {
   _look_again "$_unit"
 }
 
-# The files of the job $_unit, out of $_when and $_every ("job" in both.sh).
+# The files of the job $_unit, out of $_when and $_every ("job" in services.sh).
 _write_job() {
   _beside_it=${_whole:+:${_whole%/*}}
   {
@@ -170,6 +170,8 @@ _stays_on() {
   [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" = yes ] ||
     act "services that go on when nobody is signed in (loginctl enable-linger)" _linger
 }
+
+stays_on() { _stays_on; }
 
 _linger() { loginctl enable-linger 2>/dev/null || waits "Type on $COMPUTER: sudo loginctl enable-linger $(id -un)"; }
 

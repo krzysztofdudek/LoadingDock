@@ -66,7 +66,7 @@ _named_whole() {
 # launchd keeps nothing of what a job prints. So the job writes it into this file, that of its last run alone.
 _job_log() { printf '%s' "$PLACE/cache/$1.log"; }
 
-# The file of the job $_unit, out of $_when and $_every ("job" in both.sh).
+# The file of the job $_unit, out of $_when and $_every ("job" in services.sh).
 _write_job() {
   _short_path=$(_plain_path)
   [ -z "$_whole" ] || _short_path=$_short_path:${_whole%/*}
@@ -137,6 +137,8 @@ _service_waits() {
   ! launchctl print "gui/$(id -u)" >/dev/null 2>&1 || return 1
   waits "Sign in at the screen of $COMPUTER. A Mac starts $1 only for somebody who is signed in there"
 }
+
+stays_on() { ! _service_waits "$1"; }
 
 _service_runs() { launchctl print "gui/$(id -u)/$1" 2>/dev/null | grep -q 'state = running'; }
 _service_off() {
