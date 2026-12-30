@@ -572,6 +572,8 @@ a_desk_that_an_earlier_version_took_over_goes_on() { # case
   typed up Desk $(signs)
   has "works    basics, node, front-desk"
   is "$(readlink "$BED/desk/.local/bin/front-desk")" "$BED/desk/.oma/bin/front-desk" "the link that an older Loading Dock laid"
+  # Their process ended with their service.
+  rm "$BED/processes"
   today
   doors=$(cat "$BED/desk/.tools/doors")
   typed plan Desk

@@ -423,13 +423,13 @@ engine_room_asks_for_a_release_that_makes_its_key() { # case
 
 engine_room_shares_a_queue_and_one_line_makes_the_key() { # case
   engine_queue
-  typed plan Attic
-  hasnt "a key for"
   is "$(cat "$BED/attic/.tools/installer")" "install attic.example.ts.net 4600" "what the installer was told"
   cmp "$room/config/key" "$room/config/keys/Attic" || wrong "the two sides of its own key"
   is "$(ls -l "$room/config/key" | cut -c 1-10) $(ls -ld "$room/config/keys" | cut -c 1-10)" "-rw------- drwx------" "who may read the keys"
   has "waits    engine-room: No card of an area on Attic says"
   hasnt "is there on one side only"
+  typed plan Attic
+  hasnt "a key for"
   echo '{ "area": 1, "name": "Own work", "kind": "own", "heavy_on": ["Attic", "Desk"] }' | put "$BED/attic/.oma/areas/own.json"
   dock check Attic
   has "works    basics, engine-room"
