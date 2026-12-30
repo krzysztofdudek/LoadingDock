@@ -117,6 +117,8 @@ make_part() {
       continue
     fi
     [ -z "$more" ] || : > "$at/crosses"
+    # Beside the folder of the plugin and not in it, so no plugin can say this of itself.
+    [ "$from" != "$here/Plugins/$name" ] || : > "$at/public"
     [ -f "$from/$system.sh" ] || { echo "$name has no $system.sh, so it cannot stand on $computer"; return 1; }
     said=$(LC_ALL=C awk -v file="$from/plugin.json" -v given="$at/given" -v out="$at" -f "$here/programs/json.awk" -f "$here/programs/plugin.awk")
     [ -z "$said" ] || { echo "${said#stop"$tab"}"; return 1; }
@@ -154,6 +156,12 @@ make_part() {
     "$here/programs/codex.awk" "$here/programs/difference.awk" "$here/programs/see.sh" \
     "$here/programs/path.sh" "$here/programs/lock.sh" "$here/programs/system.sh" "$part/"
   # For one that stands on a computer and that no card and no set holds any more.
+  while IFS= read -r from; do
+    from=${from%/plugin.json}
+    ! grep -qxF "${from##*/}" "$part/order" || continue
+    mkdir -p "$part/leaving/${from##*/}"
+    cp -R "$from" "$part/leaving/${from##*/}/plugin"
+  done < "$work/older"
   cp "$work/systemic" "$part/systemic"
   rm -r "$part/given" "$part/sources"
 }
@@ -301,6 +309,8 @@ awk 'match($0, /.*"changes_system": *"[^"]*"/) {
   else print at[n - 1] "\t" said
   last = FILENAME
 }' "$here"/Plugins/*/plugin.json > "$work/systemic"
+# The public plugins that say something for an older one of them, which a computer takes off with the script that it has.
+grep -l '"older":' "$here"/Plugins/*/plugin.json > "$work/older"
 
 for card in Computers/*.json Clients/*/Computers/*.json; do
   [ -f "$card" ] || continue
