@@ -173,4 +173,37 @@ an_agent_plugin_that_somebody_switched_off_stays_off() { # case
   is "$( (loaded_lamp) | grep -c ' off ')" 3 "the programs in which it is off"
   dock up Attic
   hasnt "switched off"
+  # Codex has a copy of its own, which is the old one until the plugin is on again.
+  swap "$BED/attic/.codex/config.toml" "enabled = false" "enabled = true"
+  dock check Attic
+  has "codex loads another version of the agent plugin lamp than the one that stands here"
+  dock up Attic
+  has "lamp: gave lamp to codex anew"
+  hasnt "to copilot anew"
+  is "$( (loaded_lamp) | sed -n 2p)" "codex on second" "what Codex loads once it is on again"
+}
+
+check_names_a_program_that_loads_another_version_and_up_mends_it() { # case
+  fleet
+  dock up Attic
+  cp -R "$BED/attic/.oma/lamp/program" "$BED/old-lamp"
+  newer_lamp
+  dock up Attic
+  dock check Attic
+  has "works    lamp"
+  HOME=$BED/attic claude plugin marketplace add "$BED/old-lamp"
+  swap "$BED/attic/.copilot/settings.json" "$BED/attic/.oma/lamp/program" "$BED/old-lamp"
+  cp "$BED/old-lamp/lamp.sh" "$BED/attic/.codex/plugins/cache/lamp-market/lamp/2.0/lamp.sh"
+  dock check Attic
+  for one in claude codex copilot; do
+    has "$one loads another version of the agent plugin lamp than the one that stands here. To mend it: loading-dock up Attic"
+  done
+  dock up Attic
+  has "works    lamp"
+  for one in claude codex copilot; do has "lamp: gave lamp to $one anew"; done
+  is "$( (loaded_lamp) | sed '$d')" 'claude on second
+codex on second
+copilot on second' "what they load after up"
+  dock up Attic
+  hasnt anew
 }

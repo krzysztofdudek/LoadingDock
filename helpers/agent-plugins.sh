@@ -59,7 +59,7 @@ agent_plugin() {
       [ -z "$_new_here" ] || _told "$1 is switched off in $_agent, and stays so"
       continue
     fi
-    if [ -z "$_new_here$_was_theirs" ] && _there "$_line"; then
+    if [ -z "$_new_here$_was_theirs" ] && [ $_reads != other ] && _there "$_line"; then
       [ "$_agent" != codex ] || _trust "$1@$_market"
       continue
     fi

@@ -74,7 +74,9 @@ How it works stands in [design.md](design.md), and what was tried with real prog
 
 **Claude Code and Copilot read our folder where it lies, and Codex copies it.** So a new version reaches the first two with the folder alone, and Codex only when it is given the plugin again. `claude plugin list --json` still names the old `version` until `claude plugin update`, although `folderVersion` beside it is what a conversation reads. `up` types that update, so that both say the same. Copilot before 1.0.81 copied too, and `copilot plugin install` renews its copy.
 
-**An agent plugin that the person switched off is left alone.** Each program would switch it on again with what gives it anew. When it is on again, Claude Code and Copilot read the present folder at once, and Codex still has its old copy.
+**An agent plugin that the person switched off is left alone.** Each program would switch it on again with what gives it anew. When it is on again, Claude Code and Copilot read the present folder at once, and Codex still has its old copy, which `check` names.
+
+**`check` compares files, not versions.** A commit may change a plugin and leave its number. It reads where a program would load the plugin from, and asks no program for that. Only files that both sides have count, and of these the maker's, because what runs in our folder may write there too. Of Antigravity and Grok Build it says nothing, because nobody knows their files.
 
 **A conversation that runs keeps the paths it was told of.** Codex deletes the folder of a plugin at each new version, and Copilot when a plugin is taken off. So the folder is copied into `told/` first, and a link to the copy takes its place. Both go after 7 days, once no older process of that program runs. Claude Code keeps an old folder by itself.
 
