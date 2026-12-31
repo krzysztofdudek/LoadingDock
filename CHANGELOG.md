@@ -5,6 +5,8 @@
 ### Before you upgrade
 
 - `front-desk`: its service starts again once on each computer. The way back from this Front Desk leads only to 0.1.20.
+- Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
+- Caretaker starts again once with this `up`.
 
 ### Added
 
@@ -13,6 +15,13 @@
 ### Changed
 
 - `front-desk` sets up Front Desk 0.1.21.
+- `house-rules` sets up House Rules 0.1.2. Your own rules can now let a spoken yes count for a text that goes out in your name, and let a spoken yes or a yes on a page count where a client's system asks for a typed one. Without such a rule nothing changes. A spoken yes never counts for deleting for good, for spending money, or for a password or a key.
+- `caretaker` sets up Caretaker 0.7.1. On a computer with many conversations it could hold more memory than its limit of 150 MB for hours, and no longer does. When Docker stops answering, an agent's `docker compose up` ends when Compose ends, and tidying goes on.
+- `engine-room` sets up Engine Room 0.8.5:
+  - Files and output of a job for a client no longer go missing when fetching them takes long or when the computer where you typed it sleeps meanwhile.
+  - Files that jobs leave on the computers that run them and on the one that keeps the queue go sooner, so a day of jobs with large files no longer fills the disk.
+  - When a virtual machine is switched off, the computer around it gets back the cores and the memory that the machine had held, after three minutes.
+  - A computer that is only away is no longer `unusual` in `lease status`. A job that only it could run says that it starts by itself when that computer is back.
 
 ### Fixed
 

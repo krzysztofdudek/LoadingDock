@@ -3,5 +3,5 @@
   "looks": true,
   "what": "Agents keep the work of different people apart, write down what was decided, and show you a text before others read it",
   "needs": ["basics"],
-  "settings": { "version": { "say": "a commit of House Rules", "is": "ee06bfdcdbab368d824508470762d661a539bd7b" } }
+  "settings": { "version": { "say": "a commit of House Rules", "is": "5de7f4e119ec450d5217b892186c1b3f85cb89ae" } }
 }
