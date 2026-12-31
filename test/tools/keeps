@@ -48,6 +48,23 @@ END
   /bin/rm "$has.new"
 fi
 
+# What the settings of Copilot have switched off out of a marketplace that they name.
+switched_off() {
+  awk -v file="$settings" -f "$FIELDS/json.awk" -f - <<'END'
+BEGIN {
+  SEP = "\n"
+  while ((getline line < file) > 0) text = text line "\n"
+  if (text == "" || !read_json(text, 1)) exit
+  for (i = 1; i <= PATHS[1]; i++) {
+    if (split(PATH_AT[1, i], part, SEP) != 2 || part[1] != "enabledPlugins" || VALUE[1, PATH_AT[1, i]] != "false") continue
+    market = part[2]
+    sub(/^.*@/, "", market)
+    if (KIND[1, "extraKnownMarketplaces" SEP market] == "object") print part[2]
+  }
+}
+END
+}
+
 without() { grep -vxF "$1" "$2" > "$2.new"; /bin/mv "$2.new" "$2"; }
 
 copy_of() {
@@ -175,7 +192,7 @@ case "$1 $2 $3" in
     write_down ;;
   "plugin list "*)
     # Copilot lists what is switched off too, as long as its marketplace is there.
-    { cat "$has"; [ -z "$live" ] || awk -v file="$settings" -f "$FIELDS/json.awk" -f "$BED/tools/off.awk"; } | sed 's/\(.*\)@.*/"&" "\1"/' ;;
+    { cat "$has"; [ -z "$live" ] || switched_off; } | sed 's/\(.*\)@.*/"&" "\1"/' ;;
   "plugin disable "*)
     in_settings set "enabledPlugins.\"$3\"" false ;;
   "plugin update "*)
