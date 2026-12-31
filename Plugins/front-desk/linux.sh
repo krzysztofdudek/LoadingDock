@@ -31,7 +31,7 @@ shut_page() {
 stop_word() {
   made field "$CONFIG/computer.json" "$1" || return 0
   # Front Desk talks with nobody while it cannot read the file, but would again once that is mended.
-  if ! says_what >/dev/null 2>&1; then
+  if ! value_of "$CONFIG/computer.json" "$1" >/dev/null 2>&1; then
     broken "$(short "$CONFIG/computer.json") cannot be read, so nothing in it was changed" "mend the file with the person, then loading-dock up $COMPUTER"
     return 1
   fi
@@ -51,7 +51,7 @@ up() {
   esac
   if of_another_tool; then another_stands; return; fi
   other_service || return 1
-  settings_back
+  settings_back || return 1
   area_here
   ! is_ours || same_page || return 1
   was_is=
@@ -148,8 +148,15 @@ settings_back() {
   tries=1
   while [ -e "$one" ]; do aside=$one; tries=$((tries + 1)); one=$DATA/settings.$tries; done
   ! stands_already && [ -n "$aside" ] && [ -f "$aside/computer.json" ] && [ -z "$(find "$CONFIG" ! -type d 2>/dev/null | sed -n 1p)" ] || { aside=; return 0; }
-  if [ "$yes_everywhere" != true ] && [ "$(value_of "$aside/computer.json" yes_everywhere 2>/dev/null)" = true ]; then
-    act "yes_everywhere back with the settings of Front Desk, though the card does not say it: the agents on $COMPUTER take your words from the page and from Maya as a yes everywhere. To be without it, take yes_everywhere out of $(short "$aside/computer.json") before the up" :
+  # A field that stands there twice cannot be read either, and Front Desk would take one of them.
+  for one in talks yes_everywhere; do
+    if ! value_of "$aside/computer.json" $one >/dev/null 2>&1; then
+      waits "On $COMPUTER $(short "$aside/computer.json") cannot be read, so the settings of Front Desk were not put back. Mend the file with the person. Then loading-dock up $COMPUTER"
+      return 1
+    fi
+  done
+  if [ -n "$LOOK" ] && [ "$yes_everywhere" != true ] && [ "$(value_of "$aside/computer.json" yes_everywhere)" = true ]; then
+    see means "" "brings yes_everywhere back with the settings of Front Desk, though the card does not say it: the agents on $COMPUTER take your words from the page and from Maya as a yes everywhere. To be without it, take yes_everywhere out of $(short "$aside/computer.json") before the up"
   fi
   act "the settings of Front Desk back out of $(short "$aside"), where they were kept" config_back
   [ -z "$LOOK" ] || CONFIG=$aside
@@ -214,8 +221,7 @@ serve() {
   service front-desk node "$PROGRAM/src/programs/service.ts" "$@"
 }
 
-says_what() { value_of "$CONFIG/computer.json" talks; }
-says_talks() { [ "$(says_what 2>/dev/null)" = true ]; }
+says_talks() { [ "$(value_of "$CONFIG/computer.json" talks 2>/dev/null)" = true ]; }
 
 by_hand_talks() { printf '%s' "On $COMPUTER the page of Front Desk may talk with the agents, because somebody wrote \"talks\": true into $(short "$CONFIG/computer.json"), and the card does not say so. Remove it there, or write \"talks\": \"true\" under front-desk"; }
 
@@ -359,7 +365,7 @@ off() {
   fi
   # The settings of a desk that was taken over are kept and come back, and a yes of ours must not come back with them.
   if [ -n "$taking" ] && made field "$CONFIG/computer.json" yes_everywhere; then
-    if ! says_what >/dev/null 2>&1; then
+    if ! value_of "$CONFIG/computer.json" yes_everywhere >/dev/null 2>&1; then
       waits "Left Front Desk on $COMPUTER, because $(short "$CONFIG/computer.json") cannot be read, and yes_everywhere would stay in it. Mend the file with the person. Then loading-dock up $COMPUTER"
       return 1
     fi

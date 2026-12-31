@@ -481,7 +481,13 @@ a_yes_everywhere_does_not_come_back_with_the_settings() { # case
   dock up Desk
   has "Left Front Desk on Desk, because ~/.oma/front-desk/config/computer.json cannot be read, and yes_everywhere would stay in it"
   there "$file"
+  # Nor one that stands there twice.
+  swap "$BED/whole.json" '"yes_everywhere": true' '"yes_everywhere": true, "yes_everywhere": true'
   cp "$BED/whole.json" "$file"
+  dock up Desk
+  has "Left Front Desk on Desk, because ~/.oma/front-desk/config/computer.json cannot be read, and yes_everywhere would stay in it"
+  there "$file"
+  swap "$file" '"yes_everywhere": true, "yes_everywhere": true' '"yes_everywhere": true'
   dock up Desk
   has "front-desk: gone. Its data stays"
   is "$(grep -c yes_everywhere "$kept")" 0 "a yes in the settings that were put aside"
@@ -491,14 +497,22 @@ a_yes_everywhere_does_not_come_back_with_the_settings() { # case
   dock up Desk
   has "works    basics, node, front-desk"
   is "$(grep -c yes_everywhere "$file")" 0 "a yes that came back"
-  # One that somebody wrote by hand is theirs, and "plan" shows it.
-  swap "$file" '"form": 1,' '"form": 1, "yes_everywhere": true,'
+  # One that somebody wrote by hand is theirs, and it comes back only after a "plan" that has shown it.
   echo '{ "plugins": {} }' > Sets/Everyday.json
   dock up Desk
   asked "$whole"
   dock plan Desk
-  has "yes_everywhere back with the settings of Front Desk, though the card does not say it: the agents on Desk take your words from the page and from Maya as a yes everywhere. To be without it, take yes_everywhere out of ~/.oma/front-desk/data/settings/computer.json before the up"
-  dock up Desk
+  swap "$kept" '"form": 1,' '"form": 1, "yes_everywhere": true, "yes_everywhere": true,'
+  typed up Desk
+  has "On Desk ~/.oma/front-desk/data/settings/computer.json cannot be read, so the settings of Front Desk were not put back. Mend the file with the person. Then loading-dock up Desk"
+  gone "$file"
+  swap "$kept" '"yes_everywhere": true, "yes_everywhere": true' '"yes_everywhere": true'
+  typed up Desk
+  has "waits    front-desk: "
+  gone "$file"
+  typed plan Desk
+  has "* means    front-desk: brings yes_everywhere back with the settings of Front Desk, though the card does not say it: the agents on Desk take your words from the page and from Maya as a yes everywhere. To be without it, take yes_everywhere out of ~/.oma/front-desk/data/settings/computer.json before the up"
+  typed up Desk
   has "works    basics, node, front-desk"
   is "$(grep -c '"yes_everywhere": true' "$file")" 1 "the field written by hand"
 }
