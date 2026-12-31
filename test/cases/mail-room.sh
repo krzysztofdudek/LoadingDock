@@ -319,6 +319,27 @@ mail_room_shuts_out_who_is_off_the_card_before_it_refuses_a_version() { # case
   has "works    basics, node, mail-room"
 }
 
+mail_room_says_when_a_word_leads_into_a_machine_only_since_the_last_up() { # case
+  fleet
+  mail_room
+  orbstack
+  mail_room_is "name ssh look" '"Booth=laterbooth"'
+  dock up Desk
+  dock check Desk
+  has "works    basics, node, mail-room"
+  printf 'Host laterbooth\n  HostName orb\n  User booth\n  ProxyCommand '"'%s'"' ssh-proxy-fdpass 501\n' "$helper" >> "$BED/ssh-config"
+  dock check Desk
+  has "broken   mail-room: Booth is reached in a virtual machine of Desk now, which was not so at the last up. Nothing looks yet whether that machine runs, so connecting to it may start it. To mend it: loading-dock up Desk"
+  hasnt "is gone"
+  dock up Desk
+  dock check Desk
+  has "works    basics, node, mail-room"
+  rm "$BED/desk/.oma/loading-dock/data/mail-room/machines.sh"
+  dock check Desk
+  has "what looks whether Booth runs is gone, so Booth is not connected"
+  never_woken "a word that leads there since"
+}
+
 # On a Mac Mail Room knows the words of OrbStack by itself.
 mail_room_on_a_mac_gets_a_look_only_for_an_alias() { # case
   orbstack

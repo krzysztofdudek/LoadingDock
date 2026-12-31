@@ -30,6 +30,7 @@
 - `up` said that it gave an agent plugin to a program anew without a look at what that program loads. Now it looks first, and says `broken` when the program still loads another version.
 - `check` said that a plugin works while Claude Code, Codex or Copilot loaded another version of its agent plugin than the one on the computer, for example when the marketplace led to another folder. Now it says so, and `loading-dock up <computer>` mends it, also when nothing else has changed.
 - On a Mac a service that `up` had stopped started again when you signed in the next time. This could happen to `concierge` and `mail-room` while they waited for a mended card or file. Now it stays stopped until an `up` starts it.
+- `concierge` and `mail-room`: when a word in your ssh settings began to lead into a virtual machine after the last `up`, `check` said that what looks whether the machine runs is gone, although it had never been there. Now it says that nothing looks yet, and that connecting may start the machine. `loading-dock up <computer>` mends it as before.
 
 ## 0.0.37 (2026-12-31)
 
