@@ -245,13 +245,13 @@ asks_machine() {
 }
 
 # still_looks <name> <word after ssh>   for "check": says when the copy is gone that the line of "asks_machine" reads. To the program that
-# has the line the machine would look off for ever. Without the line in what this plugin wrote there was never a copy: the word has
-# begun to lead into a machine since, and the program connects to it without a look.
+# has the line the machine would look off for ever. Without the line in what this plugin wrote the word has begun to lead into a
+# machine since, and the program connects to it without a look. There may be a copy all the same, for another word.
 still_looks() {
-  [ ! -s "$ON/machines.sh" ] || return 0
   case $(_leads_to 1 -- "$2") in in\ *) ;; *) return 0 ;; esac
-  if grep -rqsF "_is_there $(_in_quotes "$2")" "$ON/files" "$ON/fields"; then broken "what looks whether $1 runs is gone, so $1 is not connected" "loading-dock up $COMPUTER"
-  else broken "$1 is reached in a virtual machine of $COMPUTER now, which was not so at the last up. Nothing looks yet whether that machine runs, so connecting to it may start it" "loading-dock up $COMPUTER"
+  if grep -rqsF "_is_there $(_in_quotes "$2")" "$ON/files" "$ON/fields"; then
+    [ -s "$ON/machines.sh" ] || broken "what looks whether $1 runs is gone, so $1 is not connected" "loading-dock up $COMPUTER"
+  else broken "$1 now leads to a virtual machine of $COMPUTER, which it did not at the last up. Nothing looks yet whether that machine runs, so connecting to it may start it" "loading-dock up $COMPUTER"
   fi
 }
 

@@ -329,7 +329,7 @@ mail_room_says_when_a_word_leads_into_a_machine_only_since_the_last_up() { # cas
   has "works    basics, node, mail-room"
   printf 'Host laterbooth\n  HostName orb\n  User booth\n  ProxyCommand '"'%s'"' ssh-proxy-fdpass 501\n' "$helper" >> "$BED/ssh-config"
   dock check Desk
-  has "broken   mail-room: Booth is reached in a virtual machine of Desk now, which was not so at the last up. Nothing looks yet whether that machine runs, so connecting to it may start it. To mend it: loading-dock up Desk"
+  has "broken   mail-room: Booth now leads to a virtual machine of Desk, which it did not at the last up. Nothing looks yet whether that machine runs, so connecting to it may start it. To mend it: loading-dock up Desk"
   hasnt "is gone"
   dock up Desk
   dock check Desk
@@ -337,6 +337,18 @@ mail_room_says_when_a_word_leads_into_a_machine_only_since_the_last_up() { # cas
   rm "$BED/desk/.oma/loading-dock/data/mail-room/machines.sh"
   dock check Desk
   has "what looks whether Booth runs is gone, so Booth is not connected"
+  # One word had its look at the last "up", and only the other one begins to lead there.
+  mail_room_is "name ssh look" '"Shed=boothalias", "Booth=secondbooth"'
+  dock up Desk
+  dock check Desk
+  has "works    basics, node, mail-room"
+  printf 'Host secondbooth\n  HostName orb\n  User booth\n  ProxyCommand '"'%s'"' ssh-proxy-fdpass 501\n' "$helper" >> "$BED/ssh-config"
+  dock check Desk
+  has "broken   mail-room: Booth now leads to a virtual machine of Desk"
+  hasnt "Shed now leads"
+  dock up Desk
+  dock check Desk
+  has "works    basics, node, mail-room"
   never_woken "a word that leads there since"
 }
 
