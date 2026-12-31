@@ -197,6 +197,7 @@ case $1 in
     fi
     file=$HOME/.oma/front-desk/config/computer.json
     over=; [ ! -f "$HOME/.tools/before-talks" ] || ! grep -q '"talks"' "$file" || over='"talks"'
+    [ ! -f "$HOME/.tools/before-yes" ] || ! grep -q '"yes_everywhere"' "$file" || over='"yes_everywhere"'
     [ ! -f "$HOME/.tools/no-copy" ] || ends=5
     # As the real one, which says trouble on the other way out.
     [ $ends = 0 ] || exec >&2
@@ -414,6 +415,50 @@ the_page_talks_with_agents_only_while_the_card_says_so() { # case
   asked ', "no_page_for": [], "talks": "yes"'
   dock up Desk
   has 'front-desk takes true or false as talks, and "yes" stands there'
+}
+
+a_yes_counts_everywhere_only_while_the_card_says_so() { # case
+  desk_of_questions ', "no_page_for": []'
+  file=$BED/desk/.oma/front-desk/config/computer.json
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(grep -c yes_everywhere "$file")" 0 "a field that nobody asked for"
+  # A plugin that stands from before the setting was there.
+  stood=$BED/desk/.oma/loading-dock/data/front-desk/settings
+  cp "$stood" "$BED/stood"
+  grep -v '^yes_everywhere=' "$BED/stood" > "$stood"
+  dock plan Desk
+  has "changes  front-desk"
+  hasnt "* opens    front-desk: yes_everywhere"
+  cp "$BED/stood" "$stood"
+  asked ', "no_page_for": [], "yes_everywhere": true'
+  dock plan Desk
+  has "* opens    front-desk: yes_everywhere: before \"false\", after \"true\""
+  has "* means    front-desk: the agents on this computer take your words from the page of Front Desk and from Maya as a yes, also for a client's systems"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(grep -c '"yes_everywhere": true' "$file")" 1 "the field yes_everywhere"
+  is "$(grep -c talks "$file")" 0 "the page talks with the agents, which nobody asked for"
+  before=$(all_of desk)
+  dock up Desk
+  same "$before" "$(all_of desk)" "the second up changed something"
+  : > "$BED/desk/.tools/before-yes"
+  dock check Desk
+  has "Front Desk on Desk is older than 0.1.21, so its agents do not take your words as a yes everywhere. To mend it: under front-desk write a commit of 0.1.21 or newer as version, or take version away"
+  rm "$BED/desk/.tools/before-yes"
+  # Taken away before anything that can fail.
+  echo 'check() { [ ! -f "$HOME/no-node" ] || broken "Node fell" "put it up"; }' > Plugins/node/linux.sh
+  : > "$BED/desk/no-node"
+  asked ', "no_page_for": []'
+  dock up Desk
+  has "waits    front-desk: It needs node first"
+  is "$(grep -c yes_everywhere "$file")" 0 "a yes still counts everywhere"
+  rm "$BED/desk/no-node"
+  # One that somebody wrote by hand is left alone.
+  swap "$file" '"form": 1,' '"form": 1, "yes_everywhere": true,'
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(grep -c '"yes_everywhere": true' "$file")" 1 "the field written by hand"
 }
 
 a_front_desk_with_its_files_in_the_old_place_waits() { # case

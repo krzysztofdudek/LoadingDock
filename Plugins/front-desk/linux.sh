@@ -8,7 +8,8 @@ unit_file=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/front-desk.service
 # card no longer has reaches the desk through the same port, and the desk forgets it only when "up" sets it up anew.
 withdraw() {
   left=
-  [ "$talks" = true ] || stop_talks || left=yes
+  [ "$talks" = true ] || stop_word talks || left=yes
+  [ "$yes_everywhere" = true ] || stop_word yes_everywhere || left=yes
   shut_page
   [ -z "$left" ]
 }
@@ -25,16 +26,16 @@ shut_page() {
   close_doors "the page closed first, because not everybody is kept from it yet who must not see it"
 }
 
-# The field by which the page talks with the agents here. The service reads computer.json before each round, so it needs no
-# new start. One that somebody wrote by hand is not on the list, and stays.
-stop_talks() {
-  made field "$CONFIG/computer.json" talks || return 0
+# Takes "talks" or "yes_everywhere" out of computer.json. The service reads the file before each round, and the command each time,
+# so nothing needs a new start. One that somebody wrote by hand is not on the list, and stays.
+stop_word() {
+  made field "$CONFIG/computer.json" "$1" || return 0
   # Front Desk talks with nobody while it cannot read the file, but would again once that is mended.
   if ! says_what >/dev/null 2>&1; then
     broken "$(short "$CONFIG/computer.json") cannot be read, so nothing in it was changed" "mend the file with the person, then loading-dock up $COMPUTER"
     return 1
   fi
-  act "" undo field "$CONFIG/computer.json" talks
+  act "" undo field "$CONFIG/computer.json" "$1"
 }
 
 up() {
@@ -79,6 +80,7 @@ up() {
     waits "$(by_hand_talks)"
     held=yes
   fi
+  if [ "$yes_everywhere" = true ] && [ -z "$held" ]; then fields "$CONFIG/computer.json" yes_everywhere true || return 1; fi
   if [ "$COMPUTER" = "$desk_on" ]; then desk; else serve; fi
   agent_plugin front-desk
   [ -z "$held" ] || return 1
@@ -214,8 +216,13 @@ says_talks() { [ "$(says_what 2>/dev/null)" = true ]; }
 
 by_hand_talks() { printf '%s' "On $COMPUTER the page of Front Desk may talk with the agents, because somebody wrote \"talks\": true into $(short "$CONFIG/computer.json"), and the card does not say so. Remove it there, or write \"talks\": \"true\" under front-desk"; }
 
-# Older than 0.1.14 it passes over the field talks.
-least() { if [ "$talks" = true ]; then echo 0.1.14; else echo 0.1.11; fi; }
+# An older one passes over the field.
+least() {
+  if [ "$yes_everywhere" = true ]; then echo 0.1.21
+  elif [ "$talks" = true ]; then echo 0.1.14
+  else echo 0.1.11
+  fi
+}
 
 # A line that front-desk refuses changes nothing. The service still has to run, so up goes on and fails at its end.
 # Sets changed to yes when front-desk says that it wrote something, also when it ends with a failure.
@@ -319,6 +326,11 @@ check() {
     esac
   elif says_talks && ! made field "$CONFIG/computer.json" talks; then
     waits "$(by_hand_talks)"
+  fi
+  if [ "$yes_everywhere" = true ]; then
+    case $(status_field computer.passed_over) in
+      *'"yes_everywhere"'*) broken "Front Desk on $COMPUTER is older than 0.1.21, so its agents do not take your words as a yes everywhere" "under front-desk write a commit of 0.1.21 or newer as version, or take version away" ;;
+    esac
   fi
   [ $ended = 0 ] || broken "$(front-desk status 2>&1 | sed -e '/^The key of this/d' -e '/: questions go to/d' -e '/^The desk answers\.$/d' -e '/^Warning:/d' -e '/^The page does not talk with the agents/d' -e '/^The page may talk with the agents/d' -e '/^The page talks with the thread/d' -e 's/\.$//' | head -1)" "front-desk status on $COMPUTER says more"
   if shut_for && [ -n "$shut" ] && ! holds_list; then

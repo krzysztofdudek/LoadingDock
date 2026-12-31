@@ -367,6 +367,7 @@ engine-room|"of_others": "2"|"of_others": 2
 engine-room|"last": "true"|"last": true
 engine-room|"more": ["name=\"attic\"", "secret_files=[\"~/.netrc\"]", "own_programs=[{\"program\": \"python3.12\", \"memory_gb\": 30}]"]|"more": { "name": "attic", "secret_files": [ "~/.netrc" ], "own_programs": [ { "program": "python3.12", "memory_gb": 30 } ] }
 front-desk|"talks": "true"|"talks": true
+front-desk|"yes_everywhere": "true"|"yes_everywhere": true
 records-room|"store": "true"|"store": true
 concierge|"may": ["Attic={\"sites\": [\"https://garden.example\"], \"scripts\": {\"new-tools\": [\"days\"]}}", "Booth={}"]|"may": { "Attic": { "sites": ["https://garden.example"], "scripts": { "new-tools": ["days"] } }, "Booth": {} }
 t3-code|"worker": "400000"|"worker": 400000

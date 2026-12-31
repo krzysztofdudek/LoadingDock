@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Before you upgrade
+
+- `front-desk`: its service starts again once on each computer. The way back from this Front Desk leads only to 0.1.20.
+
+### Added
+
+- `front-desk` has a setting `yes_everywhere`. With `true` the agents of that computer take your words from the page and from Maya as a yes, also for a client's systems and for a text that goes out in your name. It holds only for the one exact text shown just before. Spoken words are never a yes for deleting for good, for spending money, or for a password or a key. `plan` asks for your yes before it sets this. A card without it changes nothing.
+
+### Changed
+
+- `front-desk` sets up Front Desk 0.1.21.
+
 ### Fixed
 
 - `up` switched an agent plugin on again that you had switched off in Claude Code, Codex or Copilot, each time it brought a new version. Now it leaves it off and says so.
