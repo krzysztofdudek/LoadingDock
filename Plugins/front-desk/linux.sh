@@ -148,6 +148,9 @@ settings_back() {
   tries=1
   while [ -e "$one" ]; do aside=$one; tries=$((tries + 1)); one=$DATA/settings.$tries; done
   ! stands_already && [ -n "$aside" ] && [ -f "$aside/computer.json" ] && [ -z "$(find "$CONFIG" ! -type d 2>/dev/null | sed -n 1p)" ] || { aside=; return 0; }
+  if [ "$yes_everywhere" != true ] && [ "$(value_of "$aside/computer.json" yes_everywhere 2>/dev/null)" = true ]; then
+    act "yes_everywhere back with the settings of Front Desk, though the card does not say it: the agents on $COMPUTER take your words from the page and from Maya as a yes everywhere. To be without it, take yes_everywhere out of $(short "$aside/computer.json") before the up" :
+  fi
   act "the settings of Front Desk back out of $(short "$aside"), where they were kept" config_back
   [ -z "$LOOK" ] || CONFIG=$aside
 }
@@ -353,6 +356,14 @@ off() {
   if { [ -n "$taking" ] && foreign_unit; } || { [ -f "$unit_file" ] && made file "$unit_file" && ! as_made file "$unit_file"; }; then
     waits "Left Front Desk on $COMPUTER, because the service of another tool still runs it. Stop that tool, end that service, and move $(short "$unit_file") away. Then loading-dock up $COMPUTER"
     return 1
+  fi
+  # The settings of a desk that was taken over are kept and come back, and a yes of ours must not come back with them.
+  if [ -n "$taking" ] && made field "$CONFIG/computer.json" yes_everywhere; then
+    if ! says_what >/dev/null 2>&1; then
+      waits "Left Front Desk on $COMPUTER, because $(short "$CONFIG/computer.json") cannot be read, and yes_everywhere would stay in it. Mend the file with the person. Then loading-dock up $COMPUTER"
+      return 1
+    fi
+    stop_word yes_everywhere || return 1
   fi
   # In a desk that was taken over the list of who must not see the page stays, whoever wrote it, and so does all else.
   [ -z "$taking" ] || for one in "$ON/made" "$ON/now"; do

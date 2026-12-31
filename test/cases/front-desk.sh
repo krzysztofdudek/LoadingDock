@@ -461,6 +461,64 @@ a_yes_counts_everywhere_only_while_the_card_says_so() { # case
   is "$(grep -c '"yes_everywhere": true' "$file")" 1 "the field written by hand"
 }
 
+a_yes_everywhere_does_not_come_back_with_the_settings() { # case
+  desk_by_hand
+  file=$BED/desk/.oma/front-desk/config/computer.json
+  kept=$BED/desk/.oma/front-desk/data/settings/computer.json
+  older || return 0
+  typed plan Desk
+  typed up Desk $(signs)
+  rm "$BED/processes"
+  today
+  asked "$whole, \"yes_everywhere\": true"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(grep -c '"yes_everywhere": true' "$file")" 1 "the field yes_everywhere"
+  # In a file that nobody can read nobody can take it out.
+  cp "$file" "$BED/whole.json"
+  echo '{ "form": 1, "yes_everywhere": true, ' > "$file"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "Left Front Desk on Desk, because ~/.oma/front-desk/config/computer.json cannot be read, and yes_everywhere would stay in it"
+  there "$file"
+  cp "$BED/whole.json" "$file"
+  dock up Desk
+  has "front-desk: gone. Its data stays"
+  is "$(grep -c yes_everywhere "$kept")" 0 "a yes in the settings that were put aside"
+  asked "$whole"
+  dock plan Desk
+  hasnt yes_everywhere
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(grep -c yes_everywhere "$file")" 0 "a yes that came back"
+  # One that somebody wrote by hand is theirs, and "plan" shows it.
+  swap "$file" '"form": 1,' '"form": 1, "yes_everywhere": true,'
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  asked "$whole"
+  dock plan Desk
+  has "yes_everywhere back with the settings of Front Desk, though the card does not say it: the agents on Desk take your words from the page and from Maya as a yes everywhere. To be without it, take yes_everywhere out of ~/.oma/front-desk/data/settings/computer.json before the up"
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(grep -c '"yes_everywhere": true' "$file")" 1 "the field written by hand"
+}
+
+a_yes_everywhere_of_an_ordinary_desk_goes_with_it() { # case
+  front_desk_of_the_maker ', "no_page_for": [], "yes_everywhere": true'
+  dock up Desk
+  has "works    basics, node, front-desk"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "front-desk: gone. Its data stays"
+  is "$(grep -rl yes_everywhere "$BED/desk/.oma/front-desk")" "" "a yes that stays"
+  asked ', "no_page_for": []'
+  dock plan Desk
+  hasnt yes_everywhere
+  dock up Desk
+  has "works    basics, node, front-desk"
+  is "$(grep -c yes_everywhere "$BED/desk/.oma/front-desk/config/computer.json")" 0 "a yes that came back"
+}
+
 a_front_desk_with_its_files_in_the_old_place_waits() { # case
   desk_of_questions ', "no_page_for": []'
   place=$BED/desk/.oma/front-desk
