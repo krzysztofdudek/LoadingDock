@@ -48,7 +48,7 @@ the_folder_of_commands_comes_first_for_agents_and_goes_with_the_last_command() {
   said=$(cat "$BED/desk/.claude/settings.json" "$BED/desk/.copilot/settings.json")
   hasnt "OMA_AGENT"
   # Copilot has its marketplaces in there, so the file was not made for this, and stays.
-  is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" "{}" "the settings of Copilot"
+  is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" '{"enabledPlugins":{"lamp@lamp-market":false}}' "the settings of Copilot, which keeps what was uninstalled as switched off"
   gone "$BED/desk/.codex/config.toml"
   is "$(cd "$BED/desk/.oma" && find . -type d -empty)" "" "empty folders of Loading Dock"
 }
@@ -238,7 +238,7 @@ older_install_with_links() { # before, after or again: when the links were laid
 export TAPE=1
 { "model": "x" }
 { "model": "x" }' "the files of the person"
-  is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" "{}" "the settings of Copilot"
+  is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" '{"enabledPlugins":{"lamp@lamp-market":false}}' "the settings of Copilot, which keeps what was uninstalled as switched off"
   for one in .bashrc .profile .claude .codex; do is "$(readlink "$BED/desk/$one")" "dots/$one" "the link"; done
 }
 

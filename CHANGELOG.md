@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `up` switched an agent plugin on again that you had switched off in Claude Code, Codex or Copilot, each time it brought a new version. Now it leaves it off and says so.
+- After a new version of an agent plugin, `claude plugin list --json` went on naming the old one as `version`, although new conversations already read the new one. Now `up` has Claude Code write down the new version too.
+- `up` said that it gave an agent plugin to a program anew without a look at what that program loads. Now it looks first, and says `broken` when the program still loads another version.
+
 ## 0.0.37 (2026-12-31)
 
 ### Before you upgrade

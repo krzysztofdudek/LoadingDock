@@ -1,6 +1,9 @@
 # Read by claude, codex and copilot. Each plugin is a line of ~/.tools/<program>, and each marketplace one of
 # <program>.markets. Out of these come the files that the real ones write, in their form, with a copy of the plugin.
 # A marketplace from a second folder: claude takes the new one, codex refuses it, and copilot refuses any second time.
+# As the real ones: "install" leaves the copy and the version of claude as they are when the plugin is there, and only "update"
+# brings the new one, although a conversation reads the folder itself. "install" and "add" switch a plugin on again. Copilot
+# copies nothing and has only its settings. One before 1.0.81 copied, and a case with the file "copies" in $BED has that one.
 program=$(basename "$0")
 has=$HOME/.tools/$program
 own=$HOME/.$program
@@ -27,13 +30,39 @@ BEGIN {
 END
 fi
 
+live=
+[ "$program" != copilot ] || [ -f "$BED/copies" ] || live=yes
+# Lines that a test wrote by hand stay beside what the settings say.
+if [ -n "$live" ] && [ -f "$settings" ]; then
+  awk -v file="$settings" -v has="$has" -f "$FIELDS/json.awk" -f - > "$has.new" <<'END'
+BEGIN {
+  SEP = "\n"
+  while ((getline line < file) > 0) text = text line "\n"
+  if (text != "") read_json(text, 1)
+  while ((getline line < has) > 0) if (VALUE[1, "enabledPlugins" SEP line] != "false") { print line; seen[line] }
+  for (i = 1; i <= PATHS[1]; i++)
+    if (split(PATH_AT[1, i], part, SEP) == 2 && part[1] == "enabledPlugins" && VALUE[1, PATH_AT[1, i]] == "true" && !(part[2] in seen)) print part[2]
+}
+END
+  cmp -s "$has.new" "$has" || cat "$has.new" > "$has"
+  /bin/rm "$has.new"
+fi
+
 without() { grep -vxF "$1" "$2" > "$2.new"; /bin/mv "$2.new" "$2"; }
 
 copy_of() {
   case $program in
     copilot) echo "$own/installed-plugins/${1#*@}/${1%@*}" ;;
-    *) echo "$own/plugins/cache/${1#*@}/${1%@*}/$(cat "$BED/version" 2>/dev/null || echo 1.0)" ;;
+    *) echo "$own/plugins/cache/${1#*@}/${1%@*}/$(version_of "$1")" ;;
   esac
+}
+
+present() { cat "$BED/version" 2>/dev/null || echo 1.0; }
+
+# What claude has written down for a plugin stays until its "update".
+version_of() {
+  _noted=$has.version/$1
+  if [ "$program" = claude ] && [ -f "$_noted" ]; then cat "$_noted"; else present; fi
 }
 
 # Where the marketplace of a plugin lies.
@@ -49,7 +78,7 @@ write_down() {
         printf '{ "version": 2, "plugins": {'
         sep=
         while IFS= read -r one; do
-          printf '%s "%s": [ { "scope": "user", "installPath": "%s", "version": "1.0" } ]' "$sep" "$one" "$(copy_of "$one")"
+          printf '%s "%s": [ { "scope": "user", "installPath": "%s", "version": "%s" } ]' "$sep" "$one" "$(copy_of "$one")" "$(version_of "$one")"
           sep=,
         done < "$has.real"
         printf ' } }\n'
@@ -65,6 +94,7 @@ write_down() {
       } > "$own/plugins/known_marketplaces.json"
       [ -s "$has.markets" ] || /bin/rm "$own/plugins/known_marketplaces.json" ;;
     copilot)
+      [ -z "$live" ] || { /bin/rm -f "$has.real"; return; }
       mkdir -p "$own"
       {
         printf '// This file is managed automatically.\n{ "installedPlugins": ['
@@ -79,8 +109,9 @@ write_down() {
       mkdir -p "$own"
       touch "$own/config.toml"
       sed '/^\[/,$d' "$own/config.toml" > "$own/config.new"
+      awk '/^\[plugins\./ { one = $0; gsub(/^\[plugins\."|"\]$/, "", one) } /^enabled = false/ { print one }' "$own/config.toml" > "$has.off"
       while IFS=$tab read -r market folder; do printf '[marketplaces.%s]\nsource_type = "local"\nsource = "%s"\n' "$market" "$folder"; done < "$has.markets" >> "$own/config.new"
-      while IFS= read -r one; do printf '[plugins."%s"]\nenabled = true\n' "$one"; done < "$has.real" >> "$own/config.new"
+      while IFS= read -r one; do printf '[plugins."%s"]\nenabled = %s\n' "$one" "$(grep -qxF "$one" "$has.off" && [ "$one" != "$on" ] && echo false || echo true)"; done < "$has.real" >> "$own/config.new"
       /bin/mv "$own/config.new" "$own/config.toml"
       [ -s "$own/config.toml" ] || /bin/rm "$own/config.toml" ;;
   esac
@@ -91,10 +122,25 @@ write_down() {
     esac
   fi
   /bin/rm "$has.real"
+  [ "$program" != codex ] || /bin/rm -f "$has.off"
   [ -s "$has.markets" ] || /bin/rm "$has.markets"
   [ ! -d "$own" ] || find "$own" -depth -type d -empty -exec rmdir {} \;
 }
 
+bring_copy() {
+  from=$(market_of "$1")
+  [ -n "$from" ] || return 0
+  lies=$(awk -v file="$from/.claude-plugin/marketplace.json" -v wanted="${1%@*}" -f "$FIELDS/json.awk" -f "$FIELDS/marketplace.awk")
+  to=$(copy_of "$1")
+  # Codex deletes every other version, and passes over a link.
+  [ "$program" != codex ] || find "$(dirname "$to")" -mindepth 1 -maxdepth 1 -type d -exec /bin/rm -rf {} + 2>/dev/null
+  /bin/rm -rf "$to"
+  mkdir -p "$to"
+  # Codex copies the history of a repository too.
+  if [ "$program" = codex ]; then (cd "$from/$lies" && tar -cf - .); else (cd "$from/$lies" && tar --exclude ./.git -cf - .); fi | tar -xf - -C "$to"
+}
+
+on=
 case "$1 $2 $3" in
   "plugin marketplace add")
     market=$(grep -o '"name": *"[^"]*"' "$4/.claude-plugin/marketplace.json" | head -1 | cut -d '"' -f 4)
@@ -127,8 +173,32 @@ case "$1 $2 $3" in
     fi
     without "$4$tab$(market_of "@$4")" "$has.markets"
     write_down ;;
-  "plugin list "*) sed 's/\(.*\)@.*/"&" "\1"/' "$has" ;;
+  "plugin list "*)
+    # Copilot lists what is switched off too, as long as its marketplace is there.
+    { cat "$has"; [ -z "$live" ] || awk -v file="$settings" -f "$FIELDS/json.awk" -f "$BED/tools/off.awk"; } | sed 's/\(.*\)@.*/"&" "\1"/' ;;
+  "plugin disable "*)
+    in_settings set "enabledPlugins.\"$3\"" false ;;
+  "plugin update "*)
+    grep -qxF "$3" "$has" || exit 1
+    [ "$program" = claude ] || exit 0
+    mkdir -p "$has.version"
+    present > "$has.version/$3"
+    bring_copy "$3"
+    write_down ;;
   "plugin install "* | "plugin add "*)
+    on=$3
+    # Without a marketplace it is only a line that a test wants there.
+    if [ -n "$live" ] && [ -n "$(market_of "$3")" ]; then
+      grep -qxF "$3" "$has" || echo "$3" >> "$has"
+      in_settings set "enabledPlugins.\"$3\"" true
+      exit
+    fi
+    if [ "$program" = claude ]; then
+      ! grep -qs "\"$3\": *false" "$settings" || in_settings set "enabledPlugins.\"$3\"" true
+      ! grep -qxF "$3" "$has" || exit 0
+      mkdir -p "$has.version"
+      present > "$has.version/$3"
+    fi
     grep -qxF "$3" "$has" || echo "$3" >> "$has"
     from=$(market_of "$3")
     if [ "$program" = copilot ]; then
@@ -138,18 +208,14 @@ case "$1 $2 $3" in
       mkdir -p "$has.came"
       echo "$from" > "$has.came/$3"
     fi
-    if [ -n "$from" ]; then
-      lies=$(awk -v file="$from/.claude-plugin/marketplace.json" -v wanted="${3%@*}" -f "$FIELDS/json.awk" -f "$FIELDS/marketplace.awk")
-      to=$(copy_of "$3")
-      # Codex deletes every other version, and passes over a link.
-      [ "$program" != codex ] || find "$(dirname "$to")" -mindepth 1 -maxdepth 1 -type d -exec /bin/rm -rf {} + 2>/dev/null
-      /bin/rm -rf "$to"
-      mkdir -p "$to"
-      # Codex copies the history of a repository too.
-      if [ "$program" = codex ]; then (cd "$from/$lies" && tar -cf - .); else (cd "$from/$lies" && tar --exclude ./.git -cf - .); fi | tar -xf - -C "$to"
-    fi
+    bring_copy "$3"
     write_down ;;
   "plugin uninstall "* | "plugin remove "*)
+    if [ -n "$live" ]; then
+      in_settings set "enabledPlugins.\"$3\"" false
+      without "$3" "$has"
+      exit
+    fi
     # What came from elsewhere than its marketplace leads to now is only switched off.
     if [ "$program" = copilot ] && [ -f "$has.came/$3" ] && [ "$(cat "$has.came/$3")" != "$(market_of "$3")" ]; then
       mkdir -p "$has.off"
@@ -159,6 +225,7 @@ case "$1 $2 $3" in
     fi
     /bin/rm -f "$has.came/$3"
     without "$3" "$has"
-    /bin/rm -rf "$(copy_of "$3")"
+    /bin/rm -rf "$(copy_of "$3")" "$has.version/$3"
+    [ ! -d "$has.version" ] || rmdir "$has.version" 2>/dev/null
     write_down ;;
 esac

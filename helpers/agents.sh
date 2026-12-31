@@ -1,6 +1,6 @@
 # The agent programs that can take an agent plugin and a skill, by the name of their command. To add one, write that name
 # into AGENTS and give it these five lines. "add" and "off" get the folder of the agent plugin, its marketplace and its
-# name. "there" and "where" get the last two. "where" reads only files, because a program that is asked may write or
+# name. "there", "where" and "state" get the last two. "where" reads only files, because a program that is asked may write or
 # download: it prints what programs/where.awk says, and fails when nobody can tell.
 
 AGENTS='claude codex copilot agy grok'
@@ -18,7 +18,8 @@ reaches() {
 }
 
 # "drop", "leave", "market" and "install" take out and put in a plugin and a marketplace alone, for what a yes replaces and
-# for its way back. Only a program whose files tell what it has needs them.
+# for its way back. "state" prints whether the program has a plugin on or off, and the folder that it reads. Only a program whose
+# files tell what it has needs them.
 agent() {
   case $1.$2 in
     # Without --keep-data it deletes what the plugin has written down for the person.
@@ -39,9 +40,12 @@ agent() {
     *.market)        "$1" plugin marketplace add "$3" ;;
 
     claude.skills) echo .claude/skills ;;
-    claude.add)    claude plugin marketplace add "$3"; claude plugin install "$5@$4" ;;
+    # It reads our folder where it lies. But one that is installed keeps its old version in "claude plugin list --json" until
+    # an update.
+    claude.add)    claude plugin marketplace add "$3"; claude plugin install "$5@$4"; claude plugin update "$5@$4" ;;
     claude.there)  claude plugin list --json | grep -q "\"$4@$3\"" ;;
     claude.where)  _where claude "$3" "$4" ;;
+    claude.state | copilot.state) _where "$1" "$3" "$4" state ;;
     claude.off)    claude plugin uninstall "$5@$4"; claude plugin marketplace remove "$4" ;;
 
     codex.skills) echo .codex/skills ;;
@@ -51,6 +55,14 @@ agent() {
       codex plugin add "$5@$4" ;;
     codex.there)  codex plugin list --json | grep -q "\"$4@$3\"" ;;
     codex.where)  _one_version "$(_where codex "$3" "$4")" ;;
+    # Of several versions nobody can tell which one it reads.
+    codex.state)
+      _found=$(_where codex "$3" "$4" state) || return 1
+      [ -n "$_found" ] || return 0
+      _count_versions "$(printf '%s\n' "$_found" | sed -n 2p)"
+      [ $_versions -le 1 ] || return 1
+      printf '%s\n' "$_found" | sed -n 1p
+      printf '%s\n' "$_version" ;;
     codex.off)    codex plugin remove "$5@$4"; codex plugin marketplace remove "$4" ;;
 
     copilot.skills) echo .copilot/skills ;;
@@ -91,7 +103,15 @@ _plugin_folder() {
 }
 
 _where() {
-  _PROGRAM=$1 _HOME=$HOME _MARKET=$2 _NAME=$3 _OURS=${_ours_there:-} _LEADS=$PLACE/program LC_ALL=C awk -f "$TOOLS/json.awk" -f "$TOOLS/where.awk" </dev/null
+  _ASKED=${4:-} _PROGRAM=$1 _HOME=$HOME _MARKET=$2 _NAME=$3 _OURS=${_ours_there:-} _LEADS=$PLACE/program LC_ALL=C awk -f "$TOOLS/json.awk" -f "$TOOLS/where.awk" </dev/null
+}
+
+_count_versions() {
+  _versions=0 _version=
+  for _one in "$1"/*/; do
+    # A link is an old version that is kept for the conversations that run.
+    [ -L "${_one%/}" ] || [ ! -d "$_one" ] || { _versions=$((_versions + 1)); _version=${_one%/}; }
+  done
 }
 
 # What _where prints, with the folder of the one version in it. When there is not one, nobody can tell what Codex reads.
@@ -99,11 +119,7 @@ _one_version() {
   [ -n "$1" ] || return 0
   _cached=$(printf '%s\n' "$1" | sed -n 1p)
   if [ -z "$_cached" ]; then printf '%s\n' "$1"; return 0; fi
-  _versions=0
-  for _one in "$_cached"/*/; do
-    # A link is an old version that is kept for the conversations that run.
-    [ -L "${_one%/}" ] || [ ! -d "$_one" ] || { _versions=$((_versions + 1)); _version=${_one%/}; }
-  done
+  _count_versions "$_cached"
   if [ $_versions = 1 ]; then
     printf '%s\n' "$_version"
     printf '%s\n' "$1" | sed 1d

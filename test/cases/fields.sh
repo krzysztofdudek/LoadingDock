@@ -42,7 +42,7 @@ fields_are_set_beside_those_of_the_person_and_off_puts_back() { # case
   is "$(cat "$BED/desk/.profile")" 'alias ll="ls -l"' ".profile"
   gone "$BED/desk/.codex/config.toml"
   # Copilot has its marketplaces in there, so the file was not made for this, and stays.
-  is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" "{}" "the settings of Copilot"
+  is "$(tr -d ' \n' < "$BED/desk/.copilot/settings.json")" '{"enabledPlugins":{"lamp@lamp-market":false}}' "the settings of Copilot, which keeps what was uninstalled as switched off"
 }
 
 a_field_of_the_person_waits_and_a_changed_one_is_not_put_back() { # case

@@ -7,6 +7,7 @@
 # Runs behind json.awk. In the environment: _PROGRAM, _HOME, _NAME, _MARKET, the marketplace that would bring it, _LEADS, its
 # folder, and _OURS, what Loading Dock itself gave the program out of that marketplace, a name a line.
 # For codex the folder holds one more for each version.
+# With _ASKED=state it prints only whether the one of _MARKET is on or off, and the folder, or nothing when it has none.
 
 BEGIN {
   # Names of plugins and marketplaces may hold a dot.
@@ -15,6 +16,15 @@ BEGIN {
   if (ENVIRON["_PROGRAM"] == "claude") claude()
   if (ENVIRON["_PROGRAM"] == "copilot") copilot()
   if (ENVIRON["_PROGRAM"] == "codex") codex()
+  if (ENVIRON["_ASKED"] == "state") {
+    if (Untold) exit 1
+    asked = ENVIRON["_NAME"] "@" ENVIRON["_MARKET"]
+    # Copilot reads a marketplace in a folder of this computer where it lies, whatever an older one has copied.
+    at = "extraKnownMarketplaces" SEP ENVIRON["_MARKET"] SEP "source" SEP
+    if (ENVIRON["_PROGRAM"] == "copilot" && VALUE[1, at "source"] == "directory") Folder[asked] = in_market(VALUE[1, at "path"], ENVIRON["_NAME"])
+    if (asked in On) print (On[asked] ? "on" : "off") "\n" Folder[asked]
+    exit 0
+  }
   choose()
   why = beside()
   if (Best != "") {

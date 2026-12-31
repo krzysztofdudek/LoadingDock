@@ -124,3 +124,53 @@ a_plugin_whose_agent_programs_are_not_here_leaves_the_others_and_works() { # cas
   dock check Desk
   has "works    lamp, tape-names"
 }
+
+# Gives the lamp a second version, in our folder and as the number that the agent programs read.
+newer_lamp() {
+  echo second > "$BED/lamp/lamp.sh"
+  echo 2.0 > "$BED/version"
+  swap Sets/Everyday.json "$first" "$(commit_lamp)"
+  first=$(git -C "$BED/lamp" rev-parse HEAD)
+}
+
+# What the next conversation of each program reads, and what claude says of its version.
+loaded_lamp() {
+  read_helpers
+  HOME=$BED/attic TOOLS=$FIELDS PLACE=$BED/attic/.oma/lamp
+  for one in claude codex copilot; do
+    found=$(agent $one state lamp-market lamp)
+    echo "$one $(printf '%s\n' "$found" | sed -n 1p) $(cat "$(printf '%s\n' "$found" | sed -n 2p)/lamp.sh")"
+  done
+  grep -o '"version": "[^"]*"' "$HOME/.claude/plugins/installed_plugins.json"
+}
+
+a_new_version_of_an_agent_plugin_reaches_the_next_conversation_of_each_program() { # case
+  fleet
+  dock up Attic
+  is "$( (loaded_lamp) )" 'claude on first
+codex on first
+copilot on first
+"version": "1.0"' "what they load at first"
+  newer_lamp
+  dock up Attic
+  for one in claude codex copilot; do has "lamp: gave lamp to $one anew"; done
+  is "$( (loaded_lamp) )" 'claude on second
+codex on second
+copilot on second
+"version": "2.0"' "what they load after a new version"
+}
+
+an_agent_plugin_that_somebody_switched_off_stays_off() { # case
+  fleet
+  dock up Attic
+  for one in claude copilot; do HOME=$BED/attic $one plugin disable lamp@lamp-market; done
+  swap "$BED/attic/.codex/config.toml" "enabled = true" "enabled = false"
+  newer_lamp
+  dock up Attic
+  has "works    lamp"
+  hasnt anew
+  for one in claude codex copilot; do has "lamp: lamp is switched off in $one, and stays so"; done
+  is "$( (loaded_lamp) | grep -c ' off ')" 3 "the programs in which it is off"
+  dock up Attic
+  hasnt "switched off"
+}

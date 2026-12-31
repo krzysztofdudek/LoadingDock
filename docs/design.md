@@ -305,4 +305,4 @@ A service that stops right after its start loses its note, and the next `up` sea
 
 ## A new agent program
 
-It takes five lines in `helpers/agents.sh`: where its skills lie, how it takes, shows and gives back an agent plugin, and where its files say that it has one. One whose files can be read takes four more words, for what a yes replaces: `drop`, `leave`, `market` and `install`. A plugin in the public list installs the program.
+It takes five lines in `helpers/agents.sh`: where its skills lie, how it takes, shows and gives back an agent plugin, and where its files say that it has one. One whose files can be read takes five more words: `state`, for what it loads the next time, and for what a yes replaces `drop`, `leave`, `market` and `install`. A plugin in the public list installs the program.

@@ -25,6 +25,13 @@ Each of these ran once, with the version named. None of them is in a test with t
 ### Agent programs
 
 - **Claude Code 2.1.358** has one marketplace of a name for all scopes. When that is led to another folder, the projects read that folder from then on. When it is removed, the plugins of the projects are uninstalled.
+- **A new version of an agent plugin,** without a sign-in, in throwaway homes. The plugin of a marketplace folder went from one version to the next as `fetch` renews it, and House Rules from 0.1.1 to 0.1.2 through `up`. What was looked at is what the next conversation loaded: what its hook printed, and for Copilot also what an invented model was told.
+  - Claude Code 2.1.240, 2.1.331 and 2.1.358 and Copilot 1.0.129 loaded the new version as soon as the folder had it, before any command. Copilot did so also in a new conversation of a process that ran from before.
+  - `claude plugin install` left the old version in `installed_plugins.json` and in the field `version` of `claude plugin list --json`. `claude plugin update` renewed it.
+  - Copilot 1.0.40 had a copy, and `copilot plugin install` renewed it. 1.0.129 passes over such a copy.
+  - Codex 0.180.0 listed the old version until `codex plugin add`, which also renews a copy of the same version, and passes over a link beside it.
+  - `claude plugin install`, `copilot plugin install` and `codex plugin add` each switched on a plugin that was switched off.
+  - `copilot plugin uninstall` leaves the plugin in its settings as switched off.
 - **Codex 0.180.0, with an invented model and `agent-desktops`:**
   - It starts one server for each conversation, also for two in one folder, for a fork and for a helper, although its feature `mcp_connection_sharing` is on. So a helper has a desktop of its own.
   - The environment names no conversation. Each call brings `_meta.threadId`.

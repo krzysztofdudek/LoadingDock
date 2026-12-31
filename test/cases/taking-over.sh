@@ -664,6 +664,7 @@ a_service_and_a_port_that_are_other_keep_the_plugin_away() { # case
 }
 
 an_agent_plugin_that_is_other_keeps_the_plugin_away() { # case
+  : > "$BED/copies"
   old_press
   still attic
   echo second > "$BED/old-lamp/lamp.sh"

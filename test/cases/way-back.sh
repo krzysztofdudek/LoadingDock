@@ -341,6 +341,7 @@ an_agent_plugin_that_somebody_chose_later_stays() { # case
 }
 
 a_running_conversation_finds_the_folder_that_it_was_told_of() { # case
+  : > "$BED/copies"
   old_press
   echo old > "$BED/attic/note"
   told=$BED/attic/.codex/plugins/cache/lamp-market/lamp
@@ -385,7 +386,24 @@ second" "the folders after a newer version"
   gone "$BED/attic/.oma/loading-dock/told"
 }
 
+copilot_reads_its_own_folder_again_when_ours_goes() { # case
+  old_press
+  rm "$BED/tools/copilot" "$BED/tools/codex"
+  mv "$BED/tools/claude" "$BED/tools/copilot"
+  echo old > "$BED/old-lamp/lamp.sh"
+  dock plan Attic
+  typed up Attic $(signs)
+  has "works    tape-press"
+  is "$(cat "$BED/attic/.tools/copilot.markets")" "lamp-market	$BED/attic/.oma/tape-press/program" "the marketplace of ours"
+  everything_goes
+  dock up Attic
+  has "gave copilot its own lamp back"
+  is "$(cat "$BED/attic/.tools/copilot.markets")" "lamp-market	$BED/old-lamp" "the marketplace that came back"
+  is "$(grep -c '"lamp@lamp-market": true' "$BED/attic/.copilot/settings.json")" 1 "the plugin that came back"
+}
+
 copilot_lets_go_of_ours_and_gets_its_own_back() { # case
+  : > "$BED/copies"
   old_press
   rm "$BED/tools/copilot" "$BED/tools/codex"
   mv "$BED/tools/claude" "$BED/tools/copilot"

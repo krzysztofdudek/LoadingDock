@@ -21,6 +21,8 @@ _some_agent() {
 # EARLIER it is one with the files of the release in that folder.
 agent_plugin() {
   _market=
+  # What one program is given is no reason to give it to the next one.
+  _new_here=$CHANGED
   [ ! -f "$PROGRAM/.claude-plugin/marketplace.json" ] ||
     _market=$(LC_ALL=C awk -v file="$PROGRAM/.claude-plugin/marketplace.json" -f "$TOOLS/json.awk" -f "$TOOLS/marketplace.awk")
   _some_agent "$1"
@@ -51,7 +53,13 @@ agent_plugin() {
     _note "$_line"
     [ -z "$LOOK" ] || continue
     [ "$_agent" != codex ] || _shrink_codex "$1"
-    if [ -z "$CHANGED$_was_theirs" ] && _there "$_line"; then
+    _agent_reads "$_agent" "$_market" "$1"
+    # Each program would switch it on again with what gives it anew.
+    if [ $_reads = off ] && [ -z "$_was_theirs" ] && _there "$_line"; then
+      [ -z "$_new_here" ] || _told "$1 is switched off in $_agent, and stays so"
+      continue
+    fi
+    if [ -z "$_new_here$_was_theirs" ] && _there "$_line"; then
       [ "$_agent" != codex ] || _trust "$1@$_market"
       continue
     fi
@@ -61,7 +69,10 @@ agent_plugin() {
     _remember_told "$_agent" "$_market" "$1"
     agent "$_agent" add "$PROGRAM" "$_market" "$1" </dev/null > "$CACHE/$_agent.txt" 2>&1 || :
     _still_found "$_agent" "$_market" "$1"
-    if _there "$_line"; then
+    _agent_reads "$_agent" "$_market" "$1"
+    if [ $_reads = other ]; then
+      broken "$_agent still loads another version of the agent plugin $1 than the one that stands here" "read $(_short "$CACHE/$_agent.txt") on $COMPUTER"
+    elif _there "$_line"; then
       if [ -n "$_was_theirs" ]; then _told "$_agent has the agent plugin $1 from $(_short "$PROGRAM") now"
       elif [ -n "$_again" ]; then _told "gave $1 to $_agent anew"
       else did "gave $1 to $_agent"
@@ -71,6 +82,38 @@ agent_plugin() {
       broken "$_agent did not take the agent plugin $1" "read $(_short "$CACHE/$_agent.txt") on $COMPUTER"
     fi
   done
+}
+
+# What a program loads the next time, into _reads, out of its files alone: same, other, off, or unknown.
+_agent_reads() { # program, marketplace, plugin
+  _reads=unknown
+  _found=$(agent "$1" state "$2" "$3" 2>/dev/null) && [ -n "$_found" ] || return 0
+  { IFS= read -r _on_or_off; IFS= read -r _is_at || :; } <<END
+$_found
+END
+  if [ "$_on_or_off" = off ]; then _reads=off; return 0; fi
+  _ours=$(_plugin_folder "$PROGRAM" "$3") && [ -d "$_ours" ] || return 0
+  if [ -n "$_is_at" ] && [ -d "$_is_at" ] && ! _is_other_version "$_ours" "$_is_at"; then _reads=same; else _reads=other; fi
+}
+
+# Whether a file that both folders have is not the same in them. Only the maker's files count, where we know them: what runs in
+# our folder may write there too.
+_is_other_version() { # ours, theirs
+  ! [ "$1" -ef "$2" ] || return 1
+  if [ -s "$PROGRAM.commit" ]; then
+    _BELOW=$(_below_program "$1") awk 'BEGIN { below = ENVIRON["_BELOW"]; if (below != "") below = below "/" } NR > 2 && index($0, below) == 1 { print "./" substr($0, length(below) + 1) }' "$PROGRAM.commit"
+  else _files_in "$1" | grep -v '\.pyc$'
+  fi | tr '\n' '\0' > "$WORK/compared"
+  {
+    (cd "$1" && xargs -0 cksum < "$WORK/compared") 2>/dev/null
+    echo
+    (cd "$2" && xargs -0 cksum < "$WORK/compared") 2>/dev/null
+  } | awk '
+    $0 == "" { theirs = 1; next }
+    { sum = $1 " " $2; sub(/^[0-9]+ [0-9]+ /, "") }
+    !theirs { is[$0] = sum; next }
+    ($0 in is) && is[$0] != sum { other = 1 }
+    END { exit !other }'
 }
 
 # Codex copies the folder of a marketplace with all that is in it. An older Loading Dock gave it one with its history, and that
