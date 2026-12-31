@@ -135,7 +135,7 @@ What stands under `needs` works already when `up` begins. It has no rights of an
 | `asks_machine <word after ssh>` | for a program that connects by itself: prints a command that it can run before, as "A virtual machine that may be off" below says. Prints nothing for a computer elsewhere |
 | `still_looks <name> <word after ssh>` | for `check` of such a plugin: says `broken` when what that command reads is gone, because the program would then take the machine for one that is off |
 | `docker_machine` | prints the same for the machine in which the Docker of a Mac works |
-| `stop <service>` | stops it without a word. The next `service` starts it again |
+| `stop <service>` | stops it without a word, and it stays stopped when the computer starts again. The next `service` starts it |
 | `stays_on "<what it is>"` | whether services go on here when nobody is signed in, and on a Mac, whether one can be started now. Else it says what the person has to do. On a Mac it fails then. On Linux it does not, and the script goes on: the services run as long as the person is signed in |
 | `door <port> <local address>` | opens a port with https to the private network. A service that trusts only its own computer may refuse what comes through it, so try a real call |
 | `close_doors "<why>"` | closes each port that this plugin opened. `up` opens it again with `door` |

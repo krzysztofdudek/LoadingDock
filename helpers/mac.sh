@@ -141,6 +141,17 @@ _service_waits() {
 stays_on() { ! _service_waits "$1"; }
 
 _service_runs() { launchctl print "gui/$(id -u)/$1" 2>/dev/null | grep -q 'state = running'; }
+
+# launchd starts at the next sign-in whatever lies in its folder. So the file goes until "service", or the program's own install,
+# writes it again. "launchctl disable" would outlive all of this, and an older Loading Dock could not start the service any more. A
+# file that somebody has changed stays.
+_stays_off() {
+  _file_of=$HOME/Library/LaunchAgents/$1.plist
+  [ -f "$_file_of" ] && ! _came_back "$_file_of" || return 0
+  if [ -e "$ON/files$_file_of" ]; then _is_ours "$_file_of"; else _listed "service$_tab$1"; fi || return 0
+  rm -f "$_file_of"
+}
+
 _service_off() {
   launchctl bootout "gui/$(id -u)/$1" 2>/dev/null || :
   # It comes back before the service has ended.

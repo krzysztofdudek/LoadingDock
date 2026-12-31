@@ -194,4 +194,5 @@ _start_again() {
 
 _service_waits() { false; }
 _service_runs() { systemctl --user is-active -q "$1"; }
+_stays_off() { :; }
 _service_off()  { systemctl --user disable -q --now "$1" 2>/dev/null || :; }

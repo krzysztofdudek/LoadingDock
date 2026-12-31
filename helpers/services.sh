@@ -153,7 +153,7 @@ runs() {
 }
 
 # stop <service>   without a word, and it stays on the list. A look stops nothing.
-stop() { [ -n "$LOOK" ] || _service_off "$1"; }
+stop() { [ -n "$LOOK" ] || { _stays_off "$1"; _service_off "$1"; }; }
 
 # One that dies at once runs for a moment too, and its system starts it again and again.
 _look_again() {

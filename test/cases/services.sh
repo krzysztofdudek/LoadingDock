@@ -25,6 +25,52 @@ ends_with() { # the folder that the PATH of the unit ends with
   esac
 }
 
+# A lamp that its script stops as long as it is dark.
+a_stopped_service_stays_stopped_after_a_sign_in_on_a_mac() { # case
+  fleet macos
+  swap Plugins/lamp/linux.sh '^up() {' 'withdraw() { if [ "$colour" = dark ]; then stop lamp; fi; }\
+up() {\
+  if [ "$colour" = dark ]; then waits "It is dark"; return 1; fi'
+  agent=$BED/desk/Library/LaunchAgents/lamp.plist
+  dock up Desk
+  has "works    lamp, tape-names"
+  wrote=$(cat "$agent")
+  cp Sets/Everyday.json "$BED/light"
+  swap Sets/Everyday.json '"colour": "[^}]*"' '"colour": "dark"'
+  dock up Desk
+  has "waits    lamp: It is dark"
+  sign_in_again
+  gone "$BED/desk/.tools/running/lamp"
+  # Nothing is left behind that would keep it from a start.
+  cp "$BED/light" Sets/Everyday.json
+  dock up Desk
+  has "works    lamp, tape-names"
+  there "$BED/desk/.tools/running/lamp"
+  same "$wrote" "$(cat "$agent")" "the file of the service"
+  sign_in_again
+  there "$BED/desk/.tools/running/lamp"
+  # One that somebody changed is theirs.
+  echo '<!-- mine -->' >> "$agent"
+  swap Sets/Everyday.json '"colour": "[^}]*"' '"colour": "dark"'
+  dock up Desk
+  has "waits    lamp: It is dark"
+  there "$agent"
+  printf '%s\n' "$wrote" > "$agent"
+  dock up Desk
+  gone "$agent"
+  swap Sets/Everyday.json '"lamp": {[^}]*}, ' ''
+  dock up Desk
+  has "lamp: gone"
+}
+
+# launchd starts what lies in its folder.
+sign_in_again() {
+  rm -rf "$BED/desk/.tools/running"
+  for one in "$BED/desk/Library/LaunchAgents"/*.plist; do
+    [ ! -f "$one" ] || HOME=$BED/desk launchctl bootstrap gui/0 "$one"
+  done
+}
+
 a_program_outside_the_path_of_a_service() { # system
   wick_fleet $1
   wick_in "$BED/nvm/v24/bin"

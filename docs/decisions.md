@@ -112,6 +112,8 @@ A shell that signs in reads the person's files anew, and on a Mac path_helper pu
 
 **A job reports through Caretaker without naming it in the unit.** With the words `caretaker run` there, Caretaker's own `install/off` would refuse to go.
 
+**A service that `stop` stopped stays stopped after the next sign-in.** On Linux it is disabled. On a Mac its file leaves `~/Library/LaunchAgents`, because launchd starts what lies there. The next `service`, or the program's own install, writes it again. `launchctl disable` was left out: launchd keeps that word when the file and the plugin are gone, and an older Loading Dock that comes back does not know that it has to take it away, so its service would never start. The file goes before the service ends, so after a cut in between the next `up` finds nothing that starts by itself. One that somebody has changed stays, and starts again at a sign-in.
+
 **A job looks for its machine behind Caretaker, not before it.** Before it, Caretaker would hear nothing and call the job stopped. The machine is named by what one types after ssh, because the job connects with that word too, and the same word may lead to a computer elsewhere on another card.
 
 **`up` starts no job,** because it may cost something or write to somebody, and `up` runs often. systemd would make up at once for a time that has passed, so `up` sets the stamp of the timer to now.
