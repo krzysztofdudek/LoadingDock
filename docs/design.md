@@ -90,6 +90,7 @@ Loading Dock keeps its own notes in `~/.oma/loading-dock`:
 |---|---|
 | `made`, `now` | what the plugin made, written down before it is made. `check` sees from it what is missing, and `off` takes it back |
 | `taken` | which of it stood there before, or took the place of something |
+| `given` | the folder that each agent plugin was given out of. `check` compares with it what a program loads |
 | `before/` | what a yes replaced |
 | `folders` | where the way to each thing led |
 | `worked` | the settings of the last `up` that came to its end |

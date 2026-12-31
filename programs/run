@@ -416,8 +416,12 @@ look_at_list() {
     if _there "$_line"; then
       [ "$_kind" != job ] || ! _job_failed "$_thing" || broken "the last run of $_thing failed" "read why on $COMPUTER: $(_job_says "$_thing"). Once that is mended, $(_job_now "$_thing") runs it at once"
       if [ "$_kind" = agent ] && have "$_thing"; then
-        _agent_reads "$_thing" "${_more%"$_tab"*}" "${_more#*"$_tab"}"
-        [ $_reads != other ] || broken "$_thing loads another version of the agent plugin ${_more#*"$_tab"} than the one that stands here" "loading-dock up $COMPUTER"
+        _market=${_more%"$_tab"*} _plugin=${_more#*"$_tab"}
+        _stood_in=$PROGRAM
+        PROGRAM=$(_given_to_agents "$_market" "$_plugin")
+        _agent_reads "$_thing" "$_market" "$_plugin"
+        PROGRAM=$_stood_in
+        [ $_reads != other ] || broken "$_thing loads another version of the agent plugin $_plugin than the one that stands here" "loading-dock up $COMPUTER"
       fi
       [ "$_kind" != file ] || [ ! -f "$ON/files$_thing" ] || _is_ours "$_thing" ||
         waits "On $COMPUTER somebody has changed $(_short "$_thing") since Loading Dock wrote it. When another tool still lays it, stop that first. Then loading-dock plan $COMPUTER"
@@ -486,7 +490,7 @@ remains() {
 
 # What is noted of an install that is off counts for no later one. What waits in "before" does.
 forget_old() {
-  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/to-set" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/ends-work" "$1/awaits" "$1/leans" "$1/applied" && : > "$1/made"
+  rm -f "$1/now" "$1/taken" "$1/folders" "$1/as-it-ran" "$1/owes" "$1/to-set" "$1/kept" "$1/worked" "$1/offers" "$1/targets" "$1/node-files" "$1/ends-work" "$1/awaits" "$1/leans" "$1/applied" "$1/given" && : > "$1/made"
 }
 
 # of_older <name> <off or ends>   what the present public plugin says there for the one that stands here, or nothing.

@@ -352,6 +352,22 @@ mail_room_says_when_a_word_leads_into_a_machine_only_since_the_last_up() { # cas
   never_woken "a word that leads there since"
 }
 
+check_sees_what_a_mail_room_by_hand_gave_to_the_agent_programs() { # case
+  fleet
+  mail_room
+  echo first > "$BED/mail/plugin/tells.md"
+  mail_room_is "name ssh" '"Attic=attic"'
+  HOME=$BED/attic sh "$BED/mail/install/up" host
+  dock up
+  dock check Attic
+  has "works    basics, node, mail-room"
+  cp -R "$BED/attic/.oma/mail-room/cache/source" "$BED/old-mail"
+  echo other > "$BED/old-mail/plugin/tells.md"
+  HOME=$BED/attic claude plugin marketplace add "$BED/old-mail"
+  dock check Attic
+  has "claude loads another version of the agent plugin mail-room than the one that stands here. To mend it: loading-dock up Attic"
+}
+
 # On a Mac Mail Room knows the words of OrbStack by itself.
 mail_room_on_a_mac_gets_a_look_only_for_an_alias() { # case
   orbstack

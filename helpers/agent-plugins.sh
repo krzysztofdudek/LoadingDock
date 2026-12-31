@@ -26,6 +26,7 @@ agent_plugin() {
   [ ! -f "$PROGRAM/.claude-plugin/marketplace.json" ] ||
     _market=$(LC_ALL=C awk -v file="$PROGRAM/.claude-plugin/marketplace.json" -f "$TOOLS/json.awk" -f "$TOOLS/marketplace.awk")
   _some_agent "$1"
+  [ -n "$LOOK" ] || _note_given "$1" || return 1
   for _agent in $AGENTS; do
     reaches "$_agent" && have "$_agent" || continue
     _line="agent$_tab$_agent$_tab$_market$_tab$1"
@@ -82,6 +83,24 @@ agent_plugin() {
       broken "$_agent did not take the agent plugin $1" "read $(_short "$CACHE/$_agent.txt") on $COMPUTER"
     fi
   done
+}
+
+# "check" has to know the folder too, and a script may set PROGRAM only while it gives the plugin. "given": plugin, folder.
+_note_given() {
+  ! grep -qsxF "$1$_tab$PROGRAM" "$ON/given" || return 0
+  { _NAME=$1 awk -F "$_tab" '$1 != ENVIRON["_NAME"]' "$ON/given" 2>/dev/null || :; printf '%s\t%s\n' "$1" "$PROGRAM"; } > "$ON/given.new" &&
+    mv -f "$ON/given.new" "$ON/given" || { _not_written "$ON/given"; return 1; }
+}
+
+# Prints the folder that agent_plugin was given. Where an older Loading Dock noted none, the public plugins have it in these places.
+_given_to_agents() { # marketplace, plugin
+  _noted=$(_NAME=$2 awk -F "$_tab" '$1 == ENVIRON["_NAME"] { print $2 }' "$ON/given" 2>/dev/null) || _noted=
+  for _place_of in "$_noted" "$CACHE/plugin" "$CACHE/source" "$PROGRAM"; do
+    _file=$_place_of/.claude-plugin/marketplace.json
+    [ -n "$_place_of" ] && [ -f "$_file" ] || continue
+    [ "$(LC_ALL=C awk -v file="$_file" -f "$TOOLS/json.awk" -f "$TOOLS/marketplace.awk")" != "$1" ] || { printf '%s\n' "$_place_of"; return 0; }
+  done
+  printf '%s\n' "$PROGRAM"
 }
 
 # What a program loads the next time, into _reads, out of its files alone: same, other, off, or unknown.

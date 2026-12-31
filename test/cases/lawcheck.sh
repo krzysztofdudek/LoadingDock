@@ -87,6 +87,35 @@ lawcheck_and_whycheck_come_stay_are_renewed_and_go() { # case
   is "$(cat "$BED/desk/.tools/claude")" "" "the agent plugins after off"
 }
 
+check_sees_another_version_of_lawcheck_and_whycheck() { # case
+  fleet
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  checks_makers
+  checks_card 1.0.0
+  dock up Desk
+  dock check Desk
+  has "works    basics, node, lawcheck, whycheck"
+  for one in lawcheck whycheck; do
+    cp -R "$BED/desk/.oma/$one/cache/plugin" "$BED/old-$one"
+    echo other >> "$BED/old-$one/plugin/skills/$one/SKILL.md"
+    HOME=$BED/desk claude plugin marketplace add "$BED/old-$one"
+  done
+  see_both() {
+    dock check Desk
+    for one in lawcheck whycheck; do
+      has "$one: claude loads another version of the agent plugin $one than the one that stands here. To mend it: loading-dock up Desk"
+    done
+  }
+  see_both
+  # An older Loading Dock noted no folder.
+  rm "$BED/desk/.oma/loading-dock/data/lawcheck/given" "$BED/desk/.oma/loading-dock/data/whycheck/given"
+  see_both
+  dock up Desk
+  for one in lawcheck whycheck; do has "$one: gave $one to claude anew"; done
+  dock check Desk
+  has "works    basics, node, lawcheck, whycheck"
+}
+
 lawcheck_and_whycheck_from_npm_are_renewed_and_come_back_or_wait() { # case
   fleet
   echo '{ "plugins": {} }' > Sets/Everyday.json
