@@ -63,6 +63,28 @@ up() {\
   has "lamp: gone"
 }
 
+a_service_file_of_an_own_install_is_kept_before_it_leaves_on_a_mac() { # case
+  fleet macos
+  agent=$BED/desk/Library/LaunchAgents/lamp.plist
+  dock up Desk
+  has "works    lamp, tape-names"
+  # As one that the program's own install wrote: on the list, and without a copy of ours.
+  rm "$BED/desk/.oma/loading-dock/data/lamp/files$BED/desk/Library/LaunchAgents/lamp.plist"
+  echo '<!-- mine -->' >> "$agent"
+  mine=$(cat "$agent")
+  swap Plugins/lamp/linux.sh '^up() {' 'withdraw() { if [ "$colour" = dark ]; then stop lamp; fi; }\
+up() {\
+  if [ "$colour" = dark ]; then waits "It is dark"; return 1; fi'
+  swap Sets/Everyday.json '"colour": "[^}]*"' '"colour": "dark"'
+  dock up Desk
+  has "waits    lamp: It is dark"
+  has "lamp: kept ~/Library/LaunchAgents/lamp.plist in ~/.oma/lamp/data/before/"
+  gone "$agent"
+  same "$mine" "$(find "$BED/desk/.oma/lamp/data/before" -name lamp.plist -exec cat {} +)" "the kept file"
+  sign_in_again
+  gone "$BED/desk/.tools/running/lamp"
+}
+
 # launchd starts what lies in its folder.
 sign_in_again() {
   rm -rf "$BED/desk/.tools/running"

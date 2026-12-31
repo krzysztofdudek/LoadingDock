@@ -144,11 +144,15 @@ _service_runs() { launchctl print "gui/$(id -u)/$1" 2>/dev/null | grep -q 'state
 
 # launchd starts at the next sign-in whatever lies in its folder. So the file goes until "service", or the program's own install,
 # writes it again. "launchctl disable" would outlive all of this, and an older Loading Dock could not start the service any more. A
-# file that somebody has changed stays.
+# file of ours that somebody has changed stays. Of one from the program's own install nobody can tell that, so it is kept first.
 _stays_off() {
   _file_of=$HOME/Library/LaunchAgents/$1.plist
   [ -f "$_file_of" ] && ! _came_back "$_file_of" || return 0
-  if [ -e "$ON/files$_file_of" ]; then _is_ours "$_file_of"; else _listed "service$_tab$1"; fi || return 0
+  if [ -e "$ON/files$_file_of" ]; then _is_ours "$_file_of" || return 0
+  else
+    _listed "service$_tab$1" && _lay_aside "$_file_of" "$_file_of" || return 0
+    did "kept $(_short "$_file_of") in $(_short "$_beside"), because it leaves its place and nobody can tell whether somebody has changed it"
+  fi
   rm -f "$_file_of"
 }
 
