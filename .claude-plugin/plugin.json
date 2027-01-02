@@ -1,6 +1,6 @@
 {
   "name": "loading-dock",
-  "version": "0.0.38",
+  "version": "0.0.39",
   "description": "What a person needs to set up their computers for work with coding agents: skills for the agent, and a program for what repeats.",
   "author": { "name": "Krzysztof Dudek", "url": "https://github.com/krzysztofdudek" },
   "homepage": "https://github.com/krzysztofdudek/LoadingDock",
