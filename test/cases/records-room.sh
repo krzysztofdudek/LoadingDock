@@ -18,6 +18,7 @@ if [ -f "$room/new" ]; then
   number=0.1.1 commit=',"noCommit":"packed from a folder without Git"'
   [ ! -e "$room/.git" ] || [ -n "$(git -C "$room" status --porcelain)" ] || commit=",\"commit\":{\"id\":\"$(git -C "$room" rev-parse HEAD)\",\"time\":1}"
 fi
+[ ! -f "$room/package-lock.json" ] || [ -f "$room/node_modules/pictures/encode.js" ] || { echo "Type npm ci in this folder"; exit 1; }
 [ ! -f "$HOME/.tools/no-net" ] || { echo "Nothing was packed"; exit 1; }
 sum=$(cat "$1"/* | git hash-object --stdin)
 echo "{\"version\":\"$number\",\"sum\":\"$sum\",\"model\":{\"name\":\"m\",\"sum\":\"0\"}$commit}" > "$1/release.json"
@@ -90,7 +91,7 @@ END
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$room.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/krzysztofdudek/RecordsRoom
   put "$BED/tools/node" <<'END'
 #!/bin/sh
-case $1 in -p) echo "$0" ;; */pack.mjs) exec sh "$@" ;; *) echo v24.0.0 ;; esac
+case $1 in -p) echo "$0" ;; */pack.mjs | */npm-cli.js) exec sh "$@" ;; *) echo v24.0.0 ;; esac
 END
   chmod +x "$BED/tools/node"
   mkdir -p "$BED/desk/.tools"
@@ -110,6 +111,24 @@ records_card() { # the further settings, the commit
   put "$BED/desk/fleet/Sets/Everyday.json" <<END
 { "plugins": { "basics": {}, "node": {}, "records-room": { "version": "${2:-$(git -C "$BED/room" rev-parse HEAD)}"${1:-} } } }
 END
+}
+
+# From 0.3.0 on its packer wants a package that npm brings. The invented npm lies beside the invented node, as the real one does, and
+# keeps what it brought in the home, unless it is told another place.
+room_with_a_package() { # what is in it now. Prints its commit
+  echo node_modules/ > "$BED/room/.gitignore"
+  echo '{ "name": "records-room", "dependencies": { "pictures": "1.0.0" } }' > "$BED/room/package.json"
+  echo '{ "lockfileVersion": 3 }' > "$BED/room/package-lock.json"
+  put "$BED/lib/node_modules/npm/bin/npm-cli.js" <<'END'
+echo "$*" >> "$HOME/.tools/npm"
+keeps=$HOME/.npm logs=$HOME/.npm/_logs
+for one in "$@"; do case $one in --cache=*) keeps=${one#*=} ;; --logs-dir=*) logs=${one#*=} ;; esac; done
+mkdir -p "$keeps" "$logs" && : > "$keeps/kept" && : > "$logs/log"
+[ ! -f "$HOME/.tools/no-npm" ] || { echo "npm error ENOTFOUND registry.example.com, key velvet" >&2; exit 1; }
+[ "$1" = ci ] && [ -f package-lock.json ] || exit 1
+mkdir -p node_modules/pictures && : > node_modules/pictures/encode.js
+END
+  newer_room "$1"
 }
 
 installs_of_records() { cat "$BED/desk/.tools/installs" 2>/dev/null | wc -l | tr -d ' '; }
@@ -533,6 +552,77 @@ a_records_room_that_is_not_packed_or_not_installed_leaves_nothing_half() { # cas
   has "broken   records-room: the install of Records Room ended with 1. To mend it: type on Desk: sh ~/.oma/records-room/program/current/install, which says why"
   gone "$BED/desk/.oma/records-room/cache/release"
   there "$BED/desk/.oma/records-room/program/current/install"
+}
+
+a_records_room_with_a_package_is_packed_with_the_npm_of_its_node() { # case
+  fleet
+  records_maker
+  oma=$BED/desk/.oma/records-room
+  # One that needs no package asks no npm.
+  echo '{ "name": "records-room", "dependencies": {} }' > "$BED/room/package.json"
+  echo '{ "lockfileVersion": 3 }' > "$BED/room/package-lock.json"
+  sed '/package-lock.json/d' "$BED/room/install/pack.mjs" > "$BED/pack" && cp "$BED/room/install/pack.mjs" "$BED/pack.later" && cp "$BED/pack" "$BED/room/install/pack.mjs"
+  later_room first > /dev/null
+  records_card
+  dock up Desk
+  has "works    basics, node, records-room"
+  cp "$BED/pack.later" "$BED/room/install/pack.mjs"
+  second=$(room_with_a_package second)
+  gone "$BED/desk/.tools/npm"
+  echo no > "$oma/config/pictures.txt"
+  records_card
+  dock up Desk
+  has "works    basics, node, records-room"
+  case $(cat "$BED/desk/.tools/npm") in "ci --omit=dev --ignore-scripts "*) ;; *) wrong "npm was asked otherwise: $(cat "$BED/desk/.tools/npm")" ;; esac
+  case $(cat "$oma/program/current/release.json") in *"\"commit\":{\"id\":\"$second\""*) ;; *) wrong "the build does not name its commit" ;; esac
+  gone "$BED/desk/.npm"
+  gone "$oma/cache/packing.txt"
+  # Only the person writes the yes to smaller pictures, and nothing here touches it.
+  is "$(cat "$oma/config/pictures.txt")" no "the word about pictures after up"
+  echo '{ "plugins": {} }' > Sets/Everyday.json
+  dock up Desk
+  has "records-room: gone. Its data stays"
+  is "$(cat "$oma/config/pictures.txt")" no "the word about pictures after off"
+}
+
+a_records_room_whose_package_does_not_come_says_where_to_read_why() { # case
+  fleet
+  records_maker
+  commit=$(room_with_a_package first)
+  records_card
+  oma=$BED/desk/.oma/records-room
+  : > "$BED/desk/.tools/no-npm"
+  dock up Desk
+  has "broken   records-room: Records Room could not be packed, because npm did not bring the package that it takes along. To mend it: see that Desk reaches the registry of npm, or the one that the person's own ~/.npmrc names"
+  has "What was said lies on Desk in ~/.oma/records-room/cache/packing.txt"
+  hasnt velvet
+  case $(cat "$oma/cache/packing.txt") in *"ENOTFOUND registry.example.com"*) ;; *) wrong "the file does not say what npm said" ;; esac
+  gone "$oma/cache/release"
+  gone "$BED/desk/.npm"
+  is "$(installs_of_records)" 0 "installs of what was not packed"
+  # What was packed by hand into the cache needs no npm.
+  rm "$BED/desk/.tools/no-npm" "$BED/desk/.tools/npm"
+  (cd "$BED/room" && HOME=$BED/desk sh "$BED/lib/node_modules/npm/bin/npm-cli.js" ci --cache="$BED/kept" --logs-dir="$BED/kept") &&
+    HOME=$BED/desk sh "$BED/room/install/pack.mjs" "$oma/cache/release" && echo "$commit" > "$oma/cache/release.commit"
+  rm "$BED/desk/.tools/npm"
+  dock up Desk
+  has "works    basics, node, records-room"
+  gone "$BED/desk/.tools/npm"
+}
+
+a_node_without_npm_packs_with_another_one_or_says_so() { # case
+  fleet
+  records_maker
+  room_with_a_package first > /dev/null
+  records_card
+  mv "$BED/lib" "$BED/elsewhere"
+  dock up Desk
+  has "waits    records-room: Records Room is packed with npm, and the Node on Desk has none"
+  is "$(installs_of_records)" 0 "installs without npm"
+  printf '#!/bin/sh\nexec sh "%s" "$@"\n' "$BED/elsewhere/node_modules/npm/bin/npm-cli.js" > "$BED/tools/npm"
+  chmod +x "$BED/tools/npm"
+  dock up Desk
+  has "works    basics, node, records-room"
 }
 
 a_records_room_that_was_never_taken_over_does_not_go() { # case

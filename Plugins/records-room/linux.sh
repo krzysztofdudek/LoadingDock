@@ -14,6 +14,7 @@ keeps_config
 # its commit itself. It outlasts "off", as the data do, so that no older build comes back to them.
 builds=$PLACE/builds.txt
 release=$PLACE/cache/release
+packing=$PLACE/cache/packing.txt
 
 # Records Room has no command that takes an address back, and its settings are not ours to change.
 withdraw() {
@@ -214,18 +215,49 @@ find_node() {
 as_a_clone() {
   rm -rf "$WORK/clone"
   { git init -q "$WORK/clone" && git -C "$WORK/clone" fetch -q --depth 1 --no-tags "$from" "$wanted" &&
-    git -C "$WORK/clone" checkout -q --force --detach "$wanted"; } </dev/null >/dev/null 2>&1
+    git -C "$WORK/clone" checkout -q --force --detach "$wanted"; } </dev/null
 }
 
 pack() {
   if [ "$(cat "$release.commit" 2>/dev/null)" = "$wanted" ] && [ -f "$release/release.json" ]; then return 0; fi
   rm -rf "$release" "$release.commit"
-  if ! as_a_clone || ! "$node" "$WORK/clone/install/pack.mjs" "$release" </dev/null >/dev/null 2>&1 || [ ! -f "$release/release.json" ]; then
-    rm -rf "$release"
-    broken "Records Room could not be packed" "see that $COMPUTER reaches github.com and has 1 GB free on its disk, then loading-dock up $COMPUTER. To read why, type there: node $(short "$PROGRAM")/install/pack.mjs <a new folder>"
+  again="Mend that, then loading-dock up $COMPUTER"
+  if ! as_a_clone > "$packing" 2>&1; then
+    not_packed "its source did not come" "see that $COMPUTER reaches github.com"
     return 1
   fi
+  packages || return 1
+  if ! "$node" "$WORK/clone/install/pack.mjs" "$release" </dev/null > "$packing" 2>&1 || [ ! -f "$release/release.json" ]; then
+    rm -rf "$release"
+    not_packed "its own packer stopped" "see that $COMPUTER reaches github.com and has 1 GB free on its disk"
+    return 1
+  fi
+  rm -f "$packing"
   echo "$wanted" > "$release.commit"
+}
+
+# What git, npm and the packer say may name folders and a registry with its key, so it stays in a file there.
+not_packed() { # why, what to see first
+  broken "Records Room could not be packed, because $1" "$2. What was said lies on $COMPUTER in $(short "$packing"). $again"
+}
+
+# From 0.3.0 on the packer takes a package along that npm has to bring first. npm reads the person's own settings, for a registry
+# or a proxy of theirs, and what it keeps and logs goes away with this run.
+packages() {
+  [ -f "$WORK/clone/package-lock.json" ] || return 0
+  case $(value_of "$WORK/clone/package.json" dependencies | tr -d ' \n') in '' | '{}' | null) return 0 ;; esac
+  npm=${node%/*/*}/lib/node_modules/npm/bin/npm-cli.js
+  if [ -f "$npm" ]; then set -- "$node" "$npm"
+  elif command -v npm >/dev/null; then set -- npm
+  else
+    waits "Records Room is packed with npm, and the Node on $COMPUTER has none. Put npm beside that Node, or take that Node off, or say yes to its sign in plan when there is one, so that the one of Loading Dock comes with its npm. Then loading-dock up $COMPUTER"
+    return 1
+  fi
+  (cd "$WORK/clone" && NODE_DISABLE_COMPILE_CACHE=1 exec "$@" ci --omit=dev --ignore-scripts --no-audit --no-fund --no-update-notifier \
+    --cache="$WORK/npm" --logs-dir="$WORK/npm/logs") </dev/null > "$packing" 2>&1 || {
+    not_packed "npm did not bring the package that it takes along" "see that $COMPUTER reaches the registry of npm, or the one that the person's own ~/.npmrc names"
+    return 1
+  }
 }
 
 remember() { # build, commit

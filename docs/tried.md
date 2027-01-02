@@ -49,7 +49,7 @@ Each of these ran once, with the version named. None of them is in a test with t
 - **`engine-room`, 0.6.0 and 0.6.1,** in a container with systemd, ssh and Claude Code.
   - Built from source: two computers with one queue, and the line of the key. A job ran on the other computer and went on while the queue was renewed. One installed by hand was taken over with its queue running. All were taken off and named again.
   - From the releases on the web: up, a second up that changed nothing, check and off. An off was cut before the installer began, with a job after it.
-- **`records-room`, 0.1.0 and 0.1.1,** in a container with systemd and an empty archive. 0.1.0 of an older Loading Dock was renewed to 0.1.1, which waited for the passphrase. A second up changed nothing, and off was refused. After its own `--back` to 0.1.0, `up` waited for a plan.
+- **`records-room`, 0.1.0 and 0.1.1,** in a container with systemd and an empty archive. 0.1.0 of an older Loading Dock was renewed to 0.1.1, which waited for the passphrase. A second up changed nothing, and off was refused. After its own `--back` to 0.1.0, `up` waited for a plan. 0.3.0 was packed on Linux, in an empty home with the Node 24 of nodejs.org and its npm: 8 seconds, 172 MB, its commit in the build, and nothing of npm left in the home. 0.2.1 was packed the same way without reaching a registry. With a registry that does not answer npm gave up after 73 seconds. Nobody has packed 0.3.0 on a Mac, or installed what was packed here.
 
 ### git
 

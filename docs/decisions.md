@@ -260,7 +260,7 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 
 ## records-room
 
-**It is put here by its own install.** It has no release to download, so the files of one commit are packed on the computer itself, in a throwaway clone: only there does a build write its commit into itself. They are packed with the Node of Loading Dock, which needs no library of the system. The install is never cut off, because an archive has 12 minutes for its start, the same again when the build before has to come back, and two more until its state is known.
+**It is put here by its own install.** It has no release to download, so the files of one commit are packed on the computer itself, in a throwaway clone: only there does a build write its commit into itself. They are packed with a Node that needs no library of the system, as that of Loading Dock does not. The install is never cut off, because an archive has 12 minutes for its start, the same again when the build before has to come back, and two more until its state is known.
 
 | The install ends with | `up` |
 |---|---|
@@ -269,6 +269,12 @@ Antigravity installs the folder of a plugin, and runs no hook of the open form. 
 | 3, and a service does not start | It is in place and broken. The next `up` starts it from there |
 | 3, and the build before does not start either | Broken. The next `up` installs anew |
 | 1 | It was not done, and `up` says why. The install of 0.1.0 has only 0 and 1 |
+
+**What it needs from npm comes into the same throwaway clone.** From 0.3.0 on a release takes a package along. When the commit has a lock file and names `dependencies`, `npm ci` runs there first, without the packages for developing and without any script of a package. An older commit asks no npm and no registry. It is the npm in the folder of the Node that packs, else the one that a shell finds, and without either `up` waits. npm reads the person's `~/.npmrc`, because a registry or a proxy of theirs stands there. Its cache and its logs lie in the folder of this run and go with it, so nothing of it stays in the home. The packer compares what came with sums of its own.
+
+**Why it was not packed lies in a file.** `up` says which of the three steps failed: the source, npm or the packer. What was said is in `cache/packing.txt`, because it may name folders and a registry with its key. The next packing writes over it, and one that works takes it away. A release that lies packed in `cache/release`, with its commit in `release.commit`, is installed as it is.
+
+**The yes to smaller pictures is the person's.** From 0.3.0 on Records Room deletes the originals of pictures for good once `smaller` stands in its `config/pictures.txt`. No script here writes, reads or takes away that file, and no setting of the card names it.
 
 **Nobody goes back by the card.** What an older build cannot read is for the person to weigh, so no script here types `--older` or `--back`. `up` notes in `ran` which build it left running. When another one runs later and the card still names the first, somebody has gone back, and `up` waits until a `plan` has shown that it puts the newer one in place again.
 

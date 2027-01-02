@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `records-room` could not set up Records Room 0.3.0 or newer, because that needs a package from npm before it can be packed. Now `up` brings the package with the npm that belongs to your Node. Nothing of it stays in your home.
+- When Records Room could not be packed, `up` named a command that did not show the reason. Now it says whether the source, npm or the packing failed, and names the file with what was said.
+
 ## 0.0.38 (2026-12-31)
 
 ### Before you upgrade
