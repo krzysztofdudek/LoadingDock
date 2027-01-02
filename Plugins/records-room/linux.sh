@@ -44,6 +44,7 @@ up() {
     comes="Records Room and its services, by its own install"
     [ -z "$stands_at" ] || [ "$build" = data ] || comes="Records Room at $(printf %.7s "$wanted") in place of the one at $(printf %.7s "$stands_at"), by its own install, which starts it again"
     [ -z "$LOOK" ] || ! was_taken_back || see means "" "puts Records Room at $(printf %.7s "$wanted") in place again, after somebody went back from it to the one before. To keep that one, write \"version\": \"$stands_at\" for records-room"
+    [ -z "$LOOK" ] || ! begins_smaller || see means "" "makes pictures smaller that your agents looked at, and deletes their originals for good, because the archive is new"
     act "$comes" renew || return 1
   elif ! is_whole; then
     stays_on "Records Room" || return 1
@@ -107,6 +108,14 @@ role() {
   elif [ -f "$HOME/.config/systemd/user/$keeper.service" ] || [ -e "$at/archive" ] || [ -L "$at/archive" ] || [ -s "$CONFIG/archive.txt" ]; then echo keeps
   elif holds "$at" || [ -f "$program/started.json" ]; then echo brings
   fi
+}
+
+# From 0.3.0 on Records Room writes its own yes to smaller pictures when the first passphrase is chosen for an archive in which
+# nothing lies yet. A word that stands in the file before stays.
+begins_smaller() {
+  [ "$store" = true ] && [ ! -e "$CONFIG/pictures.txt" ] && [ ! -s "$CONFIG/archive.txt" ] && ! holds "$(its_data)/archive/areas" || return 1
+  its_version=$(value_of "$PROGRAM/package.json" version 2>/dev/null | tr -d '"') || its_version=
+  [ -z "$its_version" ] || ! is_older "$its_version" 0.3.0
 }
 
 address_file() { if [ "$(its_data)" = "$older_data" ]; then echo "$older_data/archive/address.txt"; else echo "$CONFIG/address.txt"; fi; }

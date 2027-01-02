@@ -5,7 +5,7 @@
 ### Before you upgrade
 
 - Records Room starts again with this `up`. On the computer with the archive that may take over 12 minutes. Upgrade that computer first.
-- Records Room 0.3.0 can make pictures that agents looked at smaller and delete their originals for good. It does that only after you wrote `smaller` into `~/.oma/records-room/config/pictures.txt` on the computer with the archive. Nobody can bring the originals back. `loading-dock` never writes that file.
+- Records Room 0.3.0 can make pictures that agents looked at smaller and delete their originals for good. In an archive that you have already it does that only after you wrote `smaller` into `~/.oma/records-room/config/pictures.txt` on the computer with the archive. Nobody can bring the originals back. `loading-dock` never writes that file.
 - `front-desk`: its service starts again once on each computer. The way back from Front Desk 0.1.26 leads only to 0.1.25.
 - Caretaker starts again once with this `up`.
 - Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.

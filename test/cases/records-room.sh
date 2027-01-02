@@ -585,6 +585,53 @@ a_records_room_with_a_package_is_packed_with_the_npm_of_its_node() { # case
   is "$(cat "$oma/config/pictures.txt")" no "the word about pictures after off"
 }
 
+a_new_archive_tells_before_that_it_makes_pictures_smaller() { # case
+  fleet
+  records_maker ', "store": "true"'
+  oma=$BED/desk/.oma/records-room
+  smaller="makes pictures smaller that your agents looked at, and deletes their originals for good, because the archive is new"
+  echo '{ "version": "0.3.0" }' > "$BED/room/package.json"
+  later_room first > /dev/null
+  records_card ', "store": "true"'
+  typed plan Desk
+  has "* means    records-room: this computer keeps the archive"
+  has "* means    records-room: $smaller"
+  # The person wants them whole, and says so before the archive is there.
+  mkdir -p "$oma/config"
+  echo whole > "$oma/config/pictures.txt"
+  typed plan Desk
+  hasnt "$smaller"
+  dock up Desk
+  has "works    basics, node, records-room"
+  is "$(cat "$oma/config/pictures.txt")" whole "the word about pictures after the first up"
+  is "$(tail -n 1 "$BED/desk/.tools/installs")" "install --store" "how it was installed"
+}
+
+an_archive_that_stands_needs_no_new_yes_for_its_pictures() { # case
+  fleet
+  records_maker ', "store": "true"'
+  echo '{ "version": "0.2.1" }' > "$BED/room/package.json"
+  later_room first > /dev/null
+  records_card ', "store": "true"'
+  typed plan Desk
+  hasnt "makes pictures smaller"
+  typed up Desk
+  has "works    basics, node, records-room"
+  echo '{ "version": "0.3.0" }' > "$BED/room/package.json"
+  later_room second > /dev/null
+  records_card ', "store": "true"'
+  # Nothing came in yet, so to Records Room this archive is still new.
+  typed plan Desk
+  has "makes pictures smaller"
+  mkdir -p "$BED/desk/.oma/records-room/data/archive/areas/one"
+  typed plan Desk
+  has "in place of the one at"
+  hasnt "* means"
+  typed up Desk
+  has "works    basics, node, records-room"
+  gone "$BED/desk/.oma/records-room/config/pictures.txt"
+}
+
 a_records_room_whose_package_does_not_come_says_where_to_read_why() { # case
   fleet
   records_maker
