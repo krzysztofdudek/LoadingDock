@@ -8,8 +8,11 @@
 - Records Room 0.3.0 can make pictures that agents looked at smaller and delete their originals for good. In an archive that you have already it does that only after you wrote `smaller` into `~/.oma/records-room/config/pictures.txt` on the computer with the archive. Nobody can bring the originals back. `loading-dock` never writes that file.
 - `front-desk`: its service starts again once on each computer. The way back from Front Desk 0.1.26 leads only to 0.1.25.
 - Caretaker starts again once with this `up`.
+- `caretaker`: with `caretaker tidy on`, tidying on Linux now also removes a running container in which only `tail -f /dev/null` waits, 12 hours after somebody last entered it and with what is inside. A running one of a dev container or of Compose stays. Images without a name go after 2 days without use. `caretaker tidy` lists first what would go.
 - Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
 - `engine-room`: a card with `"rented": true` now lets every command of that area go to a rented computer, also without `"rent": true` in `lease.json`. That can cost more, within your limits. Take `"rented": true` off the card before you upgrade to prevent it. It counts only on a card with `"kind": "own"`.
+- `engine-room`: `"rent": false` in the entry `*` of a `lease.json` no longer keeps a project away from rented computers. On a single command it still does. To keep one project away, take it out of `recognise` on that card and give it a card of its own without `rented`.
+- `engine-room`: update every computer on which you type commands. Only there is the fault mended by which a job could delete your files through a link.
 - `engine-room`: while little memory is free on a computer, no new job starts there for up to 30 minutes. This can no longer be switched off.
 - `engine-room`: `lease status` prints a short text now, and the lines of a waiting or a red command have new words. A script that reads them takes `lease status --json` and the exit code.
 - `engine-room`: write the new fields `shares` and `cores` into a `lease.json` only when every computer where its commands are typed has the new version. An older `lease` then runs nothing.
@@ -25,8 +28,9 @@
   - `caretaker` says how much memory is free, and `caretaker --last 8h --on <computer>` tells the past of another computer.
   - `caretaker queue` shows the processor time that the jobs of each project took.
   - With the guard on, an agent can end one thing that is not its own after your yes on a page. This is off until you name the page.
+  - With the guard on, the agent that last started a container may stop or restart it, also when another conversation made it.
   - A `door` without `door_names` no longer tells the names of other machines or which agent a conversation has.
-  - Tidying also finds images without a name in Docker 29, and containers in which only `tail -f /dev/null` runs. After a computer was off or asleep, you no longer hear of jobs whose turn has not come yet.
+  - After a computer was off or asleep, you no longer hear of jobs whose turn has not come yet.
 - `engine-room` sets up Engine Room 0.15.0:
   - A large test can run in shares on several computers at once, and `lease --red <number>` runs only the red ones again.
   - `lease pause` stops new jobs on all computers, `lease first` puts one project before the others, `lease avoid` keeps one off a computer, and `lease full` gives jobs nearly all cores of a computer.

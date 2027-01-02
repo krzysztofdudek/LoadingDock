@@ -44,7 +44,7 @@ up() {
     comes="Records Room and its services, by its own install"
     [ -z "$stands_at" ] || [ "$build" = data ] || comes="Records Room at $(printf %.7s "$wanted") in place of the one at $(printf %.7s "$stands_at"), by its own install, which starts it again"
     [ -z "$LOOK" ] || ! was_taken_back || see means "" "puts Records Room at $(printf %.7s "$wanted") in place again, after somebody went back from it to the one before. To keep that one, write \"version\": \"$stands_at\" for records-room"
-    [ -z "$LOOK" ] || ! begins_smaller || see means "" "makes pictures smaller that your agents looked at, and deletes their originals for good, because the archive is new"
+    [ -z "$LOOK" ] || ! begins_smaller "$PROGRAM/package.json" || see means "" "makes pictures smaller that your agents looked at, and deletes their originals for good, because the archive is new"
     act "$comes" renew || return 1
   elif ! is_whole; then
     stays_on "Records Room" || return 1
@@ -112,9 +112,9 @@ role() {
 
 # From 0.3.0 on Records Room writes its own yes to smaller pictures when the first passphrase is chosen for an archive in which
 # nothing lies yet. A word that stands in the file before stays.
-begins_smaller() {
+begins_smaller() { # the file that names its version
   [ "$store" = true ] && [ ! -e "$CONFIG/pictures.txt" ] && [ ! -s "$CONFIG/archive.txt" ] && ! holds "$(its_data)/archive/areas" || return 1
-  its_version=$(value_of "$PROGRAM/package.json" version 2>/dev/null | tr -d '"') || its_version=
+  its_version=$(value_of "$1" version 2>/dev/null | tr -d '"') || its_version=
   [ -z "$its_version" ] || ! is_older "$its_version" 0.3.0
 }
 
@@ -227,9 +227,15 @@ as_a_clone() {
     git -C "$WORK/clone" checkout -q --force --detach "$wanted"; } </dev/null
 }
 
+# The commit goes first, or a cut in the middle would leave half a release that counts as whole.
+forget_packed() {
+  rm -f "$release.commit"
+  rm -rf "$release"
+}
+
 pack() {
-  if [ "$(cat "$release.commit" 2>/dev/null)" = "$wanted" ] && [ -f "$release/release.json" ]; then return 0; fi
-  rm -rf "$release" "$release.commit"
+  if [ "$(cat "$release.commit" 2>/dev/null)" = "$wanted" ] && [ -f "$release/release.json" ]; then rm -f "$packing"; return 0; fi
+  forget_packed
   again="Mend that, then loading-dock up $COMPUTER"
   if ! as_a_clone > "$packing" 2>&1; then
     not_packed "its source did not come" "see that $COMPUTER reaches github.com"
@@ -259,10 +265,11 @@ packages() {
   if [ -f "$npm" ]; then set -- "$node" "$npm"
   elif command -v npm >/dev/null; then set -- npm
   else
+    rm -f "$packing"
     waits "Records Room is packed with npm, and the Node on $COMPUTER has none. Put npm beside that Node, or take that Node off, or say yes to its sign in plan when there is one, so that the one of Loading Dock comes with its npm. Then loading-dock up $COMPUTER"
     return 1
   fi
-  (cd "$WORK/clone" && NODE_DISABLE_COMPILE_CACHE=1 exec "$@" ci --omit=dev --ignore-scripts --no-audit --no-fund --no-update-notifier \
+  (cd "$WORK/clone" && NODE_DISABLE_COMPILE_CACHE=1 exec "$@" ci --omit=dev --ignore-scripts --dry-run=false --global=false --no-audit --no-fund --no-update-notifier \
     --cache="$WORK/npm" --logs-dir="$WORK/npm/logs") </dev/null > "$packing" 2>&1 || {
     not_packed "npm did not bring the package that it takes along" "see that $COMPUTER reaches the registry of npm, or the one that the person's own ~/.npmrc names"
     return 1
@@ -281,10 +288,10 @@ renew() {
   : > "$ON/by-us"
   if ! run_install "$release"; then
     # In place it may be all the same, and is started from there the next time.
-    [ "$(build_here)" != "$made" ] || rm -rf "$release" "$release.commit"
+    [ "$(build_here)" != "$made" ] || forget_packed
     return 1
   fi
-  rm -rf "$release" "$release.commit"
+  forget_packed
   did "installed Records Room at $(printf %.7s "$wanted") and started it"
 }
 
@@ -414,7 +421,10 @@ is_broken() {
 waits_for_a_person() {
   own="On $COMPUTER, in a terminal of your own, type:"
   case $said in
-    *'Nobody has chosen a passphrase'*) waits "$own records open. There you choose the passphrase of the archive, which no agent may do or see. Until then the archive takes nothing in" ;;
+    *'Nobody has chosen a passphrase'*)
+      keeps_whole=
+      ! begins_smaller "$(current)/release.json" || keeps_whole=". A new archive makes pictures smaller that your agents looked at, and deletes their originals for good. To keep them, write \`whole\` into ~/.oma/records-room/config/pictures.txt there before you choose the passphrase"
+      waits "$own records open. There you choose the passphrase of the archive, which no agent may do or see. Until then the archive takes nothing in$keeps_whole" ;;
     *'records open state'*) waits "$own records open state. It shows what waits for your yes" ;;
     *'records open waiting'* | *'nobody knows whose'*) waits "$own records open waiting. There you say whose the conversations are that no card names" ;;
     *'does not let'*) waits "The archive does not let $COMPUTER bring all of its conversations. In a terminal of your own, on the computer that keeps the archive, type: records open. If it asks for no yes, the card there does not name $COMPUTER under agents_on" ;;

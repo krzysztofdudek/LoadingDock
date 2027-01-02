@@ -317,19 +317,34 @@ check() {
     fi
   fi
   # It says what does not work, one sentence a line.
-  if said=$("$HOME/.oma/bin/caretaker" check 2>&1); then return 0; fi
+  if said=$("$HOME/.oma/bin/caretaker" check 2>&1); then
+    printf '%s\n' "$said" | while IFS= read -r why; do
+      case $why in 'Since '*' an agent may end one thing that is not its own, '*) page_of_a_yes ;; esac
+    done
+    return 0
+  fi
   printf '%s\n' "${said:-caretaker check failed and said nothing}" | while IFS= read -r why; do
     # shellcheck disable=SC1112
     case $why in
       'Nobody can be told'* | 'Nobody can ask for /state'* | *'has not been reached'* | *'no computer asked for it'*) waits "On $COMPUTER: $why" ;;
       'Docker is set to start with this computer, and does not run'*) waits "On $COMPUTER: ${why%.}. Type there: sudo systemctl start docker, or for a Docker of your own user: systemctl --user start docker" ;;
+      'Since '*' an agent may end one thing that is not its own, '*) page_of_a_yes ;;
       # What it says behind the troubles, and also when all works.
       'The guard’s shell.sh was damaged'*) broken "$why" "loading-dock up $COMPUTER" ;;
-      '' | 'Whether the guard '* | 'Switched off: '* | 'That is over its limit '* | 'The door answers no other computer: '* | *' does not answer at '* | *' has not answered once since '* | *': no computer has asked for it since '* | 'What the host has left '* | 'Notes cannot reach '* | \
-        'Since '*' an agent may end one thing that is not its own, '* | 'What '*' takes is not shown as its own: '*) ;;
+      '' | 'Whether the guard '* | 'Switched off: '* | 'That is over its limit '* | 'The door answers no other computer: '* | *' does not answer at '* | *' has not answered once since '* | *': no computer has asked for it since '* | 'What the host has left '* | 'Notes cannot reach '* | 'What '*' takes is not shown as its own: '*) ;;
       *) broken "$why" "\`caretaker check\` on $COMPUTER says more" ;;
     esac
   done
+}
+
+# One that the card does not name may be the work of an agent, so the person hears of it.
+page_of_a_yes() {
+  while IFS= read -r one; do
+    case $one in guard.once=* | guard=*'"once"'*) return 0 ;; esac
+  done <<END
+$more
+END
+  waits "On $COMPUTER: $why"
 }
 
 off() {

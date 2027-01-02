@@ -152,8 +152,22 @@ caretaker_says_what_waits_for_the_person() { # case
   hasnt "over ssh is not known"
   hasnt "Attic does not answer"
   hasnt "A word for the next in line"
-  hasnt "an agent may end one thing"
+  has "waits    caretaker: On Desk: Since 1 May 14:20 an agent may end one thing"
   hasnt "is not shown as its own"
+  # Caretaker says it also when all works. One that the card names is no news.
+  says_since() { printf '#!/bin/sh\necho "It runs."\necho "Since 1 May 14:20 an agent may end one thing that is not its own, on a yes that \140/opt/page\140 confirms."\n' > "$BED/desk/.oma/caretaker/cache/bin/caretaker"; }
+  rm "$BED/desk/.tools/troubles"
+  says_since
+  dock check Desk
+  has "waits    caretaker: On Desk: Since 1 May 14:20 an agent may end one thing"
+  hasnt "It runs."
+  put Sets/Everyday.json <<END
+{ "plugins": { "basics": {}, "node": {}, "caretaker": { "version": "$(git -C "$BED/maker" rev-parse HEAD)", "more": ["guard.once=[\"/opt/page\", \"{number}\", \"{text}\"]"] } } }
+END
+  dock up Desk
+  says_since
+  dock check Desk
+  has "works    basics, node, caretaker"
 }
 
 caretaker_writes_the_folders_of_copies_and_further_settings() { # case

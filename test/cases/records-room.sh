@@ -18,6 +18,8 @@ if [ -f "$room/new" ]; then
   number=0.1.1 commit=',"noCommit":"packed from a folder without Git"'
   [ ! -e "$room/.git" ] || [ -n "$(git -C "$room" status --porcelain)" ] || commit=",\"commit\":{\"id\":\"$(git -C "$room" rev-parse HEAD)\",\"time\":1}"
 fi
+its=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$room/package.json" 2>/dev/null)
+number=${its:-$number}
 [ ! -f "$room/package-lock.json" ] || [ -f "$room/node_modules/pictures/encode.js" ] || { echo "Type npm ci in this folder"; exit 1; }
 [ ! -f "$HOME/.tools/no-net" ] || { echo "Nothing was packed"; exit 1; }
 sum=$(cat "$1"/* | git hash-object --stdin)
@@ -573,7 +575,7 @@ a_records_room_with_a_package_is_packed_with_the_npm_of_its_node() { # case
   records_card
   dock up Desk
   has "works    basics, node, records-room"
-  case $(cat "$BED/desk/.tools/npm") in "ci --omit=dev --ignore-scripts "*) ;; *) wrong "npm was asked otherwise: $(cat "$BED/desk/.tools/npm")" ;; esac
+  case $(cat "$BED/desk/.tools/npm") in "ci --omit=dev --ignore-scripts --dry-run=false --global=false "*) ;; *) wrong "npm was asked otherwise: $(cat "$BED/desk/.tools/npm")" ;; esac
   case $(cat "$oma/program/current/release.json") in *"\"commit\":{\"id\":\"$second\""*) ;; *) wrong "the build does not name its commit" ;; esac
   gone "$BED/desk/.npm"
   gone "$oma/cache/packing.txt"
@@ -605,6 +607,31 @@ a_new_archive_tells_before_that_it_makes_pictures_smaller() { # case
   has "works    basics, node, records-room"
   is "$(cat "$oma/config/pictures.txt")" whole "the word about pictures after the first up"
   is "$(tail -n 1 "$BED/desk/.tools/installs")" "install --store" "how it was installed"
+}
+
+a_new_archive_that_waits_for_its_passphrase_says_how_to_keep_pictures() { # case
+  fleet
+  records_maker ', "store": "true"'
+  echo '{ "version": "0.2.1" }' > "$BED/room/package.json"
+  newer_room first > /dev/null
+  records_card ', "store": "true"'
+  waiting="There you choose the passphrase of the archive, which no agent may do or see. Until then the archive takes nothing in"
+  smaller=". A new archive makes pictures smaller that your agents looked at, and deletes their originals for good. To keep them, write \`whole\` into ~/.oma/records-room/config/pictures.txt there before you choose the passphrase"
+  printf '%s\n' 4 "Waits for a person. Nobody has chosen a passphrase for this archive yet. velvet" > "$BED/desk/.tools/records-says"
+  dock up Desk
+  has "$waiting"
+  hasnt "makes pictures smaller"
+  echo '{ "version": "0.3.0" }' > "$BED/room/package.json"
+  later_room second > /dev/null
+  records_card ', "store": "true"'
+  dock up Desk
+  has "$waiting$smaller"
+  dock check Desk
+  has "$waiting$smaller"
+  echo whole > "$BED/desk/.oma/records-room/config/pictures.txt"
+  dock check Desk
+  has "$waiting"
+  hasnt "makes pictures smaller"
 }
 
 an_archive_that_stands_needs_no_new_yes_for_its_pictures() { # case
@@ -652,9 +679,35 @@ a_records_room_whose_package_does_not_come_says_where_to_read_why() { # case
   (cd "$BED/room" && HOME=$BED/desk sh "$BED/lib/node_modules/npm/bin/npm-cli.js" ci --cache="$BED/kept" --logs-dir="$BED/kept") &&
     HOME=$BED/desk sh "$BED/room/install/pack.mjs" "$oma/cache/release" && echo "$commit" > "$oma/cache/release.commit"
   rm "$BED/desk/.tools/npm"
+  there "$oma/cache/packing.txt"
   dock up Desk
   has "works    basics, node, records-room"
   gone "$BED/desk/.tools/npm"
+  gone "$oma/cache/packing.txt"
+}
+
+what_was_packed_never_counts_as_whole_while_it_goes() { # case
+  fleet
+  records_maker
+  # A cut in the middle of taking the folder away leaves half of it, and then no commit may stand beside it.
+  put "$BED/tools/rm" <<'END'
+#!/bin/sh
+case "$*" in *cache/release | *cache/release\ *) [ ! -f "$HOME/.oma/records-room/cache/release.commit" ] || : > "$HOME/.tools/half" ;; esac
+exec /bin/rm "$@"
+END
+  chmod +x "$BED/tools/rm"
+  # One that an earlier "up" has packed and not installed goes first.
+  mkdir -p "$BED/desk/.oma/records-room/cache/release"
+  echo 1234567890123456789012345678901234567890 > "$BED/desk/.oma/records-room/cache/release.commit"
+  dock up Desk
+  has "works    basics, node, records-room"
+  gone "$BED/desk/.tools/half"
+  newer_room second > /dev/null
+  records_card
+  : > "$BED/desk/.tools/halts"
+  dock up Desk
+  has "ended with 1"
+  gone "$BED/desk/.tools/half"
 }
 
 a_node_without_npm_packs_with_another_one_or_says_so() { # case
@@ -666,6 +719,7 @@ a_node_without_npm_packs_with_another_one_or_says_so() { # case
   dock up Desk
   has "waits    records-room: Records Room is packed with npm, and the Node on Desk has none"
   is "$(installs_of_records)" 0 "installs without npm"
+  gone "$BED/desk/.oma/records-room/cache/packing.txt"
   printf '#!/bin/sh\nexec sh "%s" "$@"\n' "$BED/elsewhere/node_modules/npm/bin/npm-cli.js" > "$BED/tools/npm"
   chmod +x "$BED/tools/npm"
   dock up Desk
