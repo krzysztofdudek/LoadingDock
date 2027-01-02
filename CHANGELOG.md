@@ -5,7 +5,7 @@
 ### Before you upgrade
 
 - Records Room starts again with this `up`. On the computer with the archive that may take over 12 minutes. Upgrade that computer first.
-- Records Room 0.3.0 can make pictures that agents looked at smaller and delete their originals for good. In an archive that you have already it does that only after you wrote `smaller` into `~/.oma/records-room/config/pictures.txt` on the computer with the archive. Nobody can bring the originals back. `loading-dock` never writes that file.
+- Records Room 0.3.0 can make pictures that agents looked at smaller and delete their originals for good. In an archive that already holds something it does that only after you wrote `smaller` into `~/.oma/records-room/config/pictures.txt` on the computer with the archive. A new one, or one whose passphrase nobody has chosen yet, does it from the start, and `plan` asks for your yes before. To keep all pictures whole there, write `whole` into that file before you choose the passphrase. Nobody can bring the originals back. `loading-dock` never writes that file.
 - `front-desk`: its service starts again once on each computer. The way back from Front Desk 0.1.26 leads only to 0.1.25.
 - Caretaker starts again once with this `up`.
 - `caretaker`: with `caretaker tidy on`, tidying on Linux now also removes a running container in which only `tail -f /dev/null` waits, 12 hours after somebody last entered it and with what is inside. A running one of a dev container or of Compose stays. Images without a name go after 2 days without use. `caretaker tidy` lists first what would go.

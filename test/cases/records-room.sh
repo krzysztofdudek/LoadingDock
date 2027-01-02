@@ -634,6 +634,40 @@ a_new_archive_that_waits_for_its_passphrase_says_how_to_keep_pictures() { # case
   hasnt "makes pictures smaller"
 }
 
+an_empty_archive_in_a_folder_of_its_own_is_new_too() { # case
+  fleet
+  records_maker ', "store": "true"'
+  echo '{ "version": "0.2.1" }' > "$BED/room/package.json"
+  newer_room first > /dev/null
+  records_card ', "store": "true"'
+  printf '%s\n' 4 "Waits for a person. Nobody has chosen a passphrase for this archive yet. velvet" > "$BED/desk/.tools/records-says"
+  dock up Desk
+  hasnt "makes pictures smaller"
+  oma=$BED/desk/.oma/records-room
+  mv "$oma/data/archive" "$BED/desk/big disk"
+  echo key > "$BED/desk/big disk/key.pem"
+  echo "$BED/desk/big disk" > "$oma/config/archive.txt"
+  echo '{ "version": "0.3.0" }' > "$BED/room/package.json"
+  later_room second > /dev/null
+  records_card ', "store": "true"'
+  typed up Desk
+  has "* means    records-room: makes pictures smaller"
+  has "no plan has shown what stands above with *"
+  is "$(installs_of_records)" 1 "installs that no plan has shown"
+  # With its disk away nobody can tell whether it holds something.
+  mv "$BED/desk/big disk" "$BED/away"
+  typed plan Desk
+  hasnt "makes pictures smaller"
+  mv "$BED/away" "$BED/desk/big disk"
+  dock up Desk
+  is "$(installs_of_records)" 2 "installs after the plan"
+  dock check Desk
+  has "A new archive makes pictures smaller"
+  mkdir -p "$BED/desk/big disk/areas/one"
+  dock check Desk
+  hasnt "makes pictures smaller"
+}
+
 an_archive_that_stands_needs_no_new_yes_for_its_pictures() { # case
   fleet
   records_maker ', "store": "true"'
@@ -708,6 +742,25 @@ END
   dock up Desk
   has "ended with 1"
   gone "$BED/desk/.tools/half"
+}
+
+why_it_was_not_packed_goes_with_the_version_of_before() { # case
+  fleet
+  records_maker
+  first=$(git -C "$BED/room" rev-parse HEAD)
+  dock up Desk
+  newer_room second > /dev/null
+  records_card
+  : > "$BED/desk/.tools/no-net"
+  dock up Desk
+  has "its own packer stopped"
+  there "$BED/desk/.oma/records-room/cache/packing.txt"
+  records_card "" "$first"
+  typed plan Desk
+  there "$BED/desk/.oma/records-room/cache/packing.txt"
+  typed up Desk
+  has "works    basics, node, records-room"
+  gone "$BED/desk/.oma/records-room/cache/packing.txt"
 }
 
 a_node_without_npm_packs_with_another_one_or_says_so() { # case

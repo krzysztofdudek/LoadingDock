@@ -46,9 +46,12 @@ up() {
     [ -z "$LOOK" ] || ! was_taken_back || see means "" "puts Records Room at $(printf %.7s "$wanted") in place again, after somebody went back from it to the one before. To keep that one, write \"version\": \"$stands_at\" for records-room"
     [ -z "$LOOK" ] || ! begins_smaller "$PROGRAM/package.json" || see means "" "makes pictures smaller that your agents looked at, and deletes their originals for good, because the archive is new"
     act "$comes" renew || return 1
-  elif ! is_whole; then
-    stays_on "Records Room" || return 1
-    act "a new start of Records Room, by its own install" start_again || return 1
+  else
+    [ -n "$LOOK" ] || rm -f "$packing"
+    if ! is_whole; then
+      stays_on "Records Room" || return 1
+      act "a new start of Records Room, by its own install" start_again || return 1
+    fi
   fi
   [ -n "$LOOK" ] || echo "$(build_here) $wanted" > "$ON/ran"
   somebody_elses_command || launcher records "$command"
@@ -113,7 +116,14 @@ role() {
 # From 0.3.0 on Records Room writes its own yes to smaller pictures when the first passphrase is chosen for an archive in which
 # nothing lies yet. A word that stands in the file before stays.
 begins_smaller() { # the file that names its version
-  [ "$store" = true ] && [ ! -e "$CONFIG/pictures.txt" ] && [ ! -s "$CONFIG/archive.txt" ] && ! holds "$(its_data)/archive/areas" || return 1
+  [ "$store" = true ] && [ ! -e "$CONFIG/pictures.txt" ] || return 1
+  lies=$(its_data)/archive
+  if [ -s "$CONFIG/archive.txt" ]; then
+    lies=$(sed -n '1{s/^[[:space:]]*//;s/[[:space:]]*$//;p;}' "$CONFIG/archive.txt")
+    # Its disk may be away.
+    [ -d "$lies" ] || return 1
+  fi
+  ! holds "$lies/areas" || return 1
   its_version=$(value_of "$1" version 2>/dev/null | tr -d '"') || its_version=
   [ -z "$its_version" ] || ! is_older "$its_version" 0.3.0
 }
