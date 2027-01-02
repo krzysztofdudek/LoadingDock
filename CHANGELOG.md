@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Before you upgrade
+
+- Records Room starts again with this `up`. On the computer with the archive that may take over 12 minutes. Upgrade that computer first.
+- Records Room 0.3.0 can make pictures that agents looked at smaller and delete their originals for good. It does that only after you wrote `smaller` into `~/.oma/records-room/config/pictures.txt` on the computer with the archive. Nobody can bring the originals back. `loading-dock` never writes that file.
+- `front-desk`: its service starts again once on each computer. The way back from Front Desk 0.1.26 leads only to 0.1.25.
+- Caretaker starts again once with this `up`.
+- Where `engine-room` stands, the two services of Engine Room start again for a moment. Jobs go on. The computer that keeps the queue goes first.
+- `engine-room`: a card with `"rented": true` now lets every command of that area go to a rented computer, also without `"rent": true` in `lease.json`. That can cost more, within your limits. Take `"rented": true` off the card before you upgrade to prevent it. It counts only on a card with `"kind": "own"`.
+- `engine-room`: while little memory is free on a computer, no new job starts there for up to 30 minutes. This can no longer be switched off.
+- `engine-room`: `lease status` prints a short text now, and the lines of a waiting or a red command have new words. A script that reads them takes `lease status --json` and the exit code.
+- `engine-room`: write the new fields `shares` and `cores` into a `lease.json` only when every computer where its commands are typed has the new version. An older `lease` then runs nothing.
+
+### Changed
+
+- `records-room` sets up Records Room 0.3.0:
+  - New texts can be counted for the search by meaning on another computer, such as one with a graphics card: `records open meaning at <address> <model>`.
+  - A computer that is away for days no longer counts as a fault, as long as there is room for what waits.
+  - A computer deletes its own copy of what it brought once a nightly copy of the archive holds it. That frees disk space.
+- `front-desk` sets up Front Desk 0.1.26. The page "Computers" says first whether all is well. There you can pause all computers, let one project go first, and give jobs more or fewer cores for a time. It needs the Engine Room of this version for that.
+- `caretaker` sets up Caretaker 0.12.0:
+  - `caretaker` says how much memory is free, and `caretaker --last 8h --on <computer>` tells the past of another computer.
+  - `caretaker queue` shows the processor time that the jobs of each project took.
+  - With the guard on, an agent can end one thing that is not its own after your yes on a page. This is off until you name the page.
+  - A `door` without `door_names` no longer tells the names of other machines or which agent a conversation has.
+  - Tidying also finds images without a name in Docker 29, and containers in which only `tail -f /dev/null` runs. After a computer was off or asleep, you no longer hear of jobs whose turn has not come yet.
+- `engine-room` sets up Engine Room 0.15.0:
+  - A large test can run in shares on several computers at once, and `lease --red <number>` runs only the red ones again.
+  - `lease pause` stops new jobs on all computers, `lease first` puts one project before the others, `lease avoid` keeps one off a computer, and `lease full` gives jobs nearly all cores of a computer.
+  - A waiting command says in one sentence what it waits for, and when it is likely to begin.
+  - One project can fill a computer while nobody else waits for it.
+  - When memory and disk of a computer are both nearly full, the job that holds the most memory is ended.
+  - A job could delete your files through a link that stood in the place of `node_modules`. That no longer happens.
+
 ### Fixed
 
 - `records-room` could not set up Records Room 0.3.0 or newer, because that needs a package from npm before it can be packed. Now `up` brings the package with the npm that belongs to your Node. Nothing of it stays in your home.

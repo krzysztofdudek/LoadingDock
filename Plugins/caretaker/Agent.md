@@ -20,6 +20,8 @@ With `agents` on the card, only those agent programs get the notes; a matter of 
 `caretaker check` says whether it works.
 Its guard, off as installed, refuses an agent that would end a program or container it did not start, or remove a folder
 that many use. Only the person types the yes, `caretaker guard on`: never type it or write `config/guard.json` for them.
+With `guard.once` in `more` an agent may end one thing that is not its own, after the person's yes on a page. Write it only
+when the person asked for exactly that.
 `caretaker tidy` lists what could be removed from the disk. Type `caretaker tidy on` only after the person said yes to
 that list: from then on it goes without asking.
 A job that the person wants to hear about runs as `~/.oma/bin/caretaker run <job> <every> -- <command>`.

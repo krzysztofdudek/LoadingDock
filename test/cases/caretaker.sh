@@ -142,7 +142,8 @@ caretaker_says_what_waits_for_the_person() { # case
   done
   printf '%s\n' 'Nobody can be told on this computer: set `then`.' 'The disk was last read at 09:05.' 'The service runs, but has written no line yet.' \
     'Switched off: reading the disk.' 'Whether the guard stands over ssh is not known. From another computer, `type kill` must answer.' 'Attic does not answer at https://attic.example.net:4747, since 1 May 14:20.' \
-    'A word for the next in line has been waiting since 2026-05-02T14:20:00Z: no computer has asked for it since 2 May, 14:10.' > "$BED/desk/.tools/troubles"
+    'A word for the next in line has been waiting since 2026-05-02T14:20:00Z: no computer has asked for it since 2 May, 14:10.' \
+    'Since 1 May 14:20 an agent may end one thing that is not its own, on a yes that `/opt/page` confirms.' 'What Booth takes is not shown as its own: no program here is called Booth, as `machines` says.' > "$BED/desk/.tools/troubles"
   dock check Desk
   has "waits    caretaker: On Desk: Nobody can be told"
   has "broken   caretaker: The disk was last read at 09:05."
@@ -151,6 +152,8 @@ caretaker_says_what_waits_for_the_person() { # case
   hasnt "over ssh is not known"
   hasnt "Attic does not answer"
   hasnt "A word for the next in line"
+  hasnt "an agent may end one thing"
+  hasnt "is not shown as its own"
 }
 
 caretaker_writes_the_folders_of_copies_and_further_settings() { # case

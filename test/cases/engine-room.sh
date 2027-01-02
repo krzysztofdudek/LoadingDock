@@ -142,6 +142,8 @@ case "$1 $2" in
     job=
     # The installer sees nothing of a job on another computer whose command is gone.
     if [ -f "$HOME/.tools/job" ] || [ -f "$HOME/.tools/far-job" ]; then job="{\"number\":\"7\",\"on\":\"$name\",\"typed_on\":\"Garden\"}"; fi
+    # A job in shares stands once, where its first share runs.
+    if [ -f "$HOME/.tools/share" ]; then job="{\"number\":\"8\",\"on\":\"Garden\",\"typed_on\":\"Garden\",\"shares\":{\"of\":2,\"running\":[{\"share\":1,\"on\":\"Garden\"},{\"share\":2,\"on\":\"$name\"}]}}"; fi
     echo "{\"form\":1,\"groups\":[{\"name\":\"$name\",\"runs\":[$job],\"hidden\":{\"jobs\":0}}],\"waiting\":[],\"waiting_hidden\":0,\"rented\":null,\"own\":[]}" ;;
   "leave ")
     if [ -f "$HOME/.tools/no-queue" ]; then echo "lease: The queue does not answer, so nothing was changed." >&2; exit 1; fi
@@ -313,7 +315,7 @@ engine_room_alone_is_its_installer_and_nothing_else() { # case
 END
   # The list names a release that the invented web does not have.
   dock up Attic
-  has "EngineRoom/releases/download/v0.8.5/release is not the file it should be"
+  has "EngineRoom/releases/download/v0.15.0/release is not the file it should be"
   gone "$room/program"
   put Computers/Attic.json <<'END'
 { "computer": 1, "name": "Attic", "system": "linux", "reach": { "ssh": "attic" }, "works_for": ["Own work"], "plugins": { "engine-room": { "sum": "" } } }
@@ -702,6 +704,11 @@ engine_room_goes_when_no_job_runs_and_the_queue_goes_last() { # case
   there "$room/config/keys/Desk"
   there "$BED/desk/.tools/running/engine-room.receiver"
   rm "$BED/desk/.tools/job"
+  : > "$BED/desk/.tools/share"
+  dock up Desk
+  has "Engine Room on Desk stays as it is: a job runs or waits there"
+  there "$room/config/keys/Desk"
+  rm "$BED/desk/.tools/share"
   : > "$BED/desk/.tools/no-queue"
   dock up Desk
   has "nobody can tell whether a job runs, because lease status fails and says: the queue does not answer"

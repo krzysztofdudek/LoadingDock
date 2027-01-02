@@ -738,7 +738,10 @@ END {
     path = PATH_AT[1, i]
     if (path ~ /^(groups\.[0-9]+\.runs|rented\.runs|waiting)\.[0-9]+\.number$/) {
       sub(/number$/, "", path)
-      if (who == "" || VALUE[1, path "on"] == who || VALUE[1, path "typed_on"] == who) n++
+      its = who == "" || VALUE[1, path "on"] == who || VALUE[1, path "typed_on"] == who
+      # A job in shares stands once, under the computer of one share.
+      for (j = 1; j <= COUNT[1, path "shares.running"]; j++) if (VALUE[1, path "shares.running." j ".on"] == who) its = 1
+      n += its
     }
     else if (who == "" && path ~ /^(groups\.[0-9]+\.hidden\.jobs|rented\.hidden\.jobs|waiting_hidden)$/) n += VALUE[1, path]
   }

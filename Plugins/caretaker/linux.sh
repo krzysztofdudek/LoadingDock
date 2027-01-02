@@ -325,7 +325,8 @@ check() {
       'Docker is set to start with this computer, and does not run'*) waits "On $COMPUTER: ${why%.}. Type there: sudo systemctl start docker, or for a Docker of your own user: systemctl --user start docker" ;;
       # What it says behind the troubles, and also when all works.
       'The guard’s shell.sh was damaged'*) broken "$why" "loading-dock up $COMPUTER" ;;
-      '' | 'Whether the guard '* | 'Switched off: '* | 'That is over its limit '* | 'The door answers no other computer: '* | *' does not answer at '* | *' has not answered once since '* | *': no computer has asked for it since '* | 'What the host has left '* | 'Notes cannot reach '*) ;;
+      '' | 'Whether the guard '* | 'Switched off: '* | 'That is over its limit '* | 'The door answers no other computer: '* | *' does not answer at '* | *' has not answered once since '* | *': no computer has asked for it since '* | 'What the host has left '* | 'Notes cannot reach '* | \
+        'Since '*' an agent may end one thing that is not its own, '* | 'What '*' takes is not shown as its own: '*) ;;
       *) broken "$why" "\`caretaker check\` on $COMPUTER says more" ;;
     esac
   done

@@ -5,7 +5,7 @@
   "opens": "The page of Front Desk to your private network, on the computer of the desk, when its address is an https one. It has no login: whoever is in that network and is not named in no_page_for can open the page and answer in your name",
   "needs": ["basics", "node"],
   "settings": {
-    "version":   { "say": "a commit of Front Desk, 0.1.11 or newer", "is": "4cdcc37c2006e682e4918f0966e7599e5f48440a" },
+    "version":   { "say": "a commit of Front Desk, 0.1.11 or newer", "is": "99d6727dedb08ba5daae971a17807754874df8e2" },
     "stood":     { "say": "only when plan asks for it: the version of the Front Desk that ran here last, such as 0.1.17", "is": "" },
     "page":      { "opens": true, "say": "the https address of the page, with its port. It has to stay for good" },
     "talks":     { "opens": true, "say": "whether the page talks with the agents of this computer: true or false", "takes": "true or false", "is": "false",
